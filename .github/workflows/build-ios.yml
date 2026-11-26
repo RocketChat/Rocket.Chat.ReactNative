@@ -75,6 +75,7 @@ jobs:
           RN_VARIABLES_PAT: ${{ secrets.RN_VARIABLES_PAT }}
 
       - name: Restore Xcode compilation cache
+        id: restore-compilation-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
@@ -103,15 +104,15 @@ jobs:
           gym_log=$(ls -t ~/Library/Logs/gym/*.log | head -n 1)
           hits=$(grep -c '^Cache hit' "$gym_log" || true)
           misses=$(grep -c '^Cache miss' "$gym_log" || true)
-          size=$(du -sh "$XCODE_COMPILATION_CACHE_PATH" 2>/dev/null | cut -f1 || echo none)
+          size=$(du -sh "$XCODE_COMPILATION_CACHE_PATH" | cut -f1)
           echo "Xcode compilation cache: $hits hits, $misses misses, $size on disk" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Save Xcode compilation cache
-        if: ${{ github.ref == 'refs/heads/develop' }}
+        if: ${{ inputs.trigger == 'develop' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
-          key: xcode-cas-ios-release-${{ hashFiles('ios/Podfile.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ${{ steps.restore-compilation-cache.outputs.cache-primary-key }}
 
       - parallel:
           - name: Upload IPA artifact
