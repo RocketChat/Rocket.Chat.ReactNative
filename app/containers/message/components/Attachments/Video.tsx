@@ -23,15 +23,14 @@ import messageStyles from '~/containers/message/styles';
 import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
 
 const SUPPORTED_TYPES = ['video/quicktime', 'video/mp4', ...(isIOS ? [] : ['video/3gp', 'video/mkv'])];
-const isTypeSupported = (type: string) => SUPPORTED_TYPES.indexOf(type) !== -1;
+const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);
 
 const getThumbnailSource = ({ status, encrypted, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const localUri = file.title_link;
 	if (!localUri || !LOCAL_DOCUMENT_DIRECTORY || !localUri.startsWith(LOCAL_DOCUMENT_DIRECTORY)) {
 		return null;
 	}
-	const isSupported = !file.video_type || isTypeSupported(file.video_type);
-	return status === 'downloaded' && !encrypted && isSupported ? localUri : null;
+	return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;
 };
 
 const styles = StyleSheet.create({
@@ -121,7 +120,7 @@ const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactEleme
 	const { status, onPress, url, isEncrypted, currentFile } = useMediaAutoDownload({ file, author, showAttachment });
 
 	const _onPress = async () => {
-		if (currentFile.video_type && !isTypeSupported(currentFile.video_type)) {
+		if (!isPlayable(currentFile)) {
 			if (isIOS) {
 				EventEmitter.emit(LISTENER, { message: I18n.t('Unsupported_format') });
 			} else {

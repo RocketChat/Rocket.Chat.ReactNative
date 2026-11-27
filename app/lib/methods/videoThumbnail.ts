@@ -5,18 +5,25 @@ import log from './helpers/log';
 
 const THUMBNAIL_QUALITY = 0.7;
 
+type TVideoSize = number | null;
+
 type TThumbnailEntry =
 	| { state: 'pending'; request: Promise<string | null> }
 	| { state: 'ready'; uri: string }
-	| { state: 'failed' };
+	| { state: 'failed'; videoSize: TVideoSize };
+
+type TThumbnailResult = { uri: string } | { failedVideoSize: TVideoSize };
 
 const entries = new Map<string, TThumbnailEntry>();
 const listeners = new Set<() => void>();
 let extractionQueueTail: Promise<unknown> = Promise.resolve();
+let cacheGeneration = 0;
+
+const notifyListeners = () => listeners.forEach(listener => listener());
 
 const setEntry = (videoUri: string, entry: TThumbnailEntry) => {
 	entries.set(videoUri, entry);
-	listeners.forEach(listener => listener());
+	notifyListeners();
 };
 
 export const subscribeToVideoThumbnails = (listener: () => void) => {
@@ -26,25 +33,48 @@ export const subscribeToVideoThumbnails = (listener: () => void) => {
 	};
 };
 
+export const resetVideoThumbnails = () => {
+	cacheGeneration += 1;
+	entries.clear();
+	notifyListeners();
+};
+
 const runSerially = <T>(task: () => Promise<T>): Promise<T> => {
 	const run = extractionQueueTail.then(task);
 	extractionQueueTail = run.catch(() => undefined);
 	return run;
 };
 
-export const getVideoThumbnailPath = (videoUri: string) => `${videoUri.split('?')[0]}.thumbnail.jpg`;
+export const getVideoThumbnailPath = (videoUri: string) => `${videoUri}.thumbnail.jpg`;
 
-const extractThumbnail = async (videoUri: string, thumbnailPath: string) => {
-	const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });
-	await FileSystem.moveAsync({ from: uri, to: thumbnailPath });
-	return thumbnailPath;
+const getVideoSize = async (videoUri: string): Promise<TVideoSize> => {
+	const video = await FileSystem.getInfoAsync(videoUri);
+	return video.exists ? video.size : null;
 };
 
-const resolveThumbnail = async (videoUri: string) => {
+const isUnchangedSinceFailure = (videoSize: TVideoSize, previousFailure?: { videoSize: TVideoSize }) =>
+	previousFailure !== undefined && videoSize === previousFailure.videoSize;
+
+const extractThumbnail = async (videoUri: string, thumbnailPath: string): Promise<TThumbnailResult> => {
+	const videoSize = await getVideoSize(videoUri);
+	try {
+		const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });
+		await FileSystem.moveAsync({ from: uri, to: thumbnailPath });
+		return { uri: thumbnailPath };
+	} catch (error) {
+		log(error);
+		return { failedVideoSize: videoSize };
+	}
+};
+
+const resolveThumbnail = async (videoUri: string, previousFailure?: { videoSize: TVideoSize }): Promise<TThumbnailResult> => {
+	if (isUnchangedSinceFailure(await getVideoSize(videoUri), previousFailure)) {
+		return { failedVideoSize: previousFailure?.videoSize ?? null };
+	}
 	const thumbnailPath = getVideoThumbnailPath(videoUri);
 	const cached = await FileSystem.getInfoAsync(thumbnailPath);
 	if (cached.exists) {
-		return thumbnailPath;
+		return { uri: thumbnailPath };
 	}
 	return runSerially(() => extractThumbnail(videoUri, thumbnailPath));
 };
@@ -59,24 +89,27 @@ export const loadVideoThumbnail = (videoUri: string): Promise<string | null> => 
 	if (entry?.state === 'ready') {
 		return Promise.resolve(entry.uri);
 	}
-	if (entry?.state === 'failed') {
-		return Promise.resolve(null);
-	}
 	if (entry?.state === 'pending') {
 		return entry.request;
 	}
 
-	const request = resolveThumbnail(videoUri).then(
-		uri => {
-			setEntry(videoUri, { state: 'ready', uri });
-			return uri;
-		},
-		error => {
+	const requestGeneration = cacheGeneration;
+	const request = resolveThumbnail(videoUri, entry)
+		.catch((error): TThumbnailResult => {
 			log(error);
-			setEntry(videoUri, { state: 'failed' });
+			return { failedVideoSize: entry?.state === 'failed' ? entry.videoSize : null };
+		})
+		.then(result => {
+			if (requestGeneration !== cacheGeneration) {
+				return null;
+			}
+			if ('uri' in result) {
+				setEntry(videoUri, { state: 'ready', uri: result.uri });
+				return result.uri;
+			}
+			setEntry(videoUri, { state: 'failed', videoSize: result.failedVideoSize });
 			return null;
-		}
-	);
+		});
 	entries.set(videoUri, { state: 'pending', request });
 	return request;
 };
