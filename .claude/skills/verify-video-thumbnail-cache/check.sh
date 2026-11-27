@@ -8,7 +8,9 @@ WORK="$(mktemp -d)"
 STATUS=0
 MODEL="videoThumbnail"
 
-RULES="oneExtractionPerVideo oneExtractionAtATime failsOnlyOnOwnError failedNeverRetries callersNeverReject extractsOnlyEligibleVideos callerWaiting"
+RULES="oneExtractionPerVideo oneExtractionAtATime failsOnlyOnOwnError failedNeverRetries callersNeverReject extractsOnlyEligibleVideos shownThumbnailIsOnDisk callerWaiting"
+OPEN_BUGS="extractsOnlyEligibleVideos shownThumbnailIsOnDisk"
+WITHOUT_BUG_PATHS=("const PARTIAL_FILE_CACHE_HITS: number = 1;" "const PARTIAL_FILE_CACHE_HITS: number = 0;" "const CACHE_CLEARS: number = 1;" "const CACHE_CLEARS: number = 0;")
 
 echo "Tool output: $WORK"
 
@@ -22,6 +24,8 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, { state: 'failed' });"
 	"app/lib/methods/videoThumbnail.ts|return null;"
 	"app/lib/methods/videoThumbnail.ts|const cached = await FileSystem.getInfoAsync(thumbnailPath);"
+	"app/lib/methods/videoThumbnail.ts|if (cached.exists) {"
+	"app/lib/methods/videoThumbnail.ts|return entry?.state === 'ready' ? entry.uri : null;"
 	"app/lib/methods/videoThumbnail.ts|return runSerially(() => extractThumbnail(videoUri, thumbnailPath));"
 	"app/lib/methods/videoThumbnail.ts|const run = extractionQueueTail.then(task);"
 	"app/lib/methods/videoThumbnail.ts|extractionQueueTail = run.catch(() => undefined);"
@@ -35,6 +39,12 @@ ANCHORS=(
 	"app/containers/message/components/Attachments/Video.tsx|const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }));"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isEncrypted = currentFile.e2e === 'pending';"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|setFileOverrides(prev => ({ ...prev, title_link: uri }));"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (result?.exists && !isEncrypted) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isCached = await checkCache();"
+	"app/lib/methods/handleMediaDownload.ts|downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {"
+	"app/lib/methods/handleMediaDownload.ts|const file = await getFileInfoAsync(filePath);"
+	"app/lib/methods/handleMediaDownload.ts|await FileSystem.deleteAsync(path, { idempotent: true });"
+	"app/lib/methods/clearCache.ts|await deleteMediaFiles(server);"
 )
 
 for anchor in "${ANCHORS[@]}"; do
@@ -103,7 +113,13 @@ expect() {
 		*) STATUS=1; return ;;
 	esac
 	if [ "$found" = "$recorded" ]; then
-		if [ -z "$found" ]; then echo "PASS  $label: every rule holds"; else echo "KNOWN $label: breaks $found"; fi
+		if [ -z "$found" ]; then
+			echo "PASS  $label: every rule holds"
+		elif [ "$found" = "$OPEN_BUGS" ]; then
+			echo "BUG   $label: breaks $found"
+		else
+			echo "KNOWN $label: breaks $found"
+		fi
 	else
 		echo "FAIL  $label: breaks '${found:-nothing}', recorded '${recorded:-nothing}'"
 		STATUS=1
@@ -114,7 +130,7 @@ mutant() {
 	local label="$1" rule="$2"
 	shift 2
 	local out
-	out="$(variant "mutant-$label" "$rule" "$@")"
+	out="$(variant "mutant-$label" "$rule" "${WITHOUT_BUG_PATHS[@]}" "$@")"
 	case $? in
 		0) ;;
 		3) echo "STALE   mutant $label: a mutated text is gone from the model"; STATUS=1; return ;;
@@ -128,10 +144,11 @@ mutant() {
 	fi
 }
 
-expect "current code" "" current
+expect "current code" "$OPEN_BUGS" current
+expect "current code without partial-file cache hits or cache clears" "" without-bug-paths "${WITHOUT_BUG_PATHS[@]}"
 expect "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" \
 	"oneExtractionPerVideo oneExtractionAtATime extractsOnlyEligibleVideos" \
-	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
+	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;" "${WITHOUT_BUG_PATHS[@]}"
 
 mutant no-shared-request oneExtractionPerVideo \
 	"if (entries[v] === 'pending') {" "if (entries[v] === 'pending' && false) {"
@@ -163,5 +180,8 @@ mutant source-ignores-document-directory extractsOnlyEligibleVideos \
 	(videoType" "	(videoType"
 mutant source-ignores-type extractsOnlyEligibleVideos \
 	"(videoType[v] === 'none' || isTypeSupported(videoType[v])) &&" ""
+mutant no-exists-check shownThumbnailIsOnDisk \
+	"	if (outcome === 'exists' && !thumbnailOnDisk[v]) return;
+" ""
 
 exit $STATUS

@@ -6,14 +6,21 @@ type RequestOutcome = 'open' | 'uri' | 'null' | 'rejected';
 type QueueTail = 'resolved' | 'rejected';
 type DiskCheckOutcome = 'exists' | 'missing' | 'rejects';
 type ExtractionOutcome = 'saved' | 'thumbnailRejects' | 'moveRejects';
+type VideoFile = 'absent' | 'partial' | 'complete';
 
 const CODE_2024: number = 0;
+const PARTIAL_FILE_CACHE_HITS: number = 1;
+const CACHE_CLEARS: number = 1;
 const MAX_EFFECTS = 3;
 
 let status!: Record<Video, DownloadStatus>;
 let encrypted!: Record<Video, boolean>;
 let underDocumentDirectory!: Record<Video, boolean>;
 let videoType!: Record<Video, VideoType>;
+let videoFile!: Record<Video, VideoFile>;
+let downloading!: Record<Video, boolean>;
+let thumbnailOnDisk!: Record<Video, boolean>;
+let cacheCleared = false;
 
 let effectsRun = 0;
 let entries: Record<Video, EntryState> = { v1: 'none', v2: 'none' };
@@ -24,6 +31,7 @@ let queue: Video[] = [];
 let running: Video[] = [];
 let extractionQueueTail: QueueTail = 'resolved';
 
+let eligibleWhenRequested: Record<Video, boolean> = { v1: true, v2: true };
 let extractions: Record<Video, number> = { v1: 0, v2: 0 };
 let callersGotRejection = false;
 let ownErrors = new Set<Video>();
@@ -40,7 +48,18 @@ const hasThumbnailSource = (v: Video) =>
 	!encrypted[v];
 
 const isEligible = (v: Video) =>
-	status[v] === 'downloaded' && !encrypted[v] && underDocumentDirectory[v] && videoType[v] !== 'video/webm';
+	videoFile[v] === 'complete' && !encrypted[v] && underDocumentDirectory[v] && videoType[v] !== 'video/webm';
+
+/** @initially */
+export const consistentStart = () =>
+	(status.v1 === 'loading') === downloading.v1 &&
+	(status.v2 === 'loading') === downloading.v2 &&
+	(!downloading.v1 || videoFile.v1 === 'partial') &&
+	(!downloading.v2 || videoFile.v2 === 'partial') &&
+	(status.v1 !== 'downloaded' || videoFile.v1 === 'complete') &&
+	(status.v2 !== 'downloaded' || videoFile.v2 === 'complete') &&
+	(!thumbnailOnDisk.v1 || videoFile.v1 === 'complete') &&
+	(!thumbnailOnDisk.v2 || videoFile.v2 === 'complete');
 
 const settleRequest = (v: Video, outcome: RequestOutcome) => {
 	if (outcome === 'uri') {
@@ -62,7 +81,7 @@ const getThumbnailAsync = (v: Video) => {
 	if (failedOnce.has(v)) {
 		extractedAfterFailure = true;
 	}
-	if (!isEligible(v)) {
+	if (CODE_2024 === 1 ? !isEligible(v) : !eligibleWhenRequested[v]) {
 		extractedIneligible = true;
 	}
 	running.push(v);
@@ -82,6 +101,7 @@ const loadVideoThumbnail = (v: Video) => {
 		return;
 	}
 	entries[v] = 'pending';
+	eligibleWhenRequested[v] = isEligible(v);
 	waitingCallers[v] = 1;
 	diskChecks.add(v);
 };
@@ -97,19 +117,44 @@ export const thumbnailEffectRuns = (v: Video) => {
 };
 
 export const downloadStarts = (v: Video) => {
-	if (status[v] !== 'notDownloaded') return;
+	if (status[v] !== 'notDownloaded' || downloading[v]) return;
 	status[v] = 'loading';
+	downloading[v] = true;
+	videoFile[v] = 'partial';
 };
 
 export const downloadCancelled = (v: Video) => {
-	if (status[v] !== 'loading') return;
-	status[v] = 'notDownloaded';
+	if (!downloading[v]) return;
+	downloading[v] = false;
+	if (status[v] === 'loading') {
+		status[v] = 'notDownloaded';
+	}
 };
 
 export const downloadFinishes = (v: Video) => {
-	if (status[v] !== 'loading') return;
+	if (!downloading[v]) return;
+	downloading[v] = false;
+	videoFile[v] = 'complete';
 	status[v] = 'downloaded';
 	underDocumentDirectory[v] = true;
+};
+
+export const messageRemountsOnCachedFile = (v: Video) => {
+	if (videoFile[v] === 'absent' || encrypted[v]) return;
+	if (PARTIAL_FILE_CACHE_HITS === 0 && videoFile[v] !== 'complete') return;
+	if (status[v] === 'downloaded' && underDocumentDirectory[v]) return;
+	status[v] = 'downloaded';
+	underDocumentDirectory[v] = true;
+};
+
+export const mediaCacheCleared = () => {
+	if (CACHE_CLEARS === 0 || cacheCleared) return;
+	cacheCleared = true;
+	videoFile = { v1: 'absent', v2: 'absent' };
+	thumbnailOnDisk = { v1: false, v2: false };
+	downloading = { v1: false, v2: false };
+	status = { v1: 'notDownloaded', v2: 'notDownloaded' };
+	underDocumentDirectory = { v1: false, v2: false };
 };
 
 export const fileDecrypted = (v: Video) => {
@@ -119,6 +164,8 @@ export const fileDecrypted = (v: Video) => {
 
 /** @fair */
 export const diskCheckSettles = (v: Video, outcome: DiskCheckOutcome) => {
+	if (outcome === 'exists' && !thumbnailOnDisk[v]) return;
+	if (outcome === 'missing' && thumbnailOnDisk[v]) return;
 	if (!diskChecks.has(v)) return;
 	diskChecks.delete(v);
 	if (outcome === 'exists') {
@@ -145,9 +192,11 @@ export const extractionStarts = (v: Video) => {
 /** @fair */
 export const extractionSettles = (v: Video, outcome: ExtractionOutcome) => {
 	if (!running.includes(v)) return;
+	if (outcome === 'saved' && videoFile[v] === 'absent') return;
 	running = running.filter(other => other !== v);
 	if (CODE_2024 === 1) return;
 	if (outcome === 'saved') {
+		thumbnailOnDisk[v] = true;
 		extractionQueueTail = 'resolved';
 		settleRequest(v, 'uri');
 	} else {
@@ -175,6 +224,11 @@ export const callersNeverReject = () => !callersGotRejection;
 
 /** A frame is extracted only from a video that is downloaded, decrypted, in the app's document directory and of a supported type. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
+
+/** A message shows a video thumbnail only when the thumbnail file is on disk. */
+export const shownThumbnailIsOnDisk = () =>
+	(entries.v1 !== 'ready' || !hasThumbnailSource('v1') || thumbnailOnDisk.v1) &&
+	(entries.v2 !== 'ready' || !hasThumbnailSource('v2') || thumbnailOnDisk.v2);
 
 // eslint-disable-next-line no-unused-vars
 const callerSettled = (v: Video) => waitingCallers[v] === 0 && entries[v] !== 'pending';
