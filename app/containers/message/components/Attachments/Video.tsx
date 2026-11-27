@@ -79,7 +79,7 @@ const VideoFrame = ({ uri }: { uri: string }) => {
 		<>
 			<Image
 				source={{ uri: encodeAttachmentUrl(uri) }}
-				style={[messageStyles.image, { borderColor: colors.strokeLight, borderWidth: 1 }]}
+				style={[messageStyles.image, { borderColor: colors.strokeLight, borderWidth: 1, backgroundColor: colors.surfaceNeutral }]}
 				contentFit='cover'
 				recyclingKey={uri}
 			/>

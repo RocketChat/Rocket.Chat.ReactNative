@@ -5,14 +5,13 @@ import log from './helpers/log';
 
 const THUMBNAIL_QUALITY = 0.7;
 
-type TVideoSize = number | null;
+type TVideoVersion = { size: number; modificationTime: number } | null;
 
-type TThumbnailEntry =
-	| { state: 'pending'; request: Promise<string | null> }
-	| { state: 'ready'; uri: string }
-	| { state: 'failed'; videoSize: TVideoSize };
+type TFailedEntry = { state: 'failed'; videoVersion: TVideoVersion };
 
-type TThumbnailResult = { uri: string } | { failedVideoSize: TVideoSize };
+type TSettledEntry = { state: 'ready'; uri: string } | TFailedEntry;
+
+type TThumbnailEntry = { state: 'pending'; request: Promise<string | null> } | TSettledEntry;
 
 const entries = new Map<string, TThumbnailEntry>();
 const listeners = new Set<() => void>();
@@ -45,36 +44,36 @@ const runSerially = <T>(task: () => Promise<T>): Promise<T> => {
 	return run;
 };
 
-export const getVideoThumbnailPath = (videoUri: string) => `${videoUri}.thumbnail.jpg`;
+const getVideoThumbnailPath = (videoUri: string) => `${videoUri}.thumbnail.jpg`;
 
-const getVideoSize = async (videoUri: string): Promise<TVideoSize> => {
+const getVideoVersion = async (videoUri: string): Promise<TVideoVersion> => {
 	const video = await FileSystem.getInfoAsync(videoUri);
-	return video.exists ? video.size : null;
+	return video.exists ? { size: video.size, modificationTime: video.modificationTime } : null;
 };
 
-const isUnchangedSinceFailure = (videoSize: TVideoSize, previousFailure?: { videoSize: TVideoSize }) =>
-	previousFailure !== undefined && videoSize === previousFailure.videoSize;
+const isSameVideoVersion = (first: TVideoVersion, second: TVideoVersion) =>
+	first?.size === second?.size && first?.modificationTime === second?.modificationTime;
 
-const extractThumbnail = async (videoUri: string, thumbnailPath: string): Promise<TThumbnailResult> => {
-	const videoSize = await getVideoSize(videoUri);
+const extractThumbnail = async (videoUri: string, thumbnailPath: string): Promise<TSettledEntry> => {
+	const videoVersion = await getVideoVersion(videoUri);
 	try {
 		const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });
 		await FileSystem.moveAsync({ from: uri, to: thumbnailPath });
-		return { uri: thumbnailPath };
+		return { state: 'ready', uri: thumbnailPath };
 	} catch (error) {
 		log(error);
-		return { failedVideoSize: videoSize };
+		return { state: 'failed', videoVersion };
 	}
 };
 
-const resolveThumbnail = async (videoUri: string, previousFailure?: { videoSize: TVideoSize }): Promise<TThumbnailResult> => {
-	if (isUnchangedSinceFailure(await getVideoSize(videoUri), previousFailure)) {
-		return { failedVideoSize: previousFailure?.videoSize ?? null };
+const resolveThumbnail = async (videoUri: string, previousFailure?: TFailedEntry): Promise<TSettledEntry> => {
+	if (previousFailure && isSameVideoVersion(await getVideoVersion(videoUri), previousFailure.videoVersion)) {
+		return previousFailure;
 	}
 	const thumbnailPath = getVideoThumbnailPath(videoUri);
 	const cached = await FileSystem.getInfoAsync(thumbnailPath);
 	if (cached.exists) {
-		return { uri: thumbnailPath };
+		return { state: 'ready', uri: thumbnailPath };
 	}
 	return runSerially(() => extractThumbnail(videoUri, thumbnailPath));
 };
@@ -95,20 +94,16 @@ export const loadVideoThumbnail = (videoUri: string): Promise<string | null> => 
 
 	const requestGeneration = cacheGeneration;
 	const request = resolveThumbnail(videoUri, entry)
-		.catch((error): TThumbnailResult => {
+		.catch((error): TSettledEntry => {
 			log(error);
-			return { failedVideoSize: entry?.state === 'failed' ? entry.videoSize : null };
+			return entry ?? { state: 'failed', videoVersion: null };
 		})
-		.then(result => {
+		.then(settled => {
 			if (requestGeneration !== cacheGeneration) {
 				return null;
 			}
-			if ('uri' in result) {
-				setEntry(videoUri, { state: 'ready', uri: result.uri });
-				return result.uri;
-			}
-			setEntry(videoUri, { state: 'failed', videoSize: result.failedVideoSize });
-			return null;
+			setEntry(videoUri, settled);
+			return settled.state === 'ready' ? settled.uri : null;
 		});
 	entries.set(videoUri, { state: 'pending', request });
 	return request;

@@ -40,12 +40,6 @@ describe('videoThumbnail', () => {
 		mockGetThumbnailAsync.mockImplementation((uri: string) => Promise.resolve({ uri: `file:///cache/${uri.length}.jpg` }));
 	});
 
-	it('stores the thumbnail next to the video', () => {
-		const { getVideoThumbnailPath } = videoThumbnail;
-
-		expect(getVideoThumbnailPath(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
-	});
-
 	it('reuses the thumbnail on disk without extracting a frame', async () => {
 		mockGetInfoAsync.mockResolvedValue({ exists: true });
 		const { loadVideoThumbnail } = videoThumbnail;
@@ -72,7 +66,7 @@ describe('videoThumbnail', () => {
 		await Promise.all([first, second]);
 		await loadVideoThumbnail(VIDEO_A);
 
-		expect(mockGetInfoAsync).toHaveBeenCalledTimes(3);
+		expect(mockGetInfoAsync).toHaveBeenCalledTimes(2);
 		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
 	});
 
@@ -158,6 +152,22 @@ describe('videoThumbnail', () => {
 		await expect(loadVideoThumbnail(VIDEO_A)).resolves.toBeNull();
 
 		expect(mockGetThumbnailAsync.mock.calls.filter(([uri]) => uri === VIDEO_A)).toHaveLength(1);
+	});
+
+	it('retries a failed video decrypted in place to the same size', async () => {
+		const videoVersion = { size: 100, modificationTime: 1 };
+		mockGetInfoAsync.mockImplementation((uri: string) =>
+			Promise.resolve(uri === VIDEO_A ? { exists: true, ...videoVersion } : { exists: false })
+		);
+		mockGetThumbnailAsync.mockRejectedValueOnce(new Error('encrypted'));
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		await expect(loadVideoThumbnail(VIDEO_A)).resolves.toBeNull();
+		await expect(loadVideoThumbnail(VIDEO_A)).resolves.toBeNull();
+		videoVersion.modificationTime = 2;
+		await expect(loadVideoThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(2);
 	});
 
 	it('does not extract an unchanged video again when reading its size fails', async () => {
