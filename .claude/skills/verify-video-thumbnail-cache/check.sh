@@ -9,20 +9,20 @@ STATUS=0
 MODEL="videoThumbnail"
 WORKERS="${WORKERS:-4}"
 
-RULES="oneExtractionPerVideoVersion oneExtractionAtATime failsOnlyOnOwnError callersNeverReject extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail callerWaiting"
+RULES="oneExtractionPerVideoVersion oneExtractionAtATime failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail pendingEntrySettles"
 
 echo "Tool output: $WORK"
 
 ANCHORS=(
-	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready') {"
-	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'pending') {"
-	"app/lib/methods/videoThumbnail.ts|return entry.request;"
+	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready' || entry?.state === 'pending') {"
+	"app/lib/methods/videoThumbnail.ts|return Promise.resolve();"
 	"app/lib/methods/videoThumbnail.ts|const requestGeneration = cacheGeneration;"
-	"app/lib/methods/videoThumbnail.ts|const request = resolveThumbnail(videoUri, entry)"
+	"app/lib/methods/videoThumbnail.ts|return resolveThumbnail(videoUri, entry)"
 	"app/lib/methods/videoThumbnail.ts|return entry ?? { state: 'failed', videoVersion: null };"
-	"app/lib/methods/videoThumbnail.ts|if (requestGeneration !== cacheGeneration) {"
+	"app/lib/methods/videoThumbnail.ts|if (requestGeneration === cacheGeneration) {"
 	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, settled);"
-	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending', request });"
+	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending' });"
+	"app/lib/methods/videoThumbnail.ts|const notifyListeners = () => listeners.forEach(listener => listener());"
 	"app/lib/methods/videoThumbnail.ts|cacheGeneration += 1;"
 	"app/lib/methods/videoThumbnail.ts|entries.clear();"
 	"app/lib/methods/videoThumbnail.ts|return video.exists ? { size: video.size, modificationTime: video.modificationTime } : null;"
@@ -42,6 +42,8 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });"
 	"app/lib/methods/videoThumbnail.ts|await FileSystem.moveAsync({ from: uri, to: thumbnailPath });"
 	"app/lib/methods/handleMediaDownload.ts|await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);"
+	"app/containers/message/hooks/useVideoThumbnail.ts|const thumbnailUri = useSyncExternalStore(subscribeToVideoThumbnails, () =>"
+	"app/containers/message/hooks/useVideoThumbnail.ts|localVideoUri ? getCachedVideoThumbnail(localVideoUri) : null"
 	"app/containers/message/hooks/useVideoThumbnail.ts|loadVideoThumbnail(localVideoUri);"
 	"app/containers/message/hooks/useVideoThumbnail.ts|}, [localVideoUri]);"
 	"app/containers/message/components/Attachments/Video.tsx|if (!localUri || !LOCAL_DOCUMENT_DIRECTORY || !localUri.startsWith(LOCAL_DOCUMENT_DIRECTORY)) {"
@@ -73,6 +75,11 @@ if ! grep -A1 -F "await deleteMediaFiles(server);" "$REPO_ROOT/app/lib/methods/c
 	STATUS=1
 fi
 
+if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "notifyListeners();"; then
+	echo "DRIFT app/lib/methods/videoThumbnail.ts: setEntry no longer notifies listeners right after entries.set"
+	STATUS=1
+fi
+
 variant() {
 	local run="$1" only="$2"
 	shift 2
@@ -90,8 +97,8 @@ for find, replace in zip(edits[0::2], edits[1::2]):
 for rule in rules.split():
     if rule == only:
         continue
-    if rule == "callerWaiting":
-        text = text.replace("/** @leadsTo callerSettled */\nexport const callerWaiting = ", "const callerWaiting = ", 1)
+    if rule == "pendingEntrySettles":
+        text = text.replace("/** @leadsTo entrySettled */\nexport const pendingEntrySettles = ", "const pendingEntrySettles = ", 1)
     else:
         text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
 open(target, "w").write(text)
@@ -166,7 +173,7 @@ CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on ev
 	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
 
 mutant no-shared-request oneExtractionPerVideoVersion \
-	"if (entries[v] === 'pending') {" "if (entries[v] === 'pending' && false) {"
+	"if (entries[v] === 'ready' || entries[v] === 'pending') {" "if (entries[v] === 'ready') {"
 mutant retries-unchanged-file oneExtractionPerVideoVersion \
 	"} else if (isSameVideoVersion(getVideoVersion(videoOf(r)), previousFailure[r])) {" "} else if (false) {"
 mutant failure-recorded-without-version oneExtractionPerVideoVersion \
@@ -208,14 +215,17 @@ mutant tail-without-catch failsOnlyOnOwnError \
 	"		extractionQueueTail = 'resolved';
 		failOnOwnReadError(r);" "		extractionQueueTail = 'rejected';
 		failOnOwnReadError(r);"
-mutant no-failure-handler-rejects callersNeverReject \
+mutant no-failure-handler-rejects loadNeverRejects \
 	"	settleRequest(r, 'null', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
-mutant no-failure-handler-hangs callerWaiting \
+mutant no-failure-handler-hangs pendingEntrySettles \
 	"	settleRequest(r, 'null', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
+mutant settle-without-notify subscribersNotifiedOnSettle \
+	"	subscribersSeeReady[v] = entry === 'ready';
+" ""
 mutant source-ignores-download-status extractsOnlyEligibleVideos \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "underDocumentDirectory[v] && !encrypted[v] && isPlayable(v);"
 mutant source-ignores-encryption extractsOnlyEligibleVideos \

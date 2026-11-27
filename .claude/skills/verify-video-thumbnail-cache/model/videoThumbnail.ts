@@ -5,7 +5,7 @@ type VideoType = 'video/mp4' | 'video/webm' | 'none';
 type EntryState = 'none' | 'pending' | 'ready' | 'failed';
 type VideoVersion = 'null' | 'partial' | 'encrypted' | 'complete';
 type PreviousFailure = VideoVersion | 'noFailure';
-type RequestOutcome = 'open' | 'uri' | 'null' | 'rejected';
+type RequestOutcome = 'uri' | 'null' | 'rejected';
 type RequestStage = 'idle' | 'versionCheck' | 'diskCheck' | 'queued' | 'extracting';
 type QueueTail = 'resolved' | 'rejected';
 type DiskCheckOutcome = 'exists' | 'missing' | 'rejects';
@@ -29,7 +29,7 @@ let effectsRun = 0;
 let cacheGeneration = 0;
 let entries: Record<Video, EntryState> = { v1: 'none', v2: 'none' };
 let failedVideoVersion: Record<Video, VideoVersion> = { v1: 'null', v2: 'null' };
-let pendingRequest: Record<Video, Request> = { v1: 'v1x', v2: 'v2x' };
+let subscribersSeeReady: Record<Video, boolean> = { v1: false, v2: false };
 let stage: Record<Request, RequestStage> = { v1x: 'idle', v1y: 'idle', v2x: 'idle', v2y: 'idle' };
 let requestGeneration: Record<Request, number> = { v1x: 0, v1y: 0, v2x: 0, v2y: 0 };
 let previousFailure: Record<Request, PreviousFailure> = {
@@ -40,8 +40,6 @@ let previousFailure: Record<Request, PreviousFailure> = {
 };
 let requestVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
 let extractionVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
-let requestOutcome: Record<Request, RequestOutcome> = { v1x: 'open', v1y: 'open', v2x: 'open', v2y: 'open' };
-let waitingCallers: Record<Request, number> = { v1x: 0, v1y: 0, v2x: 0, v2y: 0 };
 let queue: Request[] = [];
 let running: Request[] = [];
 let extractionQueueTail: QueueTail = 'resolved';
@@ -52,7 +50,7 @@ let frameTriedOnCurrentFile: Record<Video, boolean> = { v1: false, v2: false };
 let currentRequestExtractedCurrentFile: Record<Video, boolean> = { v1: false, v2: false };
 let owedCompleteFileThumbnail: Record<Video, boolean> = { v1: false, v2: false };
 let extractedSameVersionTwice = false;
-let callersGotRejection = false;
+let loadRejected = false;
 let failedWithoutOwnError = false;
 let completeFileLeftWithoutThumbnail = false;
 let extractedIneligible = false;
@@ -96,22 +94,25 @@ const changeVideoFile = (v: Video, file: VideoFile) => {
 	currentRequestExtractedCurrentFile[v] = false;
 };
 
+const setEntry = (v: Video, entry: EntryState) => {
+	entries[v] = entry;
+	subscribersSeeReady[v] = entry === 'ready';
+};
+
 const settleRequest = (r: Request, outcome: RequestOutcome, version: VideoVersion) => {
 	const v = videoOf(r);
 	if (outcome === 'rejected') {
-		callersGotRejection = callersGotRejection || waitingCallers[r] > 0;
-		requestOutcome[r] = 'rejected';
+		loadRejected = true;
 	} else if (isCurrentRequest(r) && outcome === 'uri') {
-		entries[v] = 'ready';
+		setEntry(v, 'ready');
 		failedVideoVersion[v] = 'null';
 		owedCompleteFileThumbnail[v] = false;
 	} else if (isCurrentRequest(r)) {
-		entries[v] = 'failed';
+		setEntry(v, 'failed');
 		failedVideoVersion[v] = version;
 		failedWithoutOwnError = failedWithoutOwnError || !ownError[r];
 		completeFileLeftWithoutThumbnail = completeFileLeftWithoutThumbnail || owedCompleteFileThumbnail[v];
 	}
-	waitingCallers[r] = 0;
 	stage[r] = 'idle';
 	requestGeneration[r] = 0;
 	previousFailure[r] = 'noFailure';
@@ -119,9 +120,6 @@ const settleRequest = (r: Request, outcome: RequestOutcome, version: VideoVersio
 	extractionVideoVersion[r] = 'null';
 	eligibleWhenRequested[r] = true;
 	ownError[r] = false;
-	if (entries[v] !== 'pending') {
-		pendingRequest[v] = firstSlot(v);
-	}
 };
 
 const outerCatchFailureVersion = (r: Request): VideoVersion => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);
@@ -148,16 +146,7 @@ const getThumbnailAsync = (r: Request) => {
 };
 
 const loadVideoThumbnail = (v: Video) => {
-	if (entries[v] === 'ready') {
-		return;
-	}
-	if (entries[v] === 'pending') {
-		if (requestOutcome[pendingRequest[v]] === 'rejected') {
-			callersGotRejection = true;
-		}
-		if (requestOutcome[pendingRequest[v]] === 'open') {
-			waitingCallers[pendingRequest[v]] += 1;
-		}
+	if (entries[v] === 'ready' || entries[v] === 'pending') {
 		return;
 	}
 	const r = freeSlot(v);
@@ -167,11 +156,8 @@ const loadVideoThumbnail = (v: Video) => {
 	stage[r] = entries[v] === 'failed' ? 'versionCheck' : 'diskCheck';
 	eligibleWhenRequested[r] = isEligible(v);
 	ownError[r] = false;
-	requestOutcome[r] = 'open';
-	waitingCallers[r] = 1;
 	failedVideoVersion[v] = 'null';
 	entries[v] = 'pending';
-	pendingRequest[v] = r;
 };
 
 export const thumbnailEffectRuns = (v: Video) => {
@@ -227,7 +213,7 @@ const resetVideoThumbnails = () => {
 	cacheGeneration += 1;
 	entries = { v1: 'none', v2: 'none' };
 	failedVideoVersion = { v1: 'null', v2: 'null' };
-	pendingRequest = { v1: 'v1x', v2: 'v2x' };
+	subscribersSeeReady = { v1: false, v2: false };
 };
 
 export const mediaCacheCleared = () => {
@@ -329,8 +315,12 @@ export const oneExtractionAtATime = () => running.length <= 1;
 /** A video's thumbnail fails only because its own version read, disk check, frame extraction or move failed, never because an earlier one did. */
 export const failsOnlyOnOwnError = () => !failedWithoutOwnError;
 
-/** No caller of loadVideoThumbnail gets a rejected promise; a failure resolves null. */
-export const callersNeverReject = () => !callersGotRejection;
+/** The promise loadVideoThumbnail returns never rejects; a failure settles the entry as failed. */
+export const loadNeverRejects = () => !loadRejected;
+
+/** Subscribers are notified whenever a request settles the entry, so what they read through getCachedVideoThumbnail is the entry's current state. */
+export const subscribersNotifiedOnSettle = () =>
+	subscribersSeeReady.v1 === (entries.v1 === 'ready') && subscribersSeeReady.v2 === (entries.v2 === 'ready');
 
 /** A frame is extracted only from a video file on disk that is decrypted, in the app's document directory and of a supported type. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
@@ -344,12 +334,10 @@ export const shownThumbnailIsOnDisk = () =>
 export const completedVideoGetsThumbnail = () => !completeFileLeftWithoutThumbnail;
 
 // eslint-disable-next-line no-unused-vars
-const callerSettled = (v: Video) =>
-	waitingCallers[firstSlot(v)] === 0 && waitingCallers[secondSlot(v)] === 0 && entries[v] !== 'pending';
+const entrySettled = (v: Video) => entries[v] !== 'pending';
 
-/** @leadsTo callerSettled */
-export const callerWaiting = (v: Video) =>
-	waitingCallers[firstSlot(v)] > 0 || waitingCallers[secondSlot(v)] > 0 || entries[v] === 'pending';
+/** @leadsTo entrySettled */
+export const pendingEntrySettles = (v: Video) => entries[v] === 'pending';
 
 /** @terminating */
 export const nothingInFlight = () =>
