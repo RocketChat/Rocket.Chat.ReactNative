@@ -1,4 +1,5 @@
 type Vars = Record<string, any>;
+type VideoName = 'v1' | 'v2';
 
 const entryLabel: Record<string, string> = {
 	none: 'not requested',
@@ -7,7 +8,12 @@ const entryLabel: Record<string, string> = {
 	failed: 'failed'
 };
 
-const holds = (collection: unknown, video: string) => Object.values(collection ?? {}).includes(video);
+const stageLabel: Record<string, string> = {
+	sizeCheck: 'reading the video size',
+	diskCheck: 'checking disk',
+	queued: 'waiting in queue',
+	extracting: 'frame extracting'
+};
 
 const fileLabel: Record<string, string> = {
 	absent: 'no video file',
@@ -15,14 +21,20 @@ const fileLabel: Record<string, string> = {
 	complete: 'video file complete'
 };
 
-const thumbnailLabel = (vars: Vars, video: 'v1' | 'v2') => {
-	if (holds(vars.running, video)) return 'frame extracting';
-	if (holds(vars.queue, video)) return 'waiting in queue';
-	if (holds(vars.diskChecks, video)) return 'checking disk';
-	return `thumbnail ${entryLabel[vars.entries[video]]}`;
+const requestsOf = (video: VideoName) => (video === 'v1' ? ['v1x', 'v1y'] : ['v2x', 'v2y']);
+
+const requestLabel = (vars: Vars, request: string) =>
+	`${stageLabel[vars.stage[request]]}${vars.requestGeneration[request] !== vars.cacheGeneration ? ' (started before Clear cache)' : ''}`;
+
+const thumbnailLabel = (vars: Vars, video: VideoName) => {
+	const inFlight = requestsOf(video).filter(request => vars.stage[request] !== 'idle');
+	const entry = vars.entries[video];
+	const failedSize = entry === 'failed' ? ` at video size ${vars.failedVideoSize[video]}` : '';
+	const requests = inFlight.map(request => requestLabel(vars, request)).join(', ');
+	return `thumbnail ${entryLabel[entry]}${failedSize}${requests ? `; ${requests}` : ''}`;
 };
 
-const videoLabel = (vars: Vars, video: 'v1' | 'v2') =>
+const videoLabel = (vars: Vars, video: VideoName) =>
 	`${thumbnailLabel(vars, video)}; ${fileLabel[vars.videoFile[video]]}${vars.thumbnailOnDisk[video] ? ', thumbnail file on disk' : ''}`;
 
 export const title = 'Video thumbnail cache';
@@ -40,8 +52,9 @@ const stepLabels: Record<string, string | null> = {
 	messageRemountsOnCachedFile: 'the message mounts again and finds the video file on disk',
 	mediaCacheCleared: 'you clear the cache in Settings',
 	fileDecrypted: 'the video is decrypted',
+	sizeCheckSettles: 'the video size read answers',
 	diskCheckSettles: 'the disk check answers',
-	extractionStarts: 'the queue starts the frame extraction',
+	extractionStarts: 'the queue starts the extraction: the size read in the queue answers and the decoder opens the file',
 	extractionSettles: 'the frame extraction finishes'
 };
 

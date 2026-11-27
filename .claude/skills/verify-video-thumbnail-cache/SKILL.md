@@ -1,6 +1,6 @@
 ---
 name: verify-video-thumbnail-cache
-description: Model-checks the video thumbnail cache (loadVideoThumbnail, runSerially and resolveThumbnail in app/lib/methods/videoThumbnail.ts, useVideoThumbnail, and getThumbnailSource in the message Video attachment) over every order of message mounts and re-renders, downloads that finish or are cancelled, cache hits on the video file, Clear cache, decryption, disk checks and frame extractions that settle or fail. Use before merging a change to those files or to the media download cache, or when a video frame is extracted twice, extractions pile up, a failed thumbnail retries or hangs, a thumbnail shows blank, or a frame is extracted from a remote, partly downloaded, encrypted or unsupported video.
+description: Model-checks the video thumbnail cache (loadVideoThumbnail, resolveThumbnail, runSerially and resetVideoThumbnails in app/lib/methods/videoThumbnail.ts, useVideoThumbnail, getThumbnailSource in the message Video attachment, and the reset in clearCacheAndReconnect) over every order of message mounts and re-renders, downloads that finish or are cancelled, cache hits on the video file, Clear cache, decryption, size reads, disk checks and frame extractions that settle or fail. Use before merging a change to those files or to the media download cache, or when a video frame is extracted twice, extractions pile up, a failed thumbnail retries or never recovers, a thumbnail hangs or shows blank after Clear cache, or a frame is extracted from a remote, encrypted or unsupported video.
 metadata:
   covers:
     - app/lib/methods/videoThumbnail.ts
@@ -14,63 +14,76 @@ metadata:
 
 # Verify the video thumbnail cache
 
-One tla-ts model, `model/videoThumbnail.ts`, checked by TLC over every order of its events. It holds two video URIs (`v1`, `v2`). Each starts in every combination of download status (`notDownloaded`, `loading`, `downloaded`), still encrypted or not (`currentFile.e2e === 'pending'`), `title_link` under `LOCAL_DOCUMENT_DIRECTORY` or not, `video_type` (`video/mp4`, an unsupported `video/webm`, or none), the video file on disk (`absent`, `partial`, `complete`), a download in flight or not, and the `<video>.thumbnail.jpg` file on disk or not, limited by `consistentStart` (a download in flight has a partial file, a downloaded status has a complete file, a thumbnail file has a complete video next to it). `status` is the view of the message that is mounted now; the disk and the download are shared by every mount. The events are:
+One tla-ts model, `model/videoThumbnail.ts`, checked by TLC over every order of its events. It holds two video URIs (`v1`, `v2`). Each starts in every combination of download status (`notDownloaded`, `loading`, `downloaded`), still encrypted or not (`currentFile.e2e === 'pending'`), `title_link` under `LOCAL_DOCUMENT_DIRECTORY` or not, `video_type` (`video/mp4`, an unsupported `video/webm`, or none), the video file on disk (`absent`, `partial`, `complete`), a download in flight or not, and the `<video>.thumbnail.jpg` file on disk or not, limited by `consistentStart` (a download in flight has a partial file, a downloaded status has a complete file, a thumbnail file has a complete video next to it). `status` is the view of the message that is mounted now; the disk and the download are shared by every mount.
+
+A video file gets a new version each time its content changes: a download starts, a download finishes, or Clear cache deletes it. `frameTriedOnCurrentFile` and `currentRequestExtractedCurrentFile` record whether a frame was extracted from the current version, by any request and by a request from the current `cacheGeneration`. The size that `getVideoSize` reads is `null` (no file), `partial` or `complete`; one partial size stands for every partial size.
+
+Each video has two request slots (`v1x`, `v1y`; `v2x`, `v2y`), because at most two requests for one video are in flight: one started before Clear cache and one after. A request remembers its `cacheGeneration`, the failed entry's `videoSize` it started from (`previousFailure`) the size its read before the queue returned (`requestVideoSize`) and the size its read inside the queue returned (`extractionVideoSize`), and moves through the stages of `resolveThumbnail`: `sizeCheck`, `diskCheck`, `queued`, `extracting`. The events are:
 
 - `thumbnailEffectRuns`: a message with the video mounts or re-renders and the `useVideoThumbnail` effect runs. It calls `loadVideoThumbnail` only when the model's mirror of `getThumbnailSource` returns a source. At most `MAX_EFFECTS = 3` runs in total, spread over both videos in every way.
 - `downloadStarts` (the Android legacy `downloadResumableTask` in expo-file-system writes into the target path as bytes arrive, so the file is `partial` from the start), `downloadCancelled` (`networkTaskCancelAsync` cancels the call and leaves the partial file), `downloadFinishes` (which also moves `title_link` into the document directory, as `useMediaAutoDownload` does with `setFileOverrides`), and `fileDecrypted`.
 - `messageRemountsOnCachedFile`: a message with the video mounts again and `checkCache` in `useMediaAutoDownload` finds the video path on disk (`getMediaCache` is `getInfoAsync`, which says `exists` for a partial file): status `downloaded`, `title_link` local. `checkCache` runs before `isDownloadActive`.
-- `mediaCacheCleared`: Clear cache in Settings (`clearCacheAndReconnect`): `deleteMediaFiles` deletes the server's media folder, thumbnails included, and the database reset brings messages back with a remote `title_link`. The module's `entries`, queue and in-flight work survive, because the JS bundle does not reload. At most once.
+- `mediaCacheCleared`: Clear cache in Settings (`clearCacheAndReconnect`): `deleteMediaFiles` deletes the server's media folder, thumbnails included, then `resetVideoThumbnails` bumps `cacheGeneration` and clears `entries`, and the database reset brings messages back with a remote `title_link`. The queue and the in-flight requests survive, because the JS bundle does not reload. At most once.
+- `sizeCheckSettles`: the `getVideoSize` at the start of `resolveThumbnail` answers, or rejects. After a failure with the same size, the request fails again without extracting and records that size. A rejection reaches the `.catch` in `loadVideoThumbnail`, which keeps the failed entry's `videoSize` (`null` when there was no failure).
 - `diskCheckSettles`: `FileSystem.getInfoAsync(<video>.thumbnail.jpg)` answers from the disk (exists or missing), or rejects.
-- `extractionStarts`: `runSerially` starts the next queued task once the run before it settled (`extractionQueueTail.then(task)`).
-- `extractionSettles`: `getThumbnailAsync` + `moveAsync` save the frame (only while the video file exists; it writes the thumbnail file), or one of them rejects.
+- `extractionStarts`: `runSerially` starts the next queued task once the run before it settled (`extractionQueueTail.then(task)`). The task, `extractThumbnail`, reads the size again and starts `getThumbnailAsync` on the file as it is now; a rejected read rejects the run, which the outer `.catch` turns into a failure. The size read and the decoder opening the file are one step (see Scope and assumptions).
+- `extractionSettles`: `getThumbnailAsync` + `moveAsync` save the frame (only while the video file exists; it writes the thumbnail file), or one of them rejects and the failed entry records the size read inside the queue.
 
-The disk check, the queue start and the extraction settle are `@fair`: they happen eventually unless something stops them.
-
-`PARTIAL_FILE_CACHE_HITS = 0` limits cache hits to complete files and `CACHE_CLEARS = 0` turns off Clear cache. `check.sh` sets both to 0 for the run that shows every other rule holds, for the 2024 counter-model and for the mutants, so the open bugs below do not mask them.
+Every request settles through `settleRequest`, the mirror of the `.catch(...).then(...)` in `loadVideoThumbnail`: a request from an older `cacheGeneration` resolves `null` and writes no entry. The size reads, the disk check, the queue start and the extraction settle are `@fair`: they happen eventually unless something stops them.
 
 `CODE_2024 = 1` switches the effect to the 2024 `Thumbnail` (`git show c34a1101cd -- app/containers/message/Components/Attachments/Video.tsx`): `getThumbnailAsync(url)` in every mount's effect, on whatever URL the attachment has, with no cache and no queue.
 
 ## Rules
 
-| Rule                                       | Plain sentence                                                                                                                 | Harm when broken                                                           |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `oneExtractionPerVideo`                    | Each video URI gets at most one frame extraction (`getThumbnailAsync`) for the life of the module.                             | Scrolling a Room re-decodes the same video again and again.                |
-| `oneExtractionAtATime`                     | At most one frame extraction runs at a time.                                                                                   | Several videos decode at once and the Room stutters or runs out of memory. |
-| `failsOnlyOnOwnError`                      | A video's thumbnail fails only because its own disk check, extraction or move failed, never because an earlier one did.        | One broken video stops every later thumbnail (the queue stalls).           |
-| `failedNeverRetries`                       | A video whose thumbnail failed is never extracted again in the session.                                                        | A broken video is decoded on every mount.                                  |
-| `callersNeverReject`                       | No caller of `loadVideoThumbnail` gets a rejected promise; a failure resolves `null`.                                          | Unhandled rejections from the hook's effect.                               |
-| `callerWaiting` (`@leadsTo callerSettled`) | Every caller waiting on a video's request, and the video's `pending` entry, settles eventually.                                | A thumbnail spinner or placeholder that never resolves.                    |
-| `extractsOnlyEligibleVideos`               | A frame is extracted only from a video that is downloaded, decrypted, in the app's document directory and of a supported type. | Decoding a remote URL (network use), a partial file or an encrypted file.  |
-| `shownThumbnailIsOnDisk`                   | A message shows a video thumbnail only when the thumbnail file is on disk.                                                     | A blank frame where the video thumbnail should be.                         |
+| Rule                                       | Plain sentence                                                                                                                                                                                                                                                | Harm when broken                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `oneExtractionPerVideoVersion`             | A request from the current cache generation extracts a frame (`getThumbnailAsync`) at most once per version of a video file. With no file change and no Clear cache, a video is extracted at most once, and a failure is retried only after the file changed. | Scrolling a Room re-decodes the same video again and again.                            |
+| `oneExtractionAtATime`                     | At most one frame extraction runs at a time.                                                                                                                                                                                                                  | Several videos decode at once and the Room stutters or runs out of memory.             |
+| `failsOnlyOnOwnError`                      | A video's thumbnail fails only because its own size read, disk check, extraction or move failed, never because an earlier one did.                                                                                                                            | One broken video stops every later thumbnail (the queue stalls).                       |
+| `callersNeverReject`                       | No caller of `loadVideoThumbnail` gets a rejected promise; a failure resolves `null`.                                                                                                                                                                         | Unhandled rejections from the hook's effect.                                           |
+| `callerWaiting` (`@leadsTo callerSettled`) | Every caller waiting on a video's request, and the video's `pending` entry, settles eventually.                                                                                                                                                               | A thumbnail spinner or placeholder that never resolves.                                |
+| `extractsOnlyEligibleVideos`               | A frame is extracted only from a video file on disk that is decrypted, in the app's document directory and of a supported type.                                                                                                                               | Decoding a remote URL (network use) or an encrypted file.                              |
+| `shownThumbnailIsOnDisk`                   | A mounted message shows a video thumbnail only when the thumbnail file is on disk, also after Clear cache deleted it.                                                                                                                                         | A blank frame where the video thumbnail should be.                                     |
+| `completedVideoGetsThumbnail`              | When a message mounts with the complete video file after its thumbnail failed on an older file (such as a partial download), that request extracts from the complete file or finds its thumbnail on disk, unless its own read fails.                          | A video keeps the placeholder for the rest of the session though its file is complete. |
+
+`oneExtractionPerVideoVersion` leaves out a request started before Clear cache: it can still wait in the disk check or the queue while the video downloads again, and then extract the new file once more next to the new request. Its result is dropped, so the cost is one extra decode; the promise covers one cache generation.
+
+`extractsOnlyEligibleVideos` accepts a partial file: `checkCache` reports a partial file as downloaded, and the fix for that case is to retry once the file is complete (`completedVideoGetsThumbnail`), not to stop the extraction.
 
 TLC also checks `NoDeadlock`: every state where nothing can happen has finished all its work (`nothingInFlight`).
 
 ## When to run it
 
-Run it when a diff touches a file in `metadata.covers`, adds another caller of `loadVideoThumbnail` or `getThumbnailAsync`, or changes when `useMediaAutoDownload` sets `title_link` or `isEncrypted`. Look functions up by name; line numbers move.
+Run it when a diff touches a file in `metadata.covers`, adds another caller of `loadVideoThumbnail`, `resetVideoThumbnails` or `getThumbnailAsync`, or changes when `useMediaAutoDownload` sets `title_link` or `isEncrypted`. Look functions up by name; line numbers move.
 
 ## Run
 
 From the repo root:
 
 ```sh
-.claude/skills/verify-video-thumbnail-cache/check.sh   # about 5 min
+.claude/skills/verify-video-thumbnail-cache/check.sh   # about 21 min; each liveness run of callerWaiting takes about 6
 ```
 
 The script:
 
-1. Greps the covered files for the lines the model mirrors (the `ANCHORS` list). `DRIFT` means one is gone: the code changed under the model.
+1. Greps the covered files for the lines the model mirrors (the `ANCHORS` list), and checks that `resetVideoThumbnails()` is the line right after `await deleteMediaFiles(server);`. `DRIFT` means one is gone: the code changed under the model.
 2. Copies the model into a fresh `mktemp -d` (printed as `Tool output:`) and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts` once per rule, with that rule alone exported, because TLC stops at the first broken rule.
-3. Runs the 2024 counter-model and one mutant per guard. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule.
+3. Expects every rule to hold on the current code, runs the 2024 counter-model against the three rules it must break (the other rules describe a cache the 2024 code does not have), and one mutant per guard. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule.
 
 It exits 0 exactly when the output is:
 
 ```
-BUG   current code: breaks extractsOnlyEligibleVideos shownThumbnailIsOnDisk
-PASS  current code without partial-file cache hits or cache clears: every rule holds
-KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks oneExtractionPerVideo oneExtractionAtATime extractsOnlyEligibleVideos
-CAUGHT  mutant no-shared-request: oneExtractionPerVideo
-CAUGHT  mutant failure-not-cached: failedNeverRetries
+PASS  current code: every rule holds
+KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos
+CAUGHT  mutant no-shared-request: oneExtractionPerVideoVersion
+CAUGHT  mutant retries-unchanged-file: oneExtractionPerVideoVersion
+CAUGHT  mutant failure-recorded-without-size: oneExtractionPerVideoVersion
+CAUGHT  mutant pre-queue-size-recorded: oneExtractionPerVideoVersion
+CAUGHT  mutant size-read-after-failure: completedVideoGetsThumbnail
+CAUGHT  mutant outer-catch-records-null: oneExtractionPerVideoVersion
+CAUGHT  mutant failure-never-retried: completedVideoGetsThumbnail
+CAUGHT  mutant no-reset-call: shownThumbnailIsOnDisk
+CAUGHT  mutant no-generation-check: completedVideoGetsThumbnail
 CAUGHT  mutant no-serial-queue: oneExtractionAtATime
 CAUGHT  mutant tail-without-catch: failsOnlyOnOwnError
 CAUGHT  mutant no-failure-handler-rejects: callersNeverReject
@@ -82,47 +95,59 @@ CAUGHT  mutant source-ignores-type: extractsOnlyEligibleVideos
 CAUGHT  mutant no-exists-check: shownThumbnailIsOnDisk
 ```
 
-`BUG` lists the open bugs (`OPEN_BUGS` in `check.sh`), recorded so the check passes while they stay open:
-
-- `extractsOnlyEligibleVideos`: on Android a message mounts again while its video is still downloading, or after a cancelled download; `checkCache` finds the partial file and reports `downloaded`, so `getThumbnailSource` hands the partial file to `loadVideoThumbnail`. When the extraction fails, the `failed` entry keeps the placeholder for the rest of the session.
-- `shownThumbnailIsOnDisk`: a thumbnail is `ready`; Clear cache deletes it; the video downloads again to the same path, and `getCachedVideoThumbnail` returns the deleted file until the app restarts.
-
-When a fix lands, mirror it in the model, set `OPEN_BUGS` to what still breaks (empty when none), and update the expected `current code` line.
+There are no open bugs: the current code must pass every rule. When `current code` breaks one, replay its path (see Reading a result) before changing the model or the rule.
 
 `FAIL` means a rule's result changed. `MISSED` means a rule can no longer fail. `STALE` means a mutated text is gone from the model: update the mutant in `check.sh`. `ERROR` means the model did not compile or TLC stopped; read the `tlc.out` it names.
 
-The mutants, as code changes in `app/lib/methods/videoThumbnail.ts` and `Video.tsx`: drop the `pending` branch that returns `entry.request`; drop the `failed` branch that returns `null`; call `task()` directly in `runSerially`; set `extractionQueueTail = run` without `.catch`; drop the rejection handler of `resolveThumbnail(videoUri).then(...)` (checked for both rejections and the `pending` entry that never settles); drop each clause of `getThumbnailSource` (`status === 'downloaded'`, `!encrypted`, `startsWith(LOCAL_DOCUMENT_DIRECTORY)`, `isTypeSupported`); and return the thumbnail path in `resolveThumbnail` without checking `cached.exists`.
+The mutants, as code changes:
+
+- `no-shared-request`: drop the `pending` branch of `loadVideoThumbnail` that returns `entry.request`.
+- `retries-unchanged-file`: drop the `isUnchangedSinceFailure` check in `resolveThumbnail` and always retry.
+- `failure-recorded-without-size`: record `{ failedVideoSize: null }` when the decode fails, instead of the size read inside the queue.
+- `pre-queue-size-recorded`: record the size read in `resolveThumbnail` before the queue, as the code did before the size read moved into `extractThumbnail`. A download that finishes while the request waits in the queue then gets the complete file extracted twice.
+- `size-read-after-failure`: read the size again after the decode failed and record that, as an earlier version did.
+- `outer-catch-records-null`: record `failedVideoSize: null` in the `.catch` of `loadVideoThumbnail` instead of the failed entry's `videoSize`.
+- `failure-never-retried`: return `null` for a `failed` entry in `loadVideoThumbnail`, as before the partial-download fix (in the model, after `previousFailure` is read, because TypeScript narrows `entries[v]` past an earlier return).
+- `no-reset-call`: drop `resetVideoThumbnails()` from `clearCacheAndReconnect`.
+- `no-generation-check`: drop `if (requestGeneration !== cacheGeneration) return null;`, so a request started before Clear cache writes its entry.
+- `no-serial-queue`: call `task()` directly in `runSerially`.
+- `tail-without-catch`: set `extractionQueueTail = run` without `.catch`, so a size read that rejects inside the queue fails every later extraction.
+- `no-failure-handler-rejects` and `no-failure-handler-hangs`: drop the `.catch` before `.then` in `loadVideoThumbnail`, so a rejected size read or disk check rejects the caller (checked for both rejections and the `pending` entry that never settles).
+- `source-ignores-*`: drop each clause of `getThumbnailSource` (`status === 'downloaded'`, `!encrypted`, `startsWith(LOCAL_DOCUMENT_DIRECTORY)`, `isPlayable`).
+- `no-exists-check`: return the thumbnail path in `resolveThumbnail` without checking `cached.exists`.
 
 ## Reading a result
 
-Read every result with `/statechart`, on a copy of `model/videoThumbnail.ts` and `model/videoThumbnail.view.ts` in a `mktemp -d` (set `CODE_2024 = 1` there to see the 2024 paths). It gives each broken rule's shortest path as numbered steps in this model's words: "a message with the video mounts or re-renders", "the disk check answers", "the queue starts the frame extraction", "the frame extraction finishes". The full graph is over the chart budget, so it draws only bug paths.
+Read every result with `/statechart`, on a copy of `model/videoThumbnail.ts` and `model/videoThumbnail.view.ts` in a `mktemp -d` (set `CODE_2024 = 1` there to see the 2024 paths). It gives each broken rule's shortest path as numbered steps in this model's words: "a message with the video mounts or re-renders", "the disk check answers", "the queue starts the frame extraction", "the video size read answers", "the frame extraction finishes". The full graph is over the chart budget, so it draws only bug paths.
 
-Then replay the path against the real code in `app/lib/methods/__tests__/videoThumbnail.test.ts`: it mocks `getInfoAsync`, `moveAsync` and `getThumbnailAsync` and has a `deferred()` helper. Each `thumbnailEffectRuns` is a `loadVideoThumbnail(uri)` call, each `diskCheckSettles` resolves or rejects a deferred `getInfoAsync`, and each `extractionSettles` resolves or rejects a deferred `getThumbnailAsync` or `moveAsync`. For eligibility paths, drive `getThumbnailSource` through the `Video` component in a component test with `useMediaAutoDownload` mocked.
+Then replay the path against the real code in `app/lib/methods/__tests__/videoThumbnail.test.ts`: it mocks `getInfoAsync`, `moveAsync` and `getThumbnailAsync` and has a `deferred()` helper. Each `thumbnailEffectRuns` is a `loadVideoThumbnail(uri)` call; each `sizeCheckSettles`, `diskCheckSettles` and `extractionStarts` resolves or rejects a `getInfoAsync` (on the video URI for a size read, on the `.thumbnail.jpg` path for the disk check); each `extractionSettles` resolves or rejects a deferred `getThumbnailAsync` or `moveAsync`; `mediaCacheCleared` is `resetVideoThumbnails()` with the mocked disk emptied. For eligibility paths, drive `getThumbnailSource` through the `Video` component in a component test with `useMediaAutoDownload` mocked.
 
 If the path replays, the bug is in the code: fix the code, mirror the fix in the model, and rerun. If a step cannot happen in the code (the model splits one synchronous run, or misses a guard), the model is wrong: fix it to match the code and rerun. Never weaken a rule to make it pass.
 
 ## Changing the verified code on purpose
 
-When a diff changes covered code, mirror it in the model (each model function is named after the code it mirrors: `loadVideoThumbnail`, `getThumbnailAsync`, `settleRequest` for the `.then` handlers, `hasThumbnailSource` for `getThumbnailSource`, `extractionQueueTail` for the queue tail), update the `ANCHORS` in `check.sh` to the new lines, and update any mutant whose text moved. `isEligible` is the rule's statement of eligibility, not a mirror: it reads the disk (`videoFile === 'complete'`), not the message's `status`, and is captured when the request starts (`eligibleWhenRequested`). Change it only when the product decision changes. Then rerun `check.sh` and read every change in its output with `/statechart`.
+When a diff changes covered code, mirror it in the model (each model function is named after the code it mirrors: `loadVideoThumbnail`, `getThumbnailAsync`, `getVideoSize`, `resetVideoThumbnails`, `settleRequest` for the `.catch(...).then(...)` handlers, `getThumbnailSource`, `isPlayable`, `extractionQueueTail` for the queue tail), update the `ANCHORS` in `check.sh` to the new lines, and update any mutant whose text moved. `isEligible`, `frameTriedOnCurrentFile`, `currentRequestExtractedCurrentFile` and `owedCompleteFileThumbnail` are the rules' bookkeeping, not mirrors: they read the disk and the history, not the code's state. Change them only when the product decision changes. Then rerun `check.sh` and read every change in its output with `/statechart`.
 
 ## Scope and assumptions
 
-- Bounds: two video URIs, three effect runs in total, every outcome of every async call. A pass covers this model, not every number of videos or mounts.
-- One step per JS task: a `.then` continuation runs with no other app event in between, as on the JS thread. `extractionStarts` is its own step even though, with an idle queue, the task starts in the same microtask flush as the disk check; that only adds orders, so it cannot hide a bug.
+- Bounds: two video URIs, three effect runs in total, two request slots per video, one Clear cache, every outcome of every async call. A pass covers this model, not every number of videos or mounts.
+- One step per JS task: a `.then` continuation runs with no other app event in between, as on the JS thread. `extractionStarts` is its own step even though, with an idle queue, the task starts in the same microtask flush as the disk check; that only adds orders, so it cannot hide a bug. Clear cache is one step: the app shows `ROOT_LOADING` from before `deleteMediaFiles` until after the reset, so no message mounts in between.
+- The size read inside the queue and the decoder opening the file are one step: a download cannot finish between `getVideoSize` in `extractThumbnail` and `getThumbnailAsync` reading the file. This is an accepted window of one native round trip; inside it, a download that completes leaves a failed decode recorded with the partial size, and the next mount decodes the complete file a second time. The wait in the queue is not part of that step: a download can finish there, and `oneExtractionPerVideoVersion` holds across it.
+- One partial size: a partial file that grows but stays partial keeps its size in the model, so a retry on a grown partial file is not explored. Each such retry is on a new size, so it cannot break `oneExtractionPerVideoVersion`.
 - Download status goes back from `downloaded` only through Clear cache, and a file never becomes encrypted again. Clear cache is the only deletion modeled; it also stops in-flight downloads.
-- One string per file: the local `title_link` of a video is the same string from `downloadAsync`, `getInfoAsync` and the database, with no query string, so no two URIs share a `getVideoThumbnailPath` and no disk check races another URI's extraction of the same thumbnail file. One URI's disk check always settles before its own extraction is queued. `moveAsync` overwrites an existing file on iOS (`removeFile` first) and Android (`renameTo`).
+- One string per file: the local `title_link` of a video is the same string from `downloadAsync`, `getInfoAsync` and the database, so no two URIs share a `getVideoThumbnailPath`. One request's disk check always settles before its own extraction is queued. `moveAsync` overwrites an existing file on iOS (`removeFile` first) and Android (`renameTo`).
 - iOS downloads land at the path only when complete; the model's partial file is the Android behavior, a superset of iOS.
-- Not covered: listeners (`subscribeToVideoThumbnails`, `useSyncExternalStore` rendering), several mounts of one message with different views at once (the model keeps the latest mount's view), an encrypted file that `decryptFile` deletes on a checksum mismatch, a failed download that leaves an HTTP error body at the path, and the contents of the extracted frame.
-- `isTypeSupported` is modeled with one supported and one unsupported type; the iOS/Android lists in `SUPPORTED_TYPES` are not enumerated.
+- Not covered: listeners (`subscribeToVideoThumbnails`, `useSyncExternalStore` rendering; `resetVideoThumbnails` notifies them, which the model takes as given), several mounts of one message with different views at once (the model keeps the latest mount's view), an encrypted file that `decryptFile` deletes on a checksum mismatch, a failed download that leaves an HTTP error body at the path, two different files with the same size at one path outside Clear cache, and the contents of the extracted frame.
+- `isPlayable` is modeled with one supported and one unsupported type; the iOS/Android lists in `SUPPORTED_TYPES` are not enumerated. `_onPress` uses the same `isPlayable` but is not modeled.
 
 ## Coverage record
 
-| Code (look up by name)                                                                                                                                                          | Model                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `app/lib/methods/videoThumbnail.ts`: `loadVideoThumbnail`, `resolveThumbnail`, `runSerially`, `extractThumbnail`, `setEntry`, `entries`, `extractionQueueTail`                  | `loadVideoThumbnail`, `diskCheckSettles`, `extractionStarts`, `extractionSettles`, `settleRequest`, `getThumbnailAsync` |
-| `app/containers/message/hooks/useVideoThumbnail.ts`: `useVideoThumbnail` effect                                                                                                 | `thumbnailEffectRuns`                                                                                                   |
-| `app/containers/message/components/Attachments/Video.tsx`: `getThumbnailSource`, `isTypeSupported`, `Thumbnail`                                                                 | `hasThumbnailSource`, `isTypeSupported`                                                                                 |
-| `app/containers/message/hooks/useMediaAutoDownload.tsx`: `isEncrypted`, the `title_link` override after download, `checkCache`                                                  | `encrypted`, `fileDecrypted`, `downloadFinishes`, `messageRemountsOnCachedFile`                                         |
-| `app/lib/methods/handleMediaDownload.ts`: `downloadMediaFile`, `getMediaCache`, `cancelDownload`, `deleteMediaFiles`; `app/lib/methods/clearCache.ts`: `clearCacheAndReconnect` | `videoFile`, `downloading`, `thumbnailOnDisk`, `downloadStarts`, `downloadCancelled`, `mediaCacheCleared`               |
+| Code (look up by name)                                                                                                                                                                                                    | Model                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/lib/methods/videoThumbnail.ts`: `loadVideoThumbnail`, `resolveThumbnail`, `getVideoSize`, `runSerially`, `extractThumbnail`, `resetVideoThumbnails`, `setEntry`, `entries`, `cacheGeneration`, `extractionQueueTail` | `loadVideoThumbnail`, `sizeCheckSettles`, `diskCheckSettles`, `extractionStarts`, `extractionSettles`, `settleRequest`, `getVideoSize`, `getThumbnailAsync`, `resetVideoThumbnails` |
+| `app/containers/message/hooks/useVideoThumbnail.ts`: `useVideoThumbnail` effect                                                                                                                                           | `thumbnailEffectRuns`                                                                                                                                                               |
+| `app/containers/message/components/Attachments/Video.tsx`: `getThumbnailSource`, `isPlayable`, `Thumbnail`                                                                                                                | `getThumbnailSource`, `isPlayable`                                                                                                                                                  |
+| `app/containers/message/hooks/useMediaAutoDownload.tsx`: `isEncrypted`, the `title_link` override after download, `checkCache`                                                                                            | `encrypted`, `fileDecrypted`, `downloadFinishes`, `messageRemountsOnCachedFile`                                                                                                     |
+| `app/lib/methods/handleMediaDownload.ts`: `downloadMediaFile`, `getMediaCache`, `cancelDownload`, `deleteMediaFiles`; `app/lib/methods/clearCache.ts`: `clearCacheAndReconnect`                                           | `videoFile`, `downloading`, `thumbnailOnDisk`, `downloadStarts`, `downloadCancelled`, `mediaCacheCleared`                                                                           |
 
-Sync commit: `bce4129a84` (chore: add formal verification for video thumbnail cache); the covered code is unchanged since `0f8ddf3057` (feat: show video thumbnails in message attachments). Move it forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `c8c7c40ae3` (fix: reset video thumbnails on Clear cache and retry them after a download completes). Move it forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.

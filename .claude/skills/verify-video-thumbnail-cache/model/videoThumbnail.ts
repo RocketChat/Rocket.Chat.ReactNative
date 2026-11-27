@@ -1,16 +1,19 @@
 type Video = 'v1' | 'v2';
+type Request = 'v1x' | 'v1y' | 'v2x' | 'v2y';
 type DownloadStatus = 'notDownloaded' | 'loading' | 'downloaded';
 type VideoType = 'video/mp4' | 'video/webm' | 'none';
 type EntryState = 'none' | 'pending' | 'ready' | 'failed';
+type VideoSize = 'null' | 'partial' | 'complete';
+type PreviousFailure = VideoSize | 'noFailure';
 type RequestOutcome = 'open' | 'uri' | 'null' | 'rejected';
+type RequestStage = 'idle' | 'sizeCheck' | 'diskCheck' | 'queued' | 'extracting';
 type QueueTail = 'resolved' | 'rejected';
 type DiskCheckOutcome = 'exists' | 'missing' | 'rejects';
+type SizeReadOutcome = 'reads' | 'rejects';
 type ExtractionOutcome = 'saved' | 'thumbnailRejects' | 'moveRejects';
 type VideoFile = 'absent' | 'partial' | 'complete';
 
 const CODE_2024: number = 0;
-const PARTIAL_FILE_CACHE_HITS: number = 1;
-const CACHE_CLEARS: number = 1;
 const MAX_EFFECTS = 3;
 
 let status!: Record<Video, DownloadStatus>;
@@ -23,32 +26,53 @@ let thumbnailOnDisk!: Record<Video, boolean>;
 let cacheCleared = false;
 
 let effectsRun = 0;
+let cacheGeneration = 0;
 let entries: Record<Video, EntryState> = { v1: 'none', v2: 'none' };
-let requestOutcome: Record<Video, RequestOutcome> = { v1: 'open', v2: 'open' };
-let waitingCallers: Record<Video, number> = { v1: 0, v2: 0 };
-let diskChecks = new Set<Video>();
-let queue: Video[] = [];
-let running: Video[] = [];
+let failedVideoSize: Record<Video, VideoSize> = { v1: 'null', v2: 'null' };
+let pendingRequest: Record<Video, Request> = { v1: 'v1x', v2: 'v2x' };
+let stage: Record<Request, RequestStage> = { v1x: 'idle', v1y: 'idle', v2x: 'idle', v2y: 'idle' };
+let requestGeneration: Record<Request, number> = { v1x: 0, v1y: 0, v2x: 0, v2y: 0 };
+let previousFailure: Record<Request, PreviousFailure> = {
+	v1x: 'noFailure',
+	v1y: 'noFailure',
+	v2x: 'noFailure',
+	v2y: 'noFailure'
+};
+let requestVideoSize: Record<Request, VideoSize> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
+let extractionVideoSize: Record<Request, VideoSize> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
+let requestOutcome: Record<Request, RequestOutcome> = { v1x: 'open', v1y: 'open', v2x: 'open', v2y: 'open' };
+let waitingCallers: Record<Request, number> = { v1x: 0, v1y: 0, v2x: 0, v2y: 0 };
+let queue: Request[] = [];
+let running: Request[] = [];
 let extractionQueueTail: QueueTail = 'resolved';
 
-let eligibleWhenRequested: Record<Video, boolean> = { v1: true, v2: true };
-let extractions: Record<Video, number> = { v1: 0, v2: 0 };
+let eligibleWhenRequested: Record<Request, boolean> = { v1x: true, v1y: true, v2x: true, v2y: true };
+let ownError: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
+let frameTriedOnCurrentFile: Record<Video, boolean> = { v1: false, v2: false };
+let currentRequestExtractedCurrentFile: Record<Video, boolean> = { v1: false, v2: false };
+let owedCompleteFileThumbnail: Record<Video, boolean> = { v1: false, v2: false };
+let extractedSameVersionTwice = false;
 let callersGotRejection = false;
-let ownErrors = new Set<Video>();
-let failedOnce = new Set<Video>();
-let extractedAfterFailure = false;
+let failedWithoutOwnError = false;
+let completeFileLeftWithoutThumbnail = false;
 let extractedIneligible = false;
 
-const isTypeSupported = (type: VideoType) => type === 'video/mp4';
+const videoOf = (r: Request): Video => (r === 'v1x' || r === 'v1y' ? 'v1' : 'v2');
+const firstSlot = (v: Video): Request => (v === 'v1' ? 'v1x' : 'v2x');
+const secondSlot = (v: Video): Request => (v === 'v1' ? 'v1y' : 'v2y');
+const freeSlot = (v: Video): Request => (stage[firstSlot(v)] === 'idle' ? firstSlot(v) : secondSlot(v));
 
-const hasThumbnailSource = (v: Video) =>
-	underDocumentDirectory[v] &&
-	(videoType[v] === 'none' || isTypeSupported(videoType[v])) &&
-	status[v] === 'downloaded' &&
-	!encrypted[v];
+const isCurrentRequest = (r: Request) => requestGeneration[r] === cacheGeneration;
+
+const getVideoSize = (v: Video): VideoSize => (videoFile[v] === 'absent' ? 'null' : videoFile[v]);
+
+const isPlayable = (v: Video) => videoType[v] === 'none' || videoType[v] === 'video/mp4';
+
+const getThumbnailSource = (v: Video) =>
+	underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);
 
 const isEligible = (v: Video) =>
-	videoFile[v] === 'complete' && !encrypted[v] && underDocumentDirectory[v] && videoType[v] !== 'video/webm';
+	videoFile[v] !== 'absent' && !encrypted[v] && underDocumentDirectory[v] && videoType[v] !== 'video/webm';
 
 /** @initially */
 export const consistentStart = () =>
@@ -61,58 +85,105 @@ export const consistentStart = () =>
 	(!thumbnailOnDisk.v1 || videoFile.v1 === 'complete') &&
 	(!thumbnailOnDisk.v2 || videoFile.v2 === 'complete');
 
-const settleRequest = (v: Video, outcome: RequestOutcome) => {
-	if (outcome === 'uri') {
-		entries[v] = 'ready';
-	}
-	if (outcome === 'null') {
-		entries[v] = 'failed';
-		failedOnce.add(v);
-	}
-	if (outcome === 'rejected') {
-		callersGotRejection = callersGotRejection || waitingCallers[v] > 0;
-	}
-	requestOutcome[v] = outcome;
-	waitingCallers[v] = 0;
+const changeVideoFile = (v: Video, file: VideoFile) => {
+	if (videoFile[v] === file) return;
+	videoFile[v] = file;
+	frameTriedOnCurrentFile[v] = false;
+	currentRequestExtractedCurrentFile[v] = false;
 };
 
-const getThumbnailAsync = (v: Video) => {
-	extractions[v] += 1;
-	if (failedOnce.has(v)) {
-		extractedAfterFailure = true;
+const settleRequest = (r: Request, outcome: RequestOutcome, size: VideoSize) => {
+	const v = videoOf(r);
+	if (outcome === 'rejected') {
+		callersGotRejection = callersGotRejection || waitingCallers[r] > 0;
+		requestOutcome[r] = 'rejected';
+	} else if (isCurrentRequest(r) && outcome === 'uri') {
+		entries[v] = 'ready';
+		failedVideoSize[v] = 'null';
+		owedCompleteFileThumbnail[v] = false;
+	} else if (isCurrentRequest(r)) {
+		entries[v] = 'failed';
+		failedVideoSize[v] = size;
+		failedWithoutOwnError = failedWithoutOwnError || !ownError[r];
+		completeFileLeftWithoutThumbnail = completeFileLeftWithoutThumbnail || owedCompleteFileThumbnail[v];
 	}
-	if (CODE_2024 === 1 ? !isEligible(v) : !eligibleWhenRequested[v]) {
+	waitingCallers[r] = 0;
+	stage[r] = 'idle';
+	requestGeneration[r] = 0;
+	previousFailure[r] = 'noFailure';
+	requestVideoSize[r] = 'null';
+	extractionVideoSize[r] = 'null';
+	eligibleWhenRequested[r] = true;
+	ownError[r] = false;
+	if (entries[v] !== 'pending') {
+		pendingRequest[v] = firstSlot(v);
+	}
+};
+
+const outerCatchFailureSize = (r: Request): VideoSize => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);
+
+const failOnOwnReadError = (r: Request) => {
+	ownError[r] = true;
+	owedCompleteFileThumbnail[videoOf(r)] = false;
+	settleRequest(r, 'null', outerCatchFailureSize(r));
+};
+
+const getThumbnailAsync = (r: Request) => {
+	const v = videoOf(r);
+	if (requestGeneration[r] === cacheGeneration) {
+		extractedSameVersionTwice = extractedSameVersionTwice || currentRequestExtractedCurrentFile[v];
+		currentRequestExtractedCurrentFile[v] = true;
+	}
+	frameTriedOnCurrentFile[v] = true;
+	owedCompleteFileThumbnail[v] = owedCompleteFileThumbnail[v] && videoFile[v] !== 'complete';
+	if (CODE_2024 === 1 ? !isEligible(v) : !eligibleWhenRequested[r]) {
 		extractedIneligible = true;
 	}
-	running.push(v);
+	stage[r] = 'extracting';
+	running.push(r);
 };
 
 const loadVideoThumbnail = (v: Video) => {
-	if (entries[v] === 'ready' || entries[v] === 'failed') {
+	if (entries[v] === 'ready') {
 		return;
 	}
 	if (entries[v] === 'pending') {
-		if (requestOutcome[v] === 'rejected') {
+		if (requestOutcome[pendingRequest[v]] === 'rejected') {
 			callersGotRejection = true;
 		}
-		if (requestOutcome[v] === 'open') {
-			waitingCallers[v] += 1;
+		if (requestOutcome[pendingRequest[v]] === 'open') {
+			waitingCallers[pendingRequest[v]] += 1;
 		}
 		return;
 	}
+	const r = freeSlot(v);
+	if (stage[r] !== 'idle') return;
+	requestGeneration[r] = cacheGeneration;
+	previousFailure[r] = entries[v] === 'failed' ? failedVideoSize[v] : 'noFailure';
+	stage[r] = 'sizeCheck';
+	eligibleWhenRequested[r] = isEligible(v);
+	ownError[r] = false;
+	requestOutcome[r] = 'open';
+	waitingCallers[r] = 1;
+	failedVideoSize[v] = 'null';
 	entries[v] = 'pending';
-	eligibleWhenRequested[v] = isEligible(v);
-	waitingCallers[v] = 1;
-	diskChecks.add(v);
+	pendingRequest[v] = r;
 };
 
 export const thumbnailEffectRuns = (v: Video) => {
 	if (effectsRun >= MAX_EFFECTS) return;
 	effectsRun += 1;
 	if (CODE_2024 === 1) {
-		getThumbnailAsync(v);
-	} else if (hasThumbnailSource(v)) {
+		if (stage[freeSlot(v)] === 'idle') {
+			getThumbnailAsync(freeSlot(v));
+		}
+	} else if (getThumbnailSource(v)) {
+		if (entries[v] === 'failed' && videoFile[v] === 'complete' && !frameTriedOnCurrentFile[v]) {
+			owedCompleteFileThumbnail[v] = true;
+		}
 		loadVideoThumbnail(v);
+		completeFileLeftWithoutThumbnail =
+			completeFileLeftWithoutThumbnail || (owedCompleteFileThumbnail[v] && entries[v] !== 'pending');
 	}
 };
 
@@ -121,6 +192,8 @@ export const downloadStarts = (v: Video) => {
 	status[v] = 'loading';
 	downloading[v] = true;
 	videoFile[v] = 'partial';
+	frameTriedOnCurrentFile[v] = false;
+	currentRequestExtractedCurrentFile[v] = false;
 };
 
 export const downloadCancelled = (v: Video) => {
@@ -134,27 +207,36 @@ export const downloadCancelled = (v: Video) => {
 export const downloadFinishes = (v: Video) => {
 	if (!downloading[v]) return;
 	downloading[v] = false;
-	videoFile[v] = 'complete';
+	changeVideoFile(v, 'complete');
 	status[v] = 'downloaded';
 	underDocumentDirectory[v] = true;
 };
 
 export const messageRemountsOnCachedFile = (v: Video) => {
 	if (videoFile[v] === 'absent' || encrypted[v]) return;
-	if (PARTIAL_FILE_CACHE_HITS === 0 && videoFile[v] !== 'complete') return;
 	if (status[v] === 'downloaded' && underDocumentDirectory[v]) return;
 	status[v] = 'downloaded';
 	underDocumentDirectory[v] = true;
 };
 
+const resetVideoThumbnails = () => {
+	cacheGeneration += 1;
+	entries = { v1: 'none', v2: 'none' };
+	failedVideoSize = { v1: 'null', v2: 'null' };
+	pendingRequest = { v1: 'v1x', v2: 'v2x' };
+};
+
 export const mediaCacheCleared = () => {
-	if (CACHE_CLEARS === 0 || cacheCleared) return;
+	if (cacheCleared) return;
 	cacheCleared = true;
-	videoFile = { v1: 'absent', v2: 'absent' };
+	changeVideoFile('v1', 'absent');
+	changeVideoFile('v2', 'absent');
 	thumbnailOnDisk = { v1: false, v2: false };
 	downloading = { v1: false, v2: false };
 	status = { v1: 'notDownloaded', v2: 'notDownloaded' };
 	underDocumentDirectory = { v1: false, v2: false };
+	owedCompleteFileThumbnail = { v1: false, v2: false };
+	resetVideoThumbnails();
 };
 
 export const fileDecrypted = (v: Video) => {
@@ -163,79 +245,98 @@ export const fileDecrypted = (v: Video) => {
 };
 
 /** @fair */
-export const diskCheckSettles = (v: Video, outcome: DiskCheckOutcome) => {
-	if (outcome === 'exists' && !thumbnailOnDisk[v]) return;
-	if (outcome === 'missing' && thumbnailOnDisk[v]) return;
-	if (!diskChecks.has(v)) return;
-	diskChecks.delete(v);
-	if (outcome === 'exists') {
-		settleRequest(v, 'uri');
-	} else if (outcome === 'rejects') {
-		ownErrors.add(v);
-		settleRequest(v, 'null');
+export const sizeCheckSettles = (r: Request, outcome: SizeReadOutcome) => {
+	if (stage[r] !== 'sizeCheck') return;
+	if (outcome === 'rejects') {
+		failOnOwnReadError(r);
+	} else if (getVideoSize(videoOf(r)) === previousFailure[r]) {
+		ownError[r] = true;
+		settleRequest(r, 'null', getVideoSize(videoOf(r)));
 	} else {
-		queue.push(v);
+		requestVideoSize[r] = getVideoSize(videoOf(r));
+		stage[r] = 'diskCheck';
 	}
 };
 
 /** @fair */
-export const extractionStarts = (v: Video) => {
-	if (queue.length === 0 || queue[0] !== v || running.length > 0) return;
+export const diskCheckSettles = (r: Request, outcome: DiskCheckOutcome) => {
+	if (stage[r] !== 'diskCheck') return;
+	if (outcome === 'exists' && !thumbnailOnDisk[videoOf(r)]) return;
+	if (outcome === 'missing' && thumbnailOnDisk[videoOf(r)]) return;
+	if (outcome === 'exists') {
+		settleRequest(r, 'uri', 'null');
+	} else if (outcome === 'rejects') {
+		failOnOwnReadError(r);
+	} else {
+		stage[r] = 'queued';
+		queue.push(r);
+	}
+};
+
+/** @fair */
+export const extractionStarts = (r: Request, outcome: SizeReadOutcome) => {
+	if (queue.length === 0 || queue[0] !== r || running.length > 0) return;
 	queue.shift();
 	if (extractionQueueTail === 'rejected') {
-		settleRequest(v, 'null');
+		settleRequest(r, 'null', outerCatchFailureSize(r));
+	} else if (outcome === 'rejects') {
+		extractionQueueTail = 'resolved';
+		failOnOwnReadError(r);
 	} else {
-		getThumbnailAsync(v);
+		extractionVideoSize[r] = getVideoSize(videoOf(r));
+		getThumbnailAsync(r);
 	}
 };
 
 /** @fair */
-export const extractionSettles = (v: Video, outcome: ExtractionOutcome) => {
-	if (!running.includes(v)) return;
-	if (outcome === 'saved' && videoFile[v] === 'absent') return;
-	running = running.filter(other => other !== v);
-	if (CODE_2024 === 1) return;
+export const extractionSettles = (r: Request, outcome: ExtractionOutcome) => {
+	if (!running.includes(r)) return;
+	if (outcome === 'saved' && videoFile[videoOf(r)] === 'absent') return;
+	running = running.filter(other => other !== r);
+	if (CODE_2024 === 1) {
+		stage[r] = 'idle';
+		return;
+	}
 	if (outcome === 'saved') {
-		thumbnailOnDisk[v] = true;
-		extractionQueueTail = 'resolved';
-		settleRequest(v, 'uri');
+		thumbnailOnDisk[videoOf(r)] = true;
+		settleRequest(r, 'uri', 'null');
 	} else {
-		ownErrors.add(v);
-		extractionQueueTail = 'resolved';
-		settleRequest(v, 'null');
+		ownError[r] = true;
+		settleRequest(r, 'null', extractionVideoSize[r]);
 	}
 };
 
-/** Each video URI gets at most one frame extraction (getThumbnailAsync) for the life of the module. */
-export const oneExtractionPerVideo = () => extractions.v1 <= 1 && extractions.v2 <= 1;
+/** A frame is extracted at most once per version of a video file; a new version comes only from the file changing or Clear cache. */
+export const oneExtractionPerVideoVersion = () => !extractedSameVersionTwice;
 
 /** At most one frame extraction runs at a time. */
 export const oneExtractionAtATime = () => running.length <= 1;
 
-/** A video's thumbnail fails only because its own disk check, frame extraction or move failed, never because an earlier one did. */
-export const failsOnlyOnOwnError = () =>
-	(entries.v1 !== 'failed' || ownErrors.has('v1')) && (entries.v2 !== 'failed' || ownErrors.has('v2'));
-
-/** A video whose thumbnail failed is never extracted again in the session. */
-export const failedNeverRetries = () => !extractedAfterFailure;
+/** A video's thumbnail fails only because its own size read, disk check, frame extraction or move failed, never because an earlier one did. */
+export const failsOnlyOnOwnError = () => !failedWithoutOwnError;
 
 /** No caller of loadVideoThumbnail gets a rejected promise; a failure resolves null. */
 export const callersNeverReject = () => !callersGotRejection;
 
-/** A frame is extracted only from a video that is downloaded, decrypted, in the app's document directory and of a supported type. */
+/** A frame is extracted only from a video file on disk that is decrypted, in the app's document directory and of a supported type. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
 
-/** A message shows a video thumbnail only when the thumbnail file is on disk. */
+/** A message shows a video thumbnail only when the thumbnail file is on disk, also after Clear cache deleted it. */
 export const shownThumbnailIsOnDisk = () =>
-	(entries.v1 !== 'ready' || !hasThumbnailSource('v1') || thumbnailOnDisk.v1) &&
-	(entries.v2 !== 'ready' || !hasThumbnailSource('v2') || thumbnailOnDisk.v2);
+	(entries.v1 !== 'ready' || !getThumbnailSource('v1') || thumbnailOnDisk.v1) &&
+	(entries.v2 !== 'ready' || !getThumbnailSource('v2') || thumbnailOnDisk.v2);
+
+/** When a message mounts with the complete video file after its thumbnail failed on an older file, that request extracts a frame from the complete file or finds its thumbnail on disk, unless its own read fails. */
+export const completedVideoGetsThumbnail = () => !completeFileLeftWithoutThumbnail;
 
 // eslint-disable-next-line no-unused-vars
-const callerSettled = (v: Video) => waitingCallers[v] === 0 && entries[v] !== 'pending';
+const callerSettled = (v: Video) =>
+	waitingCallers[firstSlot(v)] === 0 && waitingCallers[secondSlot(v)] === 0 && entries[v] !== 'pending';
 
 /** @leadsTo callerSettled */
-export const callerWaiting = (v: Video) => waitingCallers[v] > 0 || entries[v] === 'pending';
+export const callerWaiting = (v: Video) =>
+	waitingCallers[firstSlot(v)] > 0 || waitingCallers[secondSlot(v)] > 0 || entries[v] === 'pending';
 
 /** @terminating */
 export const nothingInFlight = () =>
-	effectsRun === MAX_EFFECTS && diskChecks.size === 0 && queue.length === 0 && running.length === 0;
+	effectsRun === MAX_EFFECTS && stage.v1x === 'idle' && stage.v1y === 'idle' && stage.v2x === 'idle' && stage.v2y === 'idle';
