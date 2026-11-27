@@ -11,7 +11,7 @@ type TFailedEntry = { state: 'failed'; videoVersion: TVideoVersion };
 
 type TSettledEntry = { state: 'ready'; uri: string } | TFailedEntry;
 
-type TThumbnailEntry = { state: 'pending'; request: Promise<string | null> } | TSettledEntry;
+type TThumbnailEntry = { state: 'pending' } | TSettledEntry;
 
 const entries = new Map<string, TThumbnailEntry>();
 const listeners = new Set<() => void>();
@@ -83,28 +83,22 @@ export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 	return entry?.state === 'ready' ? entry.uri : null;
 };
 
-export const loadVideoThumbnail = (videoUri: string): Promise<string | null> => {
+export const loadVideoThumbnail = (videoUri: string): Promise<void> => {
 	const entry = entries.get(videoUri);
-	if (entry?.state === 'ready') {
-		return Promise.resolve(entry.uri);
-	}
-	if (entry?.state === 'pending') {
-		return entry.request;
+	if (entry?.state === 'ready' || entry?.state === 'pending') {
+		return Promise.resolve();
 	}
 
 	const requestGeneration = cacheGeneration;
-	const request = resolveThumbnail(videoUri, entry)
+	entries.set(videoUri, { state: 'pending' });
+	return resolveThumbnail(videoUri, entry)
 		.catch((error): TSettledEntry => {
 			log(error);
 			return entry ?? { state: 'failed', videoVersion: null };
 		})
 		.then(settled => {
-			if (requestGeneration !== cacheGeneration) {
-				return null;
+			if (requestGeneration === cacheGeneration) {
+				setEntry(videoUri, settled);
 			}
-			setEntry(videoUri, settled);
-			return settled.state === 'ready' ? settled.uri : null;
 		});
-	entries.set(videoUri, { state: 'pending', request });
-	return request;
 };
