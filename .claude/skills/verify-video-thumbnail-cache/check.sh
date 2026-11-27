@@ -19,29 +19,29 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|return entry.request;"
 	"app/lib/methods/videoThumbnail.ts|const requestGeneration = cacheGeneration;"
 	"app/lib/methods/videoThumbnail.ts|const request = resolveThumbnail(videoUri, entry)"
-	"app/lib/methods/videoThumbnail.ts|return { failedVideoSize: entry?.state === 'failed' ? entry.videoSize : null };"
+	"app/lib/methods/videoThumbnail.ts|return entry ?? { state: 'failed', videoVersion: null };"
 	"app/lib/methods/videoThumbnail.ts|if (requestGeneration !== cacheGeneration) {"
-	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, { state: 'ready', uri: result.uri });"
-	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, { state: 'failed', videoSize: result.failedVideoSize });"
+	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, settled);"
 	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending', request });"
 	"app/lib/methods/videoThumbnail.ts|cacheGeneration += 1;"
 	"app/lib/methods/videoThumbnail.ts|entries.clear();"
-	"app/lib/methods/videoThumbnail.ts|return video.exists ? video.size : null;"
-	"app/lib/methods/videoThumbnail.ts|const videoSize = await getVideoSize(videoUri);"
-	"app/lib/methods/videoThumbnail.ts|previousFailure !== undefined && videoSize === previousFailure.videoSize;"
-	"app/lib/methods/videoThumbnail.ts|if (isUnchangedSinceFailure(await getVideoSize(videoUri), previousFailure)) {"
-	"app/lib/methods/videoThumbnail.ts|return { failedVideoSize: previousFailure?.videoSize ?? null };"
-	"app/lib/methods/videoThumbnail.ts|return runSerially(() => extractThumbnail(videoUri, thumbnailPath));"
-	"app/lib/methods/videoThumbnail.ts|return { uri: thumbnailPath };"
+	"app/lib/methods/videoThumbnail.ts|return video.exists ? { size: video.size, modificationTime: video.modificationTime } : null;"
+	"app/lib/methods/videoThumbnail.ts|first?.size === second?.size && first?.modificationTime === second?.modificationTime;"
+	"app/lib/methods/videoThumbnail.ts|if (previousFailure && isSameVideoVersion(await getVideoVersion(videoUri), previousFailure.videoVersion)) {"
+	"app/lib/methods/videoThumbnail.ts|return previousFailure;"
 	"app/lib/methods/videoThumbnail.ts|const cached = await FileSystem.getInfoAsync(thumbnailPath);"
 	"app/lib/methods/videoThumbnail.ts|if (cached.exists) {"
-	"app/lib/methods/videoThumbnail.ts|return { failedVideoSize: videoSize };"
+	"app/lib/methods/videoThumbnail.ts|return { state: 'ready', uri: thumbnailPath };"
+	"app/lib/methods/videoThumbnail.ts|return runSerially(() => extractThumbnail(videoUri, thumbnailPath));"
+	"app/lib/methods/videoThumbnail.ts|const videoVersion = await getVideoVersion(videoUri);"
+	"app/lib/methods/videoThumbnail.ts|return { state: 'failed', videoVersion };"
 	"app/lib/methods/videoThumbnail.ts|return entry?.state === 'ready' ? entry.uri : null;"
 	"app/lib/methods/videoThumbnail.ts|const run = extractionQueueTail.then(task);"
 	"app/lib/methods/videoThumbnail.ts|extractionQueueTail = run.catch(() => undefined);"
-	"app/lib/methods/videoThumbnail.ts|export const getVideoThumbnailPath = (videoUri: string) => \`\${videoUri}.thumbnail.jpg\`;"
+	"app/lib/methods/videoThumbnail.ts|const getVideoThumbnailPath = (videoUri: string) => \`\${videoUri}.thumbnail.jpg\`;"
 	"app/lib/methods/videoThumbnail.ts|const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });"
 	"app/lib/methods/videoThumbnail.ts|await FileSystem.moveAsync({ from: uri, to: thumbnailPath });"
+	"app/lib/methods/handleMediaDownload.ts|await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);"
 	"app/containers/message/hooks/useVideoThumbnail.ts|loadVideoThumbnail(localVideoUri);"
 	"app/containers/message/hooks/useVideoThumbnail.ts|}, [localVideoUri]);"
 	"app/containers/message/components/Attachments/Video.tsx|if (!localUri || !LOCAL_DOCUMENT_DIRECTORY || !localUri.startsWith(LOCAL_DOCUMENT_DIRECTORY)) {"
@@ -168,24 +168,28 @@ CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on ev
 mutant no-shared-request oneExtractionPerVideoVersion \
 	"if (entries[v] === 'pending') {" "if (entries[v] === 'pending' && false) {"
 mutant retries-unchanged-file oneExtractionPerVideoVersion \
-	"} else if (getVideoSize(videoOf(r)) === previousFailure[r]) {" "} else if (false) {"
-mutant failure-recorded-without-size oneExtractionPerVideoVersion \
+	"} else if (isSameVideoVersion(getVideoVersion(videoOf(r)), previousFailure[r])) {" "} else if (false) {"
+mutant failure-recorded-without-version oneExtractionPerVideoVersion \
 	"		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoSize[r]);" "		ownError[r] = true;
+		settleRequest(r, 'null', extractionVideoVersion[r]);" "		ownError[r] = true;
 		settleRequest(r, 'null', 'null');"
-mutant size-read-after-failure completedVideoGetsThumbnail \
+mutant version-read-after-failure completedVideoGetsThumbnail \
 	"		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoSize[r]);" "		ownError[r] = true;
-		settleRequest(r, 'null', getVideoSize(videoOf(r)));"
-mutant pre-queue-size-recorded oneExtractionPerVideoVersion \
+		settleRequest(r, 'null', extractionVideoVersion[r]);" "		ownError[r] = true;
+		settleRequest(r, 'null', getVideoVersion(videoOf(r)));"
+mutant pre-queue-version-recorded oneExtractionPerVideoVersion \
+	"	stage[r] = entries[v] === 'failed' ? 'versionCheck' : 'diskCheck';" "	stage[r] = 'versionCheck';" \
 	"		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoSize[r]);" "		ownError[r] = true;
-		settleRequest(r, 'null', requestVideoSize[r]);"
+		settleRequest(r, 'null', extractionVideoVersion[r]);" "		ownError[r] = true;
+		settleRequest(r, 'null', requestVideoVersion[r]);"
 mutant outer-catch-records-null oneExtractionPerVideoVersion \
-	"const outerCatchFailureSize = (r: Request): VideoSize => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);" "const outerCatchFailureSize = (r: Request): VideoSize => 'null';"
+	"const outerCatchFailureVersion = (r: Request): VideoVersion => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);" "const outerCatchFailureVersion = (r: Request): VideoVersion => 'null';"
+mutant size-only-comparison completedVideoGetsThumbnail \
+	"const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) => first === second;" "const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) =>
+	(first === 'encrypted' ? 'complete' : first) === (second === 'encrypted' ? 'complete' : second);"
 mutant failure-never-retried completedVideoGetsThumbnail \
-	"	previousFailure[r] = entries[v] === 'failed' ? failedVideoSize[v] : 'noFailure';
-" "	previousFailure[r] = entries[v] === 'failed' ? failedVideoSize[v] : 'noFailure';
+	"	previousFailure[r] = entries[v] === 'failed' ? failedVideoVersion[v] : 'noFailure';
+" "	previousFailure[r] = entries[v] === 'failed' ? failedVideoVersion[v] : 'noFailure';
 	if (previousFailure[r] !== 'noFailure') {
 		previousFailure[r] = 'noFailure';
 		requestGeneration[r] = 0;
@@ -205,11 +209,11 @@ mutant tail-without-catch failsOnlyOnOwnError \
 		failOnOwnReadError(r);" "		extractionQueueTail = 'rejected';
 		failOnOwnReadError(r);"
 mutant no-failure-handler-rejects callersNeverReject \
-	"	settleRequest(r, 'null', outerCatchFailureSize(r));
+	"	settleRequest(r, 'null', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
 mutant no-failure-handler-hangs callerWaiting \
-	"	settleRequest(r, 'null', outerCatchFailureSize(r));
+	"	settleRequest(r, 'null', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
 mutant source-ignores-download-status extractsOnlyEligibleVideos \

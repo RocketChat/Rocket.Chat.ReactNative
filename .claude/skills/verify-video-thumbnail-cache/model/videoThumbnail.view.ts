@@ -9,7 +9,7 @@ const entryLabel: Record<string, string> = {
 };
 
 const stageLabel: Record<string, string> = {
-	sizeCheck: 'reading the video size',
+	versionCheck: 'reading the video version before a retry',
 	diskCheck: 'checking disk',
 	queued: 'waiting in queue',
 	extracting: 'frame extracting'
@@ -18,6 +18,7 @@ const stageLabel: Record<string, string> = {
 const fileLabel: Record<string, string> = {
 	absent: 'no video file',
 	partial: 'video file partly written',
+	encrypted: 'video file complete but still encrypted',
 	complete: 'video file complete'
 };
 
@@ -29,9 +30,9 @@ const requestLabel = (vars: Vars, request: string) =>
 const thumbnailLabel = (vars: Vars, video: VideoName) => {
 	const inFlight = requestsOf(video).filter(request => vars.stage[request] !== 'idle');
 	const entry = vars.entries[video];
-	const failedSize = entry === 'failed' ? ` at video size ${vars.failedVideoSize[video]}` : '';
+	const failedVersion = entry === 'failed' ? ` at video version ${vars.failedVideoVersion[video]}` : '';
 	const requests = inFlight.map(request => requestLabel(vars, request)).join(', ');
-	return `thumbnail ${entryLabel[entry]}${failedSize}${requests ? `; ${requests}` : ''}`;
+	return `thumbnail ${entryLabel[entry]}${failedVersion}${requests ? `; ${requests}` : ''}`;
 };
 
 const videoLabel = (vars: Vars, video: VideoName) =>
@@ -52,9 +53,11 @@ const stepLabels: Record<string, string | null> = {
 	messageRemountsOnCachedFile: 'the message mounts again and finds the video file on disk',
 	mediaCacheCleared: 'you clear the cache in Settings',
 	fileDecrypted: 'the video is decrypted',
-	sizeCheckSettles: 'the video size read answers',
+	otherCopyMountsDuringDecryption:
+		'another copy of the message, already decrypted, mounts on the same file while it is still encrypted',
+	versionCheckSettles: 'the video version read before a retry answers',
 	diskCheckSettles: 'the disk check answers',
-	extractionStarts: 'the queue starts the extraction: the size read in the queue answers and the decoder opens the file',
+	extractionStarts: 'the queue starts the extraction: the version read in the queue answers and the decoder opens the file',
 	extractionSettles: 'the frame extraction finishes'
 };
 
