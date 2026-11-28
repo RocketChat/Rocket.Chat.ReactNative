@@ -16,6 +16,7 @@ import { AUTOPLAY_GIFS_PREFERENCES_KEY } from '~/lib/constants/keys';
 import { useTheme } from '~/theme';
 import I18n from '~/i18n';
 import { mediaSharedTransition, type TMediaSize } from '~/lib/animations/mediaSharedTransition';
+import { type TSwipeToDismiss, useSwipeToDismiss } from '~/lib/hooks/useSwipeToDismiss';
 
 interface ImageViewerProps {
 	uri: string;
@@ -26,6 +27,7 @@ interface ImageViewerProps {
 	isAnimated?: boolean;
 	sharedTransitionTag?: string;
 	initialImageSize?: TMediaSize;
+	swipeToDismiss?: TSwipeToDismiss;
 }
 
 const styles = StyleSheet.create({
@@ -60,6 +62,7 @@ export const ImageViewer = ({
 	isAnimated,
 	sharedTransitionTag,
 	initialImageSize,
+	swipeToDismiss,
 	onLoadEnd
 }: ImageViewerProps): ReactElement => {
 	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
@@ -160,7 +163,14 @@ export const ImageViewer = ({
 		}
 	});
 
-	const gesture = useSimultaneousGestures(pinchGesture, panGesture, doubleTapGesture);
+	const isNotZoomed = () => {
+		'worklet';
+
+		return scaleOffset.get() === 1;
+	};
+	const { gesture: dismissGesture, contentStyle: dismissStyle, backdropStyle } = useSwipeToDismiss(swipeToDismiss, isNotZoomed);
+
+	const gesture = useSimultaneousGestures(pinchGesture, panGesture, doubleTapGesture, dismissGesture);
 
 	const { colors } = useTheme();
 
@@ -183,23 +193,26 @@ export const ImageViewer = ({
 	);
 
 	return (
-		<View importantForAccessibility='no' style={[styles.container, { width, height, backgroundColor: colors.surfaceNeutral }]}>
+		<View importantForAccessibility='no' style={[styles.container, { width, height }]}>
+			<Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceNeutral }, backdropStyle]} />
 			<GestureDetector gesture={gesture}>
-				<Animated.View accessible={false} onLayout={onLayout} style={[styles.gestureArea, style]}>
-					{isAnimated ? (
-						<Touch
-							accessible
-							accessibilityLabel={accessibilityLabel}
-							accessibilityRole='button'
-							accessibilityHint={I18n.t('A11y_image_viewer_gif_hint')}
-							onPress={handleGifPlayback}
-							style={styles.gestureArea}
-							rectButtonStyle={styles.gestureArea}>
-							{image}
-						</Touch>
-					) : (
-						image
-					)}
+				<Animated.View accessible={false} onLayout={onLayout} style={[styles.gestureArea, dismissStyle]}>
+					<Animated.View style={[styles.gestureArea, style]}>
+						{isAnimated ? (
+							<Touch
+								accessible
+								accessibilityLabel={accessibilityLabel}
+								accessibilityRole='button'
+								accessibilityHint={I18n.t('A11y_image_viewer_gif_hint')}
+								onPress={handleGifPlayback}
+								style={styles.gestureArea}
+								rectButtonStyle={styles.gestureArea}>
+								{image}
+							</Touch>
+						) : (
+							image
+						)}
+					</Animated.View>
 				</Animated.View>
 			</GestureDetector>
 		</View>

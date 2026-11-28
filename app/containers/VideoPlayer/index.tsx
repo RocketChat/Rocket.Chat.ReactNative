@@ -1,6 +1,8 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useRef, type Dispatch, type SetStateAction, type ReactElement } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { GestureDetector } from 'react-native-gesture-handler';
+import Animated from 'react-native-reanimated';
 import { useEventListener } from 'expo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,6 +13,8 @@ import { type IAttachment } from '~/definitions/IAttachment';
 import { formatAttachmentUrl, encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import { MediaTransitionBackdrop } from '~/containers/MediaTransitionBackdrop';
+import { type TSwipeToDismiss, useSwipeToDismiss } from '~/lib/hooks/useSwipeToDismiss';
+import { useTheme } from '~/theme';
 
 interface IVideoPlayerProps {
 	attachment: IAttachment;
@@ -18,12 +22,22 @@ interface IVideoPlayerProps {
 	baseUrl: string;
 	setLoading: Dispatch<SetStateAction<boolean>>;
 	sharedTransitionTag?: string;
+	swipeToDismiss?: TSwipeToDismiss;
 }
 
-const VideoPlayer = ({ attachment, user, baseUrl, setLoading, sharedTransitionTag }: IVideoPlayerProps): ReactElement => {
+const VideoPlayer = ({
+	attachment,
+	user,
+	baseUrl,
+	setLoading,
+	sharedTransitionTag,
+	swipeToDismiss
+}: IVideoPlayerProps): ReactElement => {
 	const navigation = useAppNavigation();
 	const hasHandledErrorRef = useRef(false);
 	const { bottom } = useSafeAreaInsets();
+	const { colors } = useTheme();
+	const { gesture, contentStyle, backdropStyle } = useSwipeToDismiss(swipeToDismiss);
 
 	const url = formatAttachmentUrl(attachment.title_link || attachment.video_url, user.id, user.token, baseUrl);
 	const uri = encodeAttachmentUrl(url);
@@ -58,15 +72,20 @@ const VideoPlayer = ({ attachment, user, baseUrl, setLoading, sharedTransitionTa
 
 	return (
 		<View style={[styles.container, { paddingBottom: bottom }]}>
-			<MediaTransitionBackdrop sharedTransitionTag={sharedTransitionTag} />
-			<VideoView
-				player={player}
-				style={styles.container}
-				contentFit='contain'
-				nativeControls
-				fullscreenOptions={{ enable: true }}
-				allowsPictureInPicture
-			/>
+			<Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.surfaceRoom }, backdropStyle]} />
+			<GestureDetector gesture={gesture}>
+				<Animated.View style={[styles.container, contentStyle]}>
+					<MediaTransitionBackdrop sharedTransitionTag={sharedTransitionTag} />
+					<VideoView
+						player={player}
+						style={styles.container}
+						contentFit='contain'
+						nativeControls
+						fullscreenOptions={{ enable: true }}
+						allowsPictureInPicture
+					/>
+				</Animated.View>
+			</GestureDetector>
 		</View>
 	);
 };

@@ -83,7 +83,7 @@ import E2ESaveYourPasswordView from '../views/E2ESaveYourPasswordView';
 import E2EHowItWorksView from '../views/E2EHowItWorksView';
 import E2EEnterYourPasswordView from '../views/E2EEnterYourPasswordView';
 import AttachmentView from '../views/AttachmentView';
-import { MEDIA_TRANSITION_DURATION } from '~/lib/animations/mediaSharedTransition';
+import { mediaViewerScreenOptions } from '~/lib/animations/mediaSharedTransition';
 import ModalBlockView from '../views/ModalBlockView';
 import StatusView from '../views/StatusView';
 import ShareView from '../views/ShareView';
@@ -390,7 +390,7 @@ const InsideStack = createNativeStackNavigator({
 		}),
 		AttachmentView: createNativeStackScreen({
 			screen: AttachmentViewScreen,
-			options: { animation: 'fade', animationDuration: MEDIA_TRANSITION_DURATION }
+			options: mediaViewerScreenOptions
 		}),
 		StatusView: StatusViewScreen,
 		ShareView: ShareViewScreen,
