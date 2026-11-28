@@ -1,4 +1,4 @@
-import { SharedTransition } from 'react-native-reanimated';
+import { Easing, SharedTransition } from 'react-native-reanimated';
 
 export type TMediaSize = { width: number; height: number };
 
@@ -7,4 +7,6 @@ export type TMediaSharedTransition = {
 	mediaSize?: TMediaSize;
 };
 
-export const mediaSharedTransition = SharedTransition.duration(350);
+export const MEDIA_TRANSITION_DURATION = 250;
+
+export const mediaSharedTransition = SharedTransition.duration(MEDIA_TRANSITION_DURATION).easing(Easing.out(Easing.cubic));
