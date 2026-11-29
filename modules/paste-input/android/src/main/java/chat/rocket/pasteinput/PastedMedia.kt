@@ -20,9 +20,10 @@ object PastedMedia {
   fun declaredMediaType(description: ClipDescription): String? =
     (0 until description.mimeTypeCount)
       .map { description.getMimeType(it) }
-      .filter { mimeType -> !mimeType.endsWith("/*") && isMedia(mimeType) }
+      .filterNot { mimeType -> mimeType.endsWith("/*") }
       .distinct()
       .singleOrNull()
+      ?.takeIf { isMedia(it) }
 
   fun copyToCache(context: Context, uri: Uri, declaredMimeType: String?): Map<String, Any>? {
     val resolvedMimeType = context.contentResolver.getType(uri)?.takeUnless { it == GENERIC_BINARY_MIME_TYPE }
