@@ -61,6 +61,7 @@ export default class Root extends Component<{}, IState> {
 	private videoConfActionCleanup?: () => void;
 	private mediaCallEventCleanup?: () => void;
 	private themePreferencesListener?: { remove: () => void };
+	private deepLinkOpenedByEvent = false;
 
 	constructor(props: any) {
 		super(props);
@@ -85,6 +86,7 @@ export default class Root extends Component<{}, IState> {
 		this.deepLinkSubscription = Linking.addEventListener('url', ({ url }) => {
 			const parsedDeepLinkingURL = parseDeepLinking(url);
 			if (parsedDeepLinkingURL) {
+				this.deepLinkOpenedByEvent = true;
 				store.dispatch(deepLinkingOpen(parsedDeepLinkingURL));
 			}
 		});
@@ -111,10 +113,7 @@ export default class Root extends Component<{}, IState> {
 
 	init = async () => {
 		store.dispatch(appInitLocalSettings());
-		const initialURL = Linking.getInitialURL().catch(error => {
-			log(error);
-			return null;
-		});
+		const initialURL = Linking.getInitialURL().catch(() => null);
 
 		const [, initialNotification] = await Promise.all([
 			hasNativeHeaderBar ? preloadHeaderIcons().catch(log) : undefined,
@@ -142,6 +141,9 @@ export default class Root extends Component<{}, IState> {
 
 		// Open app from deep linking
 		const deepLinking = await initialURL;
+		if (this.deepLinkOpenedByEvent) {
+			return;
+		}
 		const parsedDeepLinkingURL = parseDeepLinking(deepLinking!);
 		if (parsedDeepLinkingURL) {
 			store.dispatch(deepLinkingOpen(parsedDeepLinkingURL));
