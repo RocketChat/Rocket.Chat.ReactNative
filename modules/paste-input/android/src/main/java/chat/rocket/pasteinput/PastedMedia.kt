@@ -13,11 +13,16 @@ object PastedMedia {
   fun describesMedia(description: ClipDescription): Boolean =
     MIME_TYPES.any { description.hasMimeType(it) }
 
-  fun copyToCache(context: Context, uri: Uri): Map<String, Any>? {
-    val mimeType = context.contentResolver.getType(uri)
-    if (mimeType == null || MIME_TYPES.none { ClipDescription.compareMimeTypes(mimeType, it) }) {
-      return null
-    }
+  private fun isMedia(mimeType: String): Boolean =
+    MIME_TYPES.any { ClipDescription.compareMimeTypes(mimeType, it) }
+
+  fun declaredMediaType(description: ClipDescription): String? =
+    (0 until description.mimeTypeCount)
+      .map { description.getMimeType(it) }
+      .firstOrNull { mimeType -> !mimeType.endsWith("/*") && isMedia(mimeType) }
+
+  fun copyToCache(context: Context, uri: Uri, declaredMimeType: String?): Map<String, Any>? {
+    val mimeType = (context.contentResolver.getType(uri) ?: declaredMimeType)?.takeIf { isMedia(it) } ?: return null
     val fileExtension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: return null
     val directory = File(context.cacheDir, "PastedMedia").apply { mkdirs() }
     val fileName = "${UUID.randomUUID()}.$fileExtension"

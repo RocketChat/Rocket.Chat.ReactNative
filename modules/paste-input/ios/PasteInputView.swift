@@ -11,16 +11,13 @@ final class PasteInputView: ExpoView, PasteReceiver {
     attachToTextView()
   }
 
-  override func willMove(toWindow newWindow: UIWindow?) {
-    super.willMove(toWindow: newWindow)
-    if newWindow == nil {
-      detachFromTextView()
-    }
-  }
-
   override func didMoveToWindow() {
     super.didMoveToWindow()
-    attachToTextView()
+    if window == nil {
+      detachFromTextView()
+    } else {
+      attachToTextView()
+    }
   }
 
   func canReceivePaste() -> Bool {

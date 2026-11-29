@@ -67,8 +67,9 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
 
   private fun copyAndDispatch(media: ContentInfoCompat) {
     appContext.backgroundCoroutineScope.launch {
+      val declaredMimeType = PastedMedia.declaredMediaType(media.clip.description)
       val uris = (0 until media.clip.itemCount).mapNotNull { media.clip.getItemAt(it).uri }
-      val files = uris.mapNotNull { PastedMedia.copyToCache(context, it) }
+      val files = uris.mapNotNull { PastedMedia.copyToCache(context, it, declaredMimeType) }
       if (files.isEmpty()) {
         return@launch
       }

@@ -46,7 +46,7 @@ jest.mock('../hooks/useIOSBackSwipeHandler', () => ({
 	default: jest.fn(() => ({ iOSBackSwipe: { current: false } }))
 }));
 jest.mock('../hooks/useAutoSaveDraft', () => ({ useAutoSaveDraft: jest.fn(() => ({ saveDraft: jest.fn() })) }));
-jest.mock('../hooks/usePasteMedia', () => ({ usePasteMedia: jest.fn(() => jest.fn()) }));
+jest.mock('../hooks/usePasteMedia', () => ({ usePasteMedia: jest.fn(() => ({ enabled: true, onPasteFiles: jest.fn() })) }));
 jest.mock('~/lib/methods/draftMessage', () => ({ loadDraftMessage: jest.fn(() => Promise.resolve(undefined)) }));
 jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn(() => Promise.resolve(null)) }));
 

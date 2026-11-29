@@ -30,12 +30,13 @@ enum PastedMedia {
   private static let preferredTypes: [UTType] = [.gif, .png, .jpeg, .mpeg4Movie, .quickTimeMovie]
   private static let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PastedMedia", isDirectory: true)
 
-  static func pasteboardHasMedia(_ pasteboard: UIPasteboard = .general) -> Bool {
-    let typesPerItem = pasteboard.types(forItemSet: nil) ?? []
+  static func pasteboardHasMedia() -> Bool {
+    let typesPerItem = UIPasteboard.general.types(forItemSet: nil) ?? []
     return typesPerItem.contains { mediaFormat(among: $0) != nil }
   }
 
-  static func readPasteboard(_ pasteboard: UIPasteboard = .general) -> PastedContent {
+  static func readPasteboard() -> PastedContent {
+    let pasteboard = UIPasteboard.general
     let typesPerItem = pasteboard.types(forItemSet: nil) ?? []
     let providers = pasteboard.itemProviders
     var media: [PastedMediaSource] = []

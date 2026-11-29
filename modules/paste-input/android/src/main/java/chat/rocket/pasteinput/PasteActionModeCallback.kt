@@ -16,7 +16,7 @@ class PasteActionModeCallback(
     wrapped?.onPrepareActionMode(mode, menu) ?: false
 
   override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
-    if (item.itemId == android.R.id.paste || item.itemId == android.R.id.pasteAsPlainText) {
+    if (item.itemId == android.R.id.paste) {
       editText.onTextContextMenuItem(item.itemId)
       mode.finish()
       return true

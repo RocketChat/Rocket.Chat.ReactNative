@@ -1,7 +1,7 @@
 import { type IPastedFile, type TPasteFilesEvent } from '~modules/paste-input';
 import { type IShareAttachment } from '~/definitions/IAttachment';
 import log from '~/lib/methods/helpers/log';
-import { useMessageActionStoreApi } from '~/containers/message/stores/MessageActionStore';
+import { useMessageActionKind } from '~/containers/message/stores/MessageActionStore';
 import { useComposerRid, useComposerTmid } from '../ComposerStore';
 import { useCanUploadFile } from './useCanUploadFile';
 import { useChooseMedia } from './useChooseMedia';
@@ -17,14 +17,15 @@ export const usePasteMedia = () => {
 	const rid = useComposerRid();
 	const tmid = useComposerTmid();
 	const permissionToUpload = useCanUploadFile(rid);
-	const messageActionStore = useMessageActionStoreApi();
+	const isEditingMessage = useMessageActionKind() === 'edit';
 	const { handleSelectedAttachments } = useChooseMedia({ rid, tmid, permissionToUpload });
 
-	return ({ nativeEvent }: TPasteFilesEvent) => {
-		const isEditingMessage = messageActionStore.getState().action?.kind === 'edit';
+	const onPasteFiles = ({ nativeEvent }: TPasteFilesEvent) => {
 		if (isEditingMessage) {
 			return;
 		}
 		handleSelectedAttachments(nativeEvent.files.map(toShareAttachment)).catch(log);
 	};
+
+	return { enabled: !isEditingMessage, onPasteFiles };
 };
