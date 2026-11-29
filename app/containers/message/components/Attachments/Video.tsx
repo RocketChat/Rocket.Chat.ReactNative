@@ -81,6 +81,7 @@ const VideoFrame = ({ uri }: { uri: string }) => {
 				source={{ uri: encodeAttachmentUrl(uri) }}
 				style={[messageStyles.image, { borderColor: colors.strokeLight, borderWidth: 1, backgroundColor: colors.surfaceNeutral }]}
 				contentFit='cover'
+				enforceEarlyResizing
 				recyclingKey={uri}
 			/>
 			<View style={styles.playIndicator}>
