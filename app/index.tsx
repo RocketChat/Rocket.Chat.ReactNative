@@ -111,6 +111,10 @@ export default class Root extends Component<{}, IState> {
 
 	init = async () => {
 		store.dispatch(appInitLocalSettings());
+		const initialURL = Linking.getInitialURL().catch(error => {
+			log(error);
+			return null;
+		});
 
 		const [, initialNotification] = await Promise.all([
 			hasNativeHeaderBar ? preloadHeaderIcons().catch(log) : undefined,
@@ -137,7 +141,7 @@ export default class Root extends Component<{}, IState> {
 		}
 
 		// Open app from deep linking
-		const deepLinking = await Linking.getInitialURL();
+		const deepLinking = await initialURL;
 		const parsedDeepLinkingURL = parseDeepLinking(deepLinking!);
 		if (parsedDeepLinkingURL) {
 			store.dispatch(deepLinkingOpen(parsedDeepLinkingURL));
