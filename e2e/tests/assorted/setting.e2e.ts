@@ -21,13 +21,6 @@ const MEDIA_TYPES = ['image', 'video', 'audio'] as const;
 const checkMediaAutoDownloadOptions = async (fixtures: Fixtures, mediaType: (typeof MEDIA_TYPES)[number]) => {
 	const prefix = `media-auto-download-${mediaType}`;
 	await tapWhenUncovered(fixtures.screen.getByTestId(prefix));
-	if (fixtures.platform === 'ios') {
-		for (const option of ['Wi-Fi and mobile data', 'Wi-Fi', 'Never']) {
-			await expect(fixtures.screen.getByText(option, { exact: true }).last()).toBeVisible({ timeout: LONG_TIMEOUT });
-		}
-		await fixtures.screen.getByTestId('checkmark').tap();
-		return;
-	}
 	await expectAllVisible(fixtures, [`${prefix}-wifi_mobile_data`, `${prefix}-wifi`, `${prefix}-never`]);
 	await fixtures.screen.getByTestId('action-sheet-handle').tap();
 };
