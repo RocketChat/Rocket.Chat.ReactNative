@@ -18,7 +18,6 @@ const styles = StyleSheet.create({
 		lineHeight: 24
 	},
 	rightTitleContainer: {
-		flex: 1,
 		justifyContent: 'center',
 		alignItems: 'flex-end'
 	}
