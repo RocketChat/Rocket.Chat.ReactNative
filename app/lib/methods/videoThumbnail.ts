@@ -66,7 +66,11 @@ const extractThumbnail = async (videoUri: string, thumbnailPath: string): Promis
 	}
 };
 
-const resolveThumbnail = async (videoUri: string, previousFailure?: TFailedEntry): Promise<TSettledEntry> => {
+const resolveThumbnail = async (
+	videoUri: string,
+	isCurrentRequest: () => boolean,
+	previousFailure?: TFailedEntry
+): Promise<TSettledEntry | null> => {
 	if (previousFailure && isSameVideoVersion(await getVideoVersion(videoUri), previousFailure.videoVersion)) {
 		return previousFailure;
 	}
@@ -75,7 +79,7 @@ const resolveThumbnail = async (videoUri: string, previousFailure?: TFailedEntry
 	if (cached.exists) {
 		return { state: 'ready', uri: thumbnailPath };
 	}
-	return runSerially(() => extractThumbnail(videoUri, thumbnailPath));
+	return runSerially(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));
 };
 
 export const getCachedVideoThumbnail = (videoUri: string): string | null => {
@@ -90,14 +94,15 @@ export const loadVideoThumbnail = (videoUri: string): Promise<void> => {
 	}
 
 	const requestGeneration = cacheGeneration;
+	const isCurrentRequest = () => requestGeneration === cacheGeneration;
 	entries.set(videoUri, { state: 'pending' });
-	return resolveThumbnail(videoUri, entry)
+	return resolveThumbnail(videoUri, isCurrentRequest, entry)
 		.catch((error): TSettledEntry => {
 			log(error);
 			return entry ?? { state: 'failed', videoVersion: null };
 		})
 		.then(settled => {
-			if (requestGeneration === cacheGeneration) {
+			if (settled && isCurrentRequest()) {
 				setEntry(videoUri, settled);
 			}
 		});

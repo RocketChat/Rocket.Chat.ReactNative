@@ -35,7 +35,7 @@ jest.mock('~/lib/methods/videoThumbnail', () => {
 		loadVideoThumbnail: jest.fn((videoUri: string) => {
 			thumbnails.set(videoUri, `${videoUri}.thumbnail.jpg`);
 			listeners.forEach(listener => listener());
-			return Promise.resolve(`${videoUri}.thumbnail.jpg`);
+			return Promise.resolve();
 		})
 	};
 });
@@ -74,8 +74,8 @@ describe('Video attachment thumbnail', () => {
 	});
 
 	it.each<[string, Parameters<typeof renderVideo>[0]]>([
-		['not downloaded', { status: 'to-download', file: { title_link: REMOTE_VIDEO } }],
-		['downloading', { status: 'loading', file: { title_link: REMOTE_VIDEO } }],
+		['not downloaded', { status: 'to-download' }],
+		['downloading', { status: 'loading' }],
 		['still encrypted', { isEncrypted: true }],
 		['a remote file', { file: { title_link: REMOTE_VIDEO } }],
 		['an unsupported format', { file: { video_type: 'video/webm' } }]

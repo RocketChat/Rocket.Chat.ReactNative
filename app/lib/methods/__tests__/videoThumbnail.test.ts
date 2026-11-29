@@ -61,7 +61,7 @@ describe('videoThumbnail', () => {
 		expect(getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
 	});
 
-	it('shares one request between concurrent and later callers', async () => {
+	it('checks the disk and extracts once for concurrent and later callers', async () => {
 		const { loadVideoThumbnail } = videoThumbnail;
 
 		const first = loadVideoThumbnail(VIDEO_A);
@@ -194,6 +194,21 @@ describe('videoThumbnail', () => {
 		await staleRequest;
 		expect(getCachedVideoThumbnail(VIDEO_A)).toBeNull();
 		expect(getCachedVideoThumbnail(VIDEO_B)).toBeNull();
+	});
+
+	it('skips extractions queued before a reset', async () => {
+		const { loadVideoThumbnail, resetVideoThumbnails } = videoThumbnail;
+		const extractionAhead = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(extractionAhead.promise);
+		const requestAhead = loadVideoThumbnail(VIDEO_A);
+		const queuedRequest = loadVideoThumbnail(VIDEO_B);
+		await new Promise(setImmediate);
+		resetVideoThumbnails();
+		extractionAhead.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([requestAhead, queuedRequest]);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
+		await expect(loadThumbnail(VIDEO_B)).resolves.toBe(`${VIDEO_B}.thumbnail.jpg`);
 	});
 
 	it('notifies subscribers when a thumbnail settles', async () => {
