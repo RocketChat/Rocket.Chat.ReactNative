@@ -27,6 +27,7 @@ struct Payload: Codable {
   let senderName: String?
   let tmid: String?
   let content: EncryptedContent?
+  let imageUrl: String?
   
   // Video conference fields
   let caller: Caller?

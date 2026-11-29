@@ -12,6 +12,7 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -22,6 +23,7 @@ import androidx.lifecycle.ProcessLifecycleOwner;
 
 import com.google.gson.Gson;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
@@ -70,7 +72,16 @@ public class CustomPushNotification {
     }
 
     public static void clearMessages(int notId) {
-        notificationMessages.remove(Integer.toString(notId));
+        List<Bundle> bundles = notificationMessages.remove(Integer.toString(notId));
+        if (bundles == null) {
+            return;
+        }
+        for (Bundle bundle : bundles) {
+            String imageFile = bundle.getString("imageFile");
+            if (imageFile != null) {
+                new File(imageFile).delete();
+            }
+        }
     }
 
     /**
@@ -254,12 +265,26 @@ public class CustomPushNotification {
                 return;
             }
 
+            attachImage(bundle, ejson);
             notificationMessages.get(notId).add(bundle);
             if (ENABLE_VERBOSE_LOGS) {
                 Log.d(TAG, "[After add] notificationMessages[" + notId + "].size=" + notificationMessages.get(notId).size());
             }
             postNotification(Integer.parseInt(notId));
         }
+    }
+
+    private void attachImage(Bundle bundle, Ejson ejson) {
+        if (ejson == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            return;
+        }
+        NotificationImage image = NotificationImages.download(mContext, ejson);
+        if (image == null) {
+            return;
+        }
+        bundle.putString("imageFile", image.getFile().getAbsolutePath());
+        bundle.putString("imageUri", NotificationImages.contentUri(mContext, image.getFile()).toString());
+        bundle.putString("imageMimeType", image.getMimeType());
     }
 
     /**
@@ -516,7 +541,12 @@ public class CustomPushNotification {
                         }
 
                         Person person = senderBuilder.build();
-                        messageStyle.addMessage(m, timestamp, person);
+                        Notification.MessagingStyle.Message styledMessage = new Notification.MessagingStyle.Message(m, timestamp, person);
+                        String imageUri = data.getString("imageUri");
+                        if (imageUri != null) {
+                            styledMessage.setData(data.getString("imageMimeType"), Uri.parse(imageUri));
+                        }
+                        messageStyle.addMessage(styledMessage);
                     }
                 }
             }

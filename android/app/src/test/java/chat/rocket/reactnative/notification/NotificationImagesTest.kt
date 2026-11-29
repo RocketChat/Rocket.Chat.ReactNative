@@ -1,0 +1,86 @@
+package chat.rocket.reactnative.notification
+
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28])
+class NotificationImagesTest {
+
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
+    private val server = MockWebServer()
+    private val client = OkHttpClient()
+    private val imageBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+
+    @Before
+    fun setUp() {
+        server.start()
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    private fun download() = NotificationImages.download(
+        client,
+        server.url("/file-upload/thumb-id/photo.png").toString(),
+        "user-id",
+        "auth-token",
+        temporaryFolder.root
+    )
+
+    @Test
+    fun `downloads the image with the user's credentials`() {
+        server.enqueue(MockResponse().setHeader("Content-Type", "image/png").setBody(Buffer().write(imageBytes)))
+
+        val image = download()!!
+
+        val request = server.takeRequest()
+        assertEquals("/file-upload/thumb-id/photo.png", request.path)
+        assertEquals("user-id", request.getHeader("x-user-id"))
+        assertEquals("auth-token", request.getHeader("x-auth-token"))
+        assertTrue(request.getHeader("User-Agent")!!.startsWith("RC Mobile"))
+        assertEquals("image/png", image.mimeType)
+        assertEquals(temporaryFolder.root, image.file.parentFile)
+        assertArrayEquals(imageBytes, image.file.readBytes())
+    }
+
+    @Test
+    fun `ignores a response that is not an image`() {
+        server.enqueue(MockResponse().setHeader("Content-Type", "text/html").setBody("<html>login</html>"))
+
+        assertNull(download())
+        assertTrue(temporaryFolder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun `ignores a failed response`() {
+        server.enqueue(MockResponse().setResponseCode(403).setHeader("Content-Type", "image/png"))
+
+        assertNull(download())
+    }
+
+    @Test
+    fun `ignores an unreachable server`() {
+        server.shutdown()
+
+        assertNull(download())
+    }
+}

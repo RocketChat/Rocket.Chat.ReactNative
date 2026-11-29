@@ -108,12 +108,32 @@ class NotificationService: UNNotificationServiceExtension {
              }
         }
         
-        // 2. Fetch Avatar & Activate Intent
-        fetchAvatarData(from: payload) { [weak self] avatarData in
+        // 2. Fetch Avatar and Image & Activate Intent
+        let downloads = DispatchGroup()
+        var avatarData: Data?
+        var imageAttachment: UNNotificationAttachment?
+
+        downloads.enter()
+        fetchAvatarData(from: payload) { data in
+            avatarData = data
+            downloads.leave()
+        }
+
+        downloads.enter()
+        fetchImageAttachment(from: payload) { attachment in
+            imageAttachment = attachment
+            downloads.leave()
+        }
+
+        downloads.notify(queue: .main) { [weak self] in
             guard let self = self else { return }
-            
+
+            if let imageAttachment = imageAttachment {
+                bestAttemptContent.attachments = [imageAttachment]
+            }
+
             let isGroup = (payload.type == .group || payload.type == .channel)
-            
+
             self.activateCommunicationIntent(
                 senderName: senderName,
                 senderUsername: senderUsername,
@@ -122,9 +142,19 @@ class NotificationService: UNNotificationServiceExtension {
                 isGroup: isGroup,
                 groupName: bestAttemptContent.title
             )
-            
+
             self.contentHandler?(self.finalContent ?? bestAttemptContent)
         }
+    }
+
+    private func fetchImageAttachment(from payload: Payload, completion: @escaping (UNNotificationAttachment?) -> Void) {
+        let server = payload.host.removeTrailingSlash()
+        guard let imagePath = payload.imageUrl,
+              let credentials = Storage().getCredentials(server: server) else {
+            completion(nil)
+            return
+        }
+        NotificationImageAttachment.download(imagePath: imagePath, server: server, credentials: credentials, completion: completion)
     }
 
     // MARK: - Shared Intent Logic
