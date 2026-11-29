@@ -89,16 +89,27 @@ enum PastedMedia {
     }
   }
 
+  private static let plainTextEncodings: [(type: UTType, encoding: String.Encoding)] = [
+    (.utf8PlainText, .utf8),
+    (.utf16PlainText, .utf16),
+    (.plainText, .utf8)
+  ]
+
   private static func plainText(ofItem index: Int, in pasteboard: UIPasteboard) -> String? {
-    let value = pasteboard.values(forPasteboardType: UTType.utf8PlainText.identifier, inItemSet: IndexSet(integer: index))?.first
-    switch value {
-    case let text as String:
-      return text
-    case let data as Data:
-      return String(data: data, encoding: .utf8)
-    default:
-      return nil
+    let itemSet = IndexSet(integer: index)
+    for (type, encoding) in plainTextEncodings {
+      switch pasteboard.values(forPasteboardType: type.identifier, inItemSet: itemSet)?.first {
+      case let text as String:
+        return text
+      case let data as Data:
+        if let text = String(data: data, encoding: encoding) {
+          return text
+        }
+      default:
+        continue
+      }
     }
+    return nil
   }
 
   private static func mediaFormat(among identifiers: [String]) -> MediaFormat? {

@@ -9,6 +9,7 @@ import java.util.UUID
 
 object PastedMedia {
   val MIME_TYPES = arrayOf("image/*", "video/*")
+  private const val GENERIC_BINARY_MIME_TYPE = "application/octet-stream"
 
   fun describesMedia(description: ClipDescription): Boolean =
     MIME_TYPES.any { description.hasMimeType(it) }
@@ -22,7 +23,8 @@ object PastedMedia {
       .firstOrNull { mimeType -> !mimeType.endsWith("/*") && isMedia(mimeType) }
 
   fun copyToCache(context: Context, uri: Uri, declaredMimeType: String?): Map<String, Any>? {
-    val mimeType = (context.contentResolver.getType(uri) ?: declaredMimeType)?.takeIf { isMedia(it) } ?: return null
+    val resolvedMimeType = context.contentResolver.getType(uri)?.takeUnless { it == GENERIC_BINARY_MIME_TYPE }
+    val mimeType = (resolvedMimeType ?: declaredMimeType)?.takeIf { isMedia(it) } ?: return null
     val fileExtension = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: return null
     val directory = File(context.cacheDir, "PastedMedia").apply { mkdirs() }
     val fileName = "${UUID.randomUUID()}.$fileExtension"
