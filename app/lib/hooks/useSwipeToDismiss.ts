@@ -54,7 +54,8 @@ export const useSwipeToDismiss = (swipeToDismiss: TSwipeToDismiss | undefined, c
 				return;
 			}
 			isDragging.set(false);
-			if (onDismiss && (Math.abs(event.translationY) > DISMISS_DISTANCE || Math.abs(event.velocityY) > DISMISS_VELOCITY)) {
+			const isPastThreshold = Math.abs(event.translationY) > DISMISS_DISTANCE || Math.abs(event.velocityY) > DISMISS_VELOCITY;
+			if (onDismiss && !event.canceled && isPastThreshold) {
 				scheduleOnRN(onDismiss);
 				return;
 			}
