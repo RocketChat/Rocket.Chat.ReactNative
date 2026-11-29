@@ -43,7 +43,7 @@ import RNBootSplash from 'react-native-bootsplash';
 
 import { appInit, appStart } from '~/actions/app';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
-import initRoot from '../init';
+import initRoot, { ROOMS_LIST_SPLASH_TIMEOUT } from '../init';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { getAllServers, getServerById } from '~/lib/database/services/Server';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -239,5 +239,57 @@ describe('init saga — restore user-facing roots', () => {
 
 		expect(store.getState().app.root).not.toBe(RootEnum.ROOT_OUTSIDE);
 		expect(store.getState().server.server).toBe(HOST);
+	});
+});
+
+describe('init saga — splash on APP.START', () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+		jest.mocked(RNBootSplash.hide).mockClear();
+	});
+
+	afterEach(() => {
+		cancelSagaTasks();
+		jest.useRealTimers();
+	});
+
+	it.each([RootEnum.ROOT_OUTSIDE, RootEnum.ROOT_SET_USERNAME, RootEnum.ROOT_SHARE_EXTENSION, RootEnum.ROOT_LOADING])(
+		'hides the splash right away without a fade on %s',
+		async root => {
+			const { store } = setupStore();
+
+			store.dispatch(appStart({ root }));
+			await flushSagaMicrotasks();
+
+			expect(jest.mocked(RNBootSplash.hide)).toHaveBeenCalledTimes(1);
+			expect(jest.mocked(RNBootSplash.hide)).toHaveBeenCalledWith();
+		}
+	);
+
+	it('leaves the splash to the rooms list on ROOT_INSIDE until the safety timeout', async () => {
+		const { store } = setupStore();
+
+		store.dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
+		await flushSagaMicrotasks();
+		jest.advanceTimersByTime(ROOMS_LIST_SPLASH_TIMEOUT - 1);
+		await flushSagaMicrotasks();
+
+		expect(jest.mocked(RNBootSplash.hide)).not.toHaveBeenCalled();
+
+		jest.advanceTimersByTime(1);
+		await flushSagaMicrotasks();
+
+		expect(jest.mocked(RNBootSplash.hide)).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the splash while the share extension is loading', async () => {
+		const { store } = setupStore();
+
+		store.dispatch(appStart({ root: RootEnum.ROOT_LOADING_SHARE_EXTENSION }));
+		await flushSagaMicrotasks();
+		jest.advanceTimersByTime(ROOMS_LIST_SPLASH_TIMEOUT);
+		await flushSagaMicrotasks();
+
+		expect(jest.mocked(RNBootSplash.hide)).not.toHaveBeenCalled();
 	});
 });

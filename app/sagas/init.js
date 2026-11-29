@@ -1,4 +1,4 @@
-import { call, put, select, takeLatest } from 'redux-saga/effects';
+import { call, delay, put, select, takeLatest } from 'redux-saga/effects';
 import RNBootSplash from 'react-native-bootsplash';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -20,6 +20,7 @@ import { getServerById } from '../lib/database/services/Server';
 import { registerCertificates } from '../lib/methods/helpers/sslPinning';
 
 const PUSH_NOTIFICATION_KEY = 'pushNotification';
+export const ROOMS_LIST_SPLASH_TIMEOUT = 1500;
 
 export const initLocalSettings = function* initLocalSettings() {
 	const sortPreferences = getSortPreferences();
@@ -91,9 +92,13 @@ const restore = function* restore() {
 const start = function* start() {
 	const currentRoot = yield select(state => state.app.root);
 
-	if (currentRoot !== RootEnum.ROOT_LOADING_SHARE_EXTENSION) {
-		yield RNBootSplash.hide({ fade: true });
+	if (currentRoot === RootEnum.ROOT_LOADING_SHARE_EXTENSION) {
+		return;
 	}
+	if (currentRoot === RootEnum.ROOT_INSIDE) {
+		yield delay(ROOMS_LIST_SPLASH_TIMEOUT);
+	}
+	yield call([RNBootSplash, RNBootSplash.hide]);
 };
 
 const root = function* root() {
