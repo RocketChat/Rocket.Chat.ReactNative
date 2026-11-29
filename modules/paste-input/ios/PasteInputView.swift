@@ -10,11 +10,6 @@ final class PasteInputView: ExpoView, PasteReceiver {
     attachToTextView()
   }
 
-  override func layoutSubviews() {
-    super.layoutSubviews()
-    attachToTextView()
-  }
-
   override func willMove(toWindow newWindow: UIWindow?) {
     super.willMove(toWindow: newWindow)
     if newWindow == nil {
@@ -32,18 +27,18 @@ final class PasteInputView: ExpoView, PasteReceiver {
   }
 
   func receivePaste() -> Bool {
-    let items = PastedMedia.readPasteboard()
-    if items.isEmpty {
+    let content = PastedMedia.readPasteboard()
+    if content.media.isEmpty {
       return false
     }
-    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      let files = PastedMedia.write(items)
-      DispatchQueue.main.async {
-        guard let self, !files.isEmpty else {
-          return
-        }
-        self.onPasteFiles(["files": files])
+    if let text = content.text {
+      textView?.insertText(text)
+    }
+    PastedMedia.copyToFiles(content.media) { [weak self] files in
+      guard let self, !files.isEmpty else {
+        return
       }
+      self.onPasteFiles(["files": files])
     }
     return true
   }

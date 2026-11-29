@@ -29,7 +29,7 @@ object PastedMedia {
         "uri" to Uri.fromFile(file).toString(),
         "type" to mimeType,
         "fileName" to fileName,
-        "fileSize" to file.length().toInt()
+        "fileSize" to file.length()
       )
     } catch (error: Exception) {
       file.delete()

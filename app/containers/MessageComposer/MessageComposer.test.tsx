@@ -951,6 +951,19 @@ describe('MessageComposer', () => {
 			expect(screen.getByTestId('message-composer-send')).toBeOnTheScreen();
 		});
 
+		test('ignores a pasted image while editing a message', async () => {
+			mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '8.4.0'));
+			await renderAndFlush(<Render action={{ kind: 'edit', messageId: 'messageId' }} />);
+
+			await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', {
+				nativeEvent: {
+					files: [{ uri: 'file:///tmp/PastedMedia/pasted.png', type: 'image/png', fileName: 'pasted.png', fileSize: 2048 }]
+				}
+			});
+
+			expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+		});
+
 		test('restores input and keeps attachments after a failed upload', async () => {
 			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new Error('upload failed'));
 			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;

@@ -19,11 +19,14 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
   private var editText: EditText? = null
 
   private val receiveContentListener = OnReceiveContentListener { _, payload ->
-    val holdsMedia = PastedMedia.describesMedia(payload.clip.description)
+    val isClipboardPaste = payload.source == ContentInfoCompat.SOURCE_CLIPBOARD
+    val holdsMedia = isClipboardPaste && PastedMedia.describesMedia(payload.clip.description)
     val split = payload.partition { item -> holdsMedia && item.uri != null }
     split.first?.let { copyAndDispatch(it) }
     split.second
   }
+
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
 
   override fun onViewAdded(child: View) {
     super.onViewAdded(child)

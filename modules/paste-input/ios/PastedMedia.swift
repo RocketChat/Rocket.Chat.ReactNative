@@ -1,49 +1,91 @@
 import UIKit
 import UniformTypeIdentifiers
 
-struct PastedMediaItem {
-  let data: Data
+struct PastedMediaSource {
+  let provider: NSItemProvider
   let type: UTType
+}
+
+struct PastedContent {
+  let media: [PastedMediaSource]
+  let text: String?
 }
 
 enum PastedMedia {
   private static let preferredTypes: [UTType] = [.gif, .png, .jpeg, .mpeg4Movie, .quickTimeMovie]
+  private static let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PastedMedia", isDirectory: true)
 
   static func pasteboardHasMedia(_ pasteboard: UIPasteboard = .general) -> Bool {
     let typesPerItem = pasteboard.types(forItemSet: nil) ?? []
     return typesPerItem.contains { mediaType(among: $0) != nil }
   }
 
-  static func readPasteboard(_ pasteboard: UIPasteboard = .general) -> [PastedMediaItem] {
+  static func readPasteboard(_ pasteboard: UIPasteboard = .general) -> PastedContent {
     let typesPerItem = pasteboard.types(forItemSet: nil) ?? []
-    return typesPerItem.enumerated().compactMap { index, itemTypes in
-      guard let type = mediaType(among: itemTypes) else {
-        return nil
+    let providers = pasteboard.itemProviders
+    var media: [PastedMediaSource] = []
+    var textParts: [String] = []
+    for (index, itemTypes) in typesPerItem.enumerated() {
+      if let type = mediaType(among: itemTypes), index < providers.count {
+        media.append(PastedMediaSource(provider: providers[index], type: type))
+      } else if let text = plainText(ofItem: index, in: pasteboard) {
+        textParts.append(text)
       }
-      let itemSet = IndexSet(integer: index)
-      if let data = pasteboard.data(forPasteboardType: type.identifier, inItemSet: itemSet)?.first as? Data {
-        return PastedMediaItem(data: data, type: type)
+    }
+    return PastedContent(media: media, text: textParts.isEmpty ? nil : textParts.joined(separator: "\n"))
+  }
+
+  static func copyToFiles(_ sources: [PastedMediaSource], completion: @escaping ([[String: Any]]) -> Void) {
+    let group = DispatchGroup()
+    let lock = NSLock()
+    var files = [[String: Any]?](repeating: nil, count: sources.count)
+    for (index, source) in sources.enumerated() {
+      group.enter()
+      copyToFile(source) { file in
+        lock.lock()
+        files[index] = file
+        lock.unlock()
+        group.leave()
       }
-      let image = pasteboard.values(forPasteboardType: type.identifier, inItemSet: itemSet)?.first as? UIImage
-      return image?.pngData().map { PastedMediaItem(data: $0, type: .png) }
+    }
+    group.notify(queue: .main) {
+      completion(files.compactMap { $0 })
     }
   }
 
-  static func write(_ items: [PastedMediaItem]) -> [[String: Any]] {
-    let directory = FileManager.default.temporaryDirectory.appendingPathComponent("PastedMedia", isDirectory: true)
-    try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    return items.compactMap { item in
-      guard let fileExtension = item.type.preferredFilenameExtension, let mimeType = item.type.preferredMIMEType else {
-        return nil
+  private static func copyToFile(_ source: PastedMediaSource, completion: @escaping ([String: Any]?) -> Void) {
+    guard let fileExtension = source.type.preferredFilenameExtension, let mimeType = source.type.preferredMIMEType else {
+      completion(nil)
+      return
+    }
+    let fileName = "\(UUID().uuidString).\(fileExtension)"
+    let destination = directory.appendingPathComponent(fileName)
+    source.provider.loadFileRepresentation(forTypeIdentifier: source.type.identifier) { loadedFile, _ in
+      guard let loadedFile else {
+        completion(nil)
+        return
       }
-      let fileName = "\(UUID().uuidString).\(fileExtension)"
-      let fileUrl = directory.appendingPathComponent(fileName)
       do {
-        try item.data.write(to: fileUrl)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: loadedFile, to: destination)
       } catch {
-        return nil
+        completion(nil)
+        return
       }
-      return ["uri": fileUrl.absoluteString, "type": mimeType, "fileName": fileName, "fileSize": item.data.count]
+      let fileSize = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+      completion(["uri": destination.absoluteString, "type": mimeType, "fileName": fileName, "fileSize": fileSize])
+    }
+  }
+
+  private static func plainText(ofItem index: Int, in pasteboard: UIPasteboard) -> String? {
+    let value = pasteboard.values(forPasteboardType: UTType.utf8PlainText.identifier, inItemSet: IndexSet(integer: index))?.first
+    switch value {
+    case let text as String:
+      return text
+    case let data as Data:
+      return String(data: data, encoding: .utf8)
+    default:
+      return nil
     }
   }
 

@@ -37,8 +37,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import useIOSBackSwipeHandler from '../hooks/useIOSBackSwipeHandler';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
-import { PasteInputView } from '~modules/paste-input';
-import { usePasteMedia } from '../hooks/usePasteMedia';
+import { PasteMediaInput } from './PasteMediaInput';
 
 const defaultSelection: IInputSelection = { start: 0, end: 0 };
 
@@ -75,7 +74,6 @@ export const ComposerInput = memo(
 		const previousActionRef = useRef(action);
 
 		const { saveDraft } = useAutoSaveDraft(textRef);
-		const onPasteFiles = usePasteMedia();
 
 		// workaround to handle issues with iOS back swipe navigation
 		const { iOSBackSwipe } = useIOSBackSwipeHandler();
@@ -418,7 +416,7 @@ export const ComposerInput = memo(
 
 		return (
 			<View style={styles.container}>
-				{sharing ? textInput : <PasteInputView onPasteFiles={onPasteFiles}>{textInput}</PasteInputView>}
+				{sharing ? textInput : <PasteMediaInput>{textInput}</PasteMediaInput>}
 				{isEmpty ? (
 					<Text
 						style={[styles.placeholder, { color: colors.fontAnnotation }]}
