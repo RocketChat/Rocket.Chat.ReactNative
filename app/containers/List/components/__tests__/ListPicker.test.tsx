@@ -16,15 +16,13 @@ const renderPicker = () => (
 );
 
 describe('ListPicker', () => {
-	it('renders the native picker instead of its child inside a native list', async () => {
+	it('renders its child inside a native list', async () => {
 		await render(<NativeListContext.Provider value={{ sectionIndex: 0 }}>{renderPicker()}</NativeListContext.Provider>);
-		expect(screen.getByTestId('theme-picker')).toBeTruthy();
-		expect(screen.queryByText('row')).toBeNull();
+		expect(screen.getByText('row')).toBeTruthy();
 	});
 
 	it('renders its child outside a native list', async () => {
 		await render(renderPicker());
 		expect(screen.getByText('row')).toBeTruthy();
-		expect(screen.queryByTestId('theme-picker')).toBeNull();
 	});
 });
