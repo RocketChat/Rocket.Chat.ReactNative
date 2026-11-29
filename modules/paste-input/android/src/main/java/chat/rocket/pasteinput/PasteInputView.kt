@@ -2,7 +2,6 @@ package chat.rocket.pasteinput
 
 import android.content.Context
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
 import androidx.core.view.ContentInfoCompat
 import androidx.core.view.OnReceiveContentListener
@@ -16,12 +15,14 @@ import kotlinx.coroutines.withContext
 
 class PasteInputView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
   private val onPasteFiles by EventDispatcher()
+  var isPasteEnabled = true
   private var editText: EditText? = null
 
   private val receiveContentListener = OnReceiveContentListener { _, payload ->
-    val isClipboardPaste = payload.source == ContentInfoCompat.SOURCE_CLIPBOARD
-    val holdsMedia = isClipboardPaste && PastedMedia.describesMedia(payload.clip.description)
-    val split = payload.partition { item -> holdsMedia && item.uri != null }
+    if (!isPasteEnabled || payload.source !in ACCEPTED_SOURCES || !PastedMedia.describesMedia(payload.clip.description)) {
+      return@OnReceiveContentListener payload
+    }
+    val split = payload.partition { item -> item.uri != null }
     split.first?.let { copyAndDispatch(it) }
     split.second
   }
@@ -44,7 +45,7 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
   }
 
   private fun attachToEditText() {
-    val found = findEditText(this)
+    val found = (0 until childCount).firstNotNullOfOrNull { getChildAt(it) as? EditText }
     if (found == null || found === editText) {
       return
     }
@@ -64,20 +65,9 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
     editText = null
   }
 
-  private fun findEditText(view: ViewGroup): EditText? {
-    for (index in 0 until view.childCount) {
-      val child = view.getChildAt(index)
-      val found = child as? EditText ?: (child as? ViewGroup)?.let { findEditText(it) }
-      if (found != null) {
-        return found
-      }
-    }
-    return null
-  }
-
   private fun copyAndDispatch(media: ContentInfoCompat) {
-    val uris = (0 until media.clip.itemCount).mapNotNull { media.clip.getItemAt(it).uri }
     appContext.backgroundCoroutineScope.launch {
+      val uris = (0 until media.clip.itemCount).mapNotNull { media.clip.getItemAt(it).uri }
       val files = uris.mapNotNull { PastedMedia.copyToCache(context, it) }
       if (files.isEmpty()) {
         return@launch
@@ -86,5 +76,9 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
         onPasteFiles(mapOf("files" to files))
       }
     }
+  }
+
+  private companion object {
+    val ACCEPTED_SOURCES = setOf(ContentInfoCompat.SOURCE_CLIPBOARD, ContentInfoCompat.SOURCE_INPUT_METHOD)
   }
 }

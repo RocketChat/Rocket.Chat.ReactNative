@@ -3,6 +3,7 @@ import UIKit
 
 final class PasteInputView: ExpoView, PasteReceiver {
   let onPasteFiles = EventDispatcher()
+  var isPasteEnabled = true
   private weak var textView: UITextView?
 
   override func didAddSubview(_ subview: UIView) {
@@ -23,10 +24,13 @@ final class PasteInputView: ExpoView, PasteReceiver {
   }
 
   func canReceivePaste() -> Bool {
-    PastedMedia.pasteboardHasMedia()
+    isPasteEnabled && PastedMedia.pasteboardHasMedia()
   }
 
   func receivePaste() -> Bool {
+    guard isPasteEnabled else {
+      return false
+    }
     let content = PastedMedia.readPasteboard()
     if content.media.isEmpty {
       return false

@@ -10,5 +10,6 @@ export interface IPastedFile {
 export type TPasteFilesEvent = NativeSyntheticEvent<{ files: IPastedFile[] }>;
 
 export interface IPasteInputViewProps extends ViewProps {
+	enabled?: boolean;
 	onPasteFiles?: (event: TPasteFilesEvent) => void;
 }

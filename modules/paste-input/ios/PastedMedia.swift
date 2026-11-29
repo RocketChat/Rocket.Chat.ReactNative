@@ -1,9 +1,24 @@
 import UIKit
 import UniformTypeIdentifiers
 
+struct MediaFormat {
+  let typeIdentifier: String
+  let fileExtension: String
+  let mimeType: String
+}
+
+extension MediaFormat {
+  init?(_ type: UTType) {
+    guard let fileExtension = type.preferredFilenameExtension, let mimeType = type.preferredMIMEType else {
+      return nil
+    }
+    self.init(typeIdentifier: type.identifier, fileExtension: fileExtension, mimeType: mimeType)
+  }
+}
+
 struct PastedMediaSource {
   let provider: NSItemProvider
-  let type: UTType
+  let format: MediaFormat
 }
 
 struct PastedContent {
@@ -17,7 +32,7 @@ enum PastedMedia {
 
   static func pasteboardHasMedia(_ pasteboard: UIPasteboard = .general) -> Bool {
     let typesPerItem = pasteboard.types(forItemSet: nil) ?? []
-    return typesPerItem.contains { mediaType(among: $0) != nil }
+    return typesPerItem.contains { mediaFormat(among: $0) != nil }
   }
 
   static func readPasteboard(_ pasteboard: UIPasteboard = .general) -> PastedContent {
@@ -26,8 +41,8 @@ enum PastedMedia {
     var media: [PastedMediaSource] = []
     var textParts: [String] = []
     for (index, itemTypes) in typesPerItem.enumerated() {
-      if let type = mediaType(among: itemTypes), index < providers.count {
-        media.append(PastedMediaSource(provider: providers[index], type: type))
+      if let format = mediaFormat(among: itemTypes), index < providers.count {
+        media.append(PastedMediaSource(provider: providers[index], format: format))
       } else if let text = plainText(ofItem: index, in: pasteboard) {
         textParts.append(text)
       }
@@ -54,13 +69,9 @@ enum PastedMedia {
   }
 
   private static func copyToFile(_ source: PastedMediaSource, completion: @escaping ([String: Any]?) -> Void) {
-    guard let fileExtension = source.type.preferredFilenameExtension, let mimeType = source.type.preferredMIMEType else {
-      completion(nil)
-      return
-    }
-    let fileName = "\(UUID().uuidString).\(fileExtension)"
+    let fileName = "\(UUID().uuidString).\(source.format.fileExtension)"
     let destination = directory.appendingPathComponent(fileName)
-    source.provider.loadFileRepresentation(forTypeIdentifier: source.type.identifier) { loadedFile, _ in
+    source.provider.loadFileRepresentation(forTypeIdentifier: source.format.typeIdentifier) { loadedFile, _ in
       guard let loadedFile else {
         completion(nil)
         return
@@ -73,7 +84,7 @@ enum PastedMedia {
         return
       }
       let fileSize = (try? destination.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-      completion(["uri": destination.absoluteString, "type": mimeType, "fileName": fileName, "fileSize": fileSize])
+      completion(["uri": destination.absoluteString, "type": source.format.mimeType, "fileName": fileName, "fileSize": fileSize])
     }
   }
 
@@ -89,12 +100,9 @@ enum PastedMedia {
     }
   }
 
-  private static func mediaType(among identifiers: [String]) -> UTType? {
-    let mediaTypes = identifiers.compactMap(UTType.init).filter { type in
-      (type.conforms(to: .image) || type.conforms(to: .movie))
-        && type.preferredFilenameExtension != nil
-        && type.preferredMIMEType != nil
-    }
-    return preferredTypes.first { mediaTypes.contains($0) } ?? mediaTypes.first
+  private static func mediaFormat(among identifiers: [String]) -> MediaFormat? {
+    let mediaTypes = identifiers.compactMap(UTType.init).filter { $0.conforms(to: .image) || $0.conforms(to: .movie) }
+    let candidates = preferredTypes.filter(mediaTypes.contains) + mediaTypes
+    return candidates.lazy.compactMap(MediaFormat.init).first
   }
 }

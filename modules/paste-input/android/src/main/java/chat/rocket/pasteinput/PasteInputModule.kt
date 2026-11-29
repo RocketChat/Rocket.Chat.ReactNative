@@ -9,6 +9,10 @@ class PasteInputModule : Module() {
 
     View(PasteInputView::class) {
       Events("onPasteFiles")
+
+      Prop("enabled") { view: PasteInputView, enabled: Boolean ->
+        view.isPasteEnabled = enabled
+      }
     }
   }
 }
