@@ -185,6 +185,7 @@ let consumedOAuthToken;
 const handleOAuth = function* handleOAuth({ params }) {
 	const { credentialToken, credentialSecret } = params;
 	if (!credentialToken || !credentialSecret || credentialToken === consumedOAuthToken) {
+		yield fallbackNavigation();
 		return;
 	}
 	consumedOAuthToken = credentialToken;
@@ -200,6 +201,7 @@ let consumedSamlToken;
 const handleSaml = function* handleSaml({ params }) {
 	const { credentialToken } = params;
 	if (!credentialToken || credentialToken === consumedSamlToken) {
+		yield fallbackNavigation();
 		return;
 	}
 	consumedSamlToken = credentialToken;
