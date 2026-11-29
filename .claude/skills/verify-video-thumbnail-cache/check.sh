@@ -9,7 +9,7 @@ STATUS=0
 MODEL="videoThumbnail"
 WORKERS="${WORKERS:-4}"
 
-RULES="oneExtractionPerVideoVersion oneExtractionAtATime failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail pendingEntrySettles"
+RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail pendingEntrySettles"
 
 echo "Tool output: $WORK"
 
@@ -17,9 +17,10 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready' || entry?.state === 'pending') {"
 	"app/lib/methods/videoThumbnail.ts|return Promise.resolve();"
 	"app/lib/methods/videoThumbnail.ts|const requestGeneration = cacheGeneration;"
-	"app/lib/methods/videoThumbnail.ts|return resolveThumbnail(videoUri, entry)"
+	"app/lib/methods/videoThumbnail.ts|const isCurrentRequest = () => requestGeneration === cacheGeneration;"
+	"app/lib/methods/videoThumbnail.ts|return resolveThumbnail(videoUri, isCurrentRequest, entry)"
 	"app/lib/methods/videoThumbnail.ts|return entry ?? { state: 'failed', videoVersion: null };"
-	"app/lib/methods/videoThumbnail.ts|if (requestGeneration === cacheGeneration) {"
+	"app/lib/methods/videoThumbnail.ts|if (settled && isCurrentRequest()) {"
 	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, settled);"
 	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending' });"
 	"app/lib/methods/videoThumbnail.ts|const notifyListeners = () => listeners.forEach(listener => listener());"
@@ -32,7 +33,7 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|const cached = await FileSystem.getInfoAsync(thumbnailPath);"
 	"app/lib/methods/videoThumbnail.ts|if (cached.exists) {"
 	"app/lib/methods/videoThumbnail.ts|return { state: 'ready', uri: thumbnailPath };"
-	"app/lib/methods/videoThumbnail.ts|return runSerially(() => extractThumbnail(videoUri, thumbnailPath));"
+	"app/lib/methods/videoThumbnail.ts|return runSerially(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));"
 	"app/lib/methods/videoThumbnail.ts|const videoVersion = await getVideoVersion(videoUri);"
 	"app/lib/methods/videoThumbnail.ts|return { state: 'failed', videoVersion };"
 	"app/lib/methods/videoThumbnail.ts|return entry?.state === 'ready' ? entry.uri : null;"
@@ -178,17 +179,17 @@ mutant retries-unchanged-file oneExtractionPerVideoVersion \
 	"} else if (isSameVideoVersion(getVideoVersion(videoOf(r)), previousFailure[r])) {" "} else if (false) {"
 mutant failure-recorded-without-version oneExtractionPerVideoVersion \
 	"		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoVersion[r]);" "		ownError[r] = true;
-		settleRequest(r, 'null', 'null');"
+		settleRequest(r, 'failed', extractionVideoVersion[r]);" "		ownError[r] = true;
+		settleRequest(r, 'failed', 'null');"
 mutant version-read-after-failure completedVideoGetsThumbnail \
 	"		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoVersion[r]);" "		ownError[r] = true;
-		settleRequest(r, 'null', getVideoVersion(videoOf(r)));"
+		settleRequest(r, 'failed', extractionVideoVersion[r]);" "		ownError[r] = true;
+		settleRequest(r, 'failed', getVideoVersion(videoOf(r)));"
 mutant pre-queue-version-recorded oneExtractionPerVideoVersion \
 	"	stage[r] = entries[v] === 'failed' ? 'versionCheck' : 'diskCheck';" "	stage[r] = 'versionCheck';" \
 	"		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoVersion[r]);" "		ownError[r] = true;
-		settleRequest(r, 'null', requestVideoVersion[r]);"
+		settleRequest(r, 'failed', extractionVideoVersion[r]);" "		ownError[r] = true;
+		settleRequest(r, 'failed', requestVideoVersion[r]);"
 mutant outer-catch-records-null oneExtractionPerVideoVersion \
 	"const outerCatchFailureVersion = (r: Request): VideoVersion => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);" "const outerCatchFailureVersion = (r: Request): VideoVersion => 'null';"
 mutant size-only-comparison completedVideoGetsThumbnail \
@@ -207,7 +208,11 @@ mutant no-reset-call shownThumbnailIsOnDisk \
 	"	resetVideoThumbnails();
 };" "};"
 mutant no-generation-check completedVideoGetsThumbnail \
-	"const isCurrentRequest = (r: Request) => requestGeneration[r] === cacheGeneration;" "const isCurrentRequest = (r: Request) => r === r;"
+	"} else if (outcome !== 'skipped' && isCurrentRequest(r)) {" "} else if (outcome !== 'skipped') {"
+mutant no-generation-check-in-queue oldGenerationNeverExtracts \
+	"	} else if (!isCurrentRequest(r)) {
+		settleRequest(r, 'skipped', 'null');
+" ""
 mutant no-serial-queue oneExtractionAtATime \
 	"if (queue.length === 0 || queue[0] !== r || running.length > 0) return;" "if (!queue.includes(r)) return;" \
 	"	queue.shift();" "	queue = queue.filter(other => other !== r);"
@@ -216,11 +221,11 @@ mutant tail-without-catch failsOnlyOnOwnError \
 		failOnOwnReadError(r);" "		extractionQueueTail = 'rejected';
 		failOnOwnReadError(r);"
 mutant no-failure-handler-rejects loadNeverRejects \
-	"	settleRequest(r, 'null', outerCatchFailureVersion(r));
+	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
 mutant no-failure-handler-hangs pendingEntrySettles \
-	"	settleRequest(r, 'null', outerCatchFailureVersion(r));
+	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
 mutant settle-without-notify subscribersNotifiedOnSettle \

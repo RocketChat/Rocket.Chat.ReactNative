@@ -46,7 +46,7 @@ export const state = (vars: Vars) => ({
 });
 
 const stepLabels: Record<string, string | null> = {
-	thumbnailEffectRuns: 'a message with the video mounts or re-renders',
+	thumbnailEffectRuns: 'a message with the video mounts, or its local video path changes',
 	downloadStarts: 'the video starts downloading',
 	downloadCancelled: 'the download is cancelled',
 	downloadFinishes: 'the video finishes downloading',
@@ -57,7 +57,8 @@ const stepLabels: Record<string, string | null> = {
 		'another copy of the message, already decrypted, mounts on the same file while it is still encrypted',
 	versionCheckSettles: 'the video version read before a retry answers',
 	diskCheckSettles: 'the disk check answers',
-	extractionStarts: 'the queue starts the extraction: the version read in the queue answers and the decoder opens the file',
+	extractionStarts:
+		'the queue reaches the request: a request from before Clear cache is skipped, any other reads the video version and the decoder opens the file',
 	extractionSettles: 'the frame extraction finishes'
 };
 

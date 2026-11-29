@@ -5,7 +5,7 @@ type VideoType = 'video/mp4' | 'video/webm' | 'none';
 type EntryState = 'none' | 'pending' | 'ready' | 'failed';
 type VideoVersion = 'null' | 'partial' | 'encrypted' | 'complete';
 type PreviousFailure = VideoVersion | 'noFailure';
-type RequestOutcome = 'uri' | 'null' | 'rejected';
+type RequestOutcome = 'ready' | 'failed' | 'skipped' | 'rejected';
 type RequestStage = 'idle' | 'versionCheck' | 'diskCheck' | 'queued' | 'extracting';
 type QueueTail = 'resolved' | 'rejected';
 type DiskCheckOutcome = 'exists' | 'missing' | 'rejects';
@@ -54,6 +54,7 @@ let loadRejected = false;
 let failedWithoutOwnError = false;
 let completeFileLeftWithoutThumbnail = false;
 let extractedIneligible = false;
+let extractedForOldGeneration = false;
 
 const videoOf = (r: Request): Video => (r === 'v1x' || r === 'v1y' ? 'v1' : 'v2');
 const firstSlot = (v: Video): Request => (v === 'v1' ? 'v1x' : 'v2x');
@@ -103,15 +104,17 @@ const settleRequest = (r: Request, outcome: RequestOutcome, version: VideoVersio
 	const v = videoOf(r);
 	if (outcome === 'rejected') {
 		loadRejected = true;
-	} else if (isCurrentRequest(r) && outcome === 'uri') {
-		setEntry(v, 'ready');
-		failedVideoVersion[v] = 'null';
-		owedCompleteFileThumbnail[v] = false;
-	} else if (isCurrentRequest(r)) {
-		setEntry(v, 'failed');
-		failedVideoVersion[v] = version;
-		failedWithoutOwnError = failedWithoutOwnError || !ownError[r];
-		completeFileLeftWithoutThumbnail = completeFileLeftWithoutThumbnail || owedCompleteFileThumbnail[v];
+	} else if (outcome !== 'skipped' && isCurrentRequest(r)) {
+		if (outcome === 'ready') {
+			setEntry(v, 'ready');
+			failedVideoVersion[v] = 'null';
+			owedCompleteFileThumbnail[v] = false;
+		} else {
+			setEntry(v, 'failed');
+			failedVideoVersion[v] = version;
+			failedWithoutOwnError = failedWithoutOwnError || !ownError[r];
+			completeFileLeftWithoutThumbnail = completeFileLeftWithoutThumbnail || owedCompleteFileThumbnail[v];
+		}
 	}
 	stage[r] = 'idle';
 	requestGeneration[r] = 0;
@@ -127,11 +130,14 @@ const outerCatchFailureVersion = (r: Request): VideoVersion => (previousFailure[
 const failOnOwnReadError = (r: Request) => {
 	ownError[r] = true;
 	owedCompleteFileThumbnail[videoOf(r)] = false;
-	settleRequest(r, 'null', outerCatchFailureVersion(r));
+	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };
 
 const getThumbnailAsync = (r: Request) => {
 	const v = videoOf(r);
+	if (CODE_2024 === 0 && requestGeneration[r] !== cacheGeneration) {
+		extractedForOldGeneration = true;
+	}
 	if (requestGeneration[r] === cacheGeneration) {
 		extractedSameVersionTwice = extractedSameVersionTwice || currentRequestExtractedCurrentFile[v];
 		currentRequestExtractedCurrentFile[v] = true;
@@ -251,7 +257,7 @@ export const versionCheckSettles = (r: Request, outcome: VersionReadOutcome) => 
 		failOnOwnReadError(r);
 	} else if (isSameVideoVersion(getVideoVersion(videoOf(r)), previousFailure[r])) {
 		ownError[r] = true;
-		settleRequest(r, 'null', outerCatchFailureVersion(r));
+		settleRequest(r, 'failed', outerCatchFailureVersion(r));
 	} else {
 		requestVideoVersion[r] = getVideoVersion(videoOf(r));
 		stage[r] = 'diskCheck';
@@ -264,7 +270,7 @@ export const diskCheckSettles = (r: Request, outcome: DiskCheckOutcome) => {
 	if (outcome === 'exists' && !thumbnailOnDisk[videoOf(r)]) return;
 	if (outcome === 'missing' && thumbnailOnDisk[videoOf(r)]) return;
 	if (outcome === 'exists') {
-		settleRequest(r, 'uri', 'null');
+		settleRequest(r, 'ready', 'null');
 	} else if (outcome === 'rejects') {
 		failOnOwnReadError(r);
 	} else {
@@ -278,7 +284,9 @@ export const extractionStarts = (r: Request, outcome: VersionReadOutcome) => {
 	if (queue.length === 0 || queue[0] !== r || running.length > 0) return;
 	queue.shift();
 	if (extractionQueueTail === 'rejected') {
-		settleRequest(r, 'null', outerCatchFailureVersion(r));
+		settleRequest(r, 'failed', outerCatchFailureVersion(r));
+	} else if (!isCurrentRequest(r)) {
+		settleRequest(r, 'skipped', 'null');
 	} else if (outcome === 'rejects') {
 		extractionQueueTail = 'resolved';
 		failOnOwnReadError(r);
@@ -299,15 +307,18 @@ export const extractionSettles = (r: Request, outcome: ExtractionOutcome) => {
 	}
 	if (outcome === 'saved') {
 		thumbnailOnDisk[videoOf(r)] = true;
-		settleRequest(r, 'uri', 'null');
+		settleRequest(r, 'ready', 'null');
 	} else {
 		ownError[r] = true;
-		settleRequest(r, 'null', extractionVideoVersion[r]);
+		settleRequest(r, 'failed', extractionVideoVersion[r]);
 	}
 };
 
 /** A frame is extracted at most once per version of a video file; a new version comes only from the file changing or Clear cache. */
 export const oneExtractionPerVideoVersion = () => !extractedSameVersionTwice;
+
+/** A request from an older cache generation (started before Clear cache) never starts a frame extraction. */
+export const oldGenerationNeverExtracts = () => !extractedForOldGeneration;
 
 /** At most one frame extraction runs at a time. */
 export const oneExtractionAtATime = () => running.length <= 1;
