@@ -254,7 +254,7 @@ describe('init saga — splash on APP.START', () => {
 	});
 
 	it.each([RootEnum.ROOT_OUTSIDE, RootEnum.ROOT_SET_USERNAME, RootEnum.ROOT_SHARE_EXTENSION, RootEnum.ROOT_LOADING])(
-		'hides the splash right away without a fade on %s',
+		'hides the splash right away with the fade on %s',
 		async root => {
 			const { store } = setupStore();
 
@@ -262,7 +262,7 @@ describe('init saga — splash on APP.START', () => {
 			await flushSagaMicrotasks();
 
 			expect(jest.mocked(RNBootSplash.hide)).toHaveBeenCalledTimes(1);
-			expect(jest.mocked(RNBootSplash.hide)).toHaveBeenCalledWith();
+			expect(jest.mocked(RNBootSplash.hide)).toHaveBeenCalledWith({ fade: true });
 		}
 	);
 

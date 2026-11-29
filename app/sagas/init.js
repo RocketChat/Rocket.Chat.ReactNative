@@ -98,7 +98,7 @@ const start = function* start() {
 	if (currentRoot === RootEnum.ROOT_INSIDE) {
 		yield delay(ROOMS_LIST_SPLASH_TIMEOUT);
 	}
-	yield call([RNBootSplash, RNBootSplash.hide]);
+	yield call([RNBootSplash, RNBootSplash.hide], { fade: true });
 };
 
 const root = function* root() {
