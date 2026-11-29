@@ -1,0 +1,9 @@
+{
+	"platforms": ["apple", "android"],
+	"apple": {
+		"modules": ["PasteInputModule"]
+	},
+	"android": {
+		"modules": ["chat.rocket.pasteinput.PasteInputModule"]
+	}
+}

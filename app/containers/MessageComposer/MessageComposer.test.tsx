@@ -860,6 +860,10 @@ describe('MessageComposer', () => {
 			(sendFileMessage as jest.Mock).mockClear();
 		});
 
+		afterEach(() => {
+			mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '6.4.0'));
+		});
+
 		test('shows inline attachments and remove button', async () => {
 			render(
 				<Render>
@@ -931,6 +935,20 @@ describe('MessageComposer', () => {
 			await waitFor(() => expect(composerRef.current?.getText()).toBe(''));
 			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
 			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+		});
+
+		test('adds a pasted image as a composer attachment', async () => {
+			mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '8.4.0'));
+			render(<Render />);
+
+			await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', {
+				nativeEvent: {
+					files: [{ uri: 'file:///tmp/PastedMedia/pasted.png', type: 'image/png', fileName: 'pasted.png', fileSize: 2048 }]
+				}
+			});
+
+			await screen.findByTestId('message-composer-attachment-0');
+			expect(screen.getByTestId('message-composer-send')).toBeOnTheScreen();
 		});
 
 		test('restores input and keeps attachments after a failed upload', async () => {
