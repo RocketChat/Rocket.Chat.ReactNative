@@ -6,8 +6,12 @@ import android.util.Base64
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.facebook.react.modules.network.OkHttpClientProvider
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import java.io.File
 import java.io.IOException
 import java.security.DigestOutputStream
@@ -44,18 +48,24 @@ object NotificationImages {
         if (userId.isEmpty() || token.isEmpty()) {
             return null
         }
-        return download(client, serverURL + imagePath, userId, token, directory(context), encryptedImage)
+        return download(client, serverURL, imagePath, userId, token, directory(context), encryptedImage)
     }
 
     fun download(
         client: OkHttpClient,
-        url: String,
+        serverURL: String,
+        imagePath: String,
         userId: String,
         token: String,
         directory: File,
         encryptedImage: EncryptedImage?
     ): NotificationImage? {
-        val download = fetch(client, url, userId, token, directory) ?: return null
+        val server = serverURL.toHttpUrlOrNull() ?: return null
+        val url = resolveImageURL(server, serverURL, imagePath) ?: return null
+        val authenticatedClient = client.newBuilder()
+            .addNetworkInterceptor(CredentialsInterceptor(server, userId, token))
+            .build()
+        val download = fetch(authenticatedClient, url, directory) ?: return null
         if (encryptedImage != null) {
             val decrypted = decrypt(download.file, encryptedImage)
             download.file.delete()
@@ -68,18 +78,40 @@ object NotificationImages {
         return download
     }
 
-    private fun fetch(client: OkHttpClient, url: String, userId: String, token: String, directory: File): NotificationImage? {
-        val request = try {
-            Request.Builder()
-                .url(url)
-                .header("x-user-id", userId)
-                .header("x-auth-token", token)
-                .header("User-Agent", NotificationHelper.getUserAgent())
-                .build()
-        } catch (e: IllegalArgumentException) {
-            Log.w(TAG, "Invalid image URL", e)
+    private fun resolveImageURL(server: HttpUrl, serverURL: String, imagePath: String): HttpUrl? {
+        if (!imagePath.startsWith("/") || imagePath.startsWith("//")) {
             return null
         }
+        val url = (serverURL.trimEnd('/') + imagePath).toHttpUrlOrNull() ?: return null
+        return url.takeIf { it.username.isEmpty() && it.password.isEmpty() && it.hasOriginOf(server) }
+    }
+
+    private fun HttpUrl.hasOriginOf(other: HttpUrl) = scheme == other.scheme && host == other.host && port == other.port
+
+    private class CredentialsInterceptor(
+        private val server: HttpUrl,
+        private val userId: String,
+        private val token: String
+    ) : Interceptor {
+        override fun intercept(chain: Interceptor.Chain): Response {
+            val request = chain.request()
+            if (!request.url.hasOriginOf(server)) {
+                return chain.proceed(request)
+            }
+            return chain.proceed(
+                request.newBuilder()
+                    .header("x-user-id", userId)
+                    .header("x-auth-token", token)
+                    .build()
+            )
+        }
+    }
+
+    private fun fetch(client: OkHttpClient, url: HttpUrl, directory: File): NotificationImage? {
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", NotificationHelper.getUserAgent())
+            .build()
 
         return try {
             client.newCall(request).execute().use { response ->

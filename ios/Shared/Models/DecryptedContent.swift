@@ -17,6 +17,12 @@ struct DecryptedContent: Codable {
         self.attachments = attachments
     }
 
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        msg = try container.decode(String.self, forKey: .msg)
+        attachments = try? container.decodeIfPresent([DecryptedAttachment].self, forKey: .attachments)
+    }
+
     var encryptedImage: EncryptedImage? {
         guard let attachment = attachments?.first,
               let path = attachment.imageUrl,

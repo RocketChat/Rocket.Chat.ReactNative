@@ -266,9 +266,10 @@ public class CustomPushNotification {
             }
 
             attachImage(bundle, ejson, encryptedImage);
-            notificationMessages.get(notId).add(bundle);
+            List<Bundle> messages = notificationMessages.computeIfAbsent(notId, id -> new ArrayList<>());
+            messages.add(bundle);
             if (ENABLE_VERBOSE_LOGS) {
-                Log.d(TAG, "[After add] notificationMessages[" + notId + "].size=" + notificationMessages.get(notId).size());
+                Log.d(TAG, "[After add] notificationMessages[" + notId + "].size=" + messages.size());
             }
             postNotification(Integer.parseInt(notId));
         }

@@ -50,9 +50,13 @@ class NotificationImagesTest {
 
     private fun hexToBytes(hex: String) = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
-    private fun download(encryptedImage: EncryptedImage? = null) = NotificationImages.download(
+    private fun download(
+        encryptedImage: EncryptedImage? = null,
+        imagePath: String = "/file-upload/thumb-id/photo.png"
+    ) = NotificationImages.download(
         client,
-        server.url("/file-upload/thumb-id/photo.png").toString(),
+        server.url("/").toString(),
+        imagePath,
         "user-id",
         "auth-token",
         temporaryFolder.root,
@@ -128,5 +132,46 @@ class NotificationImagesTest {
 
         assertNull(download(encryptedImage.copy(key = "HyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4")))
         assertTrue(temporaryFolder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun `rejects an image path that changes the host`() {
+        listOf("@attacker.example/photo.png", "//attacker.example/photo.png", "photo.png").forEach { imagePath ->
+            assertNull(download(imagePath = imagePath))
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `keeps the credentials on a redirect within the server`() {
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/file-upload/redirected.png"))
+        server.enqueue(MockResponse().setHeader("Content-Type", "image/png").setBody(Buffer().write(imageBytes)))
+
+        download()!!
+
+        server.takeRequest()
+        val redirected = server.takeRequest()
+        assertEquals("/file-upload/redirected.png", redirected.path)
+        assertEquals("auth-token", redirected.getHeader("x-auth-token"))
+    }
+
+    @Test
+    fun `drops the credentials on a redirect to another origin`() {
+        val storage = MockWebServer()
+        storage.start()
+        try {
+            storage.enqueue(MockResponse().setHeader("Content-Type", "image/png").setBody(Buffer().write(imageBytes)))
+            server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", storage.url("/bucket/photo.png").toString()))
+
+            val image = download()!!
+
+            assertEquals("auth-token", server.takeRequest().getHeader("x-auth-token"))
+            val redirected = storage.takeRequest()
+            assertNull(redirected.getHeader("x-user-id"))
+            assertNull(redirected.getHeader("x-auth-token"))
+            assertArrayEquals(imageBytes, image.file.readBytes())
+        } finally {
+            storage.shutdown()
+        }
     }
 }

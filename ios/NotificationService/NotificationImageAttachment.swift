@@ -39,7 +39,8 @@ enum NotificationImageAttachment {
     }
 
     private static func fetch(path: String, server: String, credentials: Credentials, completion: @escaping (Download?) -> Void) {
-        guard let imageURL = URL(string: server + path) else {
+        guard let serverURL = URL(string: server),
+              let imageURL = resolveImageURL(path: path, server: server, serverURL: serverURL) else {
             completion(nil)
             return
         }
@@ -47,7 +48,7 @@ enum NotificationImageAttachment {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 10
         config.timeoutIntervalForResource = 15
-        let session = URLSession(configuration: config)
+        let session = URLSession(configuration: config, delegate: CredentialsRedirectDelegate(serverURL: serverURL), delegateQueue: nil)
 
         var request = URLRequest(url: imageURL)
         request.addValue(Bundle.userAgent, forHTTPHeaderField: "User-Agent")
@@ -65,6 +66,17 @@ enum NotificationImageAttachment {
             completion(Download(location: location, mimeType: httpResponse.mimeType))
         }
         task.resume()
+        session.finishTasksAndInvalidate()
+    }
+
+    private static func resolveImageURL(path: String, server: String, serverURL: URL) -> URL? {
+        guard path.hasPrefix("/"), !path.hasPrefix("//"),
+              let imageURL = URL(string: server.trimmingSuffix("/") + path),
+              imageURL.user == nil, imageURL.password == nil,
+              imageURL.hasOrigin(of: serverURL) else {
+            return nil
+        }
+        return imageURL
     }
 
     private static func decrypt(fileURL: URL, encryptedImage: EncryptedImage) -> Bool {
@@ -91,7 +103,49 @@ enum NotificationImageAttachment {
                 options: [UNNotificationAttachmentOptionsTypeHintKey: imageType.identifier]
             )
         } catch {
+            try? FileManager.default.removeItem(at: directory)
             return nil
         }
+    }
+}
+
+private final class CredentialsRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    private let serverURL: URL
+
+    init(serverURL: URL) {
+        self.serverURL = serverURL
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        guard let url = request.url, !url.hasOrigin(of: serverURL) else {
+            completionHandler(request)
+            return
+        }
+        var request = request
+        request.setValue(nil, forHTTPHeaderField: "x-user-id")
+        request.setValue(nil, forHTTPHeaderField: "x-auth-token")
+        completionHandler(request)
+    }
+}
+
+private extension URL {
+    func hasOrigin(of other: URL) -> Bool {
+        scheme?.lowercased() == other.scheme?.lowercased()
+            && host?.lowercased() == other.host?.lowercased()
+            && effectivePort == other.effectivePort
+    }
+
+    var effectivePort: Int? {
+        port ?? (scheme?.lowercased() == "https" ? 443 : scheme?.lowercased() == "http" ? 80 : nil)
+    }
+}
+
+private extension String {
+    func trimmingSuffix(_ suffix: String) -> String {
+        var trimmed = self
+        while trimmed.hasSuffix(suffix) {
+            trimmed.removeLast(suffix.count)
+        }
+        return trimmed
     }
 }
