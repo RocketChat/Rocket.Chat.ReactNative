@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 
 import { type IUserMessage } from '~/definitions/IMessage';
 import { type IAttachment } from '~/definitions/IAttachment';
@@ -48,14 +49,21 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		justifyContent: 'center'
 	},
-	playBackground: {
-		width: 64,
-		height: 64,
-		borderRadius: 32,
+	playGlass: {
+		width: 56,
+		height: 56,
+		borderRadius: 28,
 		alignItems: 'center',
 		justifyContent: 'center'
+	},
+	playIconShadow: {
+		textShadowColor: 'rgba(0, 0, 0, 0.5)',
+		textShadowOffset: { width: 0, height: 1 },
+		textShadowRadius: 4
 	}
 });
+
+const hasLiquidGlass = isLiquidGlassAvailable();
 
 interface IMessageVideo {
 	file: IAttachment;
@@ -85,9 +93,13 @@ const VideoFrame = ({ uri }: { uri: string }) => {
 				recyclingKey={uri}
 			/>
 			<View style={styles.playIndicator}>
-				<View style={[styles.playBackground, { backgroundColor: colors.overlayBackground }]}>
-					<CustomIcon name='play-filled' size={40} color={colors.fontPureWhite} />
-				</View>
+				{hasLiquidGlass ? (
+					<GlassView style={styles.playGlass} glassEffectStyle='clear' colorScheme='dark'>
+						<CustomIcon name='play-filled' size={32} color={colors.fontPureWhite} />
+					</GlassView>
+				) : (
+					<CustomIcon name='play-filled' size={40} color={colors.fontPureWhite} style={styles.playIconShadow} />
+				)}
 			</View>
 		</>
 	);
