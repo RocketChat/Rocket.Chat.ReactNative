@@ -20,7 +20,6 @@ function PushGatewayConnection(): ReactElement | null {
 		state => ({
 			pushGatewayEnabled: state.troubleshootingNotification.pushGatewayEnabled,
 			defaultPushGateway: state.troubleshootingNotification.defaultPushGateway,
-			foreground: state.app.foreground,
 			serverVersion: state.server.version
 		}),
 		shallowEqual

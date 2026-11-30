@@ -1,7 +1,7 @@
 import { INQUIRY } from '~/actions/actionsTypes';
 
 export const middlewareOptions = {
-	thunk: false,
+	thunk: false as const,
 	serializableCheck: {
 		ignoredActions: [INQUIRY.SUCCESS, INQUIRY.QUEUE_ADD, INQUIRY.QUEUE_UPDATE],
 		ignoredActionPaths: ['err', 'error'],

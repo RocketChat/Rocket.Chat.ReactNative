@@ -9,10 +9,10 @@ import {
 	roomHistoryUiLoaderPush,
 	subscribeRoom,
 	unsubscribeRoom
-} from '../actions/room';
-import { ERoomType } from '../definitions/ERoomType';
-import { mockedStore } from './mockedStore';
-import { initialState } from './room';
+} from '../../actions/room';
+import { ERoomType } from '../../definitions/ERoomType';
+import { mockedStore } from '../mockedStore';
+import { initialState } from '../room';
 
 describe('test room reducer', () => {
 	it('should return initial state', () => {

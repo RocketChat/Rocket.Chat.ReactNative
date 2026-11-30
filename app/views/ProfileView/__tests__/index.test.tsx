@@ -2,7 +2,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { useDispatch } from 'react-redux';
 import { sha256 } from 'js-sha256';
 
-import ProfileView from './index';
+import ProfileView from '../index';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { saveUserProfile } from '~/lib/services/restApi';
 import { twoFactor } from '~/lib/services/twoFactor/twoFactor';
@@ -45,8 +45,8 @@ jest.mock('react-native-keyboard-controller', () => {
 	return { KeyboardAvoidingView: View };
 });
 
-jest.mock('./components/DeleteAccountActionSheetContent', () => () => null);
-jest.mock('./components/ConfirmEmailChangeActionSheetContent', () => () => null);
+jest.mock('../components/DeleteAccountActionSheetContent', () => () => null);
+jest.mock('../components/ConfirmEmailChangeActionSheetContent', () => () => null);
 jest.mock('~/containers/CustomFields', () => () => null);
 jest.mock('~/containers/Avatar', () => ({ AvatarWithEdit: () => null }));
 

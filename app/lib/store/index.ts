@@ -27,6 +27,4 @@ if (__DEV__) {
 	(global as any).reduxStore = store;
 }
 
-export type AppDispatch = typeof store.dispatch;
-
 export default store;

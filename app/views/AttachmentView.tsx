@@ -47,10 +47,8 @@ const RenderContent = ({
 		}),
 		shallowEqual
 	);
-	const user = { id: userId, token };
-
 	if (attachment.image_url) {
-		const url = formatAttachmentUrl(attachment.title_link || attachment.image_url, user.id, user.token, baseUrl);
+		const url = formatAttachmentUrl(attachment.title_link || attachment.image_url, userId, token, baseUrl);
 		const uri = encodeAttachmentUrl(url);
 		const isAnimated = attachment.image_type === 'image/gif' || /\.gif(\?|$)/i.test(url);
 		return (
@@ -65,7 +63,7 @@ const RenderContent = ({
 		);
 	}
 	if (attachment.video_url) {
-		return <VideoPlayer attachment={attachment} user={user} baseUrl={baseUrl} setLoading={setLoading} />;
+		return <VideoPlayer attachment={attachment} user={{ id: userId, token }} baseUrl={baseUrl} setLoading={setLoading} />;
 	}
 	return null;
 };
@@ -89,7 +87,6 @@ const AttachmentView = (): ReactElement => {
 		}),
 		shallowEqual
 	);
-	const user = { id: userId, token };
 
 	const getTitle = useCallback(() => {
 		const { image_url, video_url, title_link, title } = attachment;
@@ -135,7 +132,7 @@ const AttachmentView = (): ReactElement => {
 			if (LOCAL_DOCUMENT_DIRECTORY && url.startsWith(LOCAL_DOCUMENT_DIRECTORY)) {
 				await CameraRoll.save(url, { album: 'Rocket.Chat' });
 			} else {
-				const mediaAttachment = formatAttachmentUrl(url, user.id, user.token, baseUrl);
+				const mediaAttachment = formatAttachmentUrl(url, userId, token, baseUrl);
 				let filename = '';
 				if (image_url) {
 					filename = getFilename({ title: attachment.title, type: 'image', mimeType: image_type, url });
@@ -151,7 +148,7 @@ const AttachmentView = (): ReactElement => {
 			EventEmitter.emit(LISTENER, { message: I18n.t(image_url ? 'error-save-image' : 'error-save-video') });
 		}
 		setLoading(false);
-	}, [attachment, baseUrl, user.id, user.token]);
+	}, [attachment, baseUrl, userId, token]);
 
 	useLayoutEffect(() => {
 		const title = getTitle();

@@ -55,10 +55,11 @@ const RegisterView = ({ route }: RegisterViewProps) => {
 	const { Accounts_CustomFields, Site_Url, Accounts_EmailVerification, Accounts_ManuallyApproveNewUsers, showLoginButton } =
 		useAppSelector(
 			state => ({
-				...state.settings,
 				showLoginButton: getShowLoginButton(state),
 				Site_Url: state.settings.Site_Url as string,
-				Accounts_CustomFields: state.settings.Accounts_CustomFields as string
+				Accounts_CustomFields: state.settings.Accounts_CustomFields as string,
+				Accounts_EmailVerification: state.settings.Accounts_EmailVerification as boolean,
+				Accounts_ManuallyApproveNewUsers: state.settings.Accounts_ManuallyApproveNewUsers as boolean
 			}),
 			shallowEqual
 		);

@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { shallowEqual } from 'react-redux';
 import { FlatList, View, Text, StyleSheet } from 'react-native';
 
 import SearchBox from '~/containers/SearchBox';
@@ -37,12 +36,7 @@ const Header = ({
 	const flatlist = useRef<FlatList<ISelectedUser>>(null);
 	const { colors } = useTheme();
 	const backgroundColor = useListBackgroundColor(colors.surfaceRoom);
-	const { users } = useAppSelector(
-		state => ({
-			users: state.selectedUsers.users
-		}),
-		shallowEqual
-	);
+	const users = useAppSelector(state => state.selectedUsers.users);
 
 	const onContentSizeChange = () => flatlist?.current?.scrollToEnd({ animated: true });
 

@@ -1,9 +1,9 @@
 jest.unmock('@rocket.chat/sdk');
 
-import { middlewareOptions } from '~/lib/store/middlewareOptions';
-import { configureStore, type Middleware } from '@reduxjs/toolkit';
 import { type Store, type UnknownAction } from 'redux';
-import createSagaMiddleware from 'redux-saga';
+import { all, fork } from 'redux-saga/effects';
+
+import { cancelSagaTasks, createRecordingStore } from '~/lib/testUtils/sagaStore';
 
 import type * as SdkIntegration from '~/lib/testUtils/sdkIntegration';
 import type { MockConnection } from '~/lib/testUtils/sdkIntegration';
@@ -107,7 +107,6 @@ import { loginRequest, loginSuccess } from '~/actions/login';
 import { connectSuccess, disconnect } from '~/actions/connect';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
-import reducers from '~/reducers';
 import loginRoot from '../login';
 import stateRoot from '../state';
 import {
@@ -153,20 +152,12 @@ let dispatched: UnknownAction[];
 let store: Store;
 let collections: Record<string, ReturnType<typeof makeCollection>>;
 
-const recordDispatched: Middleware = () => next => action => {
-	dispatched.push(action as UnknownAction);
-	return next(action);
-};
+function* appRoot() {
+	yield all([fork(stateRoot), fork(loginRoot)]);
+}
 
 function bootApp(): void {
-	dispatched = [];
-	const sagaMiddleware = createSagaMiddleware();
-	store = configureStore({
-		reducer: reducers,
-		middleware: getDefaultMiddleware => getDefaultMiddleware(middlewareOptions).prepend(recordDispatched).concat(sagaMiddleware)
-	});
-	sagaMiddleware.run(stateRoot);
-	sagaMiddleware.run(loginRoot);
+	({ store, dispatchedActions: dispatched } = createRecordingStore(appRoot));
 	initStore(store);
 	store.dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
 	store.dispatch(selectServerSuccess({ server: SERVER, name: 'open.rocket.chat', version: '6.0.0' }));
@@ -222,6 +213,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+	cancelSagaTasks();
 	sdk.disconnect();
 	await flushMicrotasksAndTimers();
 	jest.useRealTimers();

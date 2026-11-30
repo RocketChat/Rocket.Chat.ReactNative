@@ -1,6 +1,5 @@
 import { Linking } from 'react-native';
 import { type ReactElement } from 'react';
-import { shallowEqual } from 'react-redux';
 
 import * as List from '~/containers/List';
 import i18n from '~/i18n';
@@ -12,12 +11,7 @@ import StatusDot from './StatusDot';
 
 function DeviceNotificationSettings(): ReactElement {
 	const { colors } = useTheme();
-	const { deviceNotificationEnabled } = useAppSelector(
-		state => ({
-			deviceNotificationEnabled: state.troubleshootingNotification.deviceNotificationEnabled
-		}),
-		shallowEqual
-	);
+	const deviceNotificationEnabled = useAppSelector(state => state.troubleshootingNotification.deviceNotificationEnabled);
 
 	const goToNotificationSettings = () => {
 		if (isIOS) {
