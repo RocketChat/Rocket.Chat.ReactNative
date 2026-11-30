@@ -7,7 +7,7 @@ const ANDROID_14 = 34;
 type TAndroidFeedback = { type: Haptics.AndroidHaptics; minimumSdk: number };
 
 type TFeedback = {
-	ios: () => Promise<void>;
+	ios?: () => Promise<void>;
 	android: TAndroidFeedback[];
 };
 
@@ -23,7 +23,7 @@ const ignoreUnavailable = () => {};
 
 const play = ({ ios, android }: TFeedback) => {
 	if (Platform.OS === 'ios') {
-		ios().catch(ignoreUnavailable);
+		ios?.().catch(ignoreUnavailable);
 		return;
 	}
 	const androidType = pickAndroidFeedback(android);
@@ -80,6 +80,10 @@ export const haptics = {
 		play({
 			ios: impactIOS('light'),
 			android: [since(ANDROID_14, Haptics.AndroidHaptics.Segment_Tick), always(Haptics.AndroidHaptics.Clock_Tick)]
+		}),
+	refreshTriggeredOnAndroid: () =>
+		play({
+			android: [since(ANDROID_11, Haptics.AndroidHaptics.Gesture_End), always(Haptics.AndroidHaptics.Context_Click)]
 		}),
 	dragStart: () =>
 		play({

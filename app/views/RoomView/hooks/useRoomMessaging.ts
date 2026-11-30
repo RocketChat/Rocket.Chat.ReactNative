@@ -8,6 +8,7 @@ import { createMessageActionStore } from '~/containers/message/stores/MessageAct
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useLiveRef } from '~/lib/hooks/useLiveRef';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
+import { haptics } from '~/lib/methods/helpers/haptics';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { Review } from '~/lib/methods/helpers/review';
 import { sendMessage as sendMessageRequest } from '~/lib/methods/sendMessage';
@@ -77,8 +78,13 @@ export function useRoomMessaging({ rid, t, tmid, roomStore, ready, roomUserId, q
 			return;
 		}
 		logEvent(events.ROOM_SEND_MESSAGE);
+		haptics.impact('light');
 		sendMessageRequest(rid as string, message, tmid, userRef.current, tshow)
-			.then(() => {
+			.then(sent => {
+				if (!sent) {
+					haptics.error();
+					return;
+				}
 				roomScreen.clearLastSeen();
 				Review.pushPositiveEvent();
 			})

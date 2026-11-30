@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
-import { FlatList, StyleSheet, Switch } from 'react-native';
+import { FlatList, StyleSheet } from 'react-native';
 import { type Subscription } from 'rxjs';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import * as List from '~/containers/List';
 import SafeAreaView from '~/containers/SafeAreaView';
+import Switch from '~/containers/Switch';
 import { type ISubscription } from '~/definitions/ISubscription';
 import I18n from '~/i18n';
 import { events, logEvent } from '~/lib/methods/helpers/log';

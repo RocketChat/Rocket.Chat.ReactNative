@@ -4,6 +4,7 @@ import { useTheme } from '~/theme';
 import ListIcon from './ListIcon';
 import { useIsNativeList } from '../native/context';
 import NativeListToggle from '../native/components/Toggle';
+import { haptics } from '~/lib/methods/helpers/haptics';
 
 export interface IListCheckbox {
 	value: boolean;
@@ -15,8 +16,20 @@ const ListCheckbox = ({ value, onValueChange, testID }: IListCheckbox): ReactEle
 	const { colors } = useTheme();
 	const isNativeList = useIsNativeList();
 
+	const onNativeListValueChange = (isOn: boolean) => {
+		haptics.toggle(isOn);
+		onValueChange(isOn);
+	};
+
 	if (isNativeList) {
-		return <NativeListToggle value={value} onValueChange={onValueChange} testID={testID} tintColor={colors.strokeHighlight} />;
+		return (
+			<NativeListToggle
+				value={value}
+				onValueChange={onNativeListValueChange}
+				testID={testID}
+				tintColor={colors.strokeHighlight}
+			/>
+		);
 	}
 
 	return <ListIcon name={value ? 'checkbox-checked' : 'checkbox-unchecked'} color={value ? colors.strokeHighlight : ''} />;

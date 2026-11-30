@@ -91,6 +91,17 @@ describe('haptics', () => {
 		});
 	});
 
+	it('leaves the pull-to-refresh haptic to the system refresh control on iOS', () => {
+		setPlatform('ios', '26.0');
+		haptics.refreshTriggeredOnAndroid();
+		setPlatform('android', 34);
+		haptics.refreshTriggeredOnAndroid();
+
+		expect(Haptics.impactAsync).not.toHaveBeenCalled();
+		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledTimes(1);
+		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledWith(Haptics.AndroidHaptics.Gesture_End);
+	});
+
 	it('swallows a rejection when haptics are unavailable', async () => {
 		setPlatform('android', 34);
 		jest.mocked(Haptics.performAndroidHapticsAsync).mockRejectedValueOnce(new Error('HapticTypeNotSupportedException'));

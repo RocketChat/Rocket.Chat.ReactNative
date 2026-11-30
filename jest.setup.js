@@ -64,7 +64,7 @@ jest.mock('react-native-incall-manager', () => ({
 }));
 
 jest.mock('expo-haptics', () => ({
-	...jest.requireActual('expo-haptics'),
+	...jest.requireActual(jest.requireActual('path').join(__dirname, 'node_modules/expo-haptics/build/Haptics.types')),
 	impactAsync: jest.fn(() => Promise.resolve()),
 	notificationAsync: jest.fn(() => Promise.resolve()),
 	selectionAsync: jest.fn(() => Promise.resolve()),

@@ -20,6 +20,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { type IApplicationState } from '~/definitions/redux';
 import { type IReadReceipts } from '~/definitions/IMessage';
 import { getReadReceipts } from '~/lib/services/restApi';
+import { haptics } from '~/lib/methods/helpers/haptics';
 
 interface IReadReceiptViewState {
 	loading: boolean;
@@ -78,6 +79,11 @@ class ReadReceiptView extends Component<IReadReceiptViewProps, IReadReceiptViewS
 		}
 		return false;
 	}
+
+	refresh = () => {
+		haptics.refreshTriggeredOnAndroid();
+		this.load();
+	};
 
 	load = async () => {
 		const { loading } = this.state;
@@ -160,7 +166,7 @@ class ReadReceiptView extends Component<IReadReceiptViewProps, IReadReceiptViewS
 						}
 					]}
 					refreshControl={
-						<RefreshControl refreshing={loading} onRefresh={this.load} tintColor={themes[theme].fontSecondaryInfo} />
+						<RefreshControl refreshing={loading} onRefresh={this.refresh} tintColor={themes[theme].fontSecondaryInfo} />
 					}
 					keyExtractor={item => item._id}
 				/>

@@ -56,7 +56,7 @@ const changeMessageStatus = async (id: string, status: number, tmid?: string, se
 	}
 };
 
-async function sendMessageCall(message: any) {
+async function sendMessageCall(message: any): Promise<boolean> {
 	const { _id, tmid } = message;
 	try {
 		// RC 0.60.0
@@ -64,12 +64,14 @@ async function sendMessageCall(message: any) {
 		const result = await sdk.post('chat.sendMessage', { message });
 		if (result.success) {
 			// @ts-ignore
-			return changeMessageStatus(_id, messagesStatus.SENT, tmid, result.message);
+			await changeMessageStatus(_id, messagesStatus.SENT, tmid, result.message);
+			return true;
 		}
 	} catch {
 		// do nothing
 	}
-	return changeMessageStatus(_id, messagesStatus.ERROR, tmid);
+	await changeMessageStatus(_id, messagesStatus.ERROR, tmid);
+	return false;
 }
 
 export async function resendMessage(message: TMessageModel, tmid?: string) {
@@ -103,7 +105,7 @@ export async function sendMessage(
 	tmid: string | undefined,
 	user: Partial<Pick<IUser, 'id' | 'username' | 'name'>>,
 	tshow?: boolean
-): Promise<void> {
+): Promise<boolean> {
 	try {
 		const msg = closeUnclosedCodeBlock(text);
 		const db = database.active;
@@ -243,13 +245,14 @@ export async function sendMessage(
 			});
 		} catch (e) {
 			log(e);
-			return;
+			return false;
 		}
 
 		if (message) {
-			await sendMessageCall(message);
+			return await sendMessageCall(message);
 		}
 	} catch (e) {
 		log(e);
 	}
+	return false;
 }
