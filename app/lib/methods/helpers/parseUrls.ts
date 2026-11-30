@@ -37,7 +37,7 @@ const decodeEntities = (text: string): string =>
 const MAX_OEMBED_HTML_LENGTH = 5000;
 const TAG_BODY = `(?:"[^"]*"|'[^']*'|[^"'>])*`;
 const NON_CONTENT = new RegExp(`<!--[\\s\\S]*?-->|<(script|style|noscript|template)\\b${TAG_BODY}>[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
-const PARAGRAPH = new RegExp(`<p\\b${TAG_BODY}>([\\s\\S]*?)<\\/p\\s*>`, 'gi');
+const PARAGRAPH = new RegExp(`<p\\b${TAG_BODY}>([\\s\\S]*?)(?:<\\/p\\s*>|$)`, 'gi');
 const BLOCK_TAG = new RegExp(`<\\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\\b${TAG_BODY}>`, 'gi');
 const ANY_TAG = new RegExp(`<[a-z/!?]${TAG_BODY}>`, 'gi');
 const CUT_TAIL = /<[a-z/!?][^<>]*$|\s[^\s<>]*$/i;
