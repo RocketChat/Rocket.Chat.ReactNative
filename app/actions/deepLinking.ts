@@ -15,10 +15,10 @@ interface IParams {
 	voipAcceptFailed?: boolean;
 }
 
-interface IDeepLinkingOpen extends Action {
+type IDeepLinkingOpen = Action & {
 	params: Partial<IParams>;
 	skipLoginConsent?: boolean;
-}
+};
 
 export function deepLinkingOpen(params: Partial<IParams>, { skipLoginConsent = false } = {}): IDeepLinkingOpen {
 	return {

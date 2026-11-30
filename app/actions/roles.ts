@@ -3,17 +3,17 @@ import { type Action } from 'redux';
 import { type IRoles } from '../reducers/roles';
 import { ROLES } from './actionsTypes';
 
-export interface ISetRoles extends Action {
+export type ISetRoles = Action & {
 	roles: IRoles;
-}
+};
 
-export interface IUpdateRoles extends Action {
+export type IUpdateRoles = Action & {
 	payload: { id: string; desc: string };
-}
+};
 
-export interface IRemoveRoles extends Action {
+export type IRemoveRoles = Action & {
 	payload: { id: string };
-}
+};
 
 export type IActionRoles = ISetRoles & IUpdateRoles & IRemoveRoles;
 

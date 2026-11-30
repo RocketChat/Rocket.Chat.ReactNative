@@ -1,4 +1,4 @@
-import { applyMiddleware, compose, createStore } from 'redux';
+import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
 import reducers from '~/reducers';
@@ -6,35 +6,26 @@ import sagas from '~/sagas';
 import applyAppStateMiddleware from './appStateMiddleware';
 import applyInternetStateMiddleware from './internetStateMiddleware';
 
-let sagaMiddleware;
-let enhancers;
+const sagaMiddleware = createSagaMiddleware();
 
-if (__DEV__) {
-	const reduxImmutableStateInvariant = require('redux-immutable-state-invariant').default();
-	const { actionBuffer } = require('./actionBuffer');
-	// Uncomment the next line (and the applyMiddleware(logger) line below) to print every action + next state to Metro.
-	// const { logger } = require('./reduxLogger');
-
-	sagaMiddleware = createSagaMiddleware();
-
-	enhancers = compose(
-		applyAppStateMiddleware(),
-		applyInternetStateMiddleware(),
-		applyMiddleware(reduxImmutableStateInvariant),
-		applyMiddleware(sagaMiddleware),
-		applyMiddleware(actionBuffer())
-		// applyMiddleware(logger)
-	);
-} else {
-	sagaMiddleware = createSagaMiddleware();
-	enhancers = compose(applyAppStateMiddleware(), applyInternetStateMiddleware(), applyMiddleware(sagaMiddleware));
-}
-
-const store = createStore(reducers, enhancers);
+const store = configureStore({
+	reducer: reducers,
+	middleware: getDefaultMiddleware => {
+		const middleware = getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware);
+		if (__DEV__) {
+			const { actionBuffer } = require('./actionBuffer');
+			return middleware.concat(actionBuffer());
+		}
+		return middleware;
+	},
+	enhancers: getDefaultEnhancers => getDefaultEnhancers().prepend(applyAppStateMiddleware(), applyInternetStateMiddleware())
+});
 sagaMiddleware.run(sagas);
 
 if (__DEV__) {
 	(global as any).reduxStore = store;
 }
+
+export type AppDispatch = typeof store.dispatch;
 
 export default store;

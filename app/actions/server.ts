@@ -2,30 +2,30 @@ import { type Action } from 'redux';
 
 import { SERVER } from './actionsTypes';
 
-export interface ISelectServerAction extends Action {
+export type ISelectServerAction = Action & {
 	server: string;
 	version: string;
 	fetchVersion: boolean;
 	changeServer: boolean;
-}
+};
 
-interface ISelectServerSuccess extends Action {
+type ISelectServerSuccess = Action & {
 	server: string;
 	version: string;
 	name: string;
-}
-interface IServerFailure extends Action {
+};
+type IServerFailure = Action & {
 	failureMessage?: string;
-}
-export interface IServerRequestAction extends Action {
+};
+export type IServerRequestAction = Action & {
 	server: string;
 	username: string | null;
 	fromServerHistory: boolean;
-}
+};
 
-interface IServerInit extends Action {
+type IServerInit = Action & {
 	previousServer: string;
-}
+};
 
 export type TActionServer = ISelectServerAction & ISelectServerSuccess & IServerRequestAction & IServerInit & IServerFailure;
 

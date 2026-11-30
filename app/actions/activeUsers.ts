@@ -3,9 +3,9 @@ import { type Action } from 'redux';
 import { type IActiveUsers } from '../reducers/activeUsers';
 import { ACTIVE_USERS } from './actionsTypes';
 
-interface ISetActiveUsers extends Action {
+type ISetActiveUsers = Action & {
 	activeUsers: IActiveUsers;
-}
+};
 
 export type TActionActiveUsers = ISetActiveUsers;
 

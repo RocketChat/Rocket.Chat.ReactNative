@@ -3,13 +3,13 @@ import { type Action } from 'redux';
 import { type IPermissionsState, type TSupportedPermissions } from '../reducers/permissions';
 import { PERMISSIONS } from './actionsTypes';
 
-interface ISetPermissions extends Action {
+type ISetPermissions = Action & {
 	permissions: IPermissionsState;
-}
+};
 
-interface IUpdatePermissions extends Action {
+type IUpdatePermissions = Action & {
 	payload: { id: TSupportedPermissions; roles: string[] };
-}
+};
 
 export type TActionPermissions = ISetPermissions & IUpdatePermissions;
 

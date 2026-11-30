@@ -14,59 +14,59 @@ export interface ITransferData {
 }
 
 // ACTION RETURN RELATED
-interface IBaseReturn extends Action {
+type IBaseReturn = Action & {
 	rid: string;
-}
+};
 
 type TSubscribeRoom = IBaseReturn;
 type TUnsubscribeRoom = IBaseReturn;
 
 type TRoom = Record<string, any>;
 
-interface ILeaveRoom extends Action {
+type ILeaveRoom = Action & {
 	roomType: ERoomType;
 	room: TRoom;
 	selected?: ISelected;
-}
+};
 
-interface IDeleteRoom extends Action {
+type IDeleteRoom = Action & {
 	roomType: ERoomType;
 	room: TRoom;
 	selected?: ISelected;
-}
+};
 
-interface IForwardRoom extends Action {
+type IForwardRoom = Action & {
 	transferData: ITransferData;
 	rid: string;
-}
+};
 
 type IUserTypingArgs = {
 	tmid?: string;
 };
 
-interface IUserTyping extends Action {
+type IUserTyping = Action & {
 	rid: string;
 	status: boolean;
 	args?: IUserTypingArgs;
-}
+};
 
-export interface IRoomHistoryRequest extends Action {
+export type IRoomHistoryRequest = Action & {
 	rid: string;
 	t: RoomType;
 	loaderId: string;
-}
+};
 
-export interface IRoomHistoryFinished extends Action {
+export type IRoomHistoryFinished = Action & {
 	loaderId: string;
-}
+};
 
-export interface IRoomHistoryUiLoaderPush extends Action {
+export type IRoomHistoryUiLoaderPush = Action & {
 	loaderId: string;
-}
+};
 
-export interface IRoomHistoryUiLoaderPop extends Action {
+export type IRoomHistoryUiLoaderPop = Action & {
 	loaderId: string;
-}
+};
 
 export type TActionsRoom = TSubscribeRoom &
 	TUnsubscribeRoom &

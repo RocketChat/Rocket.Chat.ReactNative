@@ -3,9 +3,9 @@ import { type Action } from 'redux';
 import { MESSAGES } from './actionsTypes';
 import { type IMessage } from '../definitions/IMessage';
 
-interface IReplyBroadcast extends Action {
+type IReplyBroadcast = Action & {
 	message: IMessage;
-}
+};
 
 export function replyBroadcast(message: IMessage): IReplyBroadcast {
 	return {

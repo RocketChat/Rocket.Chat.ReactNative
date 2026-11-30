@@ -1,6 +1,7 @@
 jest.unmock('@rocket.chat/sdk');
 
-import { applyMiddleware, createStore, type AnyAction, type Store } from 'redux';
+import { configureStore, type Middleware } from '@reduxjs/toolkit';
+import { type Store, type UnknownAction } from 'redux';
 import createSagaMiddleware from 'redux-saga';
 
 import type * as SdkIntegration from '~/lib/testUtils/sdkIntegration';
@@ -135,7 +136,7 @@ const ROOM_TOPICS = [
 	`stream-notify-room:${ROOM_ID}/messagesRead`
 ];
 
-function typeOf(action: AnyAction): string {
+function typeOf(action: UnknownAction): string {
 	return action.type;
 }
 
@@ -147,21 +148,22 @@ function roomTopicsOn(connection: MockConnection): string[] {
 	return topicsOn(connection).filter(topic => topic.includes(ROOM_ID));
 }
 
-let dispatched: AnyAction[];
+let dispatched: UnknownAction[];
 let store: Store;
 let collections: Record<string, ReturnType<typeof makeCollection>>;
 
-function recordDispatched() {
-	return () => (next: (action: AnyAction) => AnyAction) => (action: AnyAction) => {
-		dispatched.push(action);
-		return next(action);
-	};
-}
+const recordDispatched: Middleware = () => next => action => {
+	dispatched.push(action as UnknownAction);
+	return next(action);
+};
 
 function bootApp(): void {
 	dispatched = [];
 	const sagaMiddleware = createSagaMiddleware();
-	store = createStore(reducers, applyMiddleware(recordDispatched(), sagaMiddleware));
+	store = configureStore({
+		reducer: reducers,
+		middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).prepend(recordDispatched).concat(sagaMiddleware)
+	});
 	sagaMiddleware.run(stateRoot);
 	sagaMiddleware.run(loginRoot);
 	initStore(store);

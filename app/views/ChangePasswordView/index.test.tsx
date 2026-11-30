@@ -72,7 +72,7 @@ const fillAndSubmit = (getByTestId: (id: string) => any) => {
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	(useDispatch as jest.Mock).mockReturnValue(jest.fn());
+	jest.mocked(useDispatch).mockReturnValue(jest.fn());
 });
 
 describe('ChangePasswordView two-factor', () => {

@@ -23,9 +23,9 @@ import { videoConferenceCancel, notifyUser, videoConferenceStart } from '../lib/
 import { type ICallInfo } from '../reducers/videoConf';
 import { isInActiveVoipCall } from '../lib/services/voip/isInActiveVoipCall';
 
-interface IGenericAction extends Action {
+type IGenericAction = Action & {
 	type: string;
-}
+};
 
 type THandleGeneric = IGenericAction & {
 	data: any;

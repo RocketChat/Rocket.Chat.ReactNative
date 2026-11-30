@@ -22,7 +22,7 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 	default: jest.fn()
 }));
 
-import { applyMiddleware, createStore } from 'redux';
+import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
 import { APP_STATE } from '~/actions/actionsTypes';
@@ -30,6 +30,7 @@ import { appStart } from '~/actions/app';
 import { loginSuccess } from '~/actions/login';
 import { connectSuccess } from '~/actions/connect';
 import { selectServerSuccess } from '~/actions/server';
+import { type IApplicationState } from '~/definitions/redux';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
 import reducers from '~/reducers';
 import stateRoot from '../state';
@@ -43,11 +44,15 @@ async function flushSagaMicrotasks(): Promise<void> {
 	await Promise.resolve();
 }
 
-type PreloadedState = Parameters<typeof createStore>[1];
+type PreloadedState = Partial<IApplicationState>;
 
 function setupStore(preloadedState?: PreloadedState) {
 	const sagaMiddleware = createSagaMiddleware();
-	const store = createStore(reducers, preloadedState, applyMiddleware(sagaMiddleware));
+	const store = configureStore({
+		reducer: reducers,
+		preloadedState,
+		middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware)
+	});
 	sagaMiddleware.run(stateRoot);
 	return store;
 }

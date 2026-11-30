@@ -3,25 +3,25 @@ import { type Action } from 'redux';
 import { type IOmnichannelRoom } from '~/definitions/IRoom';
 import { INQUIRY } from '~/actions/actionsTypes';
 
-interface IInquirySetEnabled extends Action {
+type IInquirySetEnabled = Action & {
 	enabled: boolean;
-}
+};
 
-interface IInquiryQueueAddAndUpdate extends Action {
+type IInquiryQueueAddAndUpdate = Action & {
 	inquiry: IOmnichannelRoom;
-}
+};
 
-interface IInquirySuccess extends Action {
+type IInquirySuccess = Action & {
 	inquiries: IOmnichannelRoom[];
-}
+};
 
-interface IInquiryQueueRemove extends Action {
+type IInquiryQueueRemove = Action & {
 	inquiryId: string;
-}
+};
 
-interface IInquiryFailure extends Action {
+type IInquiryFailure = Action & {
 	error: unknown;
-}
+};
 
 export type TActionInquiry = IInquirySetEnabled &
 	IInquiryQueueAddAndUpdate &

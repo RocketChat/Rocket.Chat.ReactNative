@@ -97,7 +97,7 @@ const changeNameAndSubmit = (getByTestId: (id: string) => any) => changeAndSubmi
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	(useDispatch as jest.Mock).mockReturnValue(dispatch);
+	jest.mocked(useDispatch).mockReturnValue(dispatch);
 });
 
 describe('ProfileView submit', () => {

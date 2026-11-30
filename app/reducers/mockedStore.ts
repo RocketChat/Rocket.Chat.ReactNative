@@ -1,10 +1,12 @@
-import { applyMiddleware, compose, createStore } from 'redux';
+import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
 import reducers from '.';
 
-const enhancers = compose(applyMiddleware(createSagaMiddleware()));
-
-export const createMockedStore = () => createStore(reducers, enhancers);
+export const createMockedStore = () =>
+	configureStore({
+		reducer: reducers,
+		middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).concat(createSagaMiddleware())
+	});
 
 export const mockedStore = createMockedStore();

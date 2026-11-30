@@ -43,7 +43,7 @@
 			"app/stacks/ShareExtensionStack.tsx",
 			"app/stacks/MasterDetailStack/index.tsx",
 			"app/lib/store/index.ts",
-			"app/reducers/index.js"
+			"app/reducers/index.ts"
 		]
 	}
 }

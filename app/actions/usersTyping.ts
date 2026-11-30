@@ -2,9 +2,9 @@ import { type Action } from 'redux';
 
 import { USERS_TYPING } from './actionsTypes';
 
-export interface IUsersTypingGenericAction extends Action {
+export type IUsersTypingGenericAction = Action & {
 	username: string;
-}
+};
 
 export type TActionUserTyping = IUsersTypingGenericAction & Action;
 

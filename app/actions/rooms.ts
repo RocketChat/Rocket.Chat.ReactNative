@@ -2,17 +2,17 @@ import { type Action } from 'redux';
 
 import { ROOMS } from './actionsTypes';
 
-export interface IRoomsRequest extends Action {
+export type IRoomsRequest = Action & {
 	params: any;
-}
+};
 
-export interface ISetSearch extends Action {
+export type ISetSearch = Action & {
 	searchText: string;
-}
+};
 
-export interface IRoomsFailure extends Action {
+export type IRoomsFailure = Action & {
 	err: Record<string, any> | string;
-}
+};
 
 export type IRoomsAction = IRoomsRequest & ISetSearch & IRoomsFailure;
 

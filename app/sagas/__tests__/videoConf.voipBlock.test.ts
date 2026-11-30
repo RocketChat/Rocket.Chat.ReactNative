@@ -12,7 +12,7 @@ jest.mock('~/lib/methods/helpers/info', () => ({
 	showErrorAlert: jest.fn()
 }));
 
-import { applyMiddleware, createStore } from 'redux';
+import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
 import { handleVideoConfIncomingWebsocketMessages, initVideoCall } from '~/actions/videoConf';
@@ -45,7 +45,10 @@ describe('videoConf saga — VoIP / videoconf lock', () => {
 
 	function setupStoreWithVideoConfSaga() {
 		const sagaMiddleware = createSagaMiddleware();
-		const store = createStore(reducers, applyMiddleware(sagaMiddleware));
+		const store = configureStore({
+			reducer: reducers,
+			middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware)
+		});
 		sagaMiddleware.run(videoConfRootSaga);
 		return store;
 	}

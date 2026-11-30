@@ -3,9 +3,9 @@ import { type Action } from 'redux';
 import { type TShareParams } from '../reducers/share';
 import { SHARE } from './actionsTypes';
 
-interface IShareSetParams extends Action {
+type IShareSetParams = Action & {
 	params: TShareParams;
-}
+};
 
 export type TActionsShare = IShareSetParams;
 
