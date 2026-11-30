@@ -86,7 +86,7 @@ const E2EEnterYourPasswordView = ({ navigation }: IE2EEnterYourPasswordView): Re
 			shouldDisplayToast.current = true;
 			return () => {
 				if (!encryptionEnabled && shouldDisplayToast.current) {
-					showToast(I18n.t('e2ee_disabled'), 'success');
+					showToast(I18n.t('e2ee_disabled'));
 				}
 			};
 		}, [encryptionEnabled])

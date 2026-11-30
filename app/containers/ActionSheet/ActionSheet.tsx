@@ -65,7 +65,6 @@ const ActionSheet = memo(
 			phaseRef.current = 'dismissing';
 			dismissSheet();
 			Keyboard.dismiss();
-			haptics.impact('light');
 		};
 
 		useEffect(() => {

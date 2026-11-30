@@ -3,6 +3,9 @@ import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { Text, View } from 'react-native';
 
 import { ActionSheetProvider, hideActionSheetRef, showActionSheetRef } from '../Provider';
+import { haptics } from '~/lib/methods/helpers/haptics';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 const mockPresent = jest.fn((): Promise<void> => Promise.resolve());
 const mockDismiss = jest.fn(() => Promise.resolve());
@@ -26,6 +29,7 @@ describe('ActionSheet', () => {
 		jest.useFakeTimers();
 		mockPresent.mockClear();
 		mockDismiss.mockClear();
+		jest.mocked(haptics.impact).mockClear();
 		render(
 			<ActionSheetProvider>
 				<View />
@@ -54,6 +58,16 @@ describe('ActionSheet', () => {
 		expect(onFirstClose).toHaveBeenCalledTimes(1);
 		expect(onSecondClose).not.toHaveBeenCalled();
 		expect(screen.getByText('second sheet')).toBeOnTheScreen();
+	});
+
+	it('taps lightly when a sheet opens and stays silent when it closes', () => {
+		act(() => showActionSheetRef({ children: <Text>sheet</Text> }));
+		finishPresent();
+		expect(haptics.impact).toHaveBeenCalledTimes(1);
+
+		act(() => hideActionSheetRef());
+		finishDismiss();
+		expect(haptics.impact).toHaveBeenCalledTimes(1);
 	});
 
 	it('shows a sheet right away once the previous one has been dismissed', () => {
