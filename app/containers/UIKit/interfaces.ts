@@ -291,7 +291,9 @@ export interface IInfoCard extends Omit<InfoCardBlock, 'rows'> {
 export type IBlockActionForView = ViewBlockActionUserInteraction;
 export type IViewClosedInteraction = ViewClosedUserInteraction;
 
-export interface IPreview extends Partial<Pick<PreviewBlockBase, 'title' | 'description'>> {
+export interface IPreview {
+	title?: PreviewBlockBase['title'] | null;
+	description?: PreviewBlockBase['description'] | null;
 	preview?: PreviewBlockWithPreview['preview'];
 	thumb?: PreviewBlockWithThumb['thumb'];
 	externalUrl?: string;

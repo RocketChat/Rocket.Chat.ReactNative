@@ -51,6 +51,7 @@ export const Preview = ({ title, description, preview, thumb, externalUrl, foote
 
 	return (
 		<Pressable
+			accessible={!!externalUrl}
 			disabled={!externalUrl}
 			onPress={onPress}
 			onLongPress={onLongPress}
@@ -65,7 +66,7 @@ export const Preview = ({ title, description, preview, thumb, externalUrl, foote
 					{(description ?? []).map((text, index) => (
 						<Fragment key={`description-${index}`}>{parser.text(text)}</Fragment>
 					))}
-					{footer ? <Context {...footer} parser={parser} /> : null}
+					{footer ? <Context elements={footer.elements} parser={parser} /> : null}
 				</View>
 				{thumb?.url ? <Thumb element={{ type: 'image', imageUrl: thumb.url }} /> : null}
 			</View>

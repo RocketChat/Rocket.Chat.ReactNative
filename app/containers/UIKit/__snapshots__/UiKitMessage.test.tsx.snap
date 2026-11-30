@@ -5658,7 +5658,7 @@ exports[`Story Snapshots: PreviewTextOnly should match snapshot 1`] = `
       "text": undefined,
     }
   }
-  accessible={true}
+  accessible={false}
   collapsable={false}
   focusable={true}
   onBlur={[Function]}
@@ -6084,7 +6084,7 @@ exports[`Story Snapshots: PreviewWithThumb should match snapshot 1`] = `
       "text": undefined,
     }
   }
-  accessible={true}
+  accessible={false}
   collapsable={false}
   focusable={true}
   onBlur={[Function]}

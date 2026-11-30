@@ -161,17 +161,26 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 		return <Image element={element} context={context} />;
 	}
 
-	context(args: IContext): ReactElement {
-		const { theme } = useContext(ThemeContext);
-		return <Context {...args} theme={theme} parser={this.current} />;
+	context({ elements }: IContext): ReactElement {
+		return <Context elements={elements} parser={this.current} />;
 	}
 
 	info_card(args: IInfoCard): ReactElement {
 		return <InfoCard {...args} parser={this.current} />;
 	}
 
-	preview(args: Omit<IPreview, 'parser'>): ReactElement {
-		return <Preview {...args} parser={this.current} />;
+	preview({ title, description, preview, thumb, externalUrl, footer }: Omit<IPreview, 'parser'>): ReactElement {
+		return (
+			<Preview
+				title={title}
+				description={description}
+				preview={preview}
+				thumb={thumb}
+				externalUrl={externalUrl}
+				footer={footer}
+				parser={this.current}
+			/>
+		);
 	}
 
 	markdown({ text }: { text: string }): ReactElement {

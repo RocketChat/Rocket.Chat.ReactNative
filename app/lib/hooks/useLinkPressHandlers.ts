@@ -1,9 +1,8 @@
 import Clipboard from '@react-native-clipboard/clipboard';
 
 import I18n from '~/i18n';
-import { LISTENER } from '~/containers/Toast';
-import EventEmitter from '~/lib/methods/helpers/events';
 import openLink from '~/lib/methods/helpers/openLink';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { useTheme } from '~/theme';
 
 export const useLinkPressHandlers = (url?: string) => {
@@ -20,7 +19,7 @@ export const useLinkPressHandlers = (url?: string) => {
 			return;
 		}
 		Clipboard.setString(url);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		showToast(I18n.t('Copied_to_clipboard'));
 	};
 
 	return { onPress, onLongPress };

@@ -71,13 +71,13 @@ const prStatusBlocks = [
 
 const [, previewBlock] = prStatusBlocks;
 
-const appMessage = (blocks: object[]) => (
+const blocksMessage = (blocks: object[]) => (
 	<Provider store={mockedStore}>
 		<MessageBlock blocks={blocks} context={{ appId: 'pr-status', rid: 'room-1', action: jest.fn() }} />
 	</Provider>
 );
 
-const renderAppMessage = (blocks: object[]) => render(appMessage(blocks));
+const renderBlocksMessage = (blocks: object[]) => render(blocksMessage(blocks));
 
 const imageWithUri = (uri: string) => {
 	const image = screen.UNSAFE_queryAllByType(ExpoImage).find(({ props }) => props.source?.uri === uri);
@@ -117,8 +117,8 @@ describe('MessageBlock', () => {
 		expectNoKeyWarning(consoleError);
 	});
 
-	it('renders the markdown, preview and actions blocks of an app message', () => {
-		renderAppMessage(prStatusBlocks);
+	it('renders the markdown, preview and actions blocks of a Blocks Message', () => {
+		renderBlocksMessage(prStatusBlocks);
 
 		expect(screen.getByText('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940')).toBeOnTheScreen();
 		expect(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0')).toBeOnTheScreen();
@@ -130,28 +130,27 @@ describe('MessageBlock', () => {
 	});
 
 	it('opens the preview external URL when the card is tapped', () => {
-		renderAppMessage(prStatusBlocks);
+		renderBlocksMessage(prStatusBlocks);
 
 		fireEvent.press(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0'));
 
 		expect(openLink).toHaveBeenCalledWith('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940', 'light');
 	});
 
-	it('renders a preview block sent without title or description', () => {
-		renderAppMessage([{ type: 'preview', appId: 'pr-status', blockId: 'preview', footer: previewBlock.footer }]);
-
-		expect(screen.getByText(/Open · ✅ Ready to merge/)).toBeOnTheScreen();
-	});
-
-	it('renders a preview block sent with null title and description', () => {
-		renderAppMessage([{ ...previewBlock, title: null, description: null }]);
+	it.each([
+		['without title or description', {}],
+		['with null title and description', { title: null, description: null }]
+	])('renders a preview block sent %s', (_, titleAndDescription) => {
+		renderBlocksMessage([
+			{ type: 'preview', appId: 'pr-status', blockId: 'preview', footer: previewBlock.footer, ...titleAndDescription }
+		]);
 
 		expect(screen.getByText(/Open · ✅ Ready to merge/)).toBeOnTheScreen();
 	});
 
 	it('copies the preview external URL when the card is long-pressed', () => {
 		const emit = jest.spyOn(EventEmitter, 'emit');
-		renderAppMessage(prStatusBlocks);
+		renderBlocksMessage(prStatusBlocks);
 
 		fireEvent(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0'), 'longPress');
 
@@ -163,20 +162,22 @@ describe('MessageBlock', () => {
 	it('loads the new preview image after a failed one is replaced', () => {
 		const failedUrl = 'https://example.com/failed.png';
 		const replacedUrl = 'https://example.com/replaced.png';
-		const view = renderAppMessage([{ ...previewBlock, preview: { url: failedUrl, dimensions: { width: 1200, height: 600 } } }]);
+		const view = renderBlocksMessage([
+			{ ...previewBlock, preview: { url: failedUrl, dimensions: { width: 1200, height: 600 } } }
+		]);
 		fireEvent(imageWithUri(failedUrl), 'error');
 
-		view.rerender(appMessage([{ ...previewBlock, preview: { url: replacedUrl, dimensions: { width: 1200, height: 600 } } }]));
+		view.rerender(blocksMessage([{ ...previewBlock, preview: { url: replacedUrl, dimensions: { width: 1200, height: 600 } } }]));
 
 		expect(imageWithUri(replacedUrl)).toBeTruthy();
 	});
 
 	it('ignores preview image dimensions of zero', () => {
 		const url = 'https://example.com/zero.png';
-		renderAppMessage([{ ...previewBlock, preview: { url, dimensions: { width: 1200, height: 0 } } }]);
+		renderBlocksMessage([{ ...previewBlock, preview: { url, dimensions: { width: 1200, height: 0 } } }]);
 
 		const imageStyle = StyleSheet.flatten(imageWithUri(url).props.style);
-		expect(Number.isFinite(imageStyle.aspectRatio ?? 1)).toBe(true);
+		expect(imageStyle.aspectRatio).toBeUndefined();
 	});
 
 	it('renders modal blocks without key warnings', () => {
