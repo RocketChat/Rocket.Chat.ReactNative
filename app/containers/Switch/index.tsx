@@ -5,7 +5,6 @@ import { useTheme } from '~/theme';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import I18n from '~/i18n';
 import { useIsNativeList } from '~/containers/List/native/context';
-import NativeListToggle from '~/containers/List/native/components/Toggle';
 
 const Switch = (props: SwitchProps): ReactElement => {
 	const { colors } = useTheme();
@@ -13,12 +12,12 @@ const Switch = (props: SwitchProps): ReactElement => {
 
 	if (isNativeList) {
 		return (
-			<NativeListToggle
-				value={Boolean(props.value)}
-				onValueChange={props.onValueChange ?? undefined}
-				disabled={Boolean(props.disabled)}
+			<RNSwitch
+				value={props.value}
+				onValueChange={props.onValueChange}
+				disabled={props.disabled}
 				testID={props.testID}
-				tintColor={colors.buttonBackgroundPrimaryDefault}
+				trackColor={{ true: colors.buttonBackgroundPrimaryDefault }}
 			/>
 		);
 	}
