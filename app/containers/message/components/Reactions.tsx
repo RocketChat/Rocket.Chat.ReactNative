@@ -7,7 +7,6 @@ import styles from '../styles';
 import Emoji from './Emoji';
 import { BUTTON_HIT_SLOP } from '../utils';
 import { useTheme } from '~/theme';
-import { haptics } from '~/lib/methods/helpers/haptics';
 import { useMessageId, useMessageItem, useReactions } from '../stores/MessageStore';
 import { useMessageUser, useReactionInit, useOnReactionPress, useOnReactionLongPress } from '../stores/MessageRoomStore';
 
@@ -56,10 +55,7 @@ const Reaction = ({ reaction }: IMessageReaction) => {
 	const reacted = reaction.usernames.findIndex((item: string) => item === user?.username) !== -1;
 	return (
 		<MessageActionTouchable
-			onPress={() => {
-				haptics.impact('light');
-				onReactionPress?.(reaction.emoji, id);
-			}}
+			onPress={() => onReactionPress?.(reaction.emoji, id)}
 			onLongPress={() => onReactionLongPress?.(item)}
 			key={reaction.emoji}
 			testID={`message-reaction-${reaction.emoji}`}
