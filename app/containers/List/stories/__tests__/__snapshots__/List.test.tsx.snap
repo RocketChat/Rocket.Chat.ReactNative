@@ -1848,32 +1848,44 @@ exports[`Story Snapshots: Radio should match snapshot 1`] = `
                 }
               }
             >
-              <ViewManagerAdapter_ExpoUI
-                layoutDirection="leftToRight"
-                matchContentsHorizontal={true}
-                matchContentsVertical={true}
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                    },
+                    undefined,
+                  ]
+                }
               >
-                <ViewManagerAdapter_ExpoUI
-                  modifiers={
+                <Text
+                  allowFontScaling={false}
+                  selectable={false}
+                  style={
                     [
                       {
-                        "$type": "font",
-                        "textStyle": "body",
-                        "weight": "semibold",
+                        "color": "#2F343D",
+                        "fontSize": 24,
                       },
-                      {
-                        "$type": "foregroundStyle",
-                        "style": {
-                          "color": "#156FF5",
-                          "type": "color",
+                      [
+                        {
+                          "lineHeight": 24,
                         },
+                        undefined,
+                      ],
+                      {
+                        "fontFamily": "custom",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
                       },
+                      {},
                     ]
                   }
-                  onGlobalEvent={[Function]}
-                  systemName="checkmark"
-                />
-              </ViewManagerAdapter_ExpoUI>
+                >
+                  
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -2340,32 +2352,44 @@ exports[`Story Snapshots: Radio should match snapshot 1`] = `
                 }
               }
             >
-              <ViewManagerAdapter_ExpoUI
-                layoutDirection="leftToRight"
-                matchContentsHorizontal={true}
-                matchContentsVertical={true}
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                    },
+                    undefined,
+                  ]
+                }
               >
-                <ViewManagerAdapter_ExpoUI
-                  modifiers={
+                <Text
+                  allowFontScaling={false}
+                  selectable={false}
+                  style={
                     [
                       {
-                        "$type": "font",
-                        "textStyle": "body",
-                        "weight": "semibold",
+                        "color": "#2F343D",
+                        "fontSize": 24,
                       },
-                      {
-                        "$type": "foregroundStyle",
-                        "style": {
-                          "color": "#156FF5",
-                          "type": "color",
+                      [
+                        {
+                          "lineHeight": 24,
                         },
+                        undefined,
+                      ],
+                      {
+                        "fontFamily": "custom",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
                       },
+                      {},
                     ]
                   }
-                  onGlobalEvent={[Function]}
-                  systemName="checkmark"
-                />
-              </ViewManagerAdapter_ExpoUI>
+                >
+                  
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -9960,32 +9984,44 @@ exports[`Story Snapshots: WithIcon should match snapshot 1`] = `
                 }
               }
             >
-              <ViewManagerAdapter_ExpoUI
-                layoutDirection="leftToRight"
-                matchContentsHorizontal={true}
-                matchContentsVertical={true}
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                    },
+                    undefined,
+                  ]
+                }
               >
-                <ViewManagerAdapter_ExpoUI
-                  modifiers={
+                <Text
+                  allowFontScaling={false}
+                  selectable={false}
+                  style={
                     [
                       {
-                        "$type": "font",
-                        "textStyle": "footnote",
-                        "weight": "semibold",
+                        "color": "#2F343D",
+                        "fontSize": 24,
                       },
-                      {
-                        "$type": "foregroundStyle",
-                        "style": {
-                          "color": "#6C727A",
-                          "type": "color",
+                      [
+                        {
+                          "lineHeight": 24,
                         },
+                        undefined,
+                      ],
+                      {
+                        "fontFamily": "custom",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
                       },
+                      {},
                     ]
                   }
-                  onGlobalEvent={[Function]}
-                  systemName="chevron.forward"
-                />
-              </ViewManagerAdapter_ExpoUI>
+                >
+                  
+                </Text>
+              </View>
             </View>
           </View>
         </View>

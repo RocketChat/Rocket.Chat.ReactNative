@@ -32,6 +32,9 @@ interface IBaseParams {
 	onChangeValue: (value: TAlertDisplayType) => void;
 }
 
+const TEST_ID = 'accessibility-alert-display';
+const optionTestID = (value: TAlertDisplayType) => `${TEST_ID}-${value.toLowerCase()}`;
+
 const ListPicker = ({
 	value,
 	title,
@@ -60,6 +63,7 @@ const ListPicker = ({
 	const getOptions = (): TActionSheetOptionsItem[] =>
 		OPTIONS.map(i => ({
 			title: i.label,
+			testID: optionTestID(i.value),
 			subtitle: i?.description || undefined,
 			accessibilityLabel: `${i.label}. ${i?.description || ''}. ${checkedStateLabel(option?.value === i.value)}`,
 			onPress: () => {
@@ -72,10 +76,12 @@ const ListPicker = ({
 	return (
 		<List.Picker
 			title={title}
-			options={OPTIONS.map(i => ({ label: i.label, value: i.value }))}
+			testID={TEST_ID}
+			options={OPTIONS.map(i => ({ label: i.label, value: i.value, testID: optionTestID(i.value) }))}
 			selection={option.value}
 			onSelectionChange={onChangeValue}>
 			<List.Item
+				testID={TEST_ID}
 				accessibilityLabel={`${title}. ${option?.label}`}
 				onPress={() => showActionSheet({ options: getOptions() })}
 				title={title}

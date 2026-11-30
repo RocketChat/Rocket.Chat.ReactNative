@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
 
-interface IListPickerOption<T extends string> {
+export interface IListPickerOption<T extends string> {
 	label: string;
 	value: T;
 	testID?: string;
