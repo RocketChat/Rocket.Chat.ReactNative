@@ -113,6 +113,7 @@ object NotificationImages {
             .header("User-Agent", NotificationHelper.getUserAgent())
             .build()
 
+        val file = File(directory, UUID.randomUUID().toString())
         return try {
             client.newCall(request).execute().use { response ->
                 val body = response.body
@@ -121,12 +122,12 @@ object NotificationImages {
                 }
                 val mimeType = body.contentType()?.let { "${it.type}/${it.subtype}" } ?: ""
                 directory.mkdirs()
-                val file = File(directory, UUID.randomUUID().toString())
                 file.outputStream().use { output -> body.byteStream().copyTo(output) }
                 NotificationImage(file, mimeType)
             }
         } catch (e: IOException) {
             Log.w(TAG, "Failed to download notification image", e)
+            file.delete()
             null
         }
     }

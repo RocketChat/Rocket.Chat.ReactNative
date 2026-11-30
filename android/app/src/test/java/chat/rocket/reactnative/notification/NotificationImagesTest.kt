@@ -3,6 +3,7 @@ package chat.rocket.reactnative.notification
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -173,5 +174,18 @@ class NotificationImagesTest {
         } finally {
             storage.shutdown()
         }
+    }
+
+    @Test
+    fun `deletes the partial file when the download breaks off`() {
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "image/png")
+                .setBody(Buffer().write(ByteArray(64 * 1024)))
+                .setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+        )
+
+        assertNull(download())
+        assertTrue(temporaryFolder.root.listFiles()!!.isEmpty())
     }
 }
