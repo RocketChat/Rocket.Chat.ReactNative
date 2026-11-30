@@ -3,13 +3,18 @@ import { type Action } from 'redux';
 import { MESSAGES } from './actionsTypes';
 import { type IMessage } from '../definitions/IMessage';
 
-type IReplyBroadcast = Action & {
-	message: IMessage;
+type TReplyTarget = {
+	id: string;
+	u: Pick<IMessage['u'], 'username'>;
 };
 
-export function replyBroadcast(message: IMessage): IReplyBroadcast {
+type IReplyBroadcast = Action & {
+	message: TReplyTarget;
+};
+
+export function replyBroadcast(message: Pick<IMessage, 'id' | 'u'>): IReplyBroadcast {
 	return {
 		type: MESSAGES.REPLY_BROADCAST,
-		message
+		message: { id: message.id, u: { username: message.u.username } }
 	};
 }

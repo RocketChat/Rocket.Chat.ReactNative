@@ -39,13 +39,15 @@ const RenderContent = ({
 	const insets = useSafeAreaInsets();
 	const { width, height } = useWindowDimensions();
 	const headerHeight = useHeaderHeight();
-	const { baseUrl, user } = useAppSelector(
+	const { baseUrl, userId, token } = useAppSelector(
 		state => ({
 			baseUrl: state.server.server,
-			user: { id: getUserSelector(state).id, token: getUserSelector(state).token }
+			userId: getUserSelector(state).id,
+			token: getUserSelector(state).token
 		}),
 		shallowEqual
 	);
+	const user = { id: userId, token };
 
 	if (attachment.image_url) {
 		const url = formatAttachmentUrl(attachment.title_link || attachment.image_url, user.id, user.token, baseUrl);
@@ -78,14 +80,16 @@ const AttachmentView = (): ReactElement => {
 	const isAltTextSupported = useAltTextSupported();
 	const altText = isAltTextSupported && attachment.image_url ? attachment.description || attachment.altText : undefined;
 
-	const { baseUrl, user, Allow_Save_Media_to_Gallery } = useAppSelector(
+	const { baseUrl, userId, token, Allow_Save_Media_to_Gallery } = useAppSelector(
 		state => ({
 			baseUrl: state.server.server,
-			user: { id: getUserSelector(state).id, token: getUserSelector(state).token },
+			userId: getUserSelector(state).id,
+			token: getUserSelector(state).token,
 			Allow_Save_Media_to_Gallery: (state.settings.Allow_Save_Media_to_Gallery as boolean) ?? true
 		}),
 		shallowEqual
 	);
+	const user = { id: userId, token };
 
 	const getTitle = useCallback(() => {
 		const { image_url, video_url, title_link, title } = attachment;

@@ -21,17 +21,24 @@ type IBaseReturn = Action & {
 type TSubscribeRoom = IBaseReturn;
 type TUnsubscribeRoom = IBaseReturn;
 
-type TRoom = Record<string, any>;
+type TRoomTarget = {
+	rid?: string;
+	_id?: string;
+	t?: string;
+	teamId?: string;
+};
+
+const pickRoomTarget = ({ rid, _id, t, teamId }: TRoomTarget): TRoomTarget => ({ rid, _id, t, teamId });
 
 type ILeaveRoom = Action & {
 	roomType: ERoomType;
-	room: TRoom;
+	room: TRoomTarget;
 	selected?: ISelected;
 };
 
 type IDeleteRoom = Action & {
 	roomType: ERoomType;
-	room: TRoom;
+	room: TRoomTarget;
 	selected?: ISelected;
 };
 
@@ -93,19 +100,19 @@ export function unsubscribeRoom(rid: string): TUnsubscribeRoom {
 	};
 }
 
-export function leaveRoom(roomType: ERoomType, room: TRoom, selected?: ISelected): ILeaveRoom {
+export function leaveRoom(roomType: ERoomType, room: TRoomTarget, selected?: ISelected): ILeaveRoom {
 	return {
 		type: ROOM.LEAVE,
-		room,
+		room: pickRoomTarget(room),
 		roomType,
 		selected
 	};
 }
 
-export function deleteRoom(roomType: ERoomType, room: TRoom, selected?: ISelected): IDeleteRoom {
+export function deleteRoom(roomType: ERoomType, room: TRoomTarget, selected?: ISelected): IDeleteRoom {
 	return {
 		type: ROOM.DELETE,
-		room,
+		room: pickRoomTarget(room),
 		roomType,
 		selected
 	};
