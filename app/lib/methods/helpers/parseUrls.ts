@@ -40,7 +40,7 @@ const NON_CONTENT = new RegExp(`<!--[\\s\\S]*?-->|<(script|style|noscript|templa
 const PARAGRAPH = new RegExp(`<p\\b${TAG_BODY}>([\\s\\S]*?)<\\/p\\s*>`, 'gi');
 const BLOCK_TAG = new RegExp(`<\\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\\b${TAG_BODY}>`, 'gi');
 const ANY_TAG = new RegExp(`<[a-z/!?]${TAG_BODY}>`, 'gi');
-const CUT_TAIL = /<[a-z/!?][^<>]*$|\s\S*$/i;
+const CUT_TAIL = /<[a-z/!?][^<>]*$|\s[^\s<>]*$/i;
 
 const getOembedText = (html = ''): string => {
 	const capped = html.length > MAX_OEMBED_HTML_LENGTH ? html.slice(0, MAX_OEMBED_HTML_LENGTH).replace(CUT_TAIL, '') : html;

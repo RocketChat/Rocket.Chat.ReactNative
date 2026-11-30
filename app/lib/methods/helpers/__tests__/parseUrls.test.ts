@@ -1,5 +1,5 @@
 import { type IUrl, type IUrlFromServer } from '~/definitions/IUrl';
-import parseUrls from './parseUrls';
+import parseUrls from '../parseUrls';
 
 const tmpImageValidLink = {
 	urls: [
@@ -336,6 +336,24 @@ describe('parseUrls function', () => {
 		['a word', `<p>${'word '.repeat(1200)}</p>`, `${'word '.repeat(999).trim()}`],
 		['a tag', `<p>${'a'.repeat(4990)} <a href="https://x.com/hashtag/Kotlin">#Kotlin</a></p>`, 'a'.repeat(4990)]
 	])('drops %s cut by the oEmbed html length cap', (_, oembedHtml, description) => {
+		const [url] = parseUrls([
+			{ url: 'https://x.com/reactnative/status/1', meta: { oembedTitle: 'T', oembedHtml } }
+		] as unknown as IUrlFromServer[]);
+		expect(url.description).toBe(description);
+	});
+
+	it.each([
+		[
+			'text without spaces',
+			`<p lang="ja" dir="ltr">${'日本語のテキスト'.repeat(700)}</p>`,
+			'日本語のテキスト'.repeat(700).slice(0, 4977)
+		],
+		[
+			'a word right after a tag',
+			`<div>${'a '.repeat(2480)}<p lang="en" dir="ltr">${'x'.repeat(200)}</p></div>`,
+			`${'a '.repeat(2480)}${'x'.repeat(12)}`
+		]
+	])('keeps %s cut by the oEmbed html length cap without leaving markup', (_, oembedHtml, description) => {
 		const [url] = parseUrls([
 			{ url: 'https://x.com/reactnative/status/1', meta: { oembedTitle: 'T', oembedHtml } }
 		] as unknown as IUrlFromServer[]);
