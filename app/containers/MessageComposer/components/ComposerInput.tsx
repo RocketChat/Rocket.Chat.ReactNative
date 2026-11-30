@@ -14,8 +14,9 @@ import {
 	type TSetInput
 } from '../interfaces';
 import { useAutocompleteParams, useFocused, useMessageComposerApi } from '../context';
-import { fetchIsAllOrHere, getMentionRegexp } from '../helpers';
-import { useAutoSaveDraft } from '../hooks';
+import { fetchIsAllOrHere } from '../helpers/fetchIsAllOrHere';
+import { getMentionRegexp } from '../helpers/getMentionRegexp';
+import { useAutoSaveDraft } from '../hooks/useAutoSaveDraft';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
 import { userTyping } from '~/actions/room';
@@ -320,7 +321,7 @@ export const ComposerInput = memo(
 		// Edit/quote
 		useEffect(() => {
 			const fetchMessageAndSetInput = async (messageId: string) => {
-				const message = await getMessageById(messageId);
+				const message = await getMessageById(messageId, tmid);
 				if (message) {
 					setInput(message?.msg || (altTextSupported ? '' : message?.attachments?.[0]?.description || ''));
 				}
@@ -343,7 +344,7 @@ export const ComposerInput = memo(
 			if (action?.kind === 'quote' && action.messageIds.length) {
 				focus();
 			}
-		}, [action]);
+		}, [action, tmid]);
 
 		useFocusEffect(
 			useCallback(() => {

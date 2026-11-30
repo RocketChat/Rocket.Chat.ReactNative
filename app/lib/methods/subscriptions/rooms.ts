@@ -14,19 +14,13 @@ import { setPreference, setUser } from '~/actions/login';
 import { INAPP_NOTIFICATION_EMITTER } from '~/lib/constants/notifications';
 import { Encryption } from '~/lib/encryption';
 import updateMessages from '../updateMessages';
-import {
-	type IMessage,
-	type IServerRoom,
-	type IRoom,
-	type ISidebarCategory,
-	type ISubscription,
-	type TLoggedUserModel,
-	type TMessageModel,
-	type TRoomModel,
-	type TThreadMessageModel,
-	type TThreadModel,
-	SubscriptionType
-} from '~/definitions';
+import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
+import { type IServerRoom, type IRoom, type TRoomModel } from '~/definitions/IRoom';
+import { type ISidebarCategory } from '~/definitions/IUser';
+import { type ISubscription, SubscriptionType } from '~/definitions/ISubscription';
+import { type TLoggedUserModel } from '~/definitions/ILoggedUser';
+import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
+import { type TThreadModel } from '~/definitions/IThread';
 import sdk from '~/lib/services/sdk';
 import { type IDDPMessage } from '~/definitions/IDDPMessage';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
@@ -34,7 +28,10 @@ import { getMessageById } from '~/lib/database/services/Message';
 import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 import { getRoom } from '../getRoom';
 import { merge } from '../helpers/mergeSubscriptionsRooms';
-import { getRoomAvatar, getRoomTitle, getSenderName, random } from '../helpers';
+import { getRoomAvatar } from '../helpers/getRoomAvatar';
+import { getRoomTitle } from '../helpers/getRoomTitle';
+import { getSenderName } from '../helpers/getSenderName';
+import { random } from '../helpers/random';
 import { handleVideoConfIncomingWebsocketMessages } from '~/actions/videoConf';
 
 const removeListener = (listener: { stop: () => void }) => listener.stop();
@@ -342,6 +339,7 @@ export default function subscribeRooms() {
 		if (/subscriptions/.test(ev)) {
 			if (type === 'removed') {
 				try {
+					const isOwnRemoval = !!store.getState().room.removalsInFlight[data.rid];
 					const subCollection = db.get('subscriptions');
 					const sub = await subCollection.find(data.rid);
 					// TODO - today the Relation type from watermelon just support one to one relations
@@ -362,11 +360,8 @@ export default function subscribeRooms() {
 
 					Encryption.stopRoom(data.rid);
 
-					const roomState = store.getState().room;
-					// Delete and remove events come from this stream
-					// Here we identify which one was triggered
-					if (data.rid === roomState.rid && roomState.isDeleting) {
-						store.dispatch(removedRoom());
+					if (isOwnRemoval) {
+						store.dispatch(removedRoom(data.rid));
 					} else {
 						EventEmitter.emit('ROOM_REMOVED', { rid: data.rid });
 					}
