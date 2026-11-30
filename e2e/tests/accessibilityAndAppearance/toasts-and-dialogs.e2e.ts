@@ -10,15 +10,15 @@ import { expectLabel } from '~e2e/support/keyboard';
 const TOAST_CHECKED = 'Toasts. Dismissed automatically. Checked';
 const DIALOG_UNCHECKED = 'Dialogs. Require manual dismissal. Unchecked';
 
-const SHOW_ALERTS_AS = /^Show alerts as/;
+const alertDisplayRow = ({ screen }: Fixtures) => screen.getByTestId('accessibility-alert-display');
 
-const alertDisplayRow = ({ screen, platform }: Fixtures) =>
-	platform === 'ios'
-		? screen.getByText('Show alerts as', { exact: true }).last()
-		: screen.getByRole('button', { name: SHOW_ALERTS_AS });
-
-const alertDisplayValue = ({ screen }: Fixtures, value: string) =>
-	screen.getByText(new RegExp(`^(Show alerts as, )?${value}$`)).first();
+const expectMenuSelection = async (fixtures: Fixtures, option: string) => {
+	const { screen } = fixtures;
+	await tapWhenVisible(fixtures, alertDisplayRow(fixtures));
+	const selectedOption = screen.getByRole('button', { name: option, selected: true });
+	await expect(selectedOption).toBeVisible({ timeout: LONG_TIMEOUT });
+	await selectedOption.tap();
+};
 
 const openAccessibility = async (fixtures: Fixtures) => {
 	await expectVisible(fixtures, 'sidebar-accessibility');
@@ -33,7 +33,7 @@ const openAlertDisplayPicker = async (fixtures: Fixtures) => {
 const expectToastsSelected = async (fixtures: Fixtures) => {
 	const { screen, platform } = fixtures;
 	if (platform === 'ios') {
-		await expect(alertDisplayValue(fixtures, 'Toasts')).toBeVisible({ timeout: LONG_TIMEOUT });
+		await expectMenuSelection(fixtures, 'Toasts');
 		return;
 	}
 	await openAlertDisplayPicker(fixtures);
@@ -46,8 +46,8 @@ const selectDialogs = async (fixtures: Fixtures) => {
 	const { screen, platform } = fixtures;
 	if (platform === 'ios') {
 		await tapWhenVisible(fixtures, alertDisplayRow(fixtures));
-		await tapWhenVisible(fixtures, screen.getByText('Dialogs').last());
-		await expect(alertDisplayValue(fixtures, 'Dialogs')).toBeVisible({ timeout: LONG_TIMEOUT });
+		await tapWhenVisible(fixtures, screen.getByRole('button', 'Dialogs'));
+		await expectMenuSelection(fixtures, 'Dialogs');
 		return;
 	}
 	await openAlertDisplayPicker(fixtures);

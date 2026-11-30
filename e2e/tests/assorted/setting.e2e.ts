@@ -23,9 +23,9 @@ const checkMediaAutoDownloadOptions = async (fixtures: Fixtures, mediaType: (typ
 	await tapWhenUncovered(fixtures.screen.getByTestId(prefix));
 	if (fixtures.platform === 'ios') {
 		for (const option of ['Wi-Fi and mobile data', 'Wi-Fi', 'Never']) {
-			await expect(fixtures.screen.getByText(option, { exact: true }).last()).toBeVisible({ timeout: LONG_TIMEOUT });
+			await expect(fixtures.screen.getByRole('button', option)).toBeVisible({ timeout: LONG_TIMEOUT });
 		}
-		await fixtures.screen.getByTestId('checkmark').tap();
+		await fixtures.screen.getByRole('button', { selected: true }).tap();
 		return;
 	}
 	await expectAllVisible(fixtures, [`${prefix}-wifi_mobile_data`, `${prefix}-wifi`, `${prefix}-never`]);
