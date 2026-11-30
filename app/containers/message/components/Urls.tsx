@@ -48,7 +48,7 @@ const styles = StyleSheet.create({
 	}
 });
 
-const UrlContent = ({ title, description }: { title: string; description: string }) => {
+const UrlContent = ({ title, description }: { title: string; description?: string }) => {
 	const { colors } = useTheme();
 	return (
 		<View style={styles.textContainer}>

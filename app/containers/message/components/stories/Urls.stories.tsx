@@ -18,6 +18,7 @@ store.dispatch(setUser({ id: 'reader-id', username: 'reader', token: 'token' }))
 store.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', version: '', name: '' }));
 
 const rocketChatUrl = {
+	_id: 0,
 	url: 'https://rocket.chat',
 	title: 'Rocket.Chat',
 	description: 'Have your own chat service on-premises or in the cloud',
@@ -68,7 +69,6 @@ export const Urls = () => (
 	</StoryWrapper>
 );
 
-// An X post preview comes as rich oEmbed: the card shows the author and the post text from the embed html.
 export const XPost = () => (
 	<StoryWrapper urls={parseUrls([xPostFromServer])}>
 		<UrlsLeaf />

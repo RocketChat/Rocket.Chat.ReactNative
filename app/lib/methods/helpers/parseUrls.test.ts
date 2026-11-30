@@ -269,14 +269,9 @@ describe('parseUrls function', () => {
 			{
 				url: 'https://x.com/reactnative/status/1578332414145105921',
 				meta: {
-					oembedUrl: 'https://x.com/reactnative/status/1578332414145105921',
 					oembedAuthorName: 'React Native',
-					oembedAuthorUrl: 'https://x.com/reactnative',
 					oembedHtml:
-						'<blockquote class="twitter-tweet"><p lang="en" dir="ltr">We&#39;re happy to share that our website <a href="https://t.co/Msd34gULf5">https://t.co/Msd34gULf5</a> is now fully bilingual: Java &amp; <a href="https://x.com/hashtag/Kotlin?src=hash&amp;ref_src=twsrc%5Etfw">#Kotlin</a> 🚀<br><br>You will find snippets and examples in both languages side by side!<br><br>Kotlin makes for a more concise and more elegant experience when writing your native modules &amp; components.</p>&mdash; React Native (@reactnative) <a href="https://x.com/reactnative/status/1578332414145105921?ref_src=twsrc%5Etfw">October 7, 2022</a></blockquote>\n<script async src="https://platform.x.com/widgets.js" charset="utf-8"></script>\n\n',
-					oembedType: 'rich',
-					oembedProviderName: 'X',
-					oembedProviderUrl: 'https://x.com'
+						'<blockquote class="twitter-tweet"><p lang="en" dir="ltr">We&#39;re happy to share that our website <a href="https://t.co/Msd34gULf5">https://t.co/Msd34gULf5</a> is now fully bilingual: Java &amp; <a href="https://x.com/hashtag/Kotlin?src=hash&amp;ref_src=twsrc%5Etfw">#Kotlin</a> 🚀<br><br>You will find snippets and examples in both languages side by side!<br><br>Kotlin makes for a more concise and more elegant experience when writing your native modules &amp; components.</p>&mdash; React Native (@reactnative) <a href="https://x.com/reactnative/status/1578332414145105921?ref_src=twsrc%5Etfw">October 7, 2022</a></blockquote>\n<script async src="https://platform.x.com/widgets.js" charset="utf-8"></script>\n\n'
 				}
 			}
 		] as unknown as IUrlFromServer[]);
@@ -306,6 +301,37 @@ describe('parseUrls function', () => {
 		expect(url.description).toBe('Hello world');
 	});
 
+	it.each([
+		['a link inside a sentence', '<p>Read <a href="https://example.com">this</a>.</p>', 'Read this.'],
+		['an inline tag inside a word', '<p>un<strong>break</strong>able</p>', 'unbreakable'],
+		[
+			'line breaks and block boundaries',
+			'<div>first<br>second</div><div>third</div><ul><li>a</li><li>b</li></ul>',
+			'first second third a b'
+		],
+		[
+			'noscript, template and comments',
+			'<p>shown<noscript>fallback</noscript><template>tpl</template><!-- a > b --></p>',
+			'shown'
+		],
+		['a > inside a quoted attribute', '<p><a title="a>b">x</a></p>', 'x'],
+		['a < that is not a tag', '<div>1 < 2</div>', '1 < 2'],
+		['a lone surrogate entity', '<p>a&#xD800;b</p>', 'a&#xD800;b']
+	])('reads the oEmbed html text with %s', (_, oembedHtml, description) => {
+		const [url] = parseUrls([
+			{ url: 'https://reactnative.dev/blog', meta: { oembedTitle: 'T', oembedHtml } }
+		] as unknown as IUrlFromServer[]);
+		expect(url.description).toBe(description);
+	});
+
+	it.each(['<', '<p>', '<script', '<!--', '<a title="'])('reads a huge oEmbed html made of unclosed %s quickly', fragment => {
+		const start = Date.now();
+		parseUrls([
+			{ url: 'https://reactnative.dev/blog', meta: { oembedTitle: 'T', oembedHtml: fragment.repeat(200000) } }
+		] as unknown as IUrlFromServer[]);
+		expect(Date.now() - start).toBeLessThan(500);
+	});
+
 	it('keeps the author as description when the oEmbed html carries no text', () => {
 		const [url] = parseUrls([
 			{
@@ -328,7 +354,8 @@ describe('parseUrls function', () => {
 				meta: { oembedAuthorName: 'React Native' }
 			}
 		] as unknown as IUrlFromServer[]);
-		expect(url).toMatchObject({ title: 'React Native', description: '' });
+		expect(url.title).toBe('React Native');
+		expect(url.description).toBeUndefined();
 	});
 
 	it('prefers og description over the oEmbed html text', () => {

@@ -29,17 +29,23 @@ const decodeEntities = (text: string): string =>
 		}
 		const isHex = entity[1].toLowerCase() === 'x';
 		const codePoint = parseInt(entity.slice(isHex ? 2 : 1), isHex ? 16 : 10);
-		return codePoint > 0 && codePoint <= 0x10ffff ? String.fromCodePoint(codePoint) : match;
+		return codePoint > 0 && codePoint <= 0x10ffff && (codePoint < 0xd800 || codePoint > 0xdfff)
+			? String.fromCodePoint(codePoint)
+			: match;
 	});
 
-const getOembedText = (html?: string): string | undefined => {
-	if (!html) {
-		return undefined;
-	}
-	const markup = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, '');
-	const paragraphs = Array.from(markup.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi), ([, content]) => content);
-	const text = (paragraphs.length ? paragraphs.join(' ') : markup).replace(/<[^>]*>/g, ' ');
-	return decodeEntities(text).replace(/\s+/g, ' ').trim() || undefined;
+const MAX_OEMBED_HTML_LENGTH = 5000;
+const TAG_BODY = `(?:"[^"]*"|'[^']*'|[^"'>])*`;
+const NON_CONTENT = new RegExp(`<!--[\\s\\S]*?-->|<(script|style|noscript|template)\\b${TAG_BODY}>[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
+const PARAGRAPH = new RegExp(`<p\\b${TAG_BODY}>([\\s\\S]*?)<\\/p\\s*>`, 'gi');
+const BLOCK_TAG = new RegExp(`<\\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\\b${TAG_BODY}>`, 'gi');
+const ANY_TAG = new RegExp(`<[a-z/!?]${TAG_BODY}>`, 'gi');
+
+const getOembedText = (html = ''): string => {
+	const markup = html.slice(0, MAX_OEMBED_HTML_LENGTH).replace(NON_CONTENT, '');
+	const paragraphs = Array.from(markup.matchAll(PARAGRAPH), ([, content]) => content);
+	const text = (paragraphs.length ? paragraphs.join(' ') : markup).replace(BLOCK_TAG, ' ').replace(ANY_TAG, '');
+	return decodeEntities(text).replace(/\s+/g, ' ').trim();
 };
 
 export default (urls: IUrlFromServer[]): IUrl[] =>
@@ -58,7 +64,7 @@ export default (urls: IUrlFromServer[]): IUrl[] =>
 				meta.twitterDescription ||
 				meta.description ||
 				getOembedText(meta.oembedHtml) ||
-				(tmp.title === meta.oembedAuthorName ? '' : meta.oembedAuthorName);
+				(meta.oembedAuthorName !== tmp.title ? meta.oembedAuthorName : undefined);
 			let decodedOgImage;
 			if (meta.ogImage) {
 				decodedOgImage = meta.ogImage.replace(/&amp;/g, '&');
