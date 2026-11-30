@@ -35,16 +35,23 @@ const decodeEntities = (text: string): string =>
 	});
 
 const MAX_OEMBED_HTML_LENGTH = 5000;
-const TAG_BODY = `(?:"[^"]*"|'[^']*'|[^"'>])*`;
-const NON_CONTENT = new RegExp(`<!--[\\s\\S]*?-->|<(script|style|noscript|template)\\b${TAG_BODY}>[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
-const PARAGRAPH = new RegExp(`<p\\b${TAG_BODY}>([\\s\\S]*?)(?:<\\/p\\s*>|$)`, 'gi');
-const BLOCK_TAG = new RegExp(`<\\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\\b${TAG_BODY}>`, 'gi');
-const ANY_TAG = new RegExp(`<[a-z/!?]${TAG_BODY}>`, 'gi');
-const CUT_TAIL = /<[a-z/!?][^<>]*$|\s[^\s<>]*$/i;
+const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^"'<>])*`;
+const NON_CONTENT = new RegExp(
+	String.raw`<!--[\s\S]*?-->|<(script|style|noscript|template)\b${TAG_BODY}>[\s\S]*?<\/\1\s*>`,
+	'gi'
+);
+const PARAGRAPH = new RegExp(String.raw`<p\b${TAG_BODY}>([\s\S]*?)(?:<\/p\s*>|$)`, 'gi');
+const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\b${TAG_BODY}>`, 'gi');
+const ANY_TAG = new RegExp(String.raw`<[a-z/!?]${TAG_BODY}>`, 'gi');
+const CUT_TAIL = new RegExp(
+	String.raw`<(?:!--|(?:script|style|noscript|template)\b)[\s\S]*$|<(?:[a-z/!?]${TAG_BODY}(?:"[^"]*|'[^']*)?)?$|&#?\w*$|[\ud800-\udbff]$`,
+	'i'
+);
 
 const getOembedText = (html = ''): string => {
-	const capped = html.length > MAX_OEMBED_HTML_LENGTH ? html.slice(0, MAX_OEMBED_HTML_LENGTH).replace(CUT_TAIL, '') : html;
-	const markup = capped.replace(NON_CONTENT, '');
+	const isCut = html.length > MAX_OEMBED_HTML_LENGTH;
+	const withoutHidden = html.slice(0, MAX_OEMBED_HTML_LENGTH).replace(NON_CONTENT, '');
+	const markup = isCut ? withoutHidden.replace(CUT_TAIL, '') : withoutHidden;
 	const paragraphs = Array.from(markup.matchAll(PARAGRAPH), ([, content]) => content);
 	const text = (paragraphs.length ? paragraphs.join(' ') : markup).replace(BLOCK_TAG, ' ').replace(ANY_TAG, '');
 	return decodeEntities(text).replace(/\s+/g, ' ').trim();
