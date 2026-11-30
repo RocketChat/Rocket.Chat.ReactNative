@@ -946,6 +946,7 @@ describe('MessageComposer', () => {
 
 			afterEach(() => {
 				mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '6.4.0'));
+				mockedStore.dispatch(setPermissions({ 'mobile-upload-file': ['user'] }));
 			});
 
 			test('adds a pasted image as a composer attachment', async () => {
@@ -959,6 +960,15 @@ describe('MessageComposer', () => {
 
 			test('ignores a pasted image while editing a message', async () => {
 				await renderAndFlush(<Render action={{ kind: 'edit', messageId: 'messageId' }} />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+			});
+
+			test('ignores a pasted image without upload permission', async () => {
+				mockedStore.dispatch(setPermissions({ 'mobile-upload-file': ['admin'] }));
+				await renderAndFlush(<Render />);
 
 				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
 

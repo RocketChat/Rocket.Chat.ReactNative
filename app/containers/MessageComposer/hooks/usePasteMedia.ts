@@ -20,12 +20,14 @@ export const usePasteMedia = () => {
 	const isEditingMessage = useMessageActionKind() === 'edit';
 	const { handleSelectedAttachments } = useChooseMedia({ rid, tmid, permissionToUpload });
 
+	const enabled = permissionToUpload && !isEditingMessage;
+
 	const onPasteFiles = ({ nativeEvent }: TPasteFilesEvent) => {
-		if (isEditingMessage) {
+		if (!enabled) {
 			return;
 		}
 		handleSelectedAttachments(nativeEvent.files.map(toShareAttachment)).catch(log);
 	};
 
-	return { enabled: !isEditingMessage, onPasteFiles };
+	return { enabled, onPasteFiles };
 };

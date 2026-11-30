@@ -66,17 +66,29 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
   }
 
   private fun copyAndDispatch(media: ContentInfoCompat) {
+    val target = editText
     appContext.backgroundCoroutineScope.launch {
       val declaredMimeType = PastedMedia.declaredMediaType(media.clip.description)
-      val uris = (0 until media.clip.itemCount).mapNotNull { media.clip.getItemAt(it).uri }
-      val files = uris.mapNotNull { PastedMedia.copyToCache(context, it, declaredMimeType) }
-      if (files.isEmpty()) {
-        return@launch
-      }
+      val items = (0 until media.clip.itemCount).map { media.clip.getItemAt(it) }
+      val copies = items.map { item -> item to PastedMedia.copyToCache(context, item.uri, declaredMimeType) }
+      val files = copies.mapNotNull { (_, file) -> file }
+      val textOfUncopiedItems = copies.filter { (_, file) -> file == null }.mapNotNull { (item, _) -> item.text }.joinToString("")
       withContext(Dispatchers.Main) {
-        onPasteFiles(mapOf("files" to files))
+        target?.let { insertAtSelection(it, textOfUncopiedItems) }
+        if (files.isNotEmpty()) {
+          onPasteFiles(mapOf("files" to files))
+        }
       }
     }
+  }
+
+  private fun insertAtSelection(target: EditText, text: String) {
+    if (text.isEmpty()) {
+      return
+    }
+    val start = maxOf(0, minOf(target.selectionStart, target.selectionEnd))
+    val end = maxOf(0, target.selectionStart, target.selectionEnd)
+    target.text.replace(start, end, text)
   }
 
   private companion object {

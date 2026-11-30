@@ -10,6 +10,7 @@ import java.util.UUID
 object PastedMedia {
   val MIME_TYPES = arrayOf("image/*", "video/*")
   private const val GENERIC_BINARY_MIME_TYPE = "application/octet-stream"
+  private val TEXT_ITEM_MIME_TYPES = setOf(ClipDescription.MIMETYPE_TEXT_PLAIN, ClipDescription.MIMETYPE_TEXT_HTML)
 
   fun describesMedia(description: ClipDescription): Boolean =
     MIME_TYPES.any { description.hasMimeType(it) }
@@ -20,7 +21,7 @@ object PastedMedia {
   fun declaredMediaType(description: ClipDescription): String? =
     (0 until description.mimeTypeCount)
       .map { description.getMimeType(it) }
-      .filterNot { mimeType -> mimeType.endsWith("/*") }
+      .filterNot { mimeType -> mimeType.endsWith("/*") || mimeType in TEXT_ITEM_MIME_TYPES }
       .distinct()
       .singleOrNull()
       ?.takeIf { isMedia(it) }

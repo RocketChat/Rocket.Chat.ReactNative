@@ -2,11 +2,11 @@ import { createRef } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { ComposerInput } from './ComposerInput';
-import { MessageComposerProvider, useAutocompleteParams } from '../context';
-import { ComposerProvider } from '../ComposerStore';
+import { ComposerInput } from '../ComposerInput';
+import { MessageComposerProvider, useAutocompleteParams } from '../../context';
+import { ComposerProvider } from '../../ComposerStore';
 import { createMessageActionStore, MessageActionProvider } from '~/containers/message/stores/MessageActionStore';
-import { type IComposerInput } from '../interfaces';
+import { type IComposerInput } from '../../interfaces';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import { getMessageById } from '~/lib/database/services/Message';
 
@@ -41,12 +41,12 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('~/lib/hooks/useAltTextSupported', () => ({ useAltTextSupported: jest.fn(() => false) }));
 jest.mock('~/lib/hooks/useMasterDetail', () => ({ useMasterDetail: jest.fn(() => false) }));
 jest.mock('~/lib/methods/helpers/externalInput', () => ({ isExternalKeyboardConnected: jest.fn(() => false) }));
-jest.mock('../hooks/useIOSBackSwipeHandler', () => ({
+jest.mock('../../hooks/useIOSBackSwipeHandler', () => ({
 	__esModule: true,
 	default: jest.fn(() => ({ iOSBackSwipe: { current: false } }))
 }));
-jest.mock('../hooks/useAutoSaveDraft', () => ({ useAutoSaveDraft: jest.fn(() => ({ saveDraft: jest.fn() })) }));
-jest.mock('../hooks/usePasteMedia', () => ({ usePasteMedia: jest.fn(() => ({ enabled: true, onPasteFiles: jest.fn() })) }));
+jest.mock('../../hooks/useAutoSaveDraft', () => ({ useAutoSaveDraft: jest.fn(() => ({ saveDraft: jest.fn() })) }));
+jest.mock('../../hooks/usePasteMedia', () => ({ usePasteMedia: jest.fn(() => ({ enabled: true, onPasteFiles: jest.fn() })) }));
 jest.mock('~/lib/methods/draftMessage', () => ({ loadDraftMessage: jest.fn(() => Promise.resolve(undefined)) }));
 jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn(() => Promise.resolve(null)) }));
 
