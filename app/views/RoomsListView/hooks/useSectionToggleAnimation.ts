@@ -31,6 +31,7 @@ const BADGE_OUT_SPRING = { stiffness: 376, damping: 38, mass: 1, reduceMotion: R
 const TOGGLE_SETTLE_MS = 500;
 const UNUSED_TOGGLE_DISARM_MS = 2000;
 const COVER_HANDOFF_MS = 50;
+const COVER_START_WINDOW_MS = 32;
 
 const slideTo = (offset: number) => {
 	'worklet';
@@ -104,6 +105,7 @@ export const useSectionToggleAnimation = (
 	const toggleAnimatedAt = useSharedValue(0);
 	const coverOffset = useSharedValue(0);
 	const coverShownAt = useSharedValue(0);
+	const toggledAt = useSharedValue(0);
 	const { cover, setHeaderBottom } = useSectionReveal(collapsedGroups, rowCount);
 
 	useEffect(() => {
@@ -115,6 +117,7 @@ export const useSectionToggleAnimation = (
 		runOnUISync(() => {
 			'worklet';
 			toggleAnimatedAt.set(0);
+			toggledAt.set(Date.now());
 			isToggling.set(true);
 		});
 		setHeaderBottom(headerBottom);
@@ -142,7 +145,8 @@ export const useSectionToggleAnimation = (
 
 	const coverEntering: EntryExitAnimationFunction = () => {
 		'worklet';
-		if (!isToggling.get()) {
+		const startsWithToggle = Date.now() - toggledAt.get() <= COVER_START_WINDOW_MS;
+		if (!isToggling.get() || !startsWithToggle) {
 			return { initialValues: {}, animations: {} };
 		}
 		const { distance, travel } = cover;
