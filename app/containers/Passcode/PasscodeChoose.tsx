@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import * as Haptics from 'expo-haptics';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import Base, { type IBase } from './Base';
 import { TYPE } from './constants';
 import I18n from '~/i18n';
@@ -33,7 +33,7 @@ const PasscodeChoose = ({ finishProcess, force = false }: IPasscodeChoose) => {
 			setSubtitle(I18n.t('Passcode_choose_error'));
 			chooseRef?.current?.animate('shake');
 			chooseRef?.current?.clearPasscode();
-			Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+			haptics.error();
 		}, 200);
 	};
 

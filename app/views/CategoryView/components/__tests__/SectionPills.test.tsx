@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import * as Haptics from 'expo-haptics';
 import { ScrollView } from 'react-native';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import SectionPills from '../SectionPills';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 const sections = [
 	{ header: 'Unread', title: 'Unread' },
@@ -31,7 +33,7 @@ describe('SectionPills', () => {
 
 		fireEvent.press(screen.getByTestId('category-view-section-Unread'));
 
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+		expect(haptics.selection).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenCalledWith('Unread', 'Unread');
 	});
 

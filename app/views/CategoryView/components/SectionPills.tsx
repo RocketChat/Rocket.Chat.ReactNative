@@ -1,7 +1,7 @@
-import * as Haptics from 'expo-haptics';
 import { type ComponentRef, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { useTheme } from '~/theme';
 import { type ISectionPills } from './types';
 import SectionPill from './SectionPill';
@@ -23,7 +23,7 @@ const SectionPills = ({ sections, selectedHeader, onSelect }: ISectionPills) => 
 	};
 
 	const selectWithHaptic = (header: string, title: string) => {
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+		haptics.selection();
 		onSelect(header, title);
 	};
 

@@ -1,7 +1,7 @@
 import { Text, View, Pressable } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { type ReactElement } from 'react';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
 import { styles } from '../styles';
 import { useTheme } from '~/theme';
@@ -53,7 +53,7 @@ const CallActionButton = ({
 	};
 
 	const handlePress = () => {
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+		haptics.impact('light');
 		onPress();
 	};
 

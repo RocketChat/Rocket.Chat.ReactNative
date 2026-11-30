@@ -1,9 +1,9 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
-import * as Haptics from 'expo-haptics';
 import { type ReactNode } from 'react';
 
 import Dialpad from './Dialpad';
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import * as stories from './Dialpad.stories';
@@ -38,10 +38,7 @@ jest.mock('react-native-incall-manager', () => ({
 	setForceSpeakerphoneOn: jest.fn(() => Promise.resolve())
 }));
 
-jest.mock('expo-haptics', () => ({
-	impactAsync: jest.fn(),
-	ImpactFeedbackStyle: { Medium: 'medium' }
-}));
+jest.mock('~/lib/methods/helpers/haptics');
 
 const sendDTMFMock = jest.fn();
 
@@ -130,11 +127,10 @@ describe('Dialpad', () => {
 		);
 
 		fireEvent(getByTestId('dialpad-button-5'), 'pressIn');
-		expect(Haptics.impactAsync).toHaveBeenCalled();
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+		expect(haptics.keyPress).toHaveBeenCalledTimes(1);
 
 		fireEvent(getByTestId('dialpad-button-2'), 'pressIn');
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
+		expect(haptics.keyPress).toHaveBeenCalledTimes(2);
 	});
 
 	it('should display letters on keys that have them', () => {

@@ -3,8 +3,8 @@ import { I18nManager } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, useAnimatedReaction } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { runOnUISync, scheduleOnRN } from 'react-native-worklets';
-import * as Haptics from 'expo-haptics';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import Touch from '../Touch';
 import { LeftActions, RightActions } from './Actions';
 import { getFullSwipeThreshold, getSwipeRelease } from './utils/swipeRelease';
@@ -19,10 +19,6 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 const rubberband = (overshoot: number, dimension: number, constant = 0.55) => {
 	'worklet';
 	return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
-};
-
-const triggerThresholdHaptic = () => {
-	Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 };
 
 const Touchable = ({
@@ -123,7 +119,7 @@ const Touchable = ({
 			const crossed = overshoot >= 0;
 			if (crossed !== crossedFullSwipe.get()) {
 				crossedFullSwipe.set(crossed);
-				scheduleOnRN(triggerThresholdHaptic);
+				scheduleOnRN(haptics.threshold);
 			}
 		},
 		onDeactivate: event => {

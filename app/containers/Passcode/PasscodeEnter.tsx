@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAsyncStorage } from '@react-native-async-storage/async-storage';
-import * as Haptics from 'expo-haptics';
 import { sha256 } from 'js-sha256';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import Base, { type IBase } from './Base';
 import Locked from './Base/Locked';
 import { TYPE } from './constants';
@@ -108,10 +108,10 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 			}
 			if (locked) {
 				setStatus(TYPE.LOCKED);
-				Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+				haptics.error();
 			} else {
 				ref?.current?.wrongPasscode();
-				Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+				haptics.warning();
 			}
 		}, 200);
 	};

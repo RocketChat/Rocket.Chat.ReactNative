@@ -1,5 +1,4 @@
 import { useBackHandler } from '@react-native-community/hooks';
-import * as Haptics from 'expo-haptics';
 import {
 	type ComponentRef,
 	forwardRef,
@@ -23,6 +22,7 @@ import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { useTheme } from '~/theme';
 import { isAndroid, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { Handle } from './Handle';
@@ -65,7 +65,7 @@ const ActionSheet = memo(
 			phaseRef.current = 'dismissing';
 			dismissSheet();
 			Keyboard.dismiss();
-			Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+			haptics.impact('light');
 		};
 
 		useEffect(() => {
@@ -96,7 +96,7 @@ const ActionSheet = memo(
 			phaseRef.current = 'presenting';
 			setIsVisible(true);
 			Keyboard.dismiss();
-			Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+			haptics.impact('light');
 			sheetRef.current?.present().catch(onDidDismiss);
 		};
 

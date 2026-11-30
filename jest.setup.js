@@ -64,18 +64,11 @@ jest.mock('react-native-incall-manager', () => ({
 }));
 
 jest.mock('expo-haptics', () => ({
-	impactAsync: jest.fn(),
-	notificationAsync: jest.fn(),
-	ImpactFeedbackStyle: {
-		Light: 'light',
-		Medium: 'medium',
-		Heavy: 'heavy'
-	},
-	NotificationFeedbackType: {
-		Success: 'success',
-		Warning: 'warning',
-		Error: 'error'
-	}
+	...jest.requireActual('expo-haptics'),
+	impactAsync: jest.fn(() => Promise.resolve()),
+	notificationAsync: jest.fn(() => Promise.resolve()),
+	selectionAsync: jest.fn(() => Promise.resolve()),
+	performAndroidHapticsAsync: jest.fn(() => Promise.resolve())
 }));
 
 jest.mock('react-native-gesture-handler/lib/module/v3/detectors/useEnsureGestureHandlerRootView', () => ({

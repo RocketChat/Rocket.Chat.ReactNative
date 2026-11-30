@@ -8,9 +8,9 @@ import Animated, {
 	useSharedValue,
 	type SharedValue
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { RectButton } from '~/containers/GestureButtons';
 import { CustomIcon } from '~/containers/CustomIcon';
 import { useTheme } from '~/theme';
@@ -31,7 +31,7 @@ export const DeleteAction = memo(({ transX, width, actionWidth, longSwipe, onDel
 	const translateXDelete = useSharedValue(0);
 
 	const triggerDeleteAnimation = (toValue: number) => {
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+		haptics.threshold();
 		translateXDelete.value = withSpring(toValue, { overshootClamping: true, mass: 0.7 });
 	};
 

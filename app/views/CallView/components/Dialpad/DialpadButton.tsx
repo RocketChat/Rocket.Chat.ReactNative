@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import type { ReactElement } from 'react';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { useTheme } from '~/theme';
 import { useDialpadAudio } from './DialpadContext';
@@ -20,7 +20,7 @@ const DialpadButton = ({ digit, letters, testID }: IDialpadButton): ReactElement
 
 	const handlePressIn = () => {
 		setDialpadValue(digit);
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+		haptics.keyPress();
 		playTone(digit);
 	};
 
