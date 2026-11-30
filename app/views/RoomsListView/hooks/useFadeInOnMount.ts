@@ -6,7 +6,7 @@ export interface IMountFade {
 	spring: WithSpringConfig;
 }
 
-const FIRST_DRAWN_FRAME_DELAY_MS = 1;
+export const FIRST_DRAWN_FRAME_DELAY_MS = 1;
 
 export const useFadeInOnMount = ({ fadesOnMount, spring }: IMountFade) => {
 	const [fades] = useState(fadesOnMount);

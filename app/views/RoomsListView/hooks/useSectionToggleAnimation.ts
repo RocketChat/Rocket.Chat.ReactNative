@@ -14,7 +14,7 @@ import {
 } from 'react-native-reanimated';
 import { runOnUISync } from 'react-native-worklets';
 
-import { type IMountFade } from './useFadeInOnMount';
+import { FIRST_DRAWN_FRAME_DELAY_MS, type IMountFade } from './useFadeInOnMount';
 import { useSectionReveal } from './useSectionReveal';
 
 const SPRING_STIFFNESS = 520;
@@ -30,7 +30,6 @@ const BADGE_IN_SPRING = { stiffness: 313, damping: 32.6, mass: 1, reduceMotion: 
 const BADGE_OUT_SPRING = { stiffness: 376, damping: 38, mass: 1, reduceMotion: ReduceMotion.System };
 const TOGGLE_SETTLE_MS = 500;
 const UNUSED_TOGGLE_DISARM_MS = 2000;
-const FIRST_DRAWN_FRAME_DELAY_MS = 1;
 const COVER_HANDOFF_MS = 50;
 
 const slideTo = (offset: number) => {
