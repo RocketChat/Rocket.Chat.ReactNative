@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { shallowEqual } from 'react-redux';
 import { Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,16 +24,19 @@ type TNavigation = CompositeNavigationProp<
 >;
 
 const useWorkspaceViewSelector = () =>
-	useAppSelector(state => ({
-		server: state.server.server,
-		Site_Name: state.settings.Site_Name as string,
-		Site_Url: state.settings.Site_Url as string,
-		Assets_favicon_512: state.settings.Assets_favicon_512 as IAssetsFavicon512,
-		registrationForm: state.settings.Accounts_RegistrationForm as string,
-		Accounts_iframe_enabled: state.settings.Accounts_iframe_enabled as boolean,
-		showLoginButton: getShowLoginButton(state),
-		inviteLinkToken: state.inviteLinks.token
-	}));
+	useAppSelector(
+		state => ({
+			server: state.server.server,
+			Site_Name: state.settings.Site_Name as string,
+			Site_Url: state.settings.Site_Url as string,
+			Assets_favicon_512: state.settings.Assets_favicon_512 as IAssetsFavicon512,
+			registrationForm: state.settings.Accounts_RegistrationForm as string,
+			Accounts_iframe_enabled: state.settings.Accounts_iframe_enabled as boolean,
+			showLoginButton: getShowLoginButton(state),
+			inviteLinkToken: state.inviteLinks.token
+		}),
+		shallowEqual
+	);
 
 const WorkspaceView = () => {
 	const navigation = useNavigation<TNavigation>();

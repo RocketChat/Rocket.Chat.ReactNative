@@ -4,7 +4,7 @@ import parse from 'url-parse';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm, useWatch } from 'react-hook-form';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -53,12 +53,15 @@ const RegisterView = ({ route }: RegisterViewProps) => {
 	const dispatch = useDispatch();
 	const { colors } = useTheme();
 	const { Accounts_CustomFields, Site_Url, Accounts_EmailVerification, Accounts_ManuallyApproveNewUsers, showLoginButton } =
-		useAppSelector(state => ({
-			...state.settings,
-			showLoginButton: getShowLoginButton(state),
-			Site_Url: state.settings.Site_Url as string,
-			Accounts_CustomFields: state.settings.Accounts_CustomFields as string
-		}));
+		useAppSelector(
+			state => ({
+				...state.settings,
+				showLoginButton: getShowLoginButton(state),
+				Site_Url: state.settings.Site_Url as string,
+				Accounts_CustomFields: state.settings.Accounts_CustomFields as string
+			}),
+			shallowEqual
+		);
 	const {
 		control,
 		handleSubmit,

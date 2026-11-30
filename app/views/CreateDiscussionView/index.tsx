@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { useForm, useWatch } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -50,19 +50,22 @@ const CreateDiscussionView = ({ route, navigation }: ICreateChannelViewProps) =>
 		user,
 		selectedUsers,
 		useRealName
-	} = useAppSelector(state => ({
-		selectedUsers: state.selectedUsers.users,
-		user: getUserSelector(state),
-		server: state.server.server,
-		error: state.createDiscussion.error as IError,
-		failure: state.createDiscussion.failure,
-		loading: state.createDiscussion.isFetching,
-		result: state.createDiscussion.result as IResult,
-		blockUnauthenticatedAccess: !!(state.settings.Accounts_AvatarBlockUnauthenticatedAccess || true),
-		serverVersion: state.server.version as string,
-		encryptionEnabled: state.encryption.enabled,
-		useRealName: state.settings.UI_Use_Real_Name as boolean
-	}));
+	} = useAppSelector(
+		state => ({
+			selectedUsers: state.selectedUsers.users,
+			user: getUserSelector(state),
+			server: state.server.server,
+			error: state.createDiscussion.error as IError,
+			failure: state.createDiscussion.failure,
+			loading: state.createDiscussion.isFetching,
+			result: state.createDiscussion.result as IResult,
+			blockUnauthenticatedAccess: !!(state.settings.Accounts_AvatarBlockUnauthenticatedAccess || true),
+			serverVersion: state.server.version as string,
+			encryptionEnabled: state.encryption.enabled,
+			useRealName: state.settings.UI_Use_Real_Name as boolean
+		}),
+		shallowEqual
+	);
 	const isMasterDetail = useMasterDetail();
 
 	const [channel, setChannel] = useState<ISubscription | ISearchLocal>(route.params?.channel);

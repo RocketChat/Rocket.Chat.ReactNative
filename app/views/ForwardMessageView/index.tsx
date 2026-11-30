@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { Alert, ScrollView, View } from 'react-native';
 import { type RouteProp, StackActions, useNavigation, useRoute } from '@react-navigation/native';
 
@@ -29,12 +30,15 @@ const ForwardMessageView = () => {
 		params: { message }
 	} = useRoute<RouteProp<NewMessageStackParamList, 'ForwardMessageView'>>();
 
-	const { blockUnauthenticatedAccess, server, serverVersion, user } = useAppSelector(state => ({
-		user: getUserSelector(state),
-		server: state.server.server,
-		blockUnauthenticatedAccess: !!state.settings.Accounts_AvatarBlockUnauthenticatedAccess,
-		serverVersion: state.server.version as string
-	}));
+	const { blockUnauthenticatedAccess, server, serverVersion, user } = useAppSelector(
+		state => ({
+			user: getUserSelector(state),
+			server: state.server.server,
+			blockUnauthenticatedAccess: !!state.settings.Accounts_AvatarBlockUnauthenticatedAccess,
+			serverVersion: state.server.version as string
+		}),
+		shallowEqual
+	);
 
 	useLayoutEffect(() => {
 		const handlePostMessage = async () => {

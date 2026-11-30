@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { Text, type TextInput, View } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 
@@ -23,10 +24,13 @@ const ChangePassword = () => {
 	const [newPassword, setNewPassword] = useState('');
 	const [manualPasswordEnabled, setManualPasswordEnabled] = useState(false);
 	const { colors } = useTheme();
-	const { encryptionEnabled, server } = useAppSelector(state => ({
-		encryptionEnabled: state.encryption.enabled,
-		server: state.server.server
-	}));
+	const { encryptionEnabled, server } = useAppSelector(
+		state => ({
+			encryptionEnabled: state.encryption.enabled,
+			server: state.server.server
+		}),
+		shallowEqual
+	);
 	const newPasswordInputRef = useRef<TextInput | null>(null);
 
 	const onChangePasswordText = (text: string) => setNewPassword(text);

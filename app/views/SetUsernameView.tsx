@@ -2,7 +2,7 @@ import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { useForm } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -51,10 +51,13 @@ const SetUsernameView = () => {
 
 	const { colors } = useTheme();
 	const dispatch = useDispatch();
-	const { server, user } = useAppSelector(state => ({
-		server: state.server.server,
-		user: getUserSelector(state)
-	}));
+	const { server, user } = useAppSelector(
+		state => ({
+			server: state.server.server,
+			user: getUserSelector(state)
+		}),
+		shallowEqual
+	);
 	const navigation = useNavigation<NativeStackNavigationProp<SetUsernameStackParamList, 'SetUsernameView'>>();
 
 	useLayoutEffect(() => {

@@ -1,7 +1,7 @@
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type ReactElement, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Keyboard, ScrollView, View, type TextInput } from 'react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -74,17 +74,20 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 		Accounts_CustomFields,
 		serverVersion,
 		user
-	} = useAppSelector(state => ({
-		user: getUserSelector(state),
-		Accounts_AllowEmailChange: state.settings.Accounts_AllowEmailChange as boolean,
-		Accounts_AllowPasswordChange: state.settings.Accounts_AllowPasswordChange as boolean,
-		Accounts_AllowRealNameChange: state.settings.Accounts_AllowRealNameChange as boolean,
-		Accounts_AllowUserAvatarChange: state.settings.Accounts_AllowUserAvatarChange as boolean,
-		Accounts_AllowUsernameChange: state.settings.Accounts_AllowUsernameChange as boolean,
-		Accounts_CustomFields: state.settings.Accounts_CustomFields as string,
-		serverVersion: state.server.version,
-		Accounts_AllowDeleteOwnAccount: state.settings.Accounts_AllowDeleteOwnAccount as boolean
-	}));
+	} = useAppSelector(
+		state => ({
+			user: getUserSelector(state),
+			Accounts_AllowEmailChange: state.settings.Accounts_AllowEmailChange as boolean,
+			Accounts_AllowPasswordChange: state.settings.Accounts_AllowPasswordChange as boolean,
+			Accounts_AllowRealNameChange: state.settings.Accounts_AllowRealNameChange as boolean,
+			Accounts_AllowUserAvatarChange: state.settings.Accounts_AllowUserAvatarChange as boolean,
+			Accounts_AllowUsernameChange: state.settings.Accounts_AllowUsernameChange as boolean,
+			Accounts_CustomFields: state.settings.Accounts_CustomFields as string,
+			serverVersion: state.server.version,
+			Accounts_AllowDeleteOwnAccount: state.settings.Accounts_AllowDeleteOwnAccount as boolean
+		}),
+		shallowEqual
+	);
 	const isMasterDetail = useMasterDetail();
 	const {
 		control,

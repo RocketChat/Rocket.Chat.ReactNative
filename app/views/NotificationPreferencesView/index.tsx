@@ -1,5 +1,6 @@
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/core';
 import { useEffect, useState, type ReactElement } from 'react';
+import { shallowEqual } from 'react-redux';
 import { Text } from 'react-native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -112,9 +113,12 @@ const NotificationPreferencesView = (): ReactElement => {
 	const route = useRoute<RouteProp<ChatsStackParamList, 'NotificationPrefView'>>();
 	const { rid, room } = route.params;
 	const navigation = useNavigation<NativeStackNavigationProp<ChatsStackParamList, 'NotificationPrefView'>>();
-	const { serverVersion } = useAppSelector(state => ({
-		serverVersion: state.server.version
-	}));
+	const { serverVersion } = useAppSelector(
+		state => ({
+			serverVersion: state.server.version
+		}),
+		shallowEqual
+	);
 	const isMasterDetail = useMasterDetail();
 	const [hideUnreadStatus, setHideUnreadStatus] = useState(room.hideUnreadStatus);
 

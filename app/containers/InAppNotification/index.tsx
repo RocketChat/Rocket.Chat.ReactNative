@@ -1,6 +1,6 @@
 import { memo, useEffect, type ElementType } from 'react';
 import { Easing, Notifier, NotifierRoot } from 'react-native-notifier';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { AccessibilityInfo } from 'react-native';
 
 import NotifierComponent, { type INotifierComponent } from './NotifierComponent';
@@ -51,10 +51,13 @@ const isSuppressed = (messageType?: string) => {
 };
 
 const InAppNotification = memo(() => {
-	const { appState, subscribedRoom } = useAppSelector(state => ({
-		subscribedRoom: state.room.subscribedRoom,
-		appState: state.app.ready && state.app.foreground ? 'foreground' : 'background'
-	}));
+	const { appState, subscribedRoom } = useAppSelector(
+		state => ({
+			subscribedRoom: state.room.subscribedRoom,
+			appState: state.app.ready && state.app.foreground ? 'foreground' : 'background'
+		}),
+		shallowEqual
+	);
 
 	const dispatch = useDispatch();
 

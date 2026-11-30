@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { StyleSheet, View } from 'react-native';
 import { type UseFormSetValue } from 'react-hook-form';
 
@@ -35,9 +36,12 @@ export const RoomSettings = ({
 	const [encrypted, setEncrypted] = useState(e2eEnabledDefaultPrivateRooms);
 	const [broadcast, setBroadcast] = useState(false);
 
-	const { encryptionEnabled } = useAppSelector(state => ({
-		encryptionEnabled: state.encryption.enabled
-	}));
+	const { encryptionEnabled } = useAppSelector(
+		state => ({
+			encryptionEnabled: state.encryption.enabled
+		}),
+		shallowEqual
+	);
 
 	const onValueChangeType = (value: boolean) => {
 		logEvent(events.CR_TOGGLE_TYPE);

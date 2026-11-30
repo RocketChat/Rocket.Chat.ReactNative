@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { FlatList } from 'react-native';
@@ -47,11 +48,14 @@ const AddExistingChannelView = () => {
 	} = useRoute<TRoute>();
 	const { bottom } = useSafeAreaInsets();
 
-	const { serverVersion, addTeamChannelPermission, moveRoomToTeamPermission } = useAppSelector(state => ({
-		serverVersion: state.server.version,
-		addTeamChannelPermission: state.permissions['add-team-channel'],
-		moveRoomToTeamPermission: state.permissions['move-room-to-team']
-	}));
+	const { serverVersion, addTeamChannelPermission, moveRoomToTeamPermission } = useAppSelector(
+		state => ({
+			serverVersion: state.server.version,
+			addTeamChannelPermission: state.permissions['add-team-channel'],
+			moveRoomToTeamPermission: state.permissions['move-room-to-team']
+		}),
+		shallowEqual
+	);
 	const isMasterDetail = useMasterDetail();
 
 	const isChecked = (rid: string) => selected.includes(rid);

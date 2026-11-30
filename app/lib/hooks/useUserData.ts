@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { getRoomAvatar } from '../methods/helpers/getRoomAvatar';
@@ -9,9 +10,12 @@ import { useAppSelector } from './useAppSelector';
 
 const useUserData = (rid: string) => {
 	const [user, setUser] = useState({ username: '', avatar: '', uid: '', type: '', direct: false });
-	const { useRealName } = useAppSelector(state => ({
-		useRealName: state.settings.UI_Use_Real_Name as boolean
-	}));
+	const { useRealName } = useAppSelector(
+		state => ({
+			useRealName: state.settings.UI_Use_Real_Name as boolean
+		}),
+		shallowEqual
+	);
 	useEffect(() => {
 		(async () => {
 			const room = await getSubscriptionByRoomId(rid);

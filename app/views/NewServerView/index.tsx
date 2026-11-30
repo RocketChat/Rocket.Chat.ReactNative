@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, BackHandler, Keyboard, Text } from 'react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { Image } from 'expo-image';
 import { useForm, useWatch } from 'react-hook-form';
 import { useNavigation } from '@react-navigation/native';
@@ -31,11 +31,14 @@ const NewServerView = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<OutsideParamList, 'NewServerView'>>();
 	const dispatch = useDispatch();
 	const { colors } = useTheme();
-	const { previousServer, connecting, failureMessage } = useAppSelector(state => ({
-		previousServer: state.server.previousServer,
-		connecting: state.server.connecting,
-		failureMessage: state.server.failureMessage
-	}));
+	const { previousServer, connecting, failureMessage } = useAppSelector(
+		state => ({
+			previousServer: state.server.previousServer,
+			connecting: state.server.connecting,
+			failureMessage: state.server.failureMessage
+		}),
+		shallowEqual
+	);
 
 	const {
 		control,

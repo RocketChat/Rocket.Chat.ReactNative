@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { shallowEqual } from 'react-redux';
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -18,9 +19,12 @@ const LoginView = ({ route }: LoginViewProps) => {
 		params: { title }
 	} = route;
 
-	const { Accounts_ShowFormLogin } = useAppSelector(state => ({
-		Accounts_ShowFormLogin: state.settings.Accounts_ShowFormLogin as boolean
-	}));
+	const { Accounts_ShowFormLogin } = useAppSelector(
+		state => ({
+			Accounts_ShowFormLogin: state.settings.Accounts_ShowFormLogin as boolean
+		}),
+		shallowEqual
+	);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({

@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react';
+import { shallowEqual } from 'react-redux';
 import { StyleSheet } from 'react-native';
 
 import Button from '../Button';
@@ -46,9 +47,12 @@ const AvatarWithEdit = ({
 }: IAvatarContainer): ReactElement => {
 	const { colors } = useTheme();
 
-	const { serverVersion } = useAppSelector(state => ({
-		serverVersion: state.server.version
-	}));
+	const { serverVersion } = useAppSelector(
+		state => ({
+			serverVersion: state.server.version
+		}),
+		shallowEqual
+	);
 
 	return (
 		<>

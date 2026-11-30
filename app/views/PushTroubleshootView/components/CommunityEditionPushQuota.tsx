@@ -1,5 +1,6 @@
 import { Alert, StyleSheet, Text } from 'react-native';
 import { type ReactElement } from 'react';
+import { shallowEqual } from 'react-redux';
 
 import * as List from '~/containers/List';
 import i18n from '~/i18n';
@@ -12,10 +13,13 @@ const WARNING_MAXIMUM_VALUE = 90;
 
 function CommunityEditionPushQuota(): ReactElement | null {
 	const { colors } = useTheme();
-	const { consumptionPercentage, isCommunityEdition } = useAppSelector(state => ({
-		isCommunityEdition: state.troubleshootingNotification.isCommunityEdition,
-		consumptionPercentage: state.troubleshootingNotification.consumptionPercentage
-	}));
+	const { consumptionPercentage, isCommunityEdition } = useAppSelector(
+		state => ({
+			isCommunityEdition: state.troubleshootingNotification.isCommunityEdition,
+			consumptionPercentage: state.troubleshootingNotification.consumptionPercentage
+		}),
+		shallowEqual
+	);
 
 	if (!isCommunityEdition) return null;
 

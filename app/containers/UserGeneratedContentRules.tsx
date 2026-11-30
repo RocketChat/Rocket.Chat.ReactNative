@@ -1,3 +1,4 @@
+import { shallowEqual } from 'react-redux';
 import { View, StyleSheet, Text, type ViewStyle } from 'react-native';
 
 import sharedStyles from '../views/Styles';
@@ -26,9 +27,12 @@ const styles = StyleSheet.create({
 
 const UGCRules = ({ styleContainer }: { styleContainer?: ViewStyle }) => {
 	const { colors, theme } = useTheme();
-	const { server } = useAppSelector(state => ({
-		server: state.server.server
-	}));
+	const { server } = useAppSelector(
+		state => ({
+			server: state.server.server
+		}),
+		shallowEqual
+	);
 
 	const openContract = (route: string) => {
 		if (!server) {
