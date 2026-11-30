@@ -16,7 +16,7 @@ export const useRenameCategory = (categoryId: string) => {
 		setSaving(true);
 		try {
 			await updateCategory({ name: name.trim() });
-			EventEmitter.emit(LISTENER, { message: I18n.t('Category_saved') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Category_saved'), outcome: 'success' });
 			navigation.goBack();
 		} catch (error) {
 			alertCategoryError(error);

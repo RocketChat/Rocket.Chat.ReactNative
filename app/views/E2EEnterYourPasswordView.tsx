@@ -70,7 +70,7 @@ const E2EEnterYourPasswordView = ({ navigation }: IE2EEnterYourPasswordView): Re
 	const displayEncryptionEnabled = useDebounce(
 		() => {
 			navigation.goBack();
-			showToast(I18n.t('e2ee_enabled'));
+			showToast(I18n.t('e2ee_enabled'), 'success');
 		},
 		1000,
 		{ leading: true }
@@ -86,7 +86,7 @@ const E2EEnterYourPasswordView = ({ navigation }: IE2EEnterYourPasswordView): Re
 			shouldDisplayToast.current = true;
 			return () => {
 				if (!encryptionEnabled && shouldDisplayToast.current) {
-					showToast(I18n.t('e2ee_disabled'));
+					showToast(I18n.t('e2ee_disabled'), 'success');
 				}
 			};
 		}, [encryptionEnabled])

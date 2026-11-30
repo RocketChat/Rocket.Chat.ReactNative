@@ -76,7 +76,7 @@ const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactEleme
 	const _onPress = async () => {
 		if (currentFile.video_type && !isTypeSupported(currentFile.video_type)) {
 			if (isIOS) {
-				EventEmitter.emit(LISTENER, { message: I18n.t('Unsupported_format') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Unsupported_format'), outcome: 'error' });
 			} else {
 				await downloadVideoToGallery(url);
 			}
@@ -89,10 +89,10 @@ const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactEleme
 		try {
 			const fileDownloaded = await fileDownload(uri, file);
 			if (fileDownloaded) {
-				EventEmitter.emit(LISTENER, { message: I18n.t('saved_to_gallery') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('saved_to_gallery'), outcome: 'success' });
 			}
 		} catch (error) {
-			EventEmitter.emit(LISTENER, { message: I18n.t('error-save-video') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('error-save-video'), outcome: 'error' });
 		}
 	};
 

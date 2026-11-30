@@ -271,7 +271,7 @@ const MessageActions = memo(
 				try {
 					const permalink = await getPermalink(message);
 					Clipboard.setString(permalink ?? '');
-					EventEmitter.emit(LISTENER, { message: I18n.t('Permalink_copied_to_clipboard') });
+					EventEmitter.emit(LISTENER, { message: I18n.t('Permalink_copied_to_clipboard'), outcome: 'success' });
 				} catch {
 					logEvent(events.ROOM_MSG_ACTION_PERMALINK_F);
 				}
@@ -280,7 +280,7 @@ const MessageActions = memo(
 			const handleCopy = async (message: TAnyMessageModel) => {
 				logEvent(events.ROOM_MSG_ACTION_COPY);
 				await Clipboard.setString((message?.attachments?.[0]?.description || message.msg) ?? '');
-				EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard'), outcome: 'success' });
 			};
 
 			const handleShare = async (message: TAnyMessageModel) => {
@@ -321,7 +321,10 @@ const MessageActions = memo(
 				logEvent(starred ? events.ROOM_MSG_ACTION_UNSTAR : events.ROOM_MSG_ACTION_STAR);
 				try {
 					await toggleStarMessage(messageId, starred);
-					EventEmitter.emit(LISTENER, { message: starred ? I18n.t('Message_unstarred') : I18n.t('Message_starred') });
+					EventEmitter.emit(LISTENER, {
+						message: starred ? I18n.t('Message_unstarred') : I18n.t('Message_starred'),
+						outcome: 'success'
+					});
 				} catch (e) {
 					logEvent(events.ROOM_MSG_ACTION_STAR_F);
 					log(e);

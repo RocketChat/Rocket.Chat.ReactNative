@@ -154,7 +154,7 @@ const StatusView = (): ReactElement => {
 				})
 			);
 			logEvent(events.STATUS_CUSTOM);
-			showToast(I18n.t('Status_saved_successfully'));
+			showToast(I18n.t('Status_saved_successfully'), 'success');
 		} catch (e: any) {
 			logEvent(events.STATUS_CUSTOM_F);
 			showErrorAlertWithEMessage(e);

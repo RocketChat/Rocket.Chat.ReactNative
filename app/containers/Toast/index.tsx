@@ -6,7 +6,7 @@ import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import { registerToastHost } from './toastHosts';
 
-export { LISTENER } from './toastHosts';
+export { LISTENER, type IToastPayload, type TToastOutcome } from './toastHosts';
 
 const styles = StyleSheet.create({
 	toast: {

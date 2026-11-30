@@ -3,7 +3,10 @@ import { act, render } from '@testing-library/react-native';
 
 import Toast from '..';
 import { showToast } from '~/lib/methods/helpers/showToast';
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { type TAlertDisplayType } from '~/views/AccessibilityAndAppearanceView';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 const mockToastHosts: { show: jest.Mock }[] = [];
 
@@ -42,6 +45,27 @@ describe('Toast', () => {
 	beforeEach(() => {
 		mockToastHosts.length = 0;
 		mockAlertDisplayType = 'TOAST';
+		jest.clearAllMocks();
+	});
+
+	it.each([
+		['success', haptics.success],
+		['error', haptics.error]
+	] as const)('plays the %s haptic with a toast that reports that outcome', (outcome, expectedHaptic) => {
+		render(<Screen withPrompt={false} />);
+
+		act(() => showToast('Saved', outcome));
+
+		expect(expectedHaptic).toHaveBeenCalledTimes(1);
+	});
+
+	it('plays no haptic with an informational toast', () => {
+		render(<Screen withPrompt={false} />);
+
+		emitToast();
+
+		expect(haptics.success).not.toHaveBeenCalled();
+		expect(haptics.error).not.toHaveBeenCalled();
 	});
 
 	it('shows the toast once, on the prompt, while the prompt is open', () => {

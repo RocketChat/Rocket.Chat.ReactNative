@@ -62,7 +62,7 @@ export const useCreateCategory = () => {
 			}
 		}
 		setCreating(false);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Category_created') });
+		EventEmitter.emit(LISTENER, { message: I18n.t('Category_created'), outcome: 'success' });
 		Navigation.popTo('DrawerNavigator');
 	};
 

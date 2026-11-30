@@ -155,12 +155,12 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 					attachments
 				});
 				if (!attachments.length) {
-					showToast(I18n.t('Share_no_valid_attachments'));
+					showToast(I18n.t('Share_no_valid_attachments'), 'error');
 					this.closeShareExtension();
 					return;
 				}
 			} catch {
-				showToast(I18n.t('Share_no_valid_attachments'));
+				showToast(I18n.t('Share_no_valid_attachments'), 'error');
 				this.closeShareExtension();
 				return;
 			}
@@ -345,7 +345,7 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 		const { navigation, shareExtensionParams } = this.props;
 
 		if (shareExtensionParams?.mediaUris && !attachments.length) {
-			showToast(I18n.t('Share_no_valid_attachments'));
+			showToast(I18n.t('Share_no_valid_attachments'), 'error');
 			return;
 		}
 

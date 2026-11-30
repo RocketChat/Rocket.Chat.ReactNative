@@ -1,4 +1,4 @@
-import { LISTENER } from '~/containers/Toast';
+import { LISTENER, type TToastOutcome } from '~/containers/Toast';
 import EventEmitter from './events';
 
-export const showToast = (message: string): void => EventEmitter.emit(LISTENER, { message });
+export const showToast = (message: string, outcome?: TToastOutcome): void => EventEmitter.emit(LISTENER, { message, outcome });

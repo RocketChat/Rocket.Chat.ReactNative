@@ -196,7 +196,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 			saving: false
 		});
 		dispatch(setUser({ ...updatedUser, customFields }));
-		EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully') });
+		EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully'), outcome: 'success' });
 	};
 
 	const setFieldErrorsFromResponse = (e: any, email: string | null) => {

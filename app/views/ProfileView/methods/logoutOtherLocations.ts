@@ -14,13 +14,13 @@ const logoutOtherLocations = () => {
 		onPress: async () => {
 			try {
 				await logoutOtherLocationsService();
-				EventEmitter.emit(LISTENER, { message: I18n.t('Logged_out_of_other_clients_successfully') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Logged_out_of_other_clients_successfully'), outcome: 'success' });
 			} catch (e) {
 				if (isTwoFactorCancelled(e)) {
 					return;
 				}
 				logEvent(events.PL_OTHER_LOCATIONS_F);
-				EventEmitter.emit(LISTENER, { message: I18n.t('Logout_failed') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Logout_failed'), outcome: 'error' });
 			}
 		}
 	});

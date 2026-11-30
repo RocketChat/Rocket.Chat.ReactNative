@@ -43,7 +43,7 @@ const ForwardMessageView = () => {
 			const msg = `[ ](${permalink})\n`;
 			try {
 				await Promise.all(rooms.map(roomId => postMessage(roomId, msg)));
-				EventEmitter.emit(LISTENER, { message: I18n.t('Message_has_been_shared') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Message_has_been_shared'), outcome: 'success' });
 				navigation.dispatch(StackActions.pop());
 			} catch (e: any) {
 				Alert.alert(I18n.t('Oops'), e.message);

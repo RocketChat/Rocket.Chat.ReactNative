@@ -39,7 +39,7 @@ const RoomInfoViewTitle = ({
 
 	const copyInfoToClipboard = (data: string) => {
 		Clipboard.setString(data);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard'), outcome: 'success' });
 	};
 
 	if (type === SubscriptionType.DIRECT) {

@@ -70,7 +70,7 @@ const ReportUserView = () => {
 		try {
 			setLoading(true);
 			await reportUser(userId, description);
-			EventEmitter.emit(LISTENER, { message: I18n.t('Report_sent_successfully') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Report_sent_successfully'), outcome: 'success' });
 			setLoading(false);
 			if (isMasterDetail) {
 				navigation.navigate('DrawerNavigator');

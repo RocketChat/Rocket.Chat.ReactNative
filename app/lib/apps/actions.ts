@@ -155,6 +155,6 @@ export async function triggerAppActionButton({ button, rid, tmid, message }: ITr
 		});
 	} catch (e) {
 		log(e);
-		showToast(I18n.t('App_action_error'));
+		showToast(I18n.t('App_action_error'), 'error');
 	}
 }

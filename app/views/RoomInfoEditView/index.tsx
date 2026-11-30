@@ -228,7 +228,7 @@ const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 				logEvent(events.RI_EDIT_SAVE_F);
 				showErrorAlert(saveFailedMessage);
 			} else {
-				EventEmitter.emit(LISTENER, { message: I18n.t('Settings_succesfully_changed') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Settings_succesfully_changed'), outcome: 'success' });
 			}
 		}, 100);
 	};

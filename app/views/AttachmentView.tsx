@@ -142,9 +142,9 @@ const AttachmentView = (): ReactElement => {
 				await CameraRoll.save(file, { album: 'Rocket.Chat' });
 				FileSystem.deleteAsync(file, { idempotent: true });
 			}
-			EventEmitter.emit(LISTENER, { message: I18n.t('saved_to_gallery') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('saved_to_gallery'), outcome: 'success' });
 		} catch (e) {
-			EventEmitter.emit(LISTENER, { message: I18n.t(image_url ? 'error-save-image' : 'error-save-video') });
+			EventEmitter.emit(LISTENER, { message: I18n.t(image_url ? 'error-save-image' : 'error-save-video'), outcome: 'error' });
 		}
 		setLoading(false);
 	}, [attachment, baseUrl, user.id, user.token]);

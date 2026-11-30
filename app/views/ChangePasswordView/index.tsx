@@ -135,7 +135,7 @@ const ChangePasswordView = ({ navigation }: IChangePasswordViewProps) => {
 			if (result) {
 				logEvent(events.PROFILE_SAVE_CHANGES);
 				dispatch(setUser({ ...params }));
-				EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully'), outcome: 'success' });
 				navigation.goBack();
 			}
 		} catch (e: any) {

@@ -12,7 +12,7 @@ export const handleIgnore = async (userId: string, ignore: boolean, rid: string)
 			ignore
 		});
 		const message = I18n.t(ignore ? 'User_has_been_ignored' : 'User_has_been_unignored');
-		EventEmitter.emit(LISTENER, { message });
+		EventEmitter.emit(LISTENER, { message, outcome: 'success' });
 		return true;
 	} catch (e) {
 		log(e);

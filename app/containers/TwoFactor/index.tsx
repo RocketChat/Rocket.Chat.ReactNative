@@ -99,7 +99,7 @@ const TwoFactor = memo(() => {
 				const response = await sendEmailCode(emailCodeRecipient);
 
 				if (response.success) {
-					showToast(I18n.t('Two_Factor_Success_message'));
+					showToast(I18n.t('Two_Factor_Success_message'), 'success');
 				}
 			}
 		} catch (e) {

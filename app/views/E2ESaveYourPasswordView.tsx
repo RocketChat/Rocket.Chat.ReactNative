@@ -93,7 +93,7 @@ const E2ESaveYourPasswordView = () => {
 		logEvent(events.E2E_SAVE_PW_COPY);
 		if (password) {
 			Clipboard.setString(password);
-			EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard'), outcome: 'success' });
 		}
 	};
 

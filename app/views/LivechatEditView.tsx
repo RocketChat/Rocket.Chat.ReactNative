@@ -176,9 +176,9 @@ const LivechatEditView = ({ user, navigation, route, theme }: ILivechatEditViewP
 		try {
 			const { error } = await editLivechat(userData, roomData);
 			if (error) {
-				EventEmitter.emit(LISTENER, { message: error });
+				EventEmitter.emit(LISTENER, { message: error, outcome: 'error' });
 			} else {
-				EventEmitter.emit(LISTENER, { message: I18n.t('Saved') });
+				EventEmitter.emit(LISTENER, { message: I18n.t('Saved'), outcome: 'success' });
 				navigation.goBack();
 			}
 		} catch (e) {

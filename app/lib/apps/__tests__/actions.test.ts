@@ -301,7 +301,7 @@ describe('actions', () => {
 
 			await triggerAppActionButton({ button: { ...button, context: 'roomAction' }, rid: 'room-id' });
 
-			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
+			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'), 'error');
 		});
 	});
 });

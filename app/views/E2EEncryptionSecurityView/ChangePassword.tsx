@@ -46,7 +46,7 @@ const ChangePassword = () => {
 				logEvent(events.E2E_SEC_CHANGE_PASSWORD);
 				try {
 					await Encryption.changePassword(server, newPassword);
-					EventEmitter.emit(LISTENER, { message: I18n.t('E2E_encryption_change_password_success') });
+					EventEmitter.emit(LISTENER, { message: I18n.t('E2E_encryption_change_password_success'), outcome: 'success' });
 					newPasswordInputRef?.current?.clear();
 					newPasswordInputRef?.current?.blur();
 				} catch (e) {
@@ -78,7 +78,7 @@ const ChangePassword = () => {
 		logEvent(events.E2E_SEC_COPY_PASSWORD);
 		if (newPassword) {
 			Clipboard.setString(newPassword);
-			EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard'), outcome: 'success' });
 		}
 	};
 

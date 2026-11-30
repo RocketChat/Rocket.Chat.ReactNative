@@ -54,7 +54,8 @@ export const handleMute = async (user: TUserModel, rid: string) => {
 	try {
 		await toggleMuteUserInRoom(rid, user.username, user._id, !user.muted);
 		EventEmitter.emit(LISTENER, {
-			message: I18n.t('User_has_been_key', { key: user?.muted ? I18n.t('unmuted') : I18n.t('muted') })
+			message: I18n.t('User_has_been_key', { key: user?.muted ? I18n.t('unmuted') : I18n.t('muted') }),
+			outcome: 'success'
 		});
 	} catch (e) {
 		log(e);
@@ -82,7 +83,8 @@ export const handleModerator = async (
 			message: I18n.t(message, {
 				username,
 				room_name: getRoomTitle(room)
-			})
+			}),
+			outcome: 'success'
 		});
 		callback();
 	} catch (e) {
@@ -128,7 +130,7 @@ const removeFromTeam = async (
 		});
 		if (result.success) {
 			const message = I18n.t('User_has_been_removed_from_s', { s: getRoomTitle(room) });
-			EventEmitter.emit(LISTENER, { message });
+			EventEmitter.emit(LISTENER, { message, outcome: 'success' });
 			const newMembers = members.filter(member => member._id !== userId);
 			updateState({
 				members: newMembers
@@ -206,7 +208,8 @@ export const handleLeader = async (
 			message: I18n.t(message, {
 				username,
 				room_name: getRoomTitle(room)
-			})
+			}),
+			outcome: 'success'
 		});
 		callback();
 	} catch (e) {
@@ -223,7 +226,7 @@ export const handleRemoveUserFromRoom = async (
 		const userId = selectedUser._id;
 		await removeUserFromRoom({ roomId: room.rid, t: room.t as RoomTypes, userId });
 		const message = I18n.t('User_has_been_removed_from_s', { s: getRoomTitle(room) });
-		EventEmitter.emit(LISTENER, { message });
+		EventEmitter.emit(LISTENER, { message, outcome: 'success' });
 		callback();
 	} catch (e: any) {
 		if (e.data && e.data.errorType === 'error-you-are-last-owner') {
@@ -256,7 +259,8 @@ export const handleOwner = async (
 			message: I18n.t(message, {
 				username,
 				room_name: getRoomTitle(room)
-			})
+			}),
+			outcome: 'success'
 		});
 	} catch (e) {
 		log(e);
