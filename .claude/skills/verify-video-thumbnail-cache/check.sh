@@ -159,8 +159,11 @@ mutant() {
 		3) echo "STALE   mutant $label: a mutated text is gone from the model"; STATUS=1; return ;;
 		*) STATUS=1; return ;;
 	esac
-	if [ -n "$out" ]; then
+	if [ "$out" = "$rule" ]; then
 		echo "CAUGHT  mutant $label: $rule"
+	elif [ "$out" = "deadlock" ]; then
+		echo "DEADLOCK mutant $label: TLC reached a deadlock before $rule could fail"
+		STATUS=1
 	else
 		echo "MISSED  mutant $label: $rule still holds"
 		STATUS=1

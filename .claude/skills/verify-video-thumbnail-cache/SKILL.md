@@ -103,7 +103,7 @@ CAUGHT  mutant no-exists-check: shownThumbnailIsOnDisk
 
 There are no open bugs: the current code must pass every rule. When `current code` breaks one, replay its path (see Reading a result) before changing the model or the rule.
 
-`FAIL` means a rule's result changed. `MISSED` means a rule can no longer fail. `STALE` means a mutated text is gone from the model: update the mutant in `check.sh`. `ERROR` means the model did not compile or TLC stopped; read the `tlc.out` it names.
+`FAIL` means a rule's result changed. `MISSED` means a rule can no longer fail. `DEADLOCK` means a mutant stopped in a deadlock before its rule could fail, so it shows nothing about that rule. `STALE` means a mutated text is gone from the model: update the mutant in `check.sh`. `ERROR` means the model did not compile or TLC stopped; read the `tlc.out` it names.
 
 The mutants, as code changes:
 
