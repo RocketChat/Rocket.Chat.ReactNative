@@ -332,6 +332,16 @@ describe('parseUrls function', () => {
 		expect(Date.now() - start).toBeLessThan(500);
 	});
 
+	it.each([
+		['a word', `<p>${'word '.repeat(1200)}</p>`, `${'word '.repeat(999).trim()}`],
+		['a tag', `<p>${'a'.repeat(4990)} <a href="https://x.com/hashtag/Kotlin">#Kotlin</a></p>`, 'a'.repeat(4990)]
+	])('drops %s cut by the oEmbed html length cap', (_, oembedHtml, description) => {
+		const [url] = parseUrls([
+			{ url: 'https://x.com/reactnative/status/1', meta: { oembedTitle: 'T', oembedHtml } }
+		] as unknown as IUrlFromServer[]);
+		expect(url.description).toBe(description);
+	});
+
 	it('keeps the author as description when the oEmbed html carries no text', () => {
 		const [url] = parseUrls([
 			{
