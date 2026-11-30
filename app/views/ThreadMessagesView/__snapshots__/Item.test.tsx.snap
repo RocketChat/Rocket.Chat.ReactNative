@@ -277,7 +277,7 @@ exports[`Story Snapshots: Badge should match snapshot 1`] = `
                         "width": 8,
                       },
                       {
-                        "backgroundColor": "#F5455C",
+                        "backgroundColor": "#EC0D2A",
                       },
                     ]
                   }
@@ -5165,7 +5165,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                         "width": 8,
                       },
                       {
-                        "backgroundColor": "#F5455C",
+                        "backgroundColor": "#EC0D2A",
                       },
                     ]
                   }
@@ -6046,14 +6046,14 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                 "marginVertical": undefined,
               },
               {
-                "backgroundColor": "#0A0A0A",
+                "backgroundColor": "#000000",
                 "borderRadius": undefined,
               },
             ],
             undefined,
           ]
         }
-        underlayColor="#161717"
+        underlayColor="#2A2A2A"
       >
         <View
           style={{}}
@@ -6160,7 +6160,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                         "textAlign": "left",
                       },
                       {
-                        "color": "#FAFAFA",
+                        "color": "#F2F3F5",
                       },
                     ]
                   }
@@ -6182,7 +6182,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                         "textAlign": "left",
                       },
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                       },
                     ]
                   }
@@ -6214,7 +6214,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E4E4",
+                        "color": "#C1C7D0",
                         "lineHeight": undefined,
                       },
                       {
@@ -6280,7 +6280,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                       style={
                         [
                           {
-                            "color": "#E4E4E4",
+                            "color": "#C1C7D0",
                             "fontSize": 24,
                           },
                           [
@@ -6316,7 +6316,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                             "textAlign": "left",
                           },
                           {
-                            "color": "#949393",
+                            "color": "#9EA2A8",
                           },
                         ]
                       }
@@ -6340,7 +6340,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                       style={
                         [
                           {
-                            "color": "#E4E4E4",
+                            "color": "#C1C7D0",
                             "fontSize": 24,
                           },
                           [
@@ -6376,7 +6376,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                             "textAlign": "left",
                           },
                           {
-                            "color": "#949393",
+                            "color": "#9EA2A8",
                           },
                         ]
                       }
@@ -6470,7 +6470,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                           undefined,
                         ]
                       }
-                      underlayColor="#161717"
+                      underlayColor="#2A2A2A"
                     >
                       <View
                         accessibilityLabel="Follow thread"
@@ -6482,7 +6482,7 @@ exports[`Story Snapshots: Themes should match snapshot 1`] = `
                           style={
                             [
                               {
-                                "color": "#E4E4E4",
+                                "color": "#C1C7D0",
                                 "fontSize": 24,
                               },
                               [
