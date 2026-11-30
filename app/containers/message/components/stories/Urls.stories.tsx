@@ -18,12 +18,11 @@ store.dispatch(setUser({ id: 'reader-id', username: 'reader', token: 'token' }))
 store.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', version: '', name: '' }));
 
 const rocketChatUrl = {
-	_id: 0,
 	url: 'https://rocket.chat',
 	title: 'Rocket.Chat',
 	description: 'Have your own chat service on-premises or in the cloud',
 	image: ''
-} as IUrl;
+};
 
 const xPostFromServer = {
 	url: 'https://x.com/reactnative/status/1578332414145105921',
@@ -39,7 +38,7 @@ const xPostFromServer = {
 	}
 } as unknown as IUrlFromServer;
 
-const buildItem = (urls: IUrl[]) =>
+const buildItem = (urls: Partial<IUrl>[]) =>
 	({
 		id: 'msg-id',
 		msg: '',
@@ -50,7 +49,7 @@ const buildItem = (urls: IUrl[]) =>
 
 const room: Partial<MessageRoomState> = {};
 
-const StoryWrapper = ({ urls, children }: { urls: IUrl[]; children: ReactNode }) => (
+const StoryWrapper = ({ urls, children }: { urls: Partial<IUrl>[]; children: ReactNode }) => (
 	<Provider store={store}>
 		<MessageRoomProvider {...room}>
 			<MessageProvider item={buildItem(urls)}>{children}</MessageProvider>
