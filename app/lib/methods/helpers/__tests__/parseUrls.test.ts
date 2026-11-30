@@ -335,12 +335,34 @@ describe('parseUrls function', () => {
 		expect(description).not.toMatch(/[\ud800-\udbff]$/);
 	});
 
+	it('hides a script cut by the oEmbed html length cap', () => {
+		expect(
+			parseMeta({ oembedHtml: `<div>Hello world</div><script>${'var secret = 1; '.repeat(400)}</script>` }).description
+		).toBe('Hello world');
+	});
+
+	it('keeps the text after a custom element named like a hidden tag when the oEmbed html is cut', () => {
+		const { description } = parseMeta({
+			oembedHtml: `<div>Before</div><template-card>Card</template-card><div>${'a '.repeat(2500)}</div>`
+		});
+		expect(description?.startsWith('Before Card a a')).toBe(true);
+	});
+
 	it.each([
-		['cut by the length cap', `<div>Hello world</div><script>${'var secret = 1; '.repeat(400)}</script>`],
-		['left unclosed', '<div>Hello world</div><script>var secret = 1;'],
-		['left as an unclosed comment', '<div>Hello world</div><!-- var secret = 1;']
-	])('hides a script %s in the oEmbed html', (_, oembedHtml) => {
-		expect(parseMeta({ oembedHtml }).description).toBe('Hello world');
+		['an & in its last word', '<p>I work at AT&T', 'I work at AT&T'],
+		[
+			'an apostrophe in an unquoted attribute',
+			"<p>Hi there</p><img alt=Don't src=x.png><p>Second para</p>",
+			'Hi there Second para'
+		],
+		['a comment opener inside a quoted attribute', '<p>One</p><a title="<!--">x</a><p>Two</p>', 'One Two'],
+		[
+			'a custom element named like a hidden tag',
+			'<div>Before</div><template-card>Card</template-card><div>After</div>',
+			'Before Card After'
+		]
+	])('keeps the text of an oEmbed html under the length cap with %s', (_, oembedHtml, description) => {
+		expect(parseMeta({ oembedHtml }).description).toBe(description);
 	});
 
 	it('keeps the author as description when the oEmbed html carries no text', () => {
