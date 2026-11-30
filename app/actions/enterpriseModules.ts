@@ -3,10 +3,10 @@ import { type Action } from 'redux';
 import { type IEnterpriseModules } from '../reducers/enterpriseModules';
 import { ENTERPRISE_MODULES } from './actionsTypes';
 
-interface ISetEnterpriseModules extends Action {
+type ISetEnterpriseModules = Action & {
 	payload: IEnterpriseModules[];
 	hasValidLicense: boolean;
-}
+};
 
 export type TActionEnterpriseModules = ISetEnterpriseModules & Action;
 

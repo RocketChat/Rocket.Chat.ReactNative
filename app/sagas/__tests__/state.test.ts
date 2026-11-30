@@ -22,16 +22,13 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 	default: jest.fn()
 }));
 
-import { applyMiddleware, createStore } from 'redux';
-import createSagaMiddleware from 'redux-saga';
-
+import { cancelSagaTasks, createRecordingStore, type PreloadedState } from '~/lib/testUtils/sagaStore';
 import { APP_STATE } from '~/actions/actionsTypes';
 import { appStart } from '~/actions/app';
 import { loginSuccess } from '~/actions/login';
 import { connectSuccess } from '~/actions/connect';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
-import reducers from '~/reducers';
 import stateRoot from '../state';
 import { localAuthenticate } from '~/lib/methods/helpers/localAuthentication';
 import { setUserPresenceOnline, setUserPresenceAway } from '~/lib/services/restApi';
@@ -43,14 +40,13 @@ async function flushSagaMicrotasks(): Promise<void> {
 	await Promise.resolve();
 }
 
-type PreloadedState = Parameters<typeof createStore>[1];
-
 function setupStore(preloadedState?: PreloadedState) {
-	const sagaMiddleware = createSagaMiddleware();
-	const store = createStore(reducers, preloadedState, applyMiddleware(sagaMiddleware));
-	sagaMiddleware.run(stateRoot);
-	return store;
+	return createRecordingStore(stateRoot, preloadedState).store;
 }
+
+afterEach(() => {
+	cancelSagaTasks();
+});
 
 const HOST = 'https://open.rocket.chat';
 

@@ -11,9 +11,7 @@ import StatusDot from './StatusDot';
 
 function DeviceNotificationSettings(): ReactElement {
 	const { colors } = useTheme();
-	const { deviceNotificationEnabled } = useAppSelector(state => ({
-		deviceNotificationEnabled: state.troubleshootingNotification.deviceNotificationEnabled
-	}));
+	const deviceNotificationEnabled = useAppSelector(state => state.troubleshootingNotification.deviceNotificationEnabled);
 
 	const goToNotificationSettings = () => {
 		if (isIOS) {

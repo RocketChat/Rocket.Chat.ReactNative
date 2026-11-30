@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { shallowEqual } from 'react-redux';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { dequal } from 'dequal';
 import { AccessibilityInfo, Alert, Keyboard, ScrollView, Text, View } from 'react-native';
@@ -60,10 +61,13 @@ const schema = yup.object().shape({
 const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 	const { colors } = useTheme();
 	const { bottom } = useSafeAreaInsets();
-	const { encryptionEnabled, serverVersion } = useAppSelector(state => ({
-		serverVersion: state.server.version as string,
-		encryptionEnabled: state.encryption.enabled
-	}));
+	const { encryptionEnabled, serverVersion } = useAppSelector(
+		state => ({
+			serverVersion: state.server.version as string,
+			encryptionEnabled: state.encryption.enabled
+		}),
+		shallowEqual
+	);
 	const randomValueRef = useRef('');
 	const {
 		control,

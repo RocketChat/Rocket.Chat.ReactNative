@@ -46,9 +46,7 @@ const AvatarWithEdit = ({
 }: IAvatarContainer): ReactElement => {
 	const { colors } = useTheme();
 
-	const { serverVersion } = useAppSelector(state => ({
-		serverVersion: state.server.version
-	}));
+	const serverVersion = useAppSelector(state => state.server.version);
 
 	return (
 		<>

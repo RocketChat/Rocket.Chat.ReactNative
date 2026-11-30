@@ -58,7 +58,7 @@ describe('UserPreferencesView', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
-		(useDispatch as jest.Mock).mockReturnValue(dispatch);
+		jest.mocked(useDispatch).mockReturnValue(dispatch);
 		(saveUserPreferences as jest.Mock).mockResolvedValue(undefined);
 	});
 

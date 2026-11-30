@@ -1,4 +1,6 @@
-import { combineReducers } from 'redux';
+import { combineReducers, type Reducer, type ReducersMapObject, type UnknownAction } from 'redux';
+
+import { type IApplicationState } from '~/definitions/redux';
 
 import inquiry from '../ee/omnichannel/reducers/inquiry';
 import routingConfig from '../ee/omnichannel/reducers/routingConfig';
@@ -29,7 +31,7 @@ import troubleshootingNotification from './troubleshootingNotification';
 import supportedVersions from './supportedVersions';
 import inAppFeedback from './inAppFeedback';
 
-export default combineReducers({
+const reducers = combineReducers({
 	settings,
 	login,
 	meteor,
@@ -58,4 +60,6 @@ export default combineReducers({
 	troubleshootingNotification,
 	supportedVersions,
 	inAppFeedback
-});
+} satisfies ReducersMapObject<IApplicationState, any>) as Reducer<IApplicationState, UnknownAction, Partial<IApplicationState>>;
+
+export default reducers;

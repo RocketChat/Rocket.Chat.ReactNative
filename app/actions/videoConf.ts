@@ -3,9 +3,9 @@ import { type Action } from 'redux';
 import { type ICallInfo } from '../reducers/videoConf';
 import { VIDEO_CONF } from './actionsTypes';
 
-interface IHandleVideoConfIncomingWebsocketMessages extends Action {
+type IHandleVideoConfIncomingWebsocketMessages = Action & {
 	data: any;
-}
+};
 
 export type TCallProps = { mic: boolean; cam: boolean; direct: boolean; rid: string; uid: string };
 type TInitCallAction = Action & { payload: TCallProps };
@@ -13,9 +13,9 @@ type TSetCallingAction = Action & { payload: boolean };
 type TCancelCallAction = Action & { payload: { callId?: string } };
 type TAcceptCallAction = Action & { payload: { callId: string } };
 
-export interface IVideoConfGenericAction extends Action {
+export type IVideoConfGenericAction = Action & {
 	payload: ICallInfo;
-}
+};
 
 export type TActionVideoConf = IHandleVideoConfIncomingWebsocketMessages &
 	IVideoConfGenericAction &

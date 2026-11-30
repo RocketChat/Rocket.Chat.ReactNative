@@ -4,18 +4,18 @@ import { type NetInfoStateType } from '@react-native-community/netinfo';
 import { type RootEnum } from '../definitions/redux/TRootEnum';
 import { APP } from './actionsTypes';
 
-interface IAppStart extends Action {
+type IAppStart = Action & {
 	root: RootEnum;
 	text?: string;
-}
+};
 
-interface ISetNotificationPresenceCap extends Action {
+type ISetNotificationPresenceCap = Action & {
 	show: boolean;
-}
+};
 
-interface ISetNetInfoState extends Action {
+type ISetNetInfoState = Action & {
 	netInfoState: NetInfoStateType;
-}
+};
 
 export type TActionApp = IAppStart & ISetNotificationPresenceCap & ISetNetInfoState;
 

@@ -1,6 +1,7 @@
 import { useNavigation, type StaticScreenProps } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { WebView, type WebViewNavigation } from 'react-native-webview';
 import { type WebViewMessage } from 'react-native-webview/lib/WebViewTypes';
 import parse from 'url-parse';
@@ -69,11 +70,14 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		redirectHandledRef.current = false;
 	}, [url, authType, ssoToken]);
 
-	const { Accounts_Iframe_api_method, Accounts_Iframe_api_url, server } = useAppSelector(state => ({
-		server: state.server.server,
-		Accounts_Iframe_api_url: state.settings.Accounts_Iframe_api_url as string,
-		Accounts_Iframe_api_method: state.settings.Accounts_Iframe_api_method as string
-	}));
+	const { Accounts_Iframe_api_method, Accounts_Iframe_api_url, server } = useAppSelector(
+		state => ({
+			server: state.server.server,
+			Accounts_Iframe_api_url: state.settings.Accounts_Iframe_api_url as string,
+			Accounts_Iframe_api_method: state.settings.Accounts_Iframe_api_method as string
+		}),
+		shallowEqual
+	);
 
 	const oauthRedirectRegex = new RegExp(`(?=.*(${server}))(?=.*(credentialToken))(?=.*(credentialSecret))`, 'g');
 	const iframeRedirectRegex = new RegExp(`(?=.*(${server}))(?=.*(event|loginToken|token))`, 'g');

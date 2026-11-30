@@ -1,6 +1,6 @@
 import { reloadAppAsync } from 'expo';
 import { Fragment, useLayoutEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -20,10 +20,13 @@ import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { saveUserPreferences } from '~/lib/services/restApi';
 
 const LanguageView = () => {
-	const { languageDefault, id } = useAppSelector(state => ({
-		languageDefault: getUserSelector(state).language,
-		id: getUserSelector(state).id
-	}));
+	const { languageDefault, id } = useAppSelector(
+		state => ({
+			languageDefault: getUserSelector(state).language,
+			id: getUserSelector(state).id
+		}),
+		shallowEqual
+	);
 	const language = languageDefault || 'en';
 
 	const dispatch = useDispatch();

@@ -70,7 +70,7 @@ export interface IApplicationState {
 	createDiscussion: ICreateDiscussion;
 	inquiry: IInquiry;
 	routingConfig: IRoutingConfig;
-	enterpriseModules: IEnterpriseModules;
+	enterpriseModules: IEnterpriseModules[];
 	hasValidLicense: boolean;
 	encryption: IEncryption;
 	permissions: IPermissionsState;

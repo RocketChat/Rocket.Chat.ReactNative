@@ -30,15 +30,10 @@ export default function (state = initialState, action: TActionsRoom): IRoom {
 				subscribedRoom: state.subscribedRoom === action.rid ? '' : state.subscribedRoom
 			};
 		case ROOM.LEAVE:
-			return {
-				...state,
-				rid: action.room.rid,
-				isDeleting: true
-			};
 		case ROOM.DELETE:
 			return {
 				...state,
-				rid: action.room.rid,
+				rid: action.room.rid ?? '',
 				isDeleting: true
 			};
 		case ROOM.CLOSE:

@@ -23,23 +23,19 @@ import { videoConferenceCancel, notifyUser, videoConferenceStart } from '../lib/
 import { type ICallInfo } from '../reducers/videoConf';
 import { isInActiveVoipCall } from '../lib/services/voip/isInActiveVoipCall';
 
-interface IGenericAction extends Action {
-	type: string;
-}
-
-type THandleGeneric = IGenericAction & {
+type THandleGeneric = Action & {
 	data: any;
 };
 
-type TInitCallGeneric = IGenericAction & {
+type TInitCallGeneric = Action & {
 	payload: TCallProps;
 };
 
-type TCancelCallGeneric = IGenericAction & {
+type TCancelCallGeneric = Action & {
 	payload?: { callId?: string };
 };
 
-type TAcceptCallGeneric = IGenericAction & {
+type TAcceptCallGeneric = Action & {
 	payload: { callId: string };
 };
 

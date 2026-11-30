@@ -3,17 +3,17 @@ import { type Action } from 'redux';
 import { type IBanner } from '../reducers/encryption';
 import { ENCRYPTION } from './actionsTypes';
 
-export interface IEncryptionSet extends Action {
+export type IEncryptionSet = Action & {
 	enabled: boolean;
 	banner: IBanner;
-}
+};
 
-export interface IEncryptionSetBanner extends Action {
+export type IEncryptionSetBanner = Action & {
 	banner: IBanner;
-}
-export interface IEncryptionDecodeKey extends Action {
+};
+export type IEncryptionDecodeKey = Action & {
 	password: string;
-}
+};
 
 export type TActionEncryption = IEncryptionSet & IEncryptionSetBanner & IEncryptionDecodeKey;
 

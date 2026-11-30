@@ -18,9 +18,7 @@ const LoginView = ({ route }: LoginViewProps) => {
 		params: { title }
 	} = route;
 
-	const { Accounts_ShowFormLogin } = useAppSelector(state => ({
-		Accounts_ShowFormLogin: state.settings.Accounts_ShowFormLogin as boolean
-	}));
+	const Accounts_ShowFormLogin = useAppSelector(state => state.settings.Accounts_ShowFormLogin as boolean);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({

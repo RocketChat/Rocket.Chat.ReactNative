@@ -2,13 +2,13 @@ import { type Action } from 'redux';
 
 import { ROUTING_CONFIG } from '~/actions/actionsTypes';
 
-interface IRoutingConfigSuccess extends Action {
+type IRoutingConfigSuccess = Action & {
 	returnQueue: boolean;
-}
+};
 
-interface IRoutingConfigFailure extends Action {
+type IRoutingConfigFailure = Action & {
 	error: unknown;
-}
+};
 
 export type TActionRoutingConfig = Action & Partial<IRoutingConfigSuccess & IRoutingConfigFailure>;
 

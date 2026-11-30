@@ -4,7 +4,7 @@ import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm, useWatch } from 'react-hook-form';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { sha256 } from 'js-sha256';
 
 import { twoFactor } from '~/lib/services/twoFactor/twoFactor';
@@ -75,12 +75,15 @@ const ChangePasswordView = ({ navigation }: IChangePasswordViewProps) => {
 			.required(I18n.t('Field_is_required', { field: I18n.t('Confirm_password') }))
 	});
 
-	const { Accounts_AllowPasswordChange, Accounts_RequirePasswordConfirmation, serverURL, user } = useAppSelector(state => ({
-		Accounts_AllowPasswordChange: state.settings.Accounts_AllowPasswordChange as boolean,
-		Accounts_RequirePasswordConfirmation: state.settings.Accounts_RequirePasswordConfirmation as boolean,
-		serverURL: state.server.server,
-		user: getUserSelector(state)
-	}));
+	const { Accounts_AllowPasswordChange, Accounts_RequirePasswordConfirmation, serverURL, user } = useAppSelector(
+		state => ({
+			Accounts_AllowPasswordChange: state.settings.Accounts_AllowPasswordChange as boolean,
+			Accounts_RequirePasswordConfirmation: state.settings.Accounts_RequirePasswordConfirmation as boolean,
+			serverURL: state.server.server,
+			user: getUserSelector(state)
+		}),
+		shallowEqual
+	);
 	const hasPromptedTwoFactorRef = useRef(false);
 
 	const {

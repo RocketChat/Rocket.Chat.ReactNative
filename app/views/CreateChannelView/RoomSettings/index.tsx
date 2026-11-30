@@ -35,9 +35,7 @@ export const RoomSettings = ({
 	const [encrypted, setEncrypted] = useState(e2eEnabledDefaultPrivateRooms);
 	const [broadcast, setBroadcast] = useState(false);
 
-	const { encryptionEnabled } = useAppSelector(state => ({
-		encryptionEnabled: state.encryption.enabled
-	}));
+	const encryptionEnabled = useAppSelector(state => state.encryption.enabled);
 
 	const onValueChangeType = (value: boolean) => {
 		logEvent(events.CR_TOGGLE_TYPE);

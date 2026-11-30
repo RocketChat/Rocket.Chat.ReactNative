@@ -9,9 +9,7 @@ import { useAppSelector } from './useAppSelector';
 
 const useUserData = (rid: string) => {
 	const [user, setUser] = useState({ username: '', avatar: '', uid: '', type: '', direct: false });
-	const { useRealName } = useAppSelector(state => ({
-		useRealName: state.settings.UI_Use_Real_Name as boolean
-	}));
+	const useRealName = useAppSelector(state => state.settings.UI_Use_Real_Name as boolean);
 	useEffect(() => {
 		(async () => {
 			const room = await getSubscriptionByRoomId(rid);

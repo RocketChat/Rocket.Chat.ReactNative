@@ -26,9 +26,7 @@ const styles = StyleSheet.create({
 
 const UGCRules = ({ styleContainer }: { styleContainer?: ViewStyle }) => {
 	const { colors, theme } = useTheme();
-	const { server } = useAppSelector(state => ({
-		server: state.server.server
-	}));
+	const server = useAppSelector(state => state.server.server);
 
 	const openContract = (route: string) => {
 		if (!server) {

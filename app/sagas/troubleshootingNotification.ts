@@ -9,10 +9,6 @@ import log from '../lib/methods/helpers/log';
 import { appSelector } from '../lib/hooks/useAppSelector';
 import { compareServerVersion } from '../lib/methods/helpers/compareServerVersion';
 
-interface IGenericAction extends Action {
-	type: string;
-}
-
 function* init() {
 	const serverVersion = yield* appSelector(state => state.server.version);
 	let deviceNotificationEnabled = false;
@@ -50,5 +46,5 @@ function* init() {
 }
 
 export default function* root(): Generator {
-	yield takeLatest<IGenericAction>(TROUBLESHOOTING_NOTIFICATION.INIT, init);
+	yield takeLatest<Action>(TROUBLESHOOTING_NOTIFICATION.INIT, init);
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Text, View, Alert, Keyboard } from 'react-native';
-import { useDispatch } from 'react-redux';
+import { useDispatch, shallowEqual } from 'react-redux';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as yup from 'yup';
@@ -58,17 +58,20 @@ const UserForm = () => {
 		inviteLinkToken,
 		error,
 		failure
-	} = useAppSelector(state => ({
-		Accounts_RegistrationForm: state.settings.Accounts_RegistrationForm as string,
-		Accounts_RegistrationForm_LinkReplacementText: state.settings.Accounts_RegistrationForm_LinkReplacementText as string,
-		isFetching: state.login.isFetching,
-		Accounts_EmailOrUsernamePlaceholder: state.settings.Accounts_EmailOrUsernamePlaceholder as string,
-		Accounts_PasswordPlaceholder: state.settings.Accounts_PasswordPlaceholder as string,
-		Accounts_PasswordReset: state.settings.Accounts_PasswordReset as boolean,
-		inviteLinkToken: state.inviteLinks.token,
-		failure: state.login.failure,
-		error: state.login.error && state.login.error.data
-	}));
+	} = useAppSelector(
+		state => ({
+			Accounts_RegistrationForm: state.settings.Accounts_RegistrationForm as string,
+			Accounts_RegistrationForm_LinkReplacementText: state.settings.Accounts_RegistrationForm_LinkReplacementText as string,
+			isFetching: state.login.isFetching,
+			Accounts_EmailOrUsernamePlaceholder: state.settings.Accounts_EmailOrUsernamePlaceholder as string,
+			Accounts_PasswordPlaceholder: state.settings.Accounts_PasswordPlaceholder as string,
+			Accounts_PasswordReset: state.settings.Accounts_PasswordReset as boolean,
+			inviteLinkToken: state.inviteLinks.token,
+			failure: state.login.failure,
+			error: state.login.error && state.login.error.data
+		}),
+		shallowEqual
+	);
 
 	useEffect(() => {
 		if (failure) {

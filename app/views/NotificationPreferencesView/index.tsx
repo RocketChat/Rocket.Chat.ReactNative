@@ -112,9 +112,7 @@ const NotificationPreferencesView = (): ReactElement => {
 	const route = useRoute<RouteProp<ChatsStackParamList, 'NotificationPrefView'>>();
 	const { rid, room } = route.params;
 	const navigation = useNavigation<NativeStackNavigationProp<ChatsStackParamList, 'NotificationPrefView'>>();
-	const { serverVersion } = useAppSelector(state => ({
-		serverVersion: state.server.version
-	}));
+	const serverVersion = useAppSelector(state => state.server.version);
 	const isMasterDetail = useMasterDetail();
 	const [hideUnreadStatus, setHideUnreadStatus] = useState(room.hideUnreadStatus);
 

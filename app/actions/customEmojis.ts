@@ -3,9 +3,9 @@ import { type Action } from 'redux';
 import { SET_CUSTOM_EMOJIS } from './actionsTypes';
 import { type ICustomEmojis } from '../definitions/IEmoji';
 
-export interface ISetCustomEmojis extends Action {
+export type ISetCustomEmojis = Action & {
 	emojis: ICustomEmojis;
-}
+};
 
 export type TActionCustomEmojis = ISetCustomEmojis;
 

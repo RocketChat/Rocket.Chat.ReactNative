@@ -12,11 +12,8 @@ jest.mock('~/lib/methods/helpers/info', () => ({
 	showErrorAlert: jest.fn()
 }));
 
-import { applyMiddleware, createStore } from 'redux';
-import createSagaMiddleware from 'redux-saga';
-
+import { cancelSagaTasks, createRecordingStore } from '~/lib/testUtils/sagaStore';
 import { handleVideoConfIncomingWebsocketMessages, initVideoCall } from '~/actions/videoConf';
-import reducers from '~/reducers';
 import videoConfRootSaga from '../videoConf';
 import { isInActiveVoipCall } from '~/lib/services/voip/isInActiveVoipCall';
 import { videoConferenceStart } from '~/lib/services/restApi';
@@ -43,11 +40,12 @@ describe('videoConf saga — VoIP / videoconf lock', () => {
 		jest.mocked(showErrorAlert).mockClear();
 	});
 
+	afterEach(() => {
+		cancelSagaTasks();
+	});
+
 	function setupStoreWithVideoConfSaga() {
-		const sagaMiddleware = createSagaMiddleware();
-		const store = createStore(reducers, applyMiddleware(sagaMiddleware));
-		sagaMiddleware.run(videoConfRootSaga);
-		return store;
+		return createRecordingStore(videoConfRootSaga).store;
 	}
 
 	it('short-circuits incoming direct videoconf when isInActiveVoipCall returns true', async () => {

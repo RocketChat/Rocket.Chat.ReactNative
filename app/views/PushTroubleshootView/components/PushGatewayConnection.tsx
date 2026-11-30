@@ -1,4 +1,5 @@
 import { type ReactElement, useState } from 'react';
+import { shallowEqual } from 'react-redux';
 import { Alert } from 'react-native';
 
 import * as List from '~/containers/List';
@@ -15,12 +16,14 @@ function PushGatewayConnection(): ReactElement | null {
 	const [loading, setLoading] = useState(false);
 	const { colors } = useTheme();
 	const [testPushNotificationsPermission] = usePermissions(['test-push-notifications']);
-	const { defaultPushGateway, pushGatewayEnabled, serverVersion } = useAppSelector(state => ({
-		pushGatewayEnabled: state.troubleshootingNotification.pushGatewayEnabled,
-		defaultPushGateway: state.troubleshootingNotification.defaultPushGateway,
-		foreground: state.app.foreground,
-		serverVersion: state.server.version
-	}));
+	const { defaultPushGateway, pushGatewayEnabled, serverVersion } = useAppSelector(
+		state => ({
+			pushGatewayEnabled: state.troubleshootingNotification.pushGatewayEnabled,
+			defaultPushGateway: state.troubleshootingNotification.defaultPushGateway,
+			serverVersion: state.server.version
+		}),
+		shallowEqual
+	);
 
 	if (!compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '6.6.0')) return null;
 

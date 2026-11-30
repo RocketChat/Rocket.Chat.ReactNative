@@ -11,17 +11,17 @@ export interface ICreateDiscussionRequestData {
 	encrypted?: boolean;
 	category?: string;
 }
-interface ICreateDiscussionRequest extends Action {
+type ICreateDiscussionRequest = Action & {
 	data: ICreateDiscussionRequestData;
-}
+};
 
-interface ICreateDiscussionSuccess extends Action {
+type ICreateDiscussionSuccess = Action & {
 	data: any;
-}
+};
 
-interface ICreateDiscussionFailure extends Action {
+type ICreateDiscussionFailure = Action & {
 	err: any;
-}
+};
 
 export type TActionCreateDiscussion = ICreateDiscussionRequest & ICreateDiscussionSuccess & ICreateDiscussionFailure;
 

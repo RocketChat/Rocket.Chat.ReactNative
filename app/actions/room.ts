@@ -14,59 +14,66 @@ export interface ITransferData {
 }
 
 // ACTION RETURN RELATED
-interface IBaseReturn extends Action {
+type IBaseReturn = Action & {
 	rid: string;
-}
+};
 
 type TSubscribeRoom = IBaseReturn;
 type TUnsubscribeRoom = IBaseReturn;
 
-type TRoom = Record<string, any>;
+type TRoomTarget = {
+	rid?: string;
+	_id?: string;
+	t?: string;
+	teamId?: string;
+};
 
-interface ILeaveRoom extends Action {
+const pickRoomTarget = ({ rid, _id, t, teamId }: TRoomTarget): TRoomTarget => ({ rid, _id, t, teamId });
+
+type ILeaveRoom = Action & {
 	roomType: ERoomType;
-	room: TRoom;
+	room: TRoomTarget;
 	selected?: ISelected;
-}
+};
 
-interface IDeleteRoom extends Action {
+type IDeleteRoom = Action & {
 	roomType: ERoomType;
-	room: TRoom;
+	room: TRoomTarget;
 	selected?: ISelected;
-}
+};
 
-interface IForwardRoom extends Action {
+type IForwardRoom = Action & {
 	transferData: ITransferData;
 	rid: string;
-}
+};
 
 type IUserTypingArgs = {
 	tmid?: string;
 };
 
-interface IUserTyping extends Action {
+type IUserTyping = Action & {
 	rid: string;
 	status: boolean;
 	args?: IUserTypingArgs;
-}
+};
 
-export interface IRoomHistoryRequest extends Action {
+export type IRoomHistoryRequest = Action & {
 	rid: string;
 	t: RoomType;
 	loaderId: string;
-}
+};
 
-export interface IRoomHistoryFinished extends Action {
+export type IRoomHistoryFinished = Action & {
 	loaderId: string;
-}
+};
 
-export interface IRoomHistoryUiLoaderPush extends Action {
+export type IRoomHistoryUiLoaderPush = Action & {
 	loaderId: string;
-}
+};
 
-export interface IRoomHistoryUiLoaderPop extends Action {
+export type IRoomHistoryUiLoaderPop = Action & {
 	loaderId: string;
-}
+};
 
 export type TActionsRoom = TSubscribeRoom &
 	TUnsubscribeRoom &
@@ -93,19 +100,19 @@ export function unsubscribeRoom(rid: string): TUnsubscribeRoom {
 	};
 }
 
-export function leaveRoom(roomType: ERoomType, room: TRoom, selected?: ISelected): ILeaveRoom {
+export function leaveRoom(roomType: ERoomType, room: TRoomTarget, selected?: ISelected): ILeaveRoom {
 	return {
 		type: ROOM.LEAVE,
-		room,
+		room: pickRoomTarget(room),
 		roomType,
 		selected
 	};
 }
 
-export function deleteRoom(roomType: ERoomType, room: TRoom, selected?: ISelected): IDeleteRoom {
+export function deleteRoom(roomType: ERoomType, room: TRoomTarget, selected?: ISelected): IDeleteRoom {
 	return {
 		type: ROOM.DELETE,
-		room,
+		room: pickRoomTarget(room),
 		roomType,
 		selected
 	};

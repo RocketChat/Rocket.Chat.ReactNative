@@ -9,40 +9,40 @@ interface ICredentials {
 	password: string;
 }
 
-interface ILoginRequest extends Action {
+type ILoginRequest = Action & {
 	credentials: any;
 	logoutOnError?: boolean;
 	registerCustomFields?: any;
-}
+};
 
-interface ILoginSuccess extends Action {
+type ILoginSuccess = Action & {
 	user: Partial<IUser>;
-}
+};
 
-interface ILoginFailure extends Action {
+type ILoginFailure = Action & {
 	err: Partial<IUser>;
-}
+};
 
-interface ILogout extends Action {
+type ILogout = Action & {
 	forcedByServer: boolean;
 	message: string;
-}
+};
 
-interface ISetUser extends Action {
+type ISetUser = Action & {
 	user: Partial<IUser>;
-}
+};
 
-interface ISetServices extends Action {
+type ISetServices = Action & {
 	data: Record<string, string>;
-}
+};
 
-interface ISetPreference extends Action {
+type ISetPreference = Action & {
 	preference: Record<string, any>;
-}
+};
 
-interface ISetLocalAuthenticated extends Action {
+type ISetLocalAuthenticated = Action & {
 	isLocalAuthenticated: boolean;
-}
+};
 
 export type TActionsLogin = ILoginRequest &
 	ILoginSuccess &

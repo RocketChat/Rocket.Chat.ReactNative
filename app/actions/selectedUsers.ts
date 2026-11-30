@@ -9,9 +9,9 @@ type TUser = {
 
 type TAction = Action & TUser;
 
-interface ISetLoading extends Action {
+type ISetLoading = Action & {
 	loading: boolean;
-}
+};
 
 export type TActionSelectedUsers = TAction & ISetLoading;
 

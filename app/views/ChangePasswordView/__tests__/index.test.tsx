@@ -1,7 +1,7 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { useDispatch } from 'react-redux';
 
-import ChangePasswordView from './index';
+import ChangePasswordView from '../index';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { saveUserProfile } from '~/lib/services/restApi';
 import { twoFactor } from '~/lib/services/twoFactor/twoFactor';
@@ -72,7 +72,7 @@ const fillAndSubmit = (getByTestId: (id: string) => any) => {
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	(useDispatch as jest.Mock).mockReturnValue(jest.fn());
+	jest.mocked(useDispatch).mockReturnValue(jest.fn());
 });
 
 describe('ChangePasswordView two-factor', () => {
