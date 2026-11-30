@@ -102,10 +102,12 @@ class NotificationService: UNNotificationServiceExtension {
         }
         
         // Handle Decryption (E2E)
+        var decryptedContent: DecryptedContent?
         if payload.messageType == .e2e, let rid = payload.rid {
-             if let decrypted = decryptMessage(payload: payload, rid: rid) {
-                 bestAttemptContent.body = decrypted
-             }
+            decryptedContent = decryptMessage(payload: payload, rid: rid)
+            if let decryptedContent = decryptedContent {
+                bestAttemptContent.body = decryptedContent.msg
+            }
         }
         
         // 2. Fetch Avatar and Image & Activate Intent
@@ -120,7 +122,7 @@ class NotificationService: UNNotificationServiceExtension {
         }
 
         downloads.enter()
-        fetchImageAttachment(from: payload) { attachment in
+        fetchImageAttachment(from: payload, encryptedImage: decryptedContent?.encryptedImage) { attachment in
             imageAttachment = attachment
             downloads.leave()
         }
@@ -147,14 +149,19 @@ class NotificationService: UNNotificationServiceExtension {
         }
     }
 
-    private func fetchImageAttachment(from payload: Payload, completion: @escaping (UNNotificationAttachment?) -> Void) {
+    private func fetchImageAttachment(from payload: Payload, encryptedImage: EncryptedImage?, completion: @escaping (UNNotificationAttachment?) -> Void) {
         let server = payload.host.removeTrailingSlash()
-        guard let imagePath = payload.imageUrl,
-              let credentials = Storage().getCredentials(server: server) else {
+        guard let credentials = Storage().getCredentials(server: server) else {
             completion(nil)
             return
         }
-        NotificationImageAttachment.download(imagePath: imagePath, server: server, credentials: credentials, completion: completion)
+        if let encryptedImage = encryptedImage {
+            NotificationImageAttachment.download(encryptedImage: encryptedImage, server: server, credentials: credentials, completion: completion)
+        } else if let imagePath = payload.imageUrl {
+            NotificationImageAttachment.download(imagePath: imagePath, server: server, credentials: credentials, completion: completion)
+        } else {
+            completion(nil)
+        }
     }
 
     // MARK: - Shared Intent Logic
@@ -269,7 +276,7 @@ class NotificationService: UNNotificationServiceExtension {
         }
     }
     
-    private func decryptMessage(payload: Payload, rid: String) -> String? {
+    private func decryptMessage(payload: Payload, rid: String) -> DecryptedContent? {
         if let content = payload.content, (content.algorithm == "rc.v1.aes-sha2" || content.algorithm == "rc.v2.aes-sha2") {
             return rocketchat?.decryptContent(rid: rid, content: content)
         } else if let msg = payload.msg, !msg.isEmpty {

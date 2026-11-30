@@ -74,7 +74,7 @@ final class RocketChat {
     }
   }
   
-  func decryptContent(rid: String, content: EncryptedContent) -> String? {
+  func decryptContent(rid: String, content: EncryptedContent) -> DecryptedContent? {
     encryptionQueue.sync {
       let encryption = Encryption(server: server, rid: rid)
       return encryption.decryptContent(content: content)

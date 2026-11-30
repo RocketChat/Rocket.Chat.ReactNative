@@ -179,7 +179,7 @@ public class CustomPushNotification {
         }
 
         // Handle regular (non-E2E) notifications
-        showNotification(mBundle, loadedEjson, notId);
+        showNotification(mBundle, loadedEjson, notId, null);
     }
 
     /**
@@ -196,14 +196,14 @@ public class CustomPushNotification {
     private void handleE2ENotification(Bundle bundle, Ejson ejson, String notId) {
         // Decrypt immediately using regular Android Context (mContext)
         // This works without React Native initialization
-        String decrypted = Encryption.shared.decryptMessage(ejson, mContext);
+        DecryptedContent decrypted = Encryption.shared.decryptMessage(ejson, mContext);
         
         if (decrypted != null) {
-            bundle.putString("message", decrypted);
+            bundle.putString("message", decrypted.message());
             synchronized(this) {
                 mBundle = bundle;
             }
-            showNotification(bundle, ejson, notId);
+            showNotification(bundle, ejson, notId, decrypted.encryptedImage());
         } else {
             Log.w(TAG, "E2E decryption failed for notification, showing fallback notification");
             // Show fallback notification so user knows a message arrived
@@ -212,7 +212,7 @@ public class CustomPushNotification {
             synchronized(this) {
                 mBundle = bundle;
             }
-            showNotification(bundle, ejson, notId);
+            showNotification(bundle, ejson, notId, null);
         }
     }
 
@@ -220,7 +220,7 @@ public class CustomPushNotification {
      * Shows the notification to the user.
      * Centralizes the notification display logic.
      */
-    private void showNotification(Bundle bundle, Ejson ejson, String notId) {
+    private void showNotification(Bundle bundle, Ejson ejson, String notId, EncryptedImage encryptedImage) {
         // Initialize notification message list for this ID
         if (notificationMessages.get(notId) == null) {
             notificationMessages.put(notId, new ArrayList<>());
@@ -265,7 +265,7 @@ public class CustomPushNotification {
                 return;
             }
 
-            attachImage(bundle, ejson);
+            attachImage(bundle, ejson, encryptedImage);
             notificationMessages.get(notId).add(bundle);
             if (ENABLE_VERBOSE_LOGS) {
                 Log.d(TAG, "[After add] notificationMessages[" + notId + "].size=" + notificationMessages.get(notId).size());
@@ -274,11 +274,11 @@ public class CustomPushNotification {
         }
     }
 
-    private void attachImage(Bundle bundle, Ejson ejson) {
+    private void attachImage(Bundle bundle, Ejson ejson, EncryptedImage encryptedImage) {
         if (ejson == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
             return;
         }
-        NotificationImage image = NotificationImages.download(mContext, ejson);
+        NotificationImage image = NotificationImages.download(mContext, ejson, encryptedImage);
         if (image == null) {
             return;
         }

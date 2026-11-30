@@ -38,13 +38,32 @@ class NotificationImagesTest {
         server.shutdown()
     }
 
-    private fun download() = NotificationImages.download(
+    private val plainImageBytes = hexToBytes("89504e470d0a1a0a303132333435363738394142434445464748494a")
+    private val encryptedImageBytes = hexToBytes("1b5083ca2e9c9ac16a58d46774075523f2663a02b26e718729ef1c6b")
+    private val encryptedImage = EncryptedImage(
+        path = "/file-upload/file-id/hashed-name",
+        mimeType = "image/png",
+        key = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+        iv = "8PHy8/T19vf4+fr7/P3+/w==",
+        sha256 = "f6588b85abb94c55c4c6fdf19e5f75d810c977321fb6f682628831889d01be43"
+    )
+
+    private fun hexToBytes(hex: String) = hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
+
+    private fun download(encryptedImage: EncryptedImage? = null) = NotificationImages.download(
         client,
         server.url("/file-upload/thumb-id/photo.png").toString(),
         "user-id",
         "auth-token",
-        temporaryFolder.root
+        temporaryFolder.root,
+        encryptedImage
     )
+
+    private fun enqueueEncryptedImage() {
+        server.enqueue(
+            MockResponse().setHeader("Content-Type", "application/octet-stream").setBody(Buffer().write(encryptedImageBytes))
+        )
+    }
 
     @Test
     fun `downloads the image with the user's credentials`() {
@@ -82,5 +101,32 @@ class NotificationImagesTest {
         server.shutdown()
 
         assertNull(download())
+    }
+
+    @Test
+    fun `decrypts an end-to-end encrypted image`() {
+        enqueueEncryptedImage()
+
+        val image = download(encryptedImage)!!
+
+        assertEquals("image/png", image.mimeType)
+        assertArrayEquals(plainImageBytes, image.file.readBytes())
+        assertEquals(listOf(image.file), temporaryFolder.root.listFiles()!!.toList())
+    }
+
+    @Test
+    fun `ignores an encrypted image whose checksum does not match`() {
+        enqueueEncryptedImage()
+
+        assertNull(download(encryptedImage.copy(sha256 = "0".repeat(64))))
+        assertTrue(temporaryFolder.root.listFiles()!!.isEmpty())
+    }
+
+    @Test
+    fun `ignores an encrypted image with the wrong key`() {
+        enqueueEncryptedImage()
+
+        assertNull(download(encryptedImage.copy(key = "HyAhIiMkJSYnKCkqKywtLi8wMTIzNDU2Nzg5Ojs8PT4")))
+        assertTrue(temporaryFolder.root.listFiles()!!.isEmpty())
     }
 }
