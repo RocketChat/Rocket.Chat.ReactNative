@@ -3,7 +3,15 @@ import { expect } from 'e2e';
 
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
 import { openScreen } from '~e2e/support/appduct';
-import { expectVisible, type Fixtures, loginToApp, LONG_TIMEOUT, tapUntilHidden, tapWhenVisible } from '~e2e/support/flows';
+import {
+	closeMenuOnSelectedOption,
+	expectVisible,
+	type Fixtures,
+	loginToApp,
+	LONG_TIMEOUT,
+	tapUntilHidden,
+	tapWhenVisible
+} from '~e2e/support/flows';
 import { tapHeaderItem } from '~e2e/support/header';
 import { expectLabel } from '~e2e/support/keyboard';
 
@@ -13,11 +21,8 @@ const DIALOG_UNCHECKED = 'Dialogs. Require manual dismissal. Unchecked';
 const alertDisplayRow = ({ screen }: Fixtures) => screen.getByTestId('accessibility-alert-display');
 
 const expectMenuSelection = async (fixtures: Fixtures, option: string) => {
-	const { screen } = fixtures;
 	await tapWhenVisible(fixtures, alertDisplayRow(fixtures));
-	const selectedOption = screen.getByRole('button', { name: option, selected: true });
-	await expect(selectedOption).toBeVisible({ timeout: LONG_TIMEOUT });
-	await selectedOption.tap();
+	await closeMenuOnSelectedOption(fixtures, option);
 };
 
 const openAccessibility = async (fixtures: Fixtures) => {

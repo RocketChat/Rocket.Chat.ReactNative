@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
 import { openScreen } from '~e2e/support/appduct';
 import {
+	closeMenuOnSelectedOption,
 	expectAllVisible,
 	loginToApp,
 	searchRoom,
@@ -27,9 +28,7 @@ const ASCII_EMOJI_ROOM = 'maestro-ascii-emoji-test';
 const checkPreferenceOptions = async (fixtures: Fixtures, rowTestId: string, optionTestIds: readonly string[]) => {
 	await fixtures.screen.getByTestId(rowTestId).tap();
 	if (fixtures.platform === 'ios') {
-		const selectedOption = fixtures.screen.getByRole('button', { selected: true });
-		await expect(selectedOption).toBeVisible({ timeout: LONG_TIMEOUT });
-		await selectedOption.tap();
+		await closeMenuOnSelectedOption(fixtures);
 		return;
 	}
 	await expectAllVisible(fixtures, optionTestIds);

@@ -11,15 +11,7 @@ const Switch = (props: SwitchProps): ReactElement => {
 	const isNativeList = useIsNativeList();
 
 	if (isNativeList) {
-		return (
-			<RNSwitch
-				value={props.value}
-				onValueChange={props.onValueChange}
-				disabled={props.disabled}
-				testID={props.testID}
-				trackColor={{ true: colors.buttonBackgroundPrimaryDefault }}
-			/>
-		);
+		return <RNSwitch {...props} trackColor={{ true: colors.buttonBackgroundPrimaryDefault }} />;
 	}
 
 	const trackColor = {
