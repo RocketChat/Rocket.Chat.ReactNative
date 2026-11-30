@@ -18,12 +18,12 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
   var isPasteEnabled = true
   private var editText: EditText? = null
 
-  private val receiveContentListener = OnReceiveContentListener { _, payload ->
+  private val receiveContentListener = OnReceiveContentListener { view, payload ->
     if (!isPasteEnabled || payload.source !in ACCEPTED_SOURCES || !PastedMedia.describesMedia(payload.clip.description)) {
       return@OnReceiveContentListener payload
     }
     val split = payload.partition { item -> item.uri != null }
-    split.first?.let { copyAndDispatch(it) }
+    split.first?.let { copyAndDispatch(it, view as? EditText) }
     split.second
   }
 
@@ -65,16 +65,17 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
     editText = null
   }
 
-  private fun copyAndDispatch(media: ContentInfoCompat) {
-    val target = editText
+  private fun copyAndDispatch(media: ContentInfoCompat, target: EditText?) {
+    val pasteStart = target?.let { maxOf(0, minOf(it.selectionStart, it.selectionEnd)) } ?: 0
+    val pasteEnd = target?.let { maxOf(0, it.selectionStart, it.selectionEnd) } ?: 0
     appContext.backgroundCoroutineScope.launch {
-      val declaredMimeType = PastedMedia.declaredMediaType(media.clip.description)
+      val declaredMimeType = PastedMedia.declaredMediaType(media.clip)
       val items = (0 until media.clip.itemCount).map { media.clip.getItemAt(it) }
       val copies = items.map { item -> item to PastedMedia.copyToCache(context, item.uri, declaredMimeType) }
       val files = copies.mapNotNull { (_, file) -> file }
       val textOfUncopiedItems = copies.filter { (_, file) -> file == null }.mapNotNull { (item, _) -> item.text }.joinToString("")
       withContext(Dispatchers.Main) {
-        target?.let { insertAtSelection(it, textOfUncopiedItems) }
+        target?.let { insertText(it, textOfUncopiedItems, pasteStart, pasteEnd) }
         if (files.isNotEmpty()) {
           onPasteFiles(mapOf("files" to files))
         }
@@ -82,13 +83,12 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
     }
   }
 
-  private fun insertAtSelection(target: EditText, text: String) {
+  private fun insertText(target: EditText, text: String, start: Int, end: Int) {
     if (text.isEmpty()) {
       return
     }
-    val start = maxOf(0, minOf(target.selectionStart, target.selectionEnd))
-    val end = maxOf(0, target.selectionStart, target.selectionEnd)
-    target.text.replace(start, end, text)
+    val length = target.text.length
+    target.text.replace(minOf(start, length), minOf(end, length), text)
   }
 
   private companion object {

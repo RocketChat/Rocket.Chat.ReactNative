@@ -1,5 +1,6 @@
 package chat.rocket.pasteinput
 
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.Context
 import android.net.Uri
@@ -18,13 +19,19 @@ object PastedMedia {
   private fun isMedia(mimeType: String): Boolean =
     MIME_TYPES.any { ClipDescription.compareMimeTypes(mimeType, it) }
 
-  fun declaredMediaType(description: ClipDescription): String? =
-    (0 until description.mimeTypeCount)
+  fun declaredMediaType(clip: ClipData): String? {
+    val uriItemCount = (0 until clip.itemCount).count { clip.getItemAt(it).uri != null }
+    if (uriItemCount != 1) {
+      return null
+    }
+    val description = clip.description
+    return (0 until description.mimeTypeCount)
       .map { description.getMimeType(it) }
       .filterNot { mimeType -> mimeType.endsWith("/*") || mimeType in TEXT_ITEM_MIME_TYPES }
       .distinct()
       .singleOrNull()
       ?.takeIf { isMedia(it) }
+  }
 
   fun copyToCache(context: Context, uri: Uri, declaredMimeType: String?): Map<String, Any>? {
     val resolvedMimeType = context.contentResolver.getType(uri)?.takeUnless { it == GENERIC_BINARY_MIME_TYPE }
