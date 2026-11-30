@@ -50,9 +50,9 @@ const styles = StyleSheet.create({
 		justifyContent: 'center'
 	},
 	playGlass: {
-		width: 56,
-		height: 56,
-		borderRadius: 28,
+		width: 44,
+		height: 44,
+		borderRadius: 22,
 		alignItems: 'center',
 		justifyContent: 'center'
 	},
@@ -95,10 +95,10 @@ const VideoFrame = ({ uri }: { uri: string }) => {
 			<View style={styles.playIndicator}>
 				{hasLiquidGlass ? (
 					<GlassView style={styles.playGlass} glassEffectStyle='clear' colorScheme='dark'>
-						<CustomIcon name='play-filled' size={32} color={colors.fontPureWhite} />
+						<CustomIcon name='play-shape-filled' size={26} color={colors.fontPureWhite} />
 					</GlassView>
 				) : (
-					<CustomIcon name='play-filled' size={40} color={colors.fontPureWhite} style={styles.playIconShadow} />
+					<CustomIcon name='play-filled' size={54} color={colors.fontPureWhite} style={styles.playIconShadow} />
 				)}
 			</View>
 		</>
