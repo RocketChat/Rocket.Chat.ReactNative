@@ -5,8 +5,8 @@ import ListPicker from '../ListPicker';
 import { NativeListContext } from '~/containers/List/native/context';
 
 const OPTIONS = [
-	{ label: 'Light', value: 'light', testID: 'theme-light' },
-	{ label: 'Dark', value: 'dark', testID: 'theme-dark' },
+	{ label: 'Light', value: 'light' },
+	{ label: 'Dark', value: 'dark' },
 	{ label: 'System', value: 'system' }
 ];
 
@@ -33,29 +33,29 @@ describe('ListPicker', () => {
 		expect(screen.queryByText('row')).toBeNull();
 	});
 
-	it('marks only the selected option as on, keyed by its testID or value', async () => {
+	it('lists one action per option and marks only the selected one as on', async () => {
 		await renderInNativeList();
 		const { actions } = screen.getByTestId('theme-picker').props;
-		expect(actions.map(({ id, state }: { id: string; state: string }) => [id, state])).toEqual([
-			['theme-light', 'off'],
-			['theme-dark', 'on'],
-			['system', 'off']
+		expect(actions.map(({ title, state }: { title: string; state: string }) => [title, state])).toEqual([
+			['Light', 'off'],
+			['Dark', 'on'],
+			['System', 'off']
 		]);
 	});
 
 	it('sends the chosen option value, including the one already selected', async () => {
 		const onSelectionChange = jest.fn();
 		await renderInNativeList(onSelectionChange);
-		pressAction('theme-light');
-		pressAction('system');
-		pressAction('theme-dark');
+		pressAction('0');
+		pressAction('2');
+		pressAction('1');
 		expect(onSelectionChange.mock.calls).toEqual([['light'], ['system'], ['dark']]);
 	});
 
 	it('ignores an action that matches no option', async () => {
 		const onSelectionChange = jest.fn();
 		await renderInNativeList(onSelectionChange);
-		pressAction('unknown');
+		pressAction('3');
 		expect(onSelectionChange).not.toHaveBeenCalled();
 	});
 

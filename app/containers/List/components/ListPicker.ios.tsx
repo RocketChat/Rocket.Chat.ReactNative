@@ -1,14 +1,14 @@
-import { MenuView, type MenuAction, type NativeActionEvent } from '@react-native-menu/menu';
+import { MenuView } from '@react-native-menu/menu';
 import { type AccessibilityProps, StyleSheet, Text, View } from 'react-native';
 
 import { CustomIcon } from '~/containers/CustomIcon';
 import { CONTENT_SPACING } from '~/containers/NativeListRow/constants';
-import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { useTheme } from '~/theme';
-import { BASE_HEIGHT } from '../constants';
 import { useIsNativeList } from '../native/context';
-import nativeListStyles, { ROW_MIN_HEIGHT } from '../native/styles';
-import { type IListPicker, type IListPickerOption } from './ListPicker';
+import { useNativeListRowMinHeight } from '../native/hooks/useNativeListRowMinHeight';
+import nativeListStyles from '../native/styles';
+import { type IListPicker } from './ListPicker';
+import { useListPickerMenu } from './useListPickerMenu';
 
 const CHEVRON_SIZE = 16;
 
@@ -19,33 +19,26 @@ const styles = StyleSheet.create({
 		gap: CONTENT_SPACING
 	},
 	title: {
+		flexShrink: 1,
 		fontSize: 17,
 		fontWeight: '500'
 	},
 	value: {
-		flex: 1,
-		fontSize: 17,
-		textAlign: 'right'
+		flexShrink: 1,
+		marginLeft: 'auto',
+		fontSize: 17
 	}
 });
 
-const actionId = <T extends string>(option: IListPickerOption<T>) => option.testID ?? option.value;
-
 const ListPicker = <T extends string>({ children, title, testID, options, selection, onSelectionChange }: IListPicker<T>) => {
 	const { colors, theme } = useTheme();
-	const { fontScale } = useResponsiveLayout();
 	const isNativeList = useIsNativeList();
+	const minHeight = useNativeListRowMinHeight();
+	const { selectedLabel, actions, selectAction } = useListPickerMenu({ options, selection, onSelectionChange });
 
 	if (!isNativeList) {
 		return children;
 	}
-
-	const selectedLabel = options.find(option => option.value === selection)?.label ?? '';
-	const actions: MenuAction[] = options.map(option => ({
-		id: actionId(option),
-		title: option.label,
-		state: option.value === selection ? 'on' : 'off'
-	}));
 
 	const rowAccessibility: AccessibilityProps = {
 		accessibilityRole: 'button',
@@ -53,22 +46,15 @@ const ListPicker = <T extends string>({ children, title, testID, options, select
 		accessibilityValue: { text: selectedLabel }
 	};
 
-	const selectOption = ({ nativeEvent }: NativeActionEvent) => {
-		const chosen = options.find(option => actionId(option) === nativeEvent.event);
-		if (chosen) {
-			onSelectionChange(chosen.value);
-		}
-	};
-
 	return (
 		<MenuView
 			actions={actions}
-			onPressAction={selectOption}
+			onPressAction={selectAction}
 			shouldOpenOnLongPress={false}
 			themeVariant={theme === 'light' ? 'light' : 'dark'}
 			testID={testID}
 			{...rowAccessibility}>
-			<View style={[styles.row, nativeListStyles.row, { minHeight: Math.max(ROW_MIN_HEIGHT, BASE_HEIGHT * fontScale) }]}>
+			<View style={[styles.row, nativeListStyles.row, { minHeight }]}>
 				<Text style={[styles.title, nativeListStyles.title, { color: colors.fontDefault }]}>{title}</Text>
 				<Text numberOfLines={1} style={[styles.value, { color: colors.fontSecondaryInfo }]}>
 					{selectedLabel}

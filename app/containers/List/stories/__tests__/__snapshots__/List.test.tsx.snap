@@ -1865,7 +1865,7 @@ exports[`Story Snapshots: Radio should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#2F343D",
+                        "color": "#156FF5",
                         "fontSize": 24,
                       },
                       [
@@ -2369,7 +2369,7 @@ exports[`Story Snapshots: Radio should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#2F343D",
+                        "color": "#156FF5",
                         "fontSize": 24,
                       },
                       [
@@ -10001,7 +10001,7 @@ exports[`Story Snapshots: WithIcon should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#2F343D",
+                        "color": "#6C727A",
                         "fontSize": 24,
                       },
                       [
