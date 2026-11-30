@@ -22,6 +22,7 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 	default: jest.fn()
 }));
 
+import { middlewareOptions } from '~/lib/store/middlewareOptions';
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 
@@ -51,7 +52,7 @@ function setupStore(preloadedState?: PreloadedState) {
 	const store = configureStore({
 		reducer: reducers,
 		preloadedState,
-		middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware)
+		middleware: getDefaultMiddleware => getDefaultMiddleware(middlewareOptions).concat(sagaMiddleware)
 	});
 	sagaMiddleware.run(stateRoot);
 	return store;

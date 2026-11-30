@@ -4,6 +4,7 @@ import createSagaMiddleware from 'redux-saga';
 import type { Saga, Task } from 'redux-saga';
 
 import reducers from '~/reducers';
+import { middlewareOptions } from '~/lib/store/middlewareOptions';
 import { type IApplicationState } from '~/definitions/redux';
 
 const MICROTASK_DRAIN_PASSES = 20;
@@ -37,7 +38,7 @@ export function createRecordingStore(rootSaga: Saga, preloadedState?: PreloadedS
 	const store = configureStore({
 		reducer: reducers,
 		preloadedState,
-		middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).prepend(recordDispatched).concat(sagaMiddleware)
+		middleware: getDefaultMiddleware => getDefaultMiddleware(middlewareOptions).prepend(recordDispatched).concat(sagaMiddleware)
 	});
 	const task: Task = sagaMiddleware.run(rootSaga);
 	runningTasks.push(task);

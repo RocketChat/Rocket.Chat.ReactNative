@@ -5,13 +5,14 @@ import reducers from '~/reducers';
 import sagas from '~/sagas';
 import applyAppStateMiddleware from './appStateMiddleware';
 import applyInternetStateMiddleware from './internetStateMiddleware';
+import { middlewareOptions } from './middlewareOptions';
 
 const sagaMiddleware = createSagaMiddleware();
 
 const store = configureStore({
 	reducer: reducers,
 	middleware: getDefaultMiddleware => {
-		const middleware = getDefaultMiddleware({ thunk: false }).concat(sagaMiddleware);
+		const middleware = getDefaultMiddleware(middlewareOptions).concat(sagaMiddleware);
 		if (__DEV__) {
 			const { actionBuffer } = require('./actionBuffer');
 			return middleware.concat(actionBuffer());

@@ -1,4 +1,4 @@
-import { combineReducers, type Reducer, type UnknownAction } from 'redux';
+import { combineReducers, type Reducer, type ReducersMapObject, type UnknownAction } from 'redux';
 
 import { type IApplicationState } from '~/definitions/redux';
 
@@ -60,6 +60,6 @@ const reducers = combineReducers({
 	troubleshootingNotification,
 	supportedVersions,
 	inAppFeedback
-}) as Reducer<IApplicationState, UnknownAction, Partial<IApplicationState>>;
+} satisfies ReducersMapObject<IApplicationState, any>) as Reducer<IApplicationState, UnknownAction, Partial<IApplicationState>>;
 
 export default reducers;

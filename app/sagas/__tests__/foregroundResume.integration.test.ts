@@ -1,5 +1,6 @@
 jest.unmock('@rocket.chat/sdk');
 
+import { middlewareOptions } from '~/lib/store/middlewareOptions';
 import { configureStore, type Middleware } from '@reduxjs/toolkit';
 import { type Store, type UnknownAction } from 'redux';
 import createSagaMiddleware from 'redux-saga';
@@ -162,7 +163,7 @@ function bootApp(): void {
 	const sagaMiddleware = createSagaMiddleware();
 	store = configureStore({
 		reducer: reducers,
-		middleware: getDefaultMiddleware => getDefaultMiddleware({ thunk: false }).prepend(recordDispatched).concat(sagaMiddleware)
+		middleware: getDefaultMiddleware => getDefaultMiddleware(middlewareOptions).prepend(recordDispatched).concat(sagaMiddleware)
 	});
 	sagaMiddleware.run(stateRoot);
 	sagaMiddleware.run(loginRoot);
