@@ -17,6 +17,8 @@ store.dispatch(updateSettings('API_Embed', true));
 store.dispatch(setUser({ id: 'reader-id', username: 'reader', token: 'token' }));
 store.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', version: '', name: '' }));
 
+type StoryUrl = Pick<IUrl, 'url' | 'title' | 'description' | 'image'>;
+
 const rocketChatUrl = {
 	url: 'https://rocket.chat',
 	title: 'Rocket.Chat',
@@ -38,7 +40,7 @@ const xPostFromServer = {
 	}
 } as unknown as IUrlFromServer;
 
-const buildItem = (urls: Partial<IUrl>[]) =>
+const buildItem = (urls: StoryUrl[]) =>
 	({
 		id: 'msg-id',
 		msg: '',
@@ -49,7 +51,7 @@ const buildItem = (urls: Partial<IUrl>[]) =>
 
 const room: Partial<MessageRoomState> = {};
 
-const StoryWrapper = ({ urls, children }: { urls: Partial<IUrl>[]; children: ReactNode }) => (
+const StoryWrapper = ({ urls, children }: { urls: StoryUrl[]; children: ReactNode }) => (
 	<Provider store={store}>
 		<MessageRoomProvider {...room}>
 			<MessageProvider item={buildItem(urls)}>{children}</MessageProvider>

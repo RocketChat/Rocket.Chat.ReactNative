@@ -325,14 +325,22 @@ describe('parseUrls function', () => {
 		['a tag', `<p>${'a'.repeat(4990)} <a href="https://x.com/hashtag/Kotlin">#Kotlin</a></p>`, `${'a'.repeat(4990)} #Kotlin`],
 		['a lone <', `<p>${'a'.repeat(4996)}<b>c</b></p>`, `${'a'.repeat(4996)}c`],
 		['a quoted attribute holding >', `<p>${'a'.repeat(4980)} <a title="Tom > Jerry">c</a></p>`, `${'a'.repeat(4980)} c`],
-		['a script with no paragraph', `<div>Hello world</div><script>${'var secret = 1; '.repeat(400)}</script>`, 'Hello world'],
 		['an entity right after a tag', `<p>${'a'.repeat(4990)} <b>&quot;c&quot;</b></p>`, `${'a'.repeat(4990)} "c"`],
 		['an emoji', `<p>${'a'.repeat(4996)}🚀🚀</p>`, `${'a'.repeat(4996)}🚀🚀`]
 	])('keeps %s cut by the oEmbed html length cap without leaving markup', (_, oembedHtml, sourceText) => {
-		const { description } = parseMeta({ oembedHtml });
-		expect(description).toBeTruthy();
-		expect(description).not.toMatch(/[<>&]|[\ud800-\udbff]$/);
-		expect(sourceText.trim().startsWith(description as string)).toBe(true);
+		const { description = '' } = parseMeta({ oembedHtml });
+		const visibleText = sourceText.trim();
+		expect(visibleText.slice(0, description.length)).toBe(description);
+		expect(description.length).toBeGreaterThanOrEqual(visibleText.length - (oembedHtml.length - 5000));
+		expect(description).not.toMatch(/[\ud800-\udbff]$/);
+	});
+
+	it.each([
+		['cut by the length cap', `<div>Hello world</div><script>${'var secret = 1; '.repeat(400)}</script>`],
+		['left unclosed', '<div>Hello world</div><script>var secret = 1;'],
+		['left as an unclosed comment', '<div>Hello world</div><!-- var secret = 1;']
+	])('hides a script %s in the oEmbed html', (_, oembedHtml) => {
+		expect(parseMeta({ oembedHtml }).description).toBe('Hello world');
 	});
 
 	it('keeps the author as description when the oEmbed html carries no text', () => {
