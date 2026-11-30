@@ -17,7 +17,7 @@ const ListCheckbox = ({ value, onValueChange, testID }: IListCheckbox): ReactEle
 	const isNativeList = useIsNativeList();
 
 	const onNativeListValueChange = (isOn: boolean) => {
-		haptics.toggle(isOn);
+		haptics.switchToggledOnAndroid(isOn);
 		onValueChange(isOn);
 	};
 

@@ -11,7 +11,7 @@ import { type ISidebarCategory } from '~/definitions/IUser';
 import { DisplayMode, SortBy } from '~/lib/constants/constantDisplayMode';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
-import { haptics } from '~/lib/methods/helpers/haptics';
+import { pressWithToggleHaptic } from '~/lib/methods/helpers/haptics';
 import { startCategoryDraft } from '~/views/CreateCategoryView/hooks/useCategoryDraftStore';
 import { useCategoryUnreadToggles } from './hooks/useCategoryUnreadToggles';
 import { useSettingsCategory } from './hooks/useSettingsCategory';
@@ -25,11 +25,6 @@ export type CategorySettingsViewParams = {
 };
 
 const renderRadio = (checked: boolean) => <Radio check={checked} size={ICON_SIZE} />;
-
-const pressToggleRow = (isOn: boolean, toggle: () => void) => () => {
-	haptics.toggle(!isOn);
-	toggle();
-};
 
 const CategorySettings = ({ category, title }: { category: ISidebarCategory; title: string }) => {
 	const { colors } = useTheme();
@@ -90,7 +85,7 @@ const CategorySettings = ({ category, title }: { category: ISidebarCategory; tit
 							disabled={unread.alwaysDisplayDisabled}
 						/>
 					)}
-					onPress={pressToggleRow(unread.showUnreads, unread.toggleShowUnreads)}
+					onPress={pressWithToggleHaptic(unread.showUnreads, unread.toggleShowUnreads)}
 					disabled={unread.alwaysDisplayDisabled}
 					additionalAccessibilityLabel={unread.showUnreads}
 					accessibilityRole='switch'
@@ -108,7 +103,7 @@ const CategorySettings = ({ category, title }: { category: ISidebarCategory; tit
 							disabled={unread.keepOnTopDisabled}
 						/>
 					)}
-					onPress={pressToggleRow(unread.keepUnreadsOnTop, unread.toggleKeepUnreadsOnTop)}
+					onPress={pressWithToggleHaptic(unread.keepUnreadsOnTop, unread.toggleKeepUnreadsOnTop)}
 					disabled={unread.keepOnTopDisabled}
 					additionalAccessibilityLabel={unread.keepUnreadsOnTop}
 					accessibilityRole='switch'
@@ -143,7 +138,7 @@ const CategorySettings = ({ category, title }: { category: ISidebarCategory; tit
 					testID='category-settings-view-avatars'
 					left={() => <List.Icon name='avatar' />}
 					right={() => <Switch accessible={false} value={display.showAvatar} onValueChange={display.toggleAvatar} />}
-					onPress={pressToggleRow(display.showAvatar, display.toggleAvatar)}
+					onPress={pressWithToggleHaptic(display.showAvatar, display.toggleAvatar)}
 					additionalAccessibilityLabel={display.showAvatar}
 					accessibilityRole='switch'
 				/>

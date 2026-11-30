@@ -13,7 +13,7 @@ const Switch = (props: SwitchProps): ReactElement => {
 	const isNativeList = useIsNativeList();
 
 	const onNativeListValueChange = (value: boolean) => {
-		haptics.toggle(value);
+		haptics.switchToggledOnAndroid(value);
 		props.onValueChange?.(value);
 	};
 
@@ -35,7 +35,7 @@ const Switch = (props: SwitchProps): ReactElement => {
 	};
 
 	const onValueChange = (value: boolean) => {
-		haptics.toggle(value);
+		haptics.switchToggledOnAndroid(value);
 		props.onValueChange?.(value);
 		if (isIOS) {
 			AccessibilityInfo.announceForAccessibility(I18n.t(value ? 'Enabled' : 'Disabled'));

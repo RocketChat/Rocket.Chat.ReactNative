@@ -13,7 +13,7 @@ jest.mock('~/containers/List/native/components/Toggle', () => {
 });
 
 describe('ListCheckbox', () => {
-	it('plays the toggle haptic when its native toggle changes', async () => {
+	it('plays the Android switch haptic when its native toggle changes', async () => {
 		const onValueChange = jest.fn();
 		await render(
 			<NativeListContext.Provider value={{ sectionIndex: 0 }}>
@@ -23,7 +23,7 @@ describe('ListCheckbox', () => {
 
 		fireEvent(screen.getByTestId('checkbox'), 'valueChange', true);
 
-		expect(haptics.toggle).toHaveBeenCalledWith(true);
+		expect(haptics.switchToggledOnAndroid).toHaveBeenCalledWith(true);
 		expect(onValueChange).toHaveBeenCalledWith(true);
 	});
 });

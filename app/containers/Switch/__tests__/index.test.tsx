@@ -18,19 +18,19 @@ describe('Switch', () => {
 		jest.clearAllMocks();
 	});
 
-	it('plays the toggle haptic, calls the handler and announces the new state', async () => {
+	it('plays the Android switch haptic, calls the handler and announces the new state', async () => {
 		const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
 		const onValueChange = jest.fn();
 		await render(<Switch testID='switch' value={false} onValueChange={onValueChange} />);
 
 		fireEvent(screen.getByTestId('switch'), 'valueChange', true);
 
-		expect(haptics.toggle).toHaveBeenCalledWith(true);
+		expect(haptics.switchToggledOnAndroid).toHaveBeenCalledWith(true);
 		expect(onValueChange).toHaveBeenCalledWith(true);
 		expect(announce).toHaveBeenCalledWith('Enabled');
 	});
 
-	it('plays the toggle haptic inside a native list', async () => {
+	it('plays the Android switch haptic inside a native list', async () => {
 		const onValueChange = jest.fn();
 		await render(
 			<NativeListContext.Provider value={{ sectionIndex: 0 }}>
@@ -40,7 +40,7 @@ describe('Switch', () => {
 
 		fireEvent(screen.getByTestId('switch'), 'valueChange', false);
 
-		expect(haptics.toggle).toHaveBeenCalledWith(false);
+		expect(haptics.switchToggledOnAndroid).toHaveBeenCalledWith(false);
 		expect(onValueChange).toHaveBeenCalledWith(false);
 	});
 });

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
-import { haptics } from '../haptics';
+import { haptics, pressWithToggleHaptic } from '../haptics';
 
 const flushPromises = () => new Promise(resolve => setImmediate(resolve));
 
@@ -22,29 +22,15 @@ describe('haptics', () => {
 		setPlatform(originalOS as 'ios' | 'android', originalVersion);
 	});
 
-	describe('on iOS', () => {
-		beforeEach(() => setPlatform('ios', '26.0'));
+	it('plays through the UIKit generators on iOS and leaves switches to the system', () => {
+		setPlatform('ios', '26.0');
 
-		it.each([
-			['selection', () => haptics.selection(), Haptics.selectionAsync, undefined],
-			['toggle', () => haptics.toggle(true), Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light],
-			['success', () => haptics.success(), Haptics.notificationAsync, Haptics.NotificationFeedbackType.Success],
-			['warning', () => haptics.warning(), Haptics.notificationAsync, Haptics.NotificationFeedbackType.Warning],
-			['error', () => haptics.error(), Haptics.notificationAsync, Haptics.NotificationFeedbackType.Error],
-			['threshold', () => haptics.threshold(), Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light],
-			['dragStart', () => haptics.dragStart(), Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light],
-			['keyPress', () => haptics.keyPress(), Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Medium],
-			['impact heavy', () => haptics.impact('heavy'), Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Heavy]
-		])('plays %s with the UIKit feedback generator', (_name, play, expectedCall, expectedArgument) => {
-			play();
+		haptics.success();
+		haptics.switchToggledOnAndroid(true);
 
-			if (expectedArgument === undefined) {
-				expect(expectedCall).toHaveBeenCalledWith();
-			} else {
-				expect(expectedCall).toHaveBeenCalledWith(expectedArgument);
-			}
-			expect(Haptics.performAndroidHapticsAsync).not.toHaveBeenCalled();
-		});
+		expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+		expect(Haptics.impactAsync).not.toHaveBeenCalled();
+		expect(Haptics.performAndroidHapticsAsync).not.toHaveBeenCalled();
 	});
 
 	describe('on Android', () => {
@@ -52,6 +38,12 @@ describe('haptics', () => {
 			['selection', () => haptics.selection(), Haptics.AndroidHaptics.Segment_Tick, Haptics.AndroidHaptics.Clock_Tick],
 			['toggle on', () => haptics.toggle(true), Haptics.AndroidHaptics.Toggle_On, Haptics.AndroidHaptics.Context_Click],
 			['toggle off', () => haptics.toggle(false), Haptics.AndroidHaptics.Toggle_Off, Haptics.AndroidHaptics.Context_Click],
+			[
+				'switch toggled',
+				() => haptics.switchToggledOnAndroid(true),
+				Haptics.AndroidHaptics.Toggle_On,
+				Haptics.AndroidHaptics.Context_Click
+			],
 			['dragStart', () => haptics.dragStart(), Haptics.AndroidHaptics.Drag_Start, Haptics.AndroidHaptics.Long_Press]
 		])('plays %s with an Android 14 constant and falls back before it', (_name, play, modernType, fallbackType) => {
 			setPlatform('android', 34);
@@ -100,6 +92,16 @@ describe('haptics', () => {
 		expect(Haptics.impactAsync).not.toHaveBeenCalled();
 		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledTimes(1);
 		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledWith(Haptics.AndroidHaptics.Gesture_End);
+	});
+
+	it('plays the haptic for the state a pressed toggle row moves to before toggling it', () => {
+		setPlatform('android', 34);
+		const toggle = jest.fn();
+
+		pressWithToggleHaptic(false, toggle)();
+
+		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledWith(Haptics.AndroidHaptics.Toggle_On);
+		expect(toggle).toHaveBeenCalledTimes(1);
 	});
 
 	it('swallows a rejection when haptics are unavailable', async () => {

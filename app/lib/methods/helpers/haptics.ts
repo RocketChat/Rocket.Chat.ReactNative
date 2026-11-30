@@ -76,6 +76,13 @@ export const haptics = {
 			ios: notify(Haptics.NotificationFeedbackType.Error),
 			android: [since(ANDROID_11, Haptics.AndroidHaptics.Reject), always(Haptics.AndroidHaptics.Long_Press)]
 		}),
+	switchToggledOnAndroid: (isOn: boolean) =>
+		play({
+			android: [
+				since(ANDROID_14, isOn ? Haptics.AndroidHaptics.Toggle_On : Haptics.AndroidHaptics.Toggle_Off),
+				always(Haptics.AndroidHaptics.Context_Click)
+			]
+		}),
 	threshold: () =>
 		play({
 			ios: impactIOS('light'),
@@ -100,4 +107,9 @@ export const haptics = {
 			ios: impactIOS(weight),
 			android: [always(impactAndroidTypes[weight])]
 		})
+};
+
+export const pressWithToggleHaptic = (isOn: boolean, toggle: () => void) => () => {
+	haptics.toggle(!isOn);
+	toggle();
 };

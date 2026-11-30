@@ -37,6 +37,16 @@ describe('SectionPills', () => {
 		expect(onSelect).toHaveBeenCalledWith('Unread', 'Unread');
 	});
 
+	it('plays no haptic when the pill pressed is already selected', () => {
+		const onSelect = jest.fn();
+		render(<SectionPills sections={sections} selectedHeader='catWork' onSelect={onSelect} />);
+
+		fireEvent.press(screen.getByTestId('category-view-section-catWork'));
+
+		expect(haptics.selection).not.toHaveBeenCalled();
+		expect(onSelect).toHaveBeenCalledWith('catWork', 'Work Stuff');
+	});
+
 	it('scrolls to the opened section only on its first layout', () => {
 		const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
 		const layoutAt = (x: number) => ({ nativeEvent: { layout: { x, y: 0, width: 80, height: 40 } } });

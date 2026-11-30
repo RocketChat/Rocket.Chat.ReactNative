@@ -23,7 +23,9 @@ const SectionPills = ({ sections, selectedHeader, onSelect }: ISectionPills) => 
 	};
 
 	const selectWithHaptic = (header: string, title: string) => {
-		haptics.selection();
+		if (header !== selectedHeader) {
+			haptics.selection();
+		}
 		onSelect(header, title);
 	};
 

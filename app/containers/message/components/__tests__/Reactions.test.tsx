@@ -7,6 +7,9 @@ import { mockedStore } from '~/reducers/mockedStore';
 import { type IReaction } from '~/definitions/IReaction';
 import { type IUseRoomMessageHandlersResult } from '~/definitions/IRoomMessageHandlers';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
+import { haptics } from '~/lib/methods/helpers/haptics';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 const initialMockedStoreState = () => {
 	mockedStore.dispatch(
@@ -113,4 +116,15 @@ it('should remove reaction', () => {
 	fireEvent.press(getByTestId('message-reaction-:thumbsup:'));
 	expect(queryByTestId('message-reaction-:thumbsup:')).toBeNull();
 	expect(getByTestId('message-add-reaction')).toBeTruthy();
+});
+
+it('taps lightly when a reaction chip is pressed', () => {
+	const item = buildItem([{ _id: '1', emoji: ':thumbsup:', usernames: ['alice'], names: [] }]);
+	const onReactionPress = jest.fn();
+
+	const { getByTestId } = render(<TestWrapper item={item} onReactionPress={onReactionPress} />);
+	fireEvent.press(getByTestId('message-reaction-:thumbsup:'));
+
+	expect(haptics.impact).toHaveBeenCalledWith('light');
+	expect(onReactionPress).toHaveBeenCalledWith(':thumbsup:', expect.anything());
 });

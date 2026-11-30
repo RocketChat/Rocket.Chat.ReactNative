@@ -1,6 +1,5 @@
 import log from '~/lib/methods/helpers/log';
 import { Review } from '~/lib/methods/helpers/review';
-import { haptics } from '~/lib/methods/helpers/haptics';
 import { getEmojiContent } from '~/lib/methods/emojis';
 import { setReaction } from '~/lib/services/restApi';
 import { type IEmoji } from '~/definitions/IEmoji';
@@ -31,7 +30,6 @@ export function useReactionActions({
 	};
 
 	const onReactionPress = async (emoji: IEmoji, messageId: string) => {
-		haptics.impact('light');
 		try {
 			await setReaction(getEmojiContent(emoji), messageId);
 			onReactionClose();
