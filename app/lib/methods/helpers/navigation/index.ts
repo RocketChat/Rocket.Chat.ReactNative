@@ -8,7 +8,7 @@ import { type TSupportedThemes } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import Header from '~/containers/Header';
 import I18n from '~/i18n';
-import { hasNativeHeaderBar } from '~/lib/methods/helpers';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
 import { headerRightActions } from './headerActions';
 
 export const defaultHeader: NativeStackNavigationOptions = hasNativeHeaderBar
@@ -54,11 +54,15 @@ export const stackedSearchBarOptions = ({
 
 export const themedHeader = (theme: TSupportedThemes): NativeStackNavigationOptions => ({
 	headerStyle: {
-		backgroundColor: themes[theme].surfaceNeutral
+		backgroundColor: themes[theme].surfaceHeader
 	},
 	headerTintColor: themes[theme].fontDefault,
 	...(hasNativeHeaderBar
-		? { headerTitleStyle: { color: themes[theme].fontTitlesLabels }, headerSubtitleColor: themes[theme].fontSecondaryInfo }
+		? {
+				headerShadowVisible: false,
+				headerTitleStyle: { color: themes[theme].fontTitlesLabels },
+				headerSubtitleColor: themes[theme].fontSecondaryInfo
+			}
 		: { headerTitleStyle: { ...sharedStyles.textBold, color: themes[theme].fontTitlesLabels, fontSize: 16 } })
 });
 

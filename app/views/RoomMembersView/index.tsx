@@ -4,23 +4,28 @@ import { FlatList, Text } from 'react-native';
 import { shallowEqual } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { type TActionSheetOptionsItem, useActionSheet } from '~/containers/ActionSheet';
+import { type TActionSheetOptionsItem, useActionSheet } from '~/containers/ActionSheet/Provider';
 import { sendLoadingEvent } from '~/containers/Loading';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
 import SafeAreaView from '~/containers/SafeAreaView';
 import RowSeparator from '~/containers/NativeListRow/components/Separator';
-import { useListBackgroundColor } from '~/containers/NativeListRow/hooks/useListBackgroundColor';
 import SearchBox from '~/containers/SearchBox';
 import UserItem from '~/containers/UserItem';
-import { type IGetRoomRoles, type TSubscriptionModel, type TUserModel } from '~/definitions';
+import { type IGetRoomRoles } from '~/definitions/IRole';
+import { type TSubscriptionModel } from '~/definitions/ISubscription';
+import { type TUserModel } from '~/definitions/IUser';
 import I18n from '~/i18n';
 import { stackedSearchBarOptions, nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
 import { headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { usePermissions } from '~/lib/hooks/usePermissions';
-import { compareServerVersion, getRoomTitle, hasNativeHeaderBar, isGroupChat, useDebounce } from '~/lib/methods/helpers';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
+import { isGroupChat } from '~/lib/methods/helpers/isGroupChat';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
+import { useDebounce } from '~/lib/methods/helpers/debounce';
 import { handleIgnore } from '~/lib/methods/helpers/handleIgnore';
 import { showConfirmationAlert } from '~/lib/methods/helpers/info';
 import log from '~/lib/methods/helpers/log';
@@ -85,7 +90,6 @@ const RightIcon = ({ check, label }: { check: boolean; label: string }) => {
 const RoomMembersView = (): ReactElement => {
 	const { showActionSheet } = useActionSheet();
 	const { colors } = useTheme();
-	const listBackgroundColor = useListBackgroundColor(colors.surfaceHover);
 
 	const { params } = useRoute<RouteProp<ModalStackParamList, 'RoomMembersView'>>();
 	const navigation = useNavigation<NavigationProp<ModalStackParamList, 'RoomMembersView'>>();
@@ -441,12 +445,12 @@ const RoomMembersView = (): ReactElement => {
 						username={item.username}
 						onPress={() => onPressUser(item)}
 						testID={`room-members-view-item-${item.username}`}
-						style={{ backgroundColor: colors.surfaceRoom }}
+						style={{ backgroundColor: colors.surfaceLight }}
 						isFirst={index === 0}
 						isLast={index === state.members.length - 1}
 					/>
 				)}
-				style={[styles.list, { backgroundColor: listBackgroundColor }]}
+				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
 				contentContainerStyle={{ flexGrow: 1, paddingBottom: bottom }}
 				keyExtractor={item => item._id}
 				ItemSeparatorComponent={RowSeparator}
