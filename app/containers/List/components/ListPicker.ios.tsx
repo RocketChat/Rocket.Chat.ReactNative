@@ -51,6 +51,7 @@ const ListPicker = <T extends string>({ children, title, testID, options, select
 			actions={actions}
 			onPressAction={selectAction}
 			shouldOpenOnLongPress={false}
+			preferredMenuElementOrder='fixed'
 			themeVariant={theme === 'light' ? 'light' : 'dark'}
 			testID={testID}
 			{...rowAccessibility}>
