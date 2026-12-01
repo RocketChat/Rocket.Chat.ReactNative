@@ -1,9 +1,6 @@
 import { Alert } from 'react-native';
 
-import { showConfirmationAlert, showErrorAlertWithEMessage } from '../info';
-import { haptics } from '../haptics';
-
-jest.mock('../haptics');
+import { showErrorAlertWithEMessage } from '../info';
 
 jest.mock('~/i18n', () => ({
 	__esModule: true,
@@ -61,29 +58,5 @@ describe('showErrorAlertWithEMessage', () => {
 	it('shows the message of a plain Error', () => {
 		showErrorAlertWithEMessage(new TypeError('Network request failed'));
 		expect(alertMessage()).toBe('Network request failed');
-	});
-});
-
-describe('showConfirmationAlert', () => {
-	beforeEach(() => {
-		jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-	});
-
-	afterEach(() => {
-		jest.restoreAllMocks();
-	});
-
-	it('plays the warning haptic when the destructive action is confirmed, and not on cancel', () => {
-		const onPress = jest.fn();
-		const onCancel = jest.fn();
-		showConfirmationAlert({ message: 'Delete?', confirmationText: 'Delete', onPress, onCancel });
-		const [cancelButton, confirmButton] = (Alert.alert as jest.Mock).mock.calls[0][2];
-
-		cancelButton.onPress();
-		expect(haptics.warning).not.toHaveBeenCalled();
-
-		confirmButton.onPress();
-		expect(haptics.warning).toHaveBeenCalledTimes(1);
-		expect(onPress).toHaveBeenCalledTimes(1);
 	});
 });

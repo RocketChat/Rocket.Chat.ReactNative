@@ -49,10 +49,7 @@ const SectionHeader = ({
 	const hasHiddenUnread = collapsed && !!unread;
 	const showsCollapsed = collapsed || !!empty;
 
-	const onPressOpen = () => {
-		haptics.impact('light');
-		onOpen(header, sectionTitle);
-	};
+	const onPressOpen = () => onOpen(header, sectionTitle);
 
 	const onPressToggle = (event: GestureResponderEvent) => {
 		haptics.impact('light');

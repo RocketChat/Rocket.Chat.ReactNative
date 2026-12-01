@@ -1,7 +1,6 @@
 import { Text, View, Pressable } from 'react-native';
 import { type ReactElement } from 'react';
 
-import { haptics } from '~/lib/methods/helpers/haptics';
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
 import { styles } from '../styles';
 import { useTheme } from '~/theme';
@@ -52,15 +51,10 @@ const CallActionButton = ({
 		return variant === 'danger' ? colors.buttonBackgroundDangerDefault : colors.buttonBackgroundSecondaryDefault;
 	};
 
-	const handlePress = () => {
-		haptics.impact('light');
-		onPress();
-	};
-
 	return (
 		<View style={styles.actionButtonCell}>
 			<Pressable
-				onPress={handlePress}
+				onPress={onPress}
 				disabled={disabled}
 				style={({ pressed }) => [
 					styles.actionButton,

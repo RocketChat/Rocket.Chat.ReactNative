@@ -111,7 +111,6 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 				haptics.error();
 			} else {
 				ref?.current?.wrongPasscode();
-				haptics.warning();
 			}
 		}, 200);
 	};

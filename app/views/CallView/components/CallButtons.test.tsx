@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
 
@@ -7,6 +7,7 @@ import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { CallButtons } from './CallButtons';
 import { useCallLayoutMode } from '../useCallLayoutMode';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import { haptics } from '~/lib/methods/helpers/haptics';
 
 jest.mock('../useCallLayoutMode', () => ({
 	useCallLayoutMode: jest.fn(() => ({ layoutMode: 'narrow' }))
@@ -142,6 +143,30 @@ describe('CallButtons', () => {
 		expect(getByTestId('call-view-hold').props.accessibilityState?.disabled).toBe(true);
 		expect(getByTestId('call-view-mute').props.accessibilityState?.disabled).toBe(true);
 		expect(getByTestId('call-view-dialpad').props.accessibilityState?.disabled).toBe(true);
+	});
+
+	it('plays the toggle haptic for the state a toggle button moves to, and none for plain actions', () => {
+		const toggleHaptic = jest.spyOn(haptics, 'toggle').mockImplementation(() => {});
+		const impactHaptic = jest.spyOn(haptics, 'impact').mockImplementation(() => {});
+		const toggleMute = jest.fn();
+		const endCall = jest.fn();
+		setStoreState({ isMuted: true, toggleMute, endCall });
+		const { getByTestId } = render(
+			<Wrapper>
+				<CallButtons />
+			</Wrapper>
+		);
+
+		fireEvent.press(getByTestId('call-view-mute'));
+		fireEvent.press(getByTestId('call-view-end'));
+
+		expect(toggleHaptic).toHaveBeenCalledTimes(1);
+		expect(toggleHaptic).toHaveBeenCalledWith(false);
+		expect(toggleMute).toHaveBeenCalledTimes(1);
+		expect(endCall).toHaveBeenCalledTimes(1);
+		expect(impactHaptic).not.toHaveBeenCalled();
+		toggleHaptic.mockRestore();
+		impactHaptic.mockRestore();
 	});
 
 	it('mute toggle label shows Unmute when isMuted is true, Mute when false', () => {

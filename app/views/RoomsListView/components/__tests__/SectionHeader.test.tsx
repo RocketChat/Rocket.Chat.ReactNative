@@ -31,12 +31,12 @@ describe('SectionHeader', () => {
 		jest.clearAllMocks();
 	});
 
-	it('opens the category with a haptic when the title is pressed', () => {
+	it('opens the category without a haptic when the title is pressed', () => {
 		const { onOpen } = renderSectionHeader();
 
 		fireEvent.press(screen.getByTestId('rooms-list-section-open-catWork'));
 
-		expect(haptics.impact).toHaveBeenCalledTimes(1);
+		expect(haptics.impact).not.toHaveBeenCalled();
 		expect(onOpen).toHaveBeenCalledWith('catWork', 'Work Stuff');
 	});
 
