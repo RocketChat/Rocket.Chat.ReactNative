@@ -105,10 +105,10 @@ jobs:
           hits=$(grep -c '^Cache hit' "$gym_log" || true)
           misses=$(grep -c '^Cache miss' "$gym_log" || true)
           size=$(du -sh "$XCODE_COMPILATION_CACHE_PATH" | cut -f1)
-          echo "Xcode compilation cache: $hits hits, $misses misses, $size on disk" >> "$GITHUB_STEP_SUMMARY"
+          grep -i 'CachingPruneData\|larger than size limit' "$gym_log" || true
+          echo "Xcode compilation cache: $hits hits, $misses misses, $size on disk" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Save Xcode compilation cache
-        if: ${{ inputs.trigger == 'develop' }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
