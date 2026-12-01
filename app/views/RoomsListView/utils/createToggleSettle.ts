@@ -1,4 +1,4 @@
-export interface IContentWindow {
+export interface IViewport {
 	top: number;
 	bottom: number;
 }
@@ -15,19 +15,24 @@ interface IHeldRow {
 
 const NEVER_HELD: ISettlingRow = { subscribe: () => () => {}, isHeld: () => false };
 
-const distanceOutside = (contentWindow: IContentWindow, offset: number, length: number) => {
-	if (offset + length < contentWindow.top) {
-		return contentWindow.top - (offset + length);
+const distanceOutside = ({ top, bottom }: IViewport, offset: number, length: number) => {
+	if (offset + length < top) {
+		return top - (offset + length);
 	}
-	if (offset > contentWindow.bottom) {
-		return offset - contentWindow.bottom;
+	if (offset > bottom) {
+		return offset - bottom;
 	}
 	return 0;
 };
 
+const distanceOutsideShownRows = (viewport: IViewport, offset: number, length: number) => {
+	const halfScreen = (viewport.bottom - viewport.top) / 2;
+	return distanceOutside({ top: viewport.top - halfScreen, bottom: viewport.bottom + halfScreen }, offset, length);
+};
+
 export const createToggleSettle = ({ settleMs, rowsPerFrame }: { settleMs: number; rowsPerFrame: number }) => {
 	let isSettling = false;
-	let contentWindow: IContentWindow | undefined;
+	let viewport: IViewport | undefined;
 	let settleTimer: ReturnType<typeof setTimeout> | undefined;
 	let releaseFrame: number | undefined;
 	const heldRows = new Set<IHeldRow>();
@@ -51,20 +56,20 @@ export const createToggleSettle = ({ settleMs, rowsPerFrame }: { settleMs: numbe
 		releaseNearestRows();
 	};
 
-	const start = (windowAtToggle: IContentWindow | undefined) => {
+	const start = (viewportAtToggle: IViewport | undefined) => {
 		clearTimeout(settleTimer);
 		if (releaseFrame !== undefined) {
 			cancelAnimationFrame(releaseFrame);
 			releaseFrame = undefined;
 		}
-		contentWindow = windowAtToggle;
+		viewport = viewportAtToggle;
 		isSettling = true;
 		notifySettling();
 		settleTimer = setTimeout(finish, settleMs);
 	};
 
 	const mountRow = (offset: number, length: number): ISettlingRow => {
-		const distance = isSettling && contentWindow ? distanceOutside(contentWindow, offset, length) : 0;
+		const distance = isSettling && viewport ? distanceOutsideShownRows(viewport, offset, length) : 0;
 		if (!distance) {
 			return NEVER_HELD;
 		}
@@ -94,9 +99,13 @@ export const createToggleSettle = ({ settleMs, rowsPerFrame }: { settleMs: numbe
 		};
 	};
 
+	const wasOnScreen = (offset: number, length: number) =>
+		isSettling && (!viewport || (offset < viewport.bottom && offset + length > viewport.top));
+
 	return {
 		start,
 		mountRow,
+		wasOnScreen,
 		subscribeSettling: (listener: () => void) => {
 			settlingListeners.add(listener);
 			return () => settlingListeners.delete(listener);

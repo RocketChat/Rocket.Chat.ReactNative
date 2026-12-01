@@ -38,6 +38,7 @@ import SectionHeader from './components/SectionHeader';
 import SectionRevealFooter from './components/SectionRevealFooter';
 import RoomsSearchProvider, { RoomsSearchContext } from './contexts/RoomsSearchProvider';
 import { useCollapsedGroups } from './hooks/useCollapsedGroups';
+import { type IMountFade } from './hooks/useFadeInOnMount';
 import { useListLayout } from './hooks/useListLayout';
 import { useHeader } from './hooks/useHeader';
 import { useListFillAfterToggle } from './hooks/useListFillAfterToggle';
@@ -115,9 +116,15 @@ const RoomsListView = memo(function RoomsListView() {
 	};
 
 	const renderItem = ({ item, index }: { item: IRoomItem; index: number }) => {
+		const { offset, length } = getItemLayout(listItems, index);
+		const fadeIn: IMountFade = {
+			spring: rowFadeIn.spring,
+			fadesOnMount: () => settle.wasOnScreen(offset, length) && rowFadeIn.fadesOnMount()
+		};
+
 		if (item.separator) {
 			return (
-				<FadeInOnMount fadeIn={rowFadeIn} exiting={rowExiting}>
+				<FadeInOnMount fadeIn={fadeIn} exiting={rowExiting}>
 					<SectionHeader
 						header={item.rid}
 						title={item.name}
@@ -140,10 +147,9 @@ const RoomsListView = memo(function RoomsListView() {
 
 		const id = item.search && item.t === 'd' ? item._id : getUidDirectMessage(item);
 		const swipeEnabled = !(item?.search || item?.joinCodeRequired || item?.outside);
-		const { offset, length } = getItemLayout(listItems, index);
 
 		return (
-			<FadeInOnMount fadeIn={rowFadeIn} exiting={rowExiting}>
+			<FadeInOnMount fadeIn={fadeIn} exiting={rowExiting}>
 				<DeferredMount settle={settle} offset={offset} height={length}>
 					<RoomItem
 						item={item}

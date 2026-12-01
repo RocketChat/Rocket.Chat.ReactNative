@@ -1,7 +1,7 @@
 import { useWindowDimensions } from 'react-native';
 
 import { type IRoomItem } from '~/containers/RoomItem/interfaces';
-import { type IContentWindow } from '../utils/createToggleSettle';
+import { type IViewport } from '../utils/createToggleSettle';
 
 type TGetItemLayout = (data: unknown, index: number) => { length: number; offset: number };
 
@@ -17,15 +17,14 @@ const findHeaderIndex = (items: ArrayLike<IRoomItem>, header: string) => {
 export const useToggleViewport = (items: ArrayLike<IRoomItem>, getItemLayout: TGetItemLayout) => {
 	const { height: windowHeight } = useWindowDimensions();
 
-	const viewportAt = (header: string, headerBottom: number): IContentWindow | undefined => {
+	const viewportAt = (header: string, headerBottom: number): IViewport | undefined => {
 		const headerIndex = findHeaderIndex(items, header);
 		if (headerIndex === -1) {
 			return undefined;
 		}
 		const { offset, length } = getItemLayout(items, headerIndex);
-		const windowTopInContent = offset + length - headerBottom;
-		const margin = windowHeight / 2;
-		return { top: windowTopInContent - margin, bottom: windowTopInContent + windowHeight + margin };
+		const top = offset + length - headerBottom;
+		return { top, bottom: top + windowHeight };
 	};
 
 	return { viewportAt };

@@ -17,14 +17,14 @@ const items = Array.from({ length: 20 }, (_, index) =>
 const getItemLayout = (_: unknown, index: number) => ({ length: ITEM_HEIGHT, offset: index * ITEM_HEIGHT, index });
 
 describe('useToggleViewport', () => {
-	it('spans the screen plus half a window on each side around the toggled header', () => {
+	it('spans the screen, placed in content coordinates by the toggled header', () => {
 		const { result } = renderHook(() => useToggleViewport(items, getItemLayout));
 		const headerBottomOnScreen = 200;
 		const windowTopInContent = 6 * ITEM_HEIGHT - headerBottomOnScreen;
 
 		expect(result.current.viewportAt('Channels', headerBottomOnScreen)).toEqual({
-			top: windowTopInContent - WINDOW_HEIGHT / 2,
-			bottom: windowTopInContent + WINDOW_HEIGHT + WINDOW_HEIGHT / 2
+			top: windowTopInContent,
+			bottom: windowTopInContent + WINDOW_HEIGHT
 		});
 	});
 
