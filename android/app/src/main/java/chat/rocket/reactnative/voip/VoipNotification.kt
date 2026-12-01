@@ -97,6 +97,29 @@ class VoipNotification(private val context: Context) {
             Log.d(TAG, "VoIP notification cancelled with ID: $notificationId")
         }
 
+        /**
+         * Brings back [IncomingCallActivity] when the app returns to the foreground (e.g. the user
+         * unlocked the device) while the incoming call notification is still ringing.
+         */
+        @JvmStatic
+        fun showRingingCallScreen(activity: Activity) {
+            val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val payload = manager.activeNotifications
+                .filter { NotificationCompat.getChannelId(it.notification) == CHANNEL_ID }
+                .firstNotNullOfOrNull { VoipPayload.fromBundle(it.notification.extras) }
+                ?: return
+            val remainingLifetimeMs = payload.getRemainingLifetimeMs()
+            if (!payload.isVoipIncomingCall() || remainingLifetimeMs == null || remainingLifetimeMs <= 0L) {
+                return
+            }
+            activity.startActivity(
+                Intent(activity, IncomingCallActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    putExtras(payload.toBundle())
+                }
+            )
+        }
+
         @JvmStatic
         fun scheduleTimeout(context: Context, payload: VoipPayload) {
             val delayMs = payload.getRemainingLifetimeMs()
@@ -947,6 +970,7 @@ class VoipNotification(private val context: Context) {
             setOngoing(true)
             setOnlyAlertOnce(true)
             setTimeoutAfter(remainingLifetimeMs)
+            addExtras(voipPayload.toBundle())
             addAction(0, context.getString(R.string.incoming_call_reject), declinePendingIntent)
             addAction(0, context.getString(R.string.incoming_call_accept), acceptPendingIntent)
 
