@@ -56,22 +56,26 @@ const changeMessageStatus = async (id: string, status: number, tmid?: string, se
 	}
 };
 
-async function sendMessageCall(message: any): Promise<boolean> {
-	const { _id, tmid } = message;
+const postMessage = async (message: any): Promise<{ message?: IMessage } | null> => {
 	try {
 		// RC 0.60.0
 		// @ts-ignore
 		const result = await sdk.post('chat.sendMessage', { message });
-		if (result.success) {
-			// @ts-ignore
-			await changeMessageStatus(_id, messagesStatus.SENT, tmid, result.message);
-			return true;
-		}
+		return result.success ? (result as { message?: IMessage }) : null;
 	} catch {
-		// do nothing
+		return null;
 	}
-	await changeMessageStatus(_id, messagesStatus.ERROR, tmid);
-	return false;
+};
+
+async function sendMessageCall(message: any): Promise<boolean> {
+	const { _id, tmid } = message;
+	const accepted = await postMessage(message);
+	if (!accepted) {
+		await changeMessageStatus(_id, messagesStatus.ERROR, tmid);
+		return false;
+	}
+	await changeMessageStatus(_id, messagesStatus.SENT, tmid, accepted.message).catch(log);
+	return true;
 }
 
 export async function resendMessage(message: TMessageModel, tmid?: string) {

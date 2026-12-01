@@ -387,6 +387,20 @@ describe('sendMessage', () => {
 			expect(record.status).toBe(messagesStatus.SENT);
 		});
 
+		it('counts the send as accepted and never marks it errored when the reply cannot be read', async () => {
+			const unreadableReply = Object.defineProperty({}, 'reactions', {
+				get: () => {
+					throw new Error('unreadable reply');
+				}
+			});
+			mockPost.mockImplementation(() => Promise.resolve({ success: true, message: unreadableReply }));
+
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(true);
+
+			expect(createdRecord('messages').status).toBe(messagesStatus.TEMP);
+			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'unreadable reply' }));
+		});
+
 		it('marks the message as errored when the server answers success: false', async () => {
 			mockPost.mockImplementation(() => Promise.resolve({ success: false }));
 
