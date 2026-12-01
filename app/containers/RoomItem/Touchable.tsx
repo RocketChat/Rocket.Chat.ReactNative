@@ -14,12 +14,14 @@ import { useTheme } from '~/theme';
 import { toggleFav } from '~/lib/methods/toggleFav';
 import { toggleRead } from '~/lib/methods/toggleRead';
 import { hideRoom } from '~/lib/methods/hideRoom';
-import { useAppSelector } from '~/lib/hooks/useAppSelector';
+import { store as reduxStore } from '~/lib/store/auxStore';
 
 const rubberband = (overshoot: number, dimension: number, constant = 0.55) => {
 	'worklet';
 	return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
 };
+
+const direction = I18nManager.isRTL ? -1 : 1;
 
 const triggerThresholdHaptic = () => {
 	Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -41,8 +43,6 @@ const Touchable = ({
 	displayMode
 }: ITouchableProps): ReactElement => {
 	const { colors } = useTheme();
-	const serverVersion = useAppSelector(state => state.server.version);
-	const direction = I18nManager.isRTL ? -1 : 1;
 	const rowOffSet = useSharedValue(0);
 	const transX = useSharedValue(0);
 	const crossedFullSwipe = useSharedValue(false);
@@ -73,7 +73,7 @@ const Touchable = ({
 		close();
 	};
 
-	const toggleReadRoom = () => toggleRead(rid, isRead, serverVersion);
+	const toggleReadRoom = () => toggleRead(rid, isRead, reduxStore.getState().server.version);
 
 	const hideChannel = () => hideRoom(rid, type);
 

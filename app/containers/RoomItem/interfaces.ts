@@ -90,8 +90,29 @@ export interface IRoomItemContainerProps extends IBaseRoomItem {
 	getIsRead?: (item: any) => boolean;
 }
 
-export interface IRoomItemProps extends IBaseRoomItem {
+export type IRoomItemContentProps = Pick<
+	IRoomItemContainerProps,
+	| 'item'
+	| 'id'
+	| 'showLastMessage'
+	| 'username'
+	| 'useRealName'
+	| 'autoJoin'
+	| 'showAvatar'
+	| 'displayMode'
+	| 'getRoomTitle'
+	| 'getRoomAvatar'
+>;
+
+export interface IRoomItemProps {
+	showLastMessage?: boolean;
+	useRealName: boolean;
+	displayMode: string;
+	showAvatar: boolean;
+	autoJoin?: boolean;
+	username?: string;
 	rid: string;
+	userId: string | null;
 	type: SubscriptionType;
 	prid: string;
 	name: string;
@@ -100,11 +121,9 @@ export interface IRoomItemProps extends IBaseRoomItem {
 	status: TUserStatus;
 	isGroupChat: boolean;
 	isInvited?: boolean;
-	isRead: boolean;
 	teamMain: boolean;
 	date: string;
 	lastMessage: ILastMessage;
-	favorite: boolean;
 	alert: boolean;
 	hideUnreadStatus: boolean;
 	unread: number;
