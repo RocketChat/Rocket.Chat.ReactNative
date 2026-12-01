@@ -3,7 +3,7 @@ const path = require('path');
 
 const repo = path.resolve(__dirname, '../../../..');
 const repoConfig = require(path.join(repo, 'jest.config.js'));
-const repoPreset = require(path.join(repo, 'jest.preset.js'));
+const repoPreset = require('jest-expo/jest-preset.js');
 
 const SCRIPT_TRANSFORM = '\\.[jt]sx?$';
 const [, babelOptions] = repoPreset.transform[SCRIPT_TRANSFORM];

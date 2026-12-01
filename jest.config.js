@@ -14,7 +14,7 @@ module.exports = {
 	transformIgnorePatterns: [
 		'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|@rocket.chat/ui-kit|@rocket.chat/sdk|@rocket.chat/message-parser|tiny-events)'
 	],
-	preset: './jest.preset.js',
+	preset: 'jest-expo',
 	cacheDirectory: '<rootDir>/.jest-cache',
 	coverageDirectory: './coverage/',
 	collectCoverage: false,
