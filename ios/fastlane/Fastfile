@@ -107,7 +107,7 @@ platform :ios do
     )
 
     compilation_cache_path = ENV["XCODE_COMPILATION_CACHE_PATH"]
-    compilation_cache_xcargs = compilation_cache_path ? " COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=#{compilation_cache_path}" : ""
+    compilation_cache_xcargs = compilation_cache_path ? " COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH=#{compilation_cache_path} COMPILATION_CACHE_LIMIT_SIZE=2G" : ""
 
     gym(
       scheme: "RocketChat",
