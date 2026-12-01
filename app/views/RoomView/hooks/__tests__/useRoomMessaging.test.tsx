@@ -170,14 +170,13 @@ describe('useRoomMessaging', () => {
 		expect(result.current.messageActionStore.getState().action).toEqual({ kind: 'quote', messageIds: ['quoted-message'] });
 	});
 
-	it('taps lightly when sending and plays an error without success side effects when the send fails', async () => {
+	it('plays an error without success side effects when the send fails', async () => {
 		const deferred = createDeferred();
 		mockSendMessageRequest.mockReturnValue(deferred.promise);
 		const { result } = renderRoomMessaging();
 		const clearLastSeen = require('../useRoomInit').useRoomInit.mock.results[0].value.clearLastSeen as jest.Mock;
 
 		act(() => result.current.sendMessage('hello'));
-		expect(haptics.impact).toHaveBeenCalledWith('light');
 
 		await act(async () => {
 			deferred.resolve(false);

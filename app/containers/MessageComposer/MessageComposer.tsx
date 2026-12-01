@@ -24,6 +24,7 @@ import { sanitizeLikeString } from '~/lib/database/utils';
 import { withTriggerId } from '~/lib/apps/actions';
 import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { prepareQuoteMessage } from './helpers/prepareQuoteMessage';
 import { insertEmojiAtCursor } from './helpers/insertEmojiAtCursor';
 import { lastGlyphLength } from './helpers/lastGlyphLength';
@@ -102,6 +103,7 @@ export const MessageComposer = ({
 
 	const handleSendMessage = async () => {
 		if (!rid) return;
+		haptics.impact('light');
 
 		const { editRequest, onSendMessage } = composerStore.getState();
 		const { action } = messageActionStore.getState();

@@ -78,7 +78,6 @@ export function useRoomMessaging({ rid, t, tmid, roomStore, ready, roomUserId, q
 			return;
 		}
 		logEvent(events.ROOM_SEND_MESSAGE);
-		haptics.impact('light');
 		sendMessageRequest(rid as string, message, tmid, userRef.current, tshow)
 			.then(sent => {
 				if (!sent) {
