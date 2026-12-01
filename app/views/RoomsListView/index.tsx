@@ -67,8 +67,8 @@ const RoomsListView = memo(function RoomsListView() {
 	const { subscriptions, loading } = useSubscriptions(collapsedGroups);
 	const listItems = searchEnabled ? searchResults : subscriptions;
 	const { getItemLayout, onLayout, initialNumToRender } = useListLayout(listItems);
-	const { isSettling, listFill } = useListFillAfterToggle(collapsedGroups);
-	const { captureViewport, isOutsideViewport } = useToggleViewport(listItems, getItemLayout);
+	const { settle, listFill } = useListFillAfterToggle();
+	const { viewportAt } = useToggleViewport(listItems, getItemLayout);
 	const { onToggle, rowFadeIn, rowExiting, badgeFadeIn, badgeExiting, revealKey, coverEntering, coverExiting } =
 		useSectionToggleAnimation(collapsedGroups, toggleGroup, subscriptions.length);
 	const store = useStore<IApplicationState>();
@@ -110,7 +110,7 @@ const RoomsListView = memo(function RoomsListView() {
 	};
 
 	const onSectionToggle = (header: string, headerBottom: number) => {
-		captureViewport(header, headerBottom);
+		settle.start(viewportAt(header, headerBottom));
 		onToggle(header, headerBottom);
 	};
 
@@ -140,13 +140,11 @@ const RoomsListView = memo(function RoomsListView() {
 
 		const id = item.search && item.t === 'd' ? item._id : getUidDirectMessage(item);
 		const swipeEnabled = !(item?.search || item?.joinCodeRequired || item?.outside);
+		const { offset, length } = getItemLayout(listItems, index);
 
 		return (
 			<FadeInOnMount fadeIn={rowFadeIn} exiting={rowExiting}>
-				<DeferredMount
-					defersOnMount={isSettling && isOutsideViewport(index)}
-					isSettling={isSettling}
-					height={getItemLayout(listItems, index).length}>
+				<DeferredMount settle={settle} offset={offset} height={length}>
 					<RoomItem
 						item={item}
 						id={id}

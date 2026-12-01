@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import {
 	type EntryExitAnimationFunction,
 	type ExitAnimationsValues,
@@ -100,6 +100,29 @@ const coverExiting: EntryExitAnimationFunction = () => {
 	};
 };
 
+const createToggleFades = (isToggling: SharedValue<boolean>, toggleAnimatedAt: SharedValue<number>, isReducedMotion: boolean) => {
+	const fadeOut =
+		(spring: WithSpringConfig): EntryExitAnimationFunction =>
+		(values: ExitAnimationsValues) => {
+			'worklet';
+			if (isReducedMotion || !isAnimatingToggle(isToggling, toggleAnimatedAt) || isOffScreen(values)) {
+				return { initialValues: {}, animations: {} };
+			}
+			return {
+				initialValues: { opacity: 1 },
+				animations: { opacity: withDelay(FIRST_DRAWN_FRAME_DELAY_MS, withSpring(0, spring)) }
+			};
+		};
+	const fadesOnMount = () => !isReducedMotion && isInsideToggle(isToggling, toggleAnimatedAt);
+
+	return {
+		rowFadeIn: { fadesOnMount, spring: SECTION_SPRING } satisfies IMountFade,
+		rowExiting: fadeOut(SECTION_SPRING),
+		badgeFadeIn: { fadesOnMount, spring: BADGE_IN_SPRING } satisfies IMountFade,
+		badgeExiting: fadeOut(BADGE_OUT_SPRING)
+	};
+};
+
 export const useSectionToggleAnimation = (
 	collapsedGroups: ReadonlySet<string>,
 	toggleGroup: (group: string) => void,
@@ -117,34 +140,23 @@ export const useSectionToggleAnimation = (
 		return () => clearTimeout(disarm);
 	}, [collapsedGroups, isToggling]);
 
-	const onToggle = (group: string, headerBottom: number) => {
-		runOnUISync(() => {
-			'worklet';
-			toggleAnimatedAt.set(0);
-			isToggling.set(true);
-		});
-		setHeaderBottom(headerBottom);
-		toggleGroup(group);
-	};
+	const onToggle = useCallback(
+		(group: string, headerBottom: number) => {
+			runOnUISync(() => {
+				'worklet';
+				toggleAnimatedAt.set(0);
+				isToggling.set(true);
+			});
+			setHeaderBottom(headerBottom);
+			toggleGroup(group);
+		},
+		[isToggling, toggleAnimatedAt, setHeaderBottom, toggleGroup]
+	);
 
-	const fadeOut =
-		(spring: WithSpringConfig): EntryExitAnimationFunction =>
-		(values: ExitAnimationsValues) => {
-			'worklet';
-			if (isReducedMotion || !isAnimatingToggle(isToggling, toggleAnimatedAt) || isOffScreen(values)) {
-				return { initialValues: {}, animations: {} };
-			}
-			return {
-				initialValues: { opacity: 1 },
-				animations: { opacity: withDelay(FIRST_DRAWN_FRAME_DELAY_MS, withSpring(0, spring)) }
-			};
-		};
-
-	const fadesOnMount = () => !isReducedMotion && isInsideToggle(isToggling, toggleAnimatedAt);
-	const rowFadeIn: IMountFade = { fadesOnMount, spring: SECTION_SPRING };
-	const rowExiting = fadeOut(SECTION_SPRING);
-	const badgeFadeIn: IMountFade = { fadesOnMount, spring: BADGE_IN_SPRING };
-	const badgeExiting = fadeOut(BADGE_OUT_SPRING);
+	const { rowFadeIn, rowExiting, badgeFadeIn, badgeExiting } = useMemo(
+		() => createToggleFades(isToggling, toggleAnimatedAt, isReducedMotion),
+		[isToggling, toggleAnimatedAt, isReducedMotion]
+	);
 
 	const coverEntering: EntryExitAnimationFunction = () => {
 		'worklet';

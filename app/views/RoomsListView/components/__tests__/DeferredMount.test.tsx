@@ -1,35 +1,50 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
+import { createToggleSettle } from '../../utils/createToggleSettle';
 import DeferredMount from '../DeferredMount';
 
-const renderRow = (props: { defersOnMount: boolean; isSettling: boolean }) => (
-	<DeferredMount height={76} {...props}>
+const SETTLE_MS = 500;
+const CONTENT_WINDOW = { top: 0, bottom: 1000 };
+
+const renderRow = (settle: ReturnType<typeof createToggleSettle>, offset: number) => (
+	<DeferredMount settle={settle} offset={offset} height={76}>
 		<Text>room</Text>
 	</DeferredMount>
 );
 
 describe('DeferredMount', () => {
-	it('renders the row right away when it mounts on screen', () => {
-		render(renderRow({ defersOnMount: false, isSettling: true }));
+	beforeEach(() => jest.useFakeTimers());
+	afterEach(() => jest.useRealTimers());
+
+	it('renders the row right away when it mounts inside the toggle window', () => {
+		const settle = createToggleSettle({ settleMs: SETTLE_MS, rowsPerFrame: 1 });
+		settle.start(CONTENT_WINDOW);
+
+		render(renderRow(settle, 500));
 
 		expect(screen.getByText('room')).toBeTruthy();
 	});
 
-	it('holds a row that mounts off screen until the toggle settles', () => {
-		const { rerender } = render(renderRow({ defersOnMount: true, isSettling: true }));
+	it('holds a row that mounts outside the toggle window until its release', () => {
+		const settle = createToggleSettle({ settleMs: SETTLE_MS, rowsPerFrame: 1 });
+		settle.start(CONTENT_WINDOW);
 
+		render(renderRow(settle, 5000));
 		expect(screen.queryByText('room')).toBeNull();
 
-		rerender(renderRow({ defersOnMount: true, isSettling: false }));
-
+		act(() => jest.advanceTimersByTime(SETTLE_MS));
 		expect(screen.getByText('room')).toBeTruthy();
 	});
 
-	it('keeps a mounted row rendered when a later toggle finds it off screen', () => {
-		const { rerender } = render(renderRow({ defersOnMount: false, isSettling: false }));
+	it('keeps a released row rendered through later toggles', () => {
+		const settle = createToggleSettle({ settleMs: SETTLE_MS, rowsPerFrame: 1 });
+		settle.start(CONTENT_WINDOW);
+		const { rerender } = render(renderRow(settle, 5000));
+		act(() => jest.advanceTimersByTime(SETTLE_MS));
 
-		rerender(renderRow({ defersOnMount: true, isSettling: true }));
+		act(() => settle.start(CONTENT_WINDOW));
+		rerender(renderRow(settle, 6000));
 
 		expect(screen.getByText('room')).toBeTruthy();
 	});

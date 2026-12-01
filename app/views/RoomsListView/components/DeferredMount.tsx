@@ -1,17 +1,20 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { View } from 'react-native';
 
+import { type TToggleSettle } from '../utils/createToggleSettle';
+
 interface IDeferredMount {
-	defersOnMount: boolean;
-	isSettling: boolean;
+	settle: TToggleSettle;
+	offset: number;
 	height: number;
 	children: ReactNode;
 }
 
-const DeferredMount = ({ defersOnMount, isSettling, height, children }: IDeferredMount) => {
-	const [isDeferred] = useState(defersOnMount);
+const DeferredMount = ({ settle, offset, height, children }: IDeferredMount) => {
+	const [row] = useState(() => settle.mountRow(offset, height));
+	const isHeld = useSyncExternalStore(row.subscribe, row.isHeld);
 
-	if (isDeferred && isSettling) {
+	if (isHeld) {
 		return <View style={{ height }} />;
 	}
 	return children;
