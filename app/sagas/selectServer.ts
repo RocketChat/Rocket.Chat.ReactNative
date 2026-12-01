@@ -17,7 +17,7 @@ import {
 	serverFailure
 } from '../actions/server';
 import { clearSettings } from '../actions/settings';
-import { clearUser, setUser } from '../actions/login';
+import { clearUser, loginRequest, setUser } from '../actions/login';
 import { clearActiveUsers } from '../actions/activeUsers';
 import database from '../lib/database';
 import log, { logServerVersion } from '../lib/methods/helpers/log';
@@ -175,13 +175,21 @@ const resolveUser = function* resolveUser(userId: string | null, token: string, 
 					requirePasswordChange: userRecord.requirePasswordChange,
 					sidebarCategories: userRecord.sidebarCategories
 				}
-			: { token };
+			: { id: userId, token };
 	} catch (e) {
 		if (allowFallback) {
 			log(e);
-			return { token };
+			return { id: userId, token };
 		}
 		throw e;
+	}
+};
+
+const resumeIfConnectedUnauthenticated = function* resumeIfConnectedUnauthenticated(token: string) {
+	const isConnected = yield* appSelector(state => state.meteor.connected);
+	const isAuthenticated = yield* appSelector(state => state.login.isAuthenticated);
+	if (isConnected && !isAuthenticated) {
+		yield put(loginRequest({ resume: token }, false));
 	}
 };
 
@@ -194,6 +202,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 			applyBasicAuth(server);
 			const user = yield* resolveUser(userId, token, true);
 			yield put(setUser(user));
+			yield* resumeIfConnectedUnauthenticated(token);
 			yield* startInsideUnlessSharing();
 			yield put(selectServerCancel());
 			return;

@@ -108,12 +108,14 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 			if (isConnected) {
 				return;
 			}
+			const { user } = store.getState().login;
+			if (!user?.token) {
+				store.dispatch(connectSuccess());
+				return;
+			}
 			isConnected = true;
 			store.dispatch(connectSuccess());
-			const { user } = store.getState().login;
-			if (user?.token) {
-				store.dispatch(loginRequest({ resume: user.token }, logoutOnError));
-			}
+			store.dispatch(loginRequest({ resume: user.token }, logoutOnError));
 		});
 
 		// Tracks a real disconnect so the next `'connected'` can drain hangups the user tapped while

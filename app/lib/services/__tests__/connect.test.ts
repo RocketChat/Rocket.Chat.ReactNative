@@ -2,6 +2,7 @@ import { connect, determineAuthType, disconnect, login, loginTOTP } from '../con
 import { mediaSessionInstance } from '../voip/MediaSessionInstance';
 import { useAppsStore } from '../../apps/appsStore';
 import { pendingHangups } from '../voip/pendingHangups';
+import { connectSuccess } from '~/actions/connect';
 import { loginRequest, setUser } from '~/actions/login';
 import database from '../../database';
 
@@ -631,6 +632,40 @@ describe('connect — resume login on reconnect', () => {
 			([action]: any) => action?.type === loginRequest({ resume: 'token' }, false).type
 		);
 		expect(loginCalls).toHaveLength(0);
+	});
+
+	it('does not consume the connected flag when connected fires without a token, allowing resume login once token arrives', async () => {
+		let state: MockStoreState = {
+			meteor: { connected: false },
+			login: { user: null, isAuthenticated: false },
+			settings: {}
+		};
+		mockStoreGetState.mockImplementation(() => state);
+
+		await connect({ server: 'https://example.com' });
+
+		const connectedHandler = getHandlersByEvent('connected')[0];
+		mockStoreDispatch.mockClear();
+
+		connectedHandler();
+		await flushMicrotasks();
+
+		const loginActionType = loginRequest({ resume: 'token' }, false).type;
+		const connectSuccessType = connectSuccess().type;
+		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === connectSuccessType)).toHaveLength(1);
+		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === loginActionType)).toHaveLength(0);
+
+		state = {
+			meteor: { connected: true },
+			login: { user: { id: 'user1', token: 'resume-token-123' }, isAuthenticated: false },
+			settings: {}
+		};
+
+		connectedHandler();
+		await flushMicrotasks();
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(loginRequest({ resume: 'resume-token-123' }, false));
+		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === loginActionType)).toHaveLength(1);
 	});
 });
 

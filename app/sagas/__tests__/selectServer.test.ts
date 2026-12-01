@@ -72,7 +72,8 @@ import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import selectServerRoot from '../selectServer';
 import { selectServerCancel, selectServerRequest, serverRequest } from '~/actions/server';
-import { setUser } from '~/actions/login';
+import { connectSuccess } from '~/actions/connect';
+import { loginRequest, loginSuccess, setUser } from '~/actions/login';
 import { appStart } from '~/actions/app';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
 import { SERVER } from '~/actions/actionsTypes';
@@ -151,7 +152,7 @@ describe('selectServer saga — resolving the target workspace user', () => {
 		store.dispatch(selectServerRequest(SERVER_URL, '7.0.0', false));
 		await flushSagaMicrotasks();
 
-		expect(store.getState().login.user).toEqual({ token: TOKEN });
+		expect(store.getState().login.user).toEqual({ id: USER_ID, token: TOKEN });
 		expect(UserPreferences.getString(CURRENT_SERVER)).toBe(SERVER_URL);
 	});
 
@@ -540,7 +541,7 @@ describe('selectServer saga — selecting the connected workspace', () => {
 		expect(dispatchedActions).toContainEqual(selectServerCancel());
 	});
 
-	it('falls back to token-only user when getLoggedUserById throws in the short-circuit branch', async () => {
+	it('falls back to id and token when getLoggedUserById throws in the short-circuit branch', async () => {
 		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
 		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
 		setActiveHost(OLD_SERVER);
@@ -550,10 +551,103 @@ describe('selectServer saga — selecting the connected workspace', () => {
 		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
 		await flushSagaMicrotasks();
 
-		expect(dispatchedActions).toContainEqual(setUser({ token: 'token-old' }));
+		expect(dispatchedActions).toContainEqual(setUser({ id: OLD_USER_ID, token: 'token-old' }));
 		expect(dispatchedActions.map(action => action.type)).not.toContain(SERVER.SELECT_FAILURE);
 		expect(dispatchedActions.map(action => action.type)).not.toContain(SERVER.FAILURE);
 		expect(connect).not.toHaveBeenCalled();
+		expect(dispatchedActions).toContainEqual(selectServerCancel());
+	});
+
+	it('falls back to id and token when getLoggedUserById returns null in the short-circuit branch', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(getLoggedUserById).mockResolvedValueOnce(null as any);
+
+		const { store, dispatchedActions } = setupStore();
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
+		await flushSagaMicrotasks();
+
+		expect(dispatchedActions).toContainEqual(setUser({ id: OLD_USER_ID, token: 'token-old' }));
+		expect(connect).not.toHaveBeenCalled();
+		expect(dispatchedActions).toContainEqual(selectServerCancel());
+	});
+
+	it('dispatches resume loginRequest after hydrating user when socket is already connected and not authenticated', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(getLoggedUserById).mockResolvedValueOnce({ id: OLD_USER_ID, username: 'old-user' } as any);
+
+		const { store, dispatchedActions } = setupStore();
+		store.dispatch(connectSuccess());
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
+		await flushSagaMicrotasks();
+
+		const expectedResume = loginRequest({ resume: 'token-old' }, false);
+		expect(dispatchedActions).toContainEqual(
+			setUser(
+				expect.objectContaining({
+					id: OLD_USER_ID,
+					token: 'token-old'
+				}) as any
+			)
+		);
+		expect(dispatchedActions).toContainEqual(expectedResume);
+		expect(dispatchedActions).toContainEqual(selectServerCancel());
+		expect(connect).not.toHaveBeenCalled();
+		expect(store.getState().login.isAuthenticated).toBe(false);
+
+		const setUserIndex = dispatchedActions.findIndex(a => a.type === setUser({}).type);
+		const loginRequestIndex = dispatchedActions.findIndex(a => a.type === expectedResume.type);
+		const cancelIndex = dispatchedActions.findIndex(a => a.type === selectServerCancel().type);
+		expect(loginRequestIndex).toBeGreaterThan(setUserIndex);
+		expect(cancelIndex).toBeGreaterThan(loginRequestIndex);
+	});
+
+	it('does not dispatch resume loginRequest in the short-circuit branch when already authenticated', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(getLoggedUserById).mockResolvedValueOnce({ id: OLD_USER_ID, username: 'old-user' } as any);
+
+		const { store, dispatchedActions } = setupStore();
+		store.dispatch(connectSuccess());
+		store.dispatch(loginSuccess({ id: OLD_USER_ID }));
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
+		await flushSagaMicrotasks();
+
+		expect(dispatchedActions).toContainEqual(
+			setUser(
+				expect.objectContaining({
+					id: OLD_USER_ID,
+					token: 'token-old'
+				}) as any
+			)
+		);
+		expect(dispatchedActions).not.toContainEqual(loginRequest({ resume: 'token-old' }, false));
+		expect(dispatchedActions).toContainEqual(selectServerCancel());
+	});
+
+	it('does not dispatch resume loginRequest in the short-circuit branch when socket is not connected', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(getLoggedUserById).mockResolvedValueOnce({ id: OLD_USER_ID, username: 'old-user' } as any);
+
+		const { store, dispatchedActions } = setupStore();
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
+		await flushSagaMicrotasks();
+
+		expect(dispatchedActions).toContainEqual(
+			setUser(
+				expect.objectContaining({
+					id: OLD_USER_ID,
+					token: 'token-old'
+				}) as any
+			)
+		);
+		expect(dispatchedActions).not.toContainEqual(loginRequest({ resume: 'token-old' }, false));
 		expect(dispatchedActions).toContainEqual(selectServerCancel());
 	});
 });
