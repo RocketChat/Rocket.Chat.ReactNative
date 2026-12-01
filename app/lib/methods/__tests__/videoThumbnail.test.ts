@@ -15,6 +15,7 @@ let mockGetThumbnailAsync: jest.Mock;
 
 const VIDEO_A = 'file:///documents/server/messageA/video.mp4';
 const VIDEO_B = 'file:///documents/server/messageB/video.mp4';
+const VIDEO_C = 'file:///documents/server/messageC/video.mp4';
 
 let videoThumbnail: typeof import('../videoThumbnail');
 
@@ -89,6 +90,24 @@ describe('videoThumbnail', () => {
 
 		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(2);
 		expect(mockGetThumbnailAsync).toHaveBeenLastCalledWith(VIDEO_B, expect.anything());
+	});
+
+	it('extracts the most recently requested video next', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		const first = loadVideoThumbnail(VIDEO_A);
+		await new Promise(setImmediate);
+		const older = loadVideoThumbnail(VIDEO_B);
+		await new Promise(setImmediate);
+		const newer = loadVideoThumbnail(VIDEO_C);
+		await new Promise(setImmediate);
+
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, older, newer]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_C, VIDEO_B]);
 	});
 
 	it('shows no thumbnail after a failure, does not retry while the video is unchanged, and keeps the queue going', async () => {

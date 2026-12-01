@@ -15,7 +15,8 @@ type TThumbnailEntry = { state: 'pending' } | TSettledEntry;
 
 const entries = new Map<string, TThumbnailEntry>();
 const listeners = new Set<() => void>();
-let extractionQueueTail: Promise<unknown> = Promise.resolve();
+const waitingExtractions: (() => void)[] = [];
+let isExtracting = false;
 let cacheGeneration = 0;
 
 const notifyListeners = () => listeners.forEach(listener => listener());
@@ -38,11 +39,21 @@ export const resetVideoThumbnails = () => {
 	notifyListeners();
 };
 
-const runSerially = <T>(task: () => Promise<T>): Promise<T> => {
-	const run = extractionQueueTail.then(task);
-	extractionQueueTail = run.catch(() => undefined);
-	return run;
+const startNextExtraction = () => {
+	const next = waitingExtractions.pop();
+	isExtracting = !!next;
+	next?.();
 };
+
+const runNewestFirst = <T>(task: () => Promise<T>): Promise<T> =>
+	new Promise<T>((resolve, reject) => {
+		waitingExtractions.push(() => {
+			Promise.resolve().then(task).then(resolve, reject).finally(startNextExtraction);
+		});
+		if (!isExtracting) {
+			startNextExtraction();
+		}
+	});
 
 const getVideoThumbnailPath = (videoUri: string) => `${videoUri}.thumbnail.jpg`;
 
@@ -79,7 +90,7 @@ const resolveThumbnail = async (
 	if (cached.exists) {
 		return { state: 'ready', uri: thumbnailPath };
 	}
-	return runSerially(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));
+	return runNewestFirst(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));
 };
 
 export const getCachedVideoThumbnail = (videoUri: string): string | null => {
