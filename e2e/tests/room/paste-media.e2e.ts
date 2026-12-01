@@ -28,24 +28,28 @@ const hasImageMessageFrom = async (credentials: Credentials, roomId: string) => 
 	return (messages as HistoryMessage[]).some(message => message.u?.username === credentials.username && isImageMessage(message));
 };
 
-test('pastes an image copied from Photos as a composer attachment', { tags: ['test-3'], platforms: ['ios'] }, async fixtures => {
-	const { device } = fixtures;
-	const user = await createUser();
-	const room = await createRandomRoom(user);
+test(
+	'pastes an image copied from Photos as a composer attachment',
+	{ tags: ['test-3'], platforms: ['ios'] },
+	async ({ fixtures }) => {
+		const { device } = fixtures;
+		const user = await createUser();
+		const room = await createRandomRoom(user);
 
-	await loginToApp(fixtures, user);
-	const rocketChatApp = await device.foregroundApp();
+		await loginToApp(fixtures, user);
+		const rocketChatApp = await device.foregroundApp();
 
-	await copyPhotoToClipboard(fixtures);
-	await device.openApp(rocketChatApp.bundleId ?? rocketChatApp.name);
-	await openRoom(fixtures, room.name);
+		await copyPhotoToClipboard(fixtures);
+		await device.openApp(rocketChatApp.bundleId ?? rocketChatApp.name);
+		await openRoom(fixtures, room.name);
 
-	await pasteIntoComposer(fixtures);
-	await expectVisible(fixtures, 'message-composer-attachment-0');
-	await tapWhenVisible(fixtures, 'message-composer-send');
+		await pasteIntoComposer(fixtures);
+		await expectVisible(fixtures, 'message-composer-attachment-0');
+		await tapWhenVisible(fixtures, 'message-composer-send');
 
-	await expect.poll(() => hasImageMessageFrom(user, room._id), { timeout: LONG_TIMEOUT }).toBe(true);
-});
+		await expect.poll(() => hasImageMessageFrom(user, room._id), { timeout: LONG_TIMEOUT }).toBe(true);
+	}
+);
 
 const pastesImageCopiedInChrome = async (
 	fixtures: Fixtures,
@@ -68,11 +72,11 @@ const pastesImageCopiedInChrome = async (
 test(
 	'pastes an image copied in Chrome as a composer attachment from the Paste menu',
 	{ tags: ['test-8'], platforms: ['android'] },
-	fixtures => pastesImageCopiedInChrome(fixtures, pasteFromMenu)
+	({ fixtures }) => pastesImageCopiedInChrome(fixtures, pasteFromMenu)
 );
 
 test(
 	'pastes an image copied in Chrome as a composer attachment with Ctrl+V',
 	{ tags: ['test-8'], platforms: ['android'] },
-	fixtures => pastesImageCopiedInChrome(fixtures, pasteWithKeyboardShortcut)
+	({ fixtures }) => pastesImageCopiedInChrome(fixtures, pasteWithKeyboardShortcut)
 );

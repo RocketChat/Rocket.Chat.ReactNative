@@ -6,6 +6,7 @@ import {
 	firstVisible,
 	LONG_TIMEOUT,
 	PHOTOS_NOTIFICATIONS_PROMPT,
+	readOutcome,
 	succeeds,
 	tapIfVisible,
 	tapUntilVisible,
@@ -76,7 +77,7 @@ export const shareToRocketChat = async ({ device, screen }: Fixtures, rocketChat
 	const shareList = screen.getByTestId('share-list-view');
 	await screen.scrollUntilVisible(shareCell, { direction: 'right', timeout: SHORT_TIMEOUT });
 	await shareCell.tap();
-	if (!(await succeeds(expect(shareList).toBeVisible({ timeout: SHARE_TARGET_RESPONSE_TIMEOUT })))) {
+	if ((await readOutcome(expect(shareList).toBeVisible({ timeout: SHARE_TARGET_RESPONSE_TIMEOUT }))) !== 'passed') {
 		await device.openApp(rocketChatApp);
 	}
 	await expect(shareList).toBeVisible({ timeout: LONG_TIMEOUT });
