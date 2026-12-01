@@ -1,6 +1,6 @@
 {
 	"name": "rocket-chat-reactnative",
-	"version": "4.78.0",
+	"version": "4.80.0",
 	"private": true,
 	"packageManager": "pnpm@10.33.4",
 	"scripts": {
@@ -28,7 +28,7 @@
 		"doctor": "npx react-doctor@latest"
 	},
 	"dependencies": {
-		"@appduct/react-native": "^0.13.0",
+		"@appduct/react-native": "0.16.0",
 		"@bugsnag/react-native": "8.4.0",
 		"@expo/ui": "~58.0.23",
 		"@expo/vector-icons": "^15.0.3",
@@ -57,7 +57,7 @@
 		"@rocket.chat/media-signaling": "1.0.0-rc.1",
 		"@rocket.chat/message-parser": "0.31.36",
 		"@rocket.chat/mobile-crypto": "RocketChat/rocket.chat-mobile-crypto#main",
-		"@rocket.chat/sdk": "RocketChat/Rocket.Chat.js.SDK#ecf4fedcf8ab6121e62a6b95bb48823afd805afd",
+		"@rocket.chat/sdk": "RocketChat/Rocket.Chat.js.SDK#e90a19ffff954c4f86a337940de19cc6b29d0be8",
 		"@rocket.chat/ui-kit": "^0.39.0",
 		"@zoontek/react-native-navigation-bar": "^1.1.1",
 		"axios": "0.30.3",
@@ -105,7 +105,7 @@
 		"react-native-easy-toast": "2.3.0",
 		"react-native-external-keyboard": "^0.9.0",
 		"react-native-gesture-handler": "~3.3.0",
-		"react-native-image-crop-picker": "RocketChat/react-native-image-crop-picker#95fcd679af2487b9c7f9553d3b4f1f8af3a43675",
+		"react-native-image-crop-picker": "RocketChat/react-native-image-crop-picker#3bf967f74e0e838303ce5ef34289f5629a6e5a1c",
 		"react-native-incall-manager": "^4.2.1",
 		"react-native-katex": "git+https://github.com/RocketChat/react-native-katex.git",
 		"react-native-keyboard-controller": "1.22.9",
@@ -150,6 +150,7 @@
 	},
 	"pnpm": {
 		"overrides": {
+			"agent-device": "0.21.42",
 			"ua-parser-js": "1.0.2",
 			"jpeg-js": "0.4.4",
 			"typescript": "7.0.2",
@@ -166,6 +167,7 @@
 		]
 	},
 	"devDependencies": {
+		"@appduct/e2e": "0.16.0",
 		"@babel/core": "~7.29.7",
 		"@babel/plugin-proposal-decorators": "~7.25.9",
 		"@babel/plugin-transform-named-capturing-groups-regex": "~7.25.9",
@@ -173,7 +175,7 @@
 		"@babel/runtime": "~7.25.9",
 		"@bugsnag/cli": "^3.2.1",
 		"@bugsnag/source-maps": "^2.3.3",
-		"@e2e-dev/mobile": "0.10.0",
+		"@e2e-dev/mobile": "0.12.8",
 		"@expo/fingerprint": "0.21.6",
 		"@gorhom/bottom-sheet": "^5",
 		"@react-native-community/cli": "20.2.0",
@@ -207,7 +209,7 @@
 		"babel-plugin-transform-inline-environment-variables": "^0.4.4",
 		"babel-plugin-transform-remove-console": "^6.9.4",
 		"babel-preset-expo": "~58.0.20",
-		"e2e": "0.18.0",
+		"e2e": "0.24.0",
 		"emojibase-data": "17.0.0",
 		"eslint-plugin-react-native": "~5.0.0",
 		"fast-glob": "3.3.3",

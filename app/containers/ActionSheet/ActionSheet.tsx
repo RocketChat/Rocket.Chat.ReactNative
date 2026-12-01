@@ -24,7 +24,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '~/theme';
-import { isAndroid, isIOS } from '~/lib/methods/helpers';
+import { isAndroid, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { Handle } from './Handle';
 import { type TActionSheetOptions } from './Provider';
 import BottomSheetContent from './BottomSheetContent';
@@ -55,15 +55,15 @@ const ActionSheet = memo(
 
 		useEffect(() => () => clearTimeout(pendingPresentTimeoutRef.current), []);
 
+		const dismissSheet = () => sheetRef.current?.dismiss().catch(() => {});
+
 		const hide = () => {
 			desiredOptionsRef.current = null;
 			clearTimeout(pendingPresentTimeoutRef.current);
 			const phase = phaseRef.current;
 			if (phase === 'idle' || phase === 'dismissing') return;
 			phaseRef.current = 'dismissing';
-			if (phase === 'presented') {
-				sheetRef.current?.dismiss();
-			}
+			dismissSheet();
 			Keyboard.dismiss();
 			Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 		};
@@ -124,8 +124,8 @@ const ActionSheet = memo(
 		};
 
 		const onDidPresent = () => {
-			if (phaseRef.current === 'dismissing') {
-				sheetRef.current?.dismiss();
+			if (phaseRef.current !== 'presenting') {
+				dismissSheet();
 				return;
 			}
 			phaseRef.current = 'presented';

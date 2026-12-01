@@ -1,25 +1,46 @@
 import type { Locator, TestFixtures } from 'e2e';
 import type { Device } from '@e2e-dev/mobile';
+import type { Appduct } from '@appduct/e2e';
 import { expect } from 'e2e';
 import { TestError } from 'e2e/engine';
 
-import { getDeepLink, login, type Credentials } from './api';
+import { getDeepLink, login, serverHost, type Credentials, type Session } from './api';
 import { data } from './data';
 import { delay } from './timing';
 
-export type Fixtures = TestFixtures & { device: Device };
+export type Fixtures = Pick<TestFixtures, 'app' | 'platform' | 'screen'> & { device: Device; appduct: Appduct };
 
 export const LONG_TIMEOUT = 60_000;
 
 const errorCode = (error: unknown) => (error as { code?: string } | null)?.code;
+
+const isActionFailedBy = (error: unknown, causeCode: string) =>
+	errorCode(error) === 'ACTION_FAILED' && errorCode((error as { cause?: unknown } | null)?.cause) === causeCode;
+
+const isAssertionMiss = (error: unknown) => errorCode(error) === 'ASSERTION_FAILED';
+
+const isHungRead = (error: unknown) => isActionFailedBy(error, 'OPERATION_TIMEOUT');
 
 export const succeeds = async (assertion: Promise<unknown>) => {
 	try {
 		await assertion;
 		return true;
 	} catch (error) {
-		if (errorCode(error) !== 'ASSERTION_FAILED') throw error;
+		if (!isAssertionMiss(error)) throw error;
 		return false;
+	}
+};
+
+export type ReadOutcome = 'passed' | 'missed' | 'hung';
+
+export const readOutcome = async (assertion: Promise<unknown>): Promise<ReadOutcome> => {
+	try {
+		await assertion;
+		return 'passed';
+	} catch (error) {
+		if (isAssertionMiss(error)) return 'missed';
+		if (isHungRead(error)) return 'hung';
+		throw error;
 	}
 };
 
@@ -121,7 +142,7 @@ export const hideKeyboard = async ({ platform, device, screen }: Fixtures, iosTa
 	await screen.tapAt({ x: 4, y: 175 });
 };
 
-let androidAppInstalled = false;
+let appInstalled = false;
 
 const LEFTOVER_OPEN_PROMPT = /^Open in .Rocket\.Chat.\?$/;
 const NO_APP_SESSION_ERRORS = ['APP_NOT_OPEN', 'ENGINE_FAILURE'];
@@ -141,11 +162,12 @@ const resetApp = async ({ app, device, platform, screen }: Fixtures) => {
 			await tapIfVisible(screen.getByRole('button', 'Cancel'));
 		}
 		await device.installApp(undefined, { reinstall: true });
+		appInstalled = true;
 		return;
 	}
-	if (!androidAppInstalled) {
+	if (!appInstalled) {
 		await device.installApp();
-		androidAppInstalled = true;
+		appInstalled = true;
 	}
 	await device.closeApp();
 	await app.clearState();
@@ -191,13 +213,8 @@ const RETRYABLE_ACTION_ERRORS = [COVERED_ERROR, OFF_SCREEN_ERROR, NO_INPUT_AT_PO
 
 const REFUSED_ACTION_CODES = ['NOT_ACTIONABLE', 'ENGINE_FAILURE'];
 
-const isActionRefused = (error: unknown) => {
-	const cause = (error as { cause?: unknown } | null)?.cause;
-	return (
-		REFUSED_ACTION_CODES.includes(errorCode(error) ?? '') ||
-		(errorCode(error) === 'ACTION_FAILED' && errorCode(cause) === 'NOT_ACTIONABLE')
-	);
-};
+const isActionRefused = (error: unknown) =>
+	REFUSED_ACTION_CODES.includes(errorCode(error) ?? '') || isActionFailedBy(error, 'NOT_ACTIONABLE');
 
 const retryWhileUnreachable = async (action: () => Promise<unknown>, timeout: number) => {
 	const deadline = Date.now() + timeout;
@@ -520,7 +537,47 @@ const expectAddWorkspaceOverPhotosPrompt = async ({ device, screen }: Fixtures) 
 	await expect(addWorkspace).toBeVisible({ timeout: LONG_TIMEOUT });
 };
 
-export const loginWithDeepLink = async (fixtures: Fixtures, credentials: Credentials, server = data.server) => {
+const IN_APP_LOGIN_TIMEOUT = 10_000;
+
+const dismissLeftoverAlert = ({ screen }: Fixtures) => tapIfVisible(screen.getByRole('button', /^OK$/i));
+
+const appductErrorType = (error: unknown) => (error as { type?: string } | null)?.type;
+
+const APP_DEFECT_ERRORS = [
+	'tool_not_found',
+	'tool_input_validation_error',
+	'tool_output_validation_error',
+	'tool_execution_error',
+	'tool_serialization_error',
+	'invalid_request'
+];
+
+const loginThroughAppduct = async (fixtures: Fixtures, session: Session, server: string) => {
+	await fixtures.appduct.call('reset_app');
+	await dismissLeftoverAlert(fixtures);
+	await fixtures.appduct.call('login_with_token', { host: serverHost(server), token: session.authToken });
+	await expect(fixtures.screen.getByTestId('rooms-list-view')).toBeVisible({ timeout: IN_APP_LOGIN_TIMEOUT });
+};
+
+const tryLoginThroughAppduct = async (fixtures: Fixtures, session: Session, server: string) => {
+	if (!appInstalled) {
+		return false;
+	}
+	try {
+		if (await isVisibleNow(fixtures.screen.getByTestId('passcode-button-0'))) {
+			console.log('The app is behind its screen lock, falling back to a full reset');
+			return false;
+		}
+		await loginThroughAppduct(fixtures, session, server);
+		return true;
+	} catch (error) {
+		if (APP_DEFECT_ERRORS.includes(appductErrorType(error) ?? '')) throw error;
+		console.log(`Appduct login failed, falling back to a full reset: ${error}`);
+		return false;
+	}
+};
+
+const loginAfterReset = async (fixtures: Fixtures, session: Session, server: string) => {
 	await resetApp(fixtures);
 	if (fixtures.platform === 'android') {
 		await fixtures.device.closeApp();
@@ -528,12 +585,18 @@ export const loginWithDeepLink = async (fixtures: Fixtures, credentials: Credent
 		await fixtures.app.open();
 		await expectAddWorkspaceOverPhotosPrompt(fixtures);
 	}
-	const session = await login(credentials);
 	await openDeepLink(
 		fixtures,
 		getDeepLink('auth', server, { userId: session.userId, token: session.authToken }),
 		fixtures.screen.getByTestId('rooms-list-view')
 	);
+};
+
+export const loginToApp = async (fixtures: Fixtures, credentials: Credentials, server = data.server) => {
+	const session = await login(credentials);
+	if (!(await tryLoginThroughAppduct(fixtures, session, server))) {
+		await loginAfterReset(fixtures, session, server);
+	}
 	await dismissAndroidSystemDialogs(fixtures);
 	await expect(fixtures.screen.getByTestId('rooms-list-view')).toBeVisible({ timeout: LONG_TIMEOUT });
 	await expectServerConnected(fixtures);
@@ -553,6 +616,7 @@ export const navigateToRegister = async ({ screen }: Fixtures, server = data.ser
 
 const BACK_BUTTON_TEST_IDS = ['custom-header-back', 'header-back', 'BackButton'];
 const BACK_ATTEMPTS = 4;
+const BACK_TAP_ATTEMPTS = 2;
 const BACK_STEP_TIMEOUT = 10_000;
 
 const IOS_BACK_LABEL = /^Back(, .*)?$/;
@@ -562,7 +626,14 @@ export const goBack = async ({ screen, platform }: Fixtures) => {
 	if (platform === 'ios') {
 		backButtons.push(screen.getByRole('button', { name: IOS_BACK_LABEL }).first());
 	}
-	await tapWhenUncovered(await firstVisible(backButtons, BACK_STEP_TIMEOUT));
+	for (let attempt = 1; ; attempt += 1) {
+		try {
+			await tapWhenUncovered(await firstVisible(backButtons, BACK_STEP_TIMEOUT));
+			return;
+		} catch (error) {
+			if (errorCode(error) !== 'LOCATOR_NOT_FOUND' || attempt >= BACK_TAP_ATTEMPTS) throw error;
+		}
+	}
 };
 
 export const goBackUntil = async (
@@ -659,14 +730,6 @@ export const openRoomActions = async (fixtures: Fixtures) => {
 	await expectVisible(fixtures, 'room-header');
 	await fixtures.screen.getByTestId('room-header').first().tap();
 	await expectVisible(fixtures, 'room-actions-view');
-};
-
-export const navigateToRoomActions = async (fixtures: Fixtures, room: string) => {
-	if (!(await isVisibleNow(fixtures.screen.getByTestId('room-view')))) {
-		await searchAndNavigateRoom(fixtures, room);
-	}
-	await expectVisible(fixtures, 'room-view');
-	await openRoomActions(fixtures);
 };
 
 const SEND_RESPONSE_TIMEOUT = 10_000;

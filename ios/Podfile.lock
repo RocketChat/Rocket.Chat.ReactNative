@@ -1,5 +1,5 @@
 PODS:
-  - Appduct (0.13.0):
+  - Appduct (0.16.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3488,7 +3488,7 @@ EXTERNAL SOURCES:
     :path: build/rncore-facades/Yoga
 
 SPEC CHECKSUMS:
-  Appduct: b1882690e330c28b891d8e75f849ce0b015a3c73
+  Appduct: a9ac211371aadabd2b2988e7594fb382700110ef
   boost: 8502bfdc46e2804408af2e163049ece181009af4
   BugsnagReactNative: 4919998bdc952e47d07387657677697dffc5c6ab
   BVLinearGradient: cb006ba232a1f3e4f341bb62c42d1098c284da70
