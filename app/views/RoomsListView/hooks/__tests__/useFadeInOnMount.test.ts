@@ -1,33 +1,24 @@
 import { renderHook } from '@testing-library/react-native';
-import * as Reanimated from 'react-native-reanimated';
 
 import { type IMountFade, useFadeInOnMount } from '../useFadeInOnMount';
 
 const spring = { stiffness: 520, damping: 45.6, mass: 1 };
-const SPRINGING = 'springing';
-
-const opacityOf = (style: unknown) => (style as () => { opacity: unknown })().opacity;
 
 describe('useFadeInOnMount', () => {
-	let withSpring: jest.SpyInstance;
-
-	beforeEach(() => {
-		withSpring = jest.spyOn(Reanimated, 'withSpring').mockReturnValue(SPRINGING as never);
-	});
-
-	afterEach(() => withSpring.mockRestore());
-
-	it('renders a view mounted outside a toggle fully opaque, without a spring', () => {
+	it('leaves a view mounted outside a toggle unstyled', () => {
 		const { result } = renderHook(() => useFadeInOnMount({ fadesOnMount: () => false, spring }));
 
-		expect(opacityOf(result.current)).toBe(1);
+		expect(result.current).toBeUndefined();
 	});
 
-	it('springs a view mounted inside a toggle to fully opaque', () => {
+	it('mounts a view inside a toggle transparent, fading in to fully opaque', () => {
 		const { result } = renderHook(() => useFadeInOnMount({ fadesOnMount: () => true, spring }));
 
-		expect(withSpring).toHaveBeenCalledWith(1, spring);
-		expect(opacityOf(result.current)).toBe(SPRINGING);
+		expect(result.current).toMatchObject({
+			opacity: 0,
+			animationName: { from: { opacity: 0 }, to: { opacity: 1 } },
+			animationFillMode: 'forwards'
+		});
 	});
 
 	it('decides once on mount, so a toggle starting later does not fade a mounted view', () => {
@@ -37,6 +28,15 @@ describe('useFadeInOnMount', () => {
 		fadeIn = { fadesOnMount: () => true, spring };
 		rerender({});
 
-		expect(opacityOf(result.current)).toBe(1);
+		expect(result.current).toBeUndefined();
+	});
+
+	it('keeps the same animation across renders, so a running fade is never restarted', () => {
+		const { result, rerender } = renderHook(() => useFadeInOnMount({ fadesOnMount: () => true, spring }));
+		const firstStyle = result.current;
+
+		rerender({});
+
+		expect(result.current).toBe(firstStyle);
 	});
 });

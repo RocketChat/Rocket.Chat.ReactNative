@@ -17,7 +17,7 @@ const renderSectionHeader = ({ empty = false } = {}) => {
 			empty={empty}
 			onOpen={onOpen}
 			onToggle={onToggle}
-			badgeFadeIn={{ fadesOnMount: () => false, spring: {} }}
+			badgeFadeIn={{ fadesOnMount: () => false, spring: { stiffness: 1, damping: 1, mass: 1 } }}
 			badgeExiting={noAnimation}
 		/>
 	);

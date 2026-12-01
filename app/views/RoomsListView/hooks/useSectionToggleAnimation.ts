@@ -136,7 +136,6 @@ export const useSectionToggleAnimation = (
 
 	const fadesOnMount = () => !isReducedMotion && isInsideToggle(isToggling, toggleAnimatedAt);
 	const rowFadeIn: IMountFade = { fadesOnMount, spring: SECTION_SPRING };
-	const rowExiting = fadeOut(SECTION_SPRING);
 	const badgeFadeIn: IMountFade = { fadesOnMount, spring: BADGE_IN_SPRING };
 	const badgeExiting = fadeOut(BADGE_OUT_SPRING);
 
@@ -166,7 +165,6 @@ export const useSectionToggleAnimation = (
 	return {
 		onToggle,
 		rowFadeIn,
-		rowExiting,
 		badgeFadeIn,
 		badgeExiting,
 		revealKey: cover.revealKey,

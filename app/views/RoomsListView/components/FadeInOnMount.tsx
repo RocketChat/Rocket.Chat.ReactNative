@@ -5,7 +5,7 @@ import { type IMountFade, useFadeInOnMount } from '../hooks/useFadeInOnMount';
 
 interface IFadeInOnMount {
 	fadeIn: IMountFade;
-	exiting: EntryExitAnimationFunction;
+	exiting?: EntryExitAnimationFunction;
 	children: ReactNode;
 }
 

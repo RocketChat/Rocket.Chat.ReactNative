@@ -65,8 +65,11 @@ const RoomsListView = memo(function RoomsListView() {
 	const getItemLayout = useGetItemLayout();
 	const { collapsedGroups, toggleGroup } = useCollapsedGroups();
 	const { subscriptions, loading } = useSubscriptions(collapsedGroups);
-	const { onToggle, rowFadeIn, rowExiting, badgeFadeIn, badgeExiting, revealKey, coverEntering, coverExiting } =
-		useSectionToggleAnimation(collapsedGroups, toggleGroup, subscriptions.length);
+	const { onToggle, rowFadeIn, badgeFadeIn, badgeExiting, revealKey, coverEntering, coverExiting } = useSectionToggleAnimation(
+		collapsedGroups,
+		toggleGroup,
+		subscriptions.length
+	);
 	const store = useStore<IApplicationState>();
 	const focusedRoom = useAppSelector(state => (isMasterDetail ? state.room.subscribedRoom : undefined));
 	const changingServer = useAppSelector(state => state.server.changingServer);
@@ -132,7 +135,7 @@ const RoomsListView = memo(function RoomsListView() {
 		const swipeEnabled = !(item?.search || item?.joinCodeRequired || item?.outside);
 
 		return (
-			<FadeInOnMount fadeIn={rowFadeIn} exiting={rowExiting}>
+			<FadeInOnMount fadeIn={rowFadeIn}>
 				<RoomItem
 					item={item}
 					id={id}
