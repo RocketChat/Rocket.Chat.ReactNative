@@ -12,11 +12,7 @@ const ICONS = {
 	check: 'check'
 } as const;
 
-const RTL_MIRROR = {
-	disclosure: { transform: [{ rotate: '180deg' }] },
-	external: { transform: [{ rotateY: '180deg' }] },
-	check: undefined
-} as const;
+const MIRRORED = { transform: [{ scaleX: -1 }] };
 
 const Indicator = ({ indicator }: { indicator: TIndicator }) => {
 	const { colors } = useTheme();
@@ -26,7 +22,7 @@ const Indicator = ({ indicator }: { indicator: TIndicator }) => {
 		<ListIcon
 			name={ICONS[indicator]}
 			color={isIOS ? iosColor : undefined}
-			style={I18nManager.isRTL ? RTL_MIRROR[indicator] : undefined}
+			style={I18nManager.isRTL && indicator !== 'check' ? MIRRORED : undefined}
 		/>
 	);
 };
