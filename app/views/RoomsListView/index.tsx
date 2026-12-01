@@ -62,9 +62,10 @@ const RoomsListView = memo(function RoomsListView() {
 	const navigation = useNavigation<NativeStackNavigationProp<ChatsStackParamList>>();
 	const { width } = useSafeAreaFrame();
 	const { bottom } = useSafeAreaInsets();
-	const getItemLayout = useGetItemLayout();
 	const { collapsedGroups, toggleGroup } = useCollapsedGroups();
 	const { subscriptions, loading } = useSubscriptions(collapsedGroups);
+	const listItems = searchEnabled ? searchResults : subscriptions;
+	const getItemLayout = useGetItemLayout(listItems);
 	const { onToggle, rowFadeIn, badgeFadeIn, badgeExiting, revealKey, coverEntering, coverExiting } = useSectionToggleAnimation(
 		collapsedGroups,
 		toggleGroup,
@@ -180,7 +181,7 @@ const RoomsListView = memo(function RoomsListView() {
 	return (
 		<>
 			<Animated.FlatList
-				data={searchEnabled ? searchResults : subscriptions}
+				data={listItems}
 				keyExtractor={item => `${item.rid}-${searchEnabled}`}
 				style={[styles.list, { backgroundColor: hasNativeHeaderBar ? colors.surfaceNeutral : colors.surfaceTint }]}
 				contentContainerStyle={[
