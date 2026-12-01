@@ -10,6 +10,7 @@ import { useAppSelector } from '../lib/hooks/useAppSelector';
 import useServer from '../lib/methods/useServer';
 import { type SettingsStackParamList } from '../stacks/types';
 import { handleLocalAuthentication, logUnlessUserCanceled } from '../lib/methods/helpers/localAuthentication';
+import { pressWithToggleHaptic } from '../lib/methods/helpers/haptics';
 import {
 	events,
 	getReportAnalyticsEventsValue,
@@ -100,7 +101,7 @@ const SecurityPrivacyView = ({ navigation }: ISecurityPrivacyViewProps) => {
 						title='Log_analytics_events'
 						testID='security-privacy-view-analytics-events'
 						right={() => <Switch value={analyticsEventsState} onValueChange={toggleAnalyticsEvents} />}
-						onPress={() => toggleAnalyticsEvents(!analyticsEventsState)}
+						onPress={pressWithToggleHaptic(analyticsEventsState, () => toggleAnalyticsEvents(!analyticsEventsState))}
 						additionalAccessibilityLabel={analyticsEventsState}
 						accessibilityRole='switch'
 					/>
@@ -109,7 +110,7 @@ const SecurityPrivacyView = ({ navigation }: ISecurityPrivacyViewProps) => {
 						title='Send_crash_report'
 						testID='security-privacy-view-crash-report'
 						right={() => <Switch value={crashReportState} onValueChange={toggleCrashReport} />}
-						onPress={() => toggleCrashReport(!crashReportState)}
+						onPress={pressWithToggleHaptic(crashReportState, () => toggleCrashReport(!crashReportState))}
 						additionalAccessibilityLabel={crashReportState}
 						accessibilityRole='switch'
 					/>

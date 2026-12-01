@@ -13,6 +13,7 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { showErrorAlertWithEMessage } from '~/lib/methods/helpers/info';
+import { pressWithSelectionHaptic } from '~/lib/methods/helpers/haptics';
 import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { saveNotificationSettings } from '~/lib/services/restApi';
@@ -59,10 +60,10 @@ const RenderListPicker = ({
 
 	const options: TActionSheetOptionsItem[] = OPTIONS[preference as TOptions].map(i => ({
 		title: I18n.t(i.label, { defaultValue: i.label, second: i.second }),
-		onPress: () => {
+		onPress: pressWithSelectionHaptic(option?.value === i.value, () => {
 			hideActionSheet();
 			selectOption(i);
-		},
+		}),
 		right: option?.value === i.value ? () => <CustomIcon name={'check'} size={20} color={colors.strokeHighlight} /> : undefined
 	}));
 

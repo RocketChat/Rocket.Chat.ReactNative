@@ -113,3 +113,10 @@ export const pressWithToggleHaptic = (isOn: boolean, toggle: () => void) => () =
 	haptics.toggle(!isOn);
 	toggle();
 };
+
+export const pressWithSelectionHaptic = (isSelected: boolean, select: () => void) => () => {
+	if (!isSelected) {
+		haptics.selection();
+	}
+	select();
+};

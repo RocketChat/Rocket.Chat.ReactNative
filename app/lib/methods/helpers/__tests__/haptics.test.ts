@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
 
-import { haptics, pressWithToggleHaptic } from '../haptics';
+import { haptics, pressWithSelectionHaptic, pressWithToggleHaptic } from '../haptics';
 
 const flushPromises = () => new Promise(resolve => setImmediate(resolve));
 
@@ -102,6 +102,18 @@ describe('haptics', () => {
 
 		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledWith(Haptics.AndroidHaptics.Toggle_On);
 		expect(toggle).toHaveBeenCalledTimes(1);
+	});
+
+	it('ticks only when a pressed choice changes the selection, and always selects', () => {
+		setPlatform('android', 34);
+		const select = jest.fn();
+
+		pressWithSelectionHaptic(true, select)();
+		expect(Haptics.performAndroidHapticsAsync).not.toHaveBeenCalled();
+
+		pressWithSelectionHaptic(false, select)();
+		expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledWith(Haptics.AndroidHaptics.Segment_Tick);
+		expect(select).toHaveBeenCalledTimes(2);
 	});
 
 	it('swallows a rejection when haptics are unavailable', async () => {

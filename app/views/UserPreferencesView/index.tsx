@@ -6,6 +6,7 @@ import { setUser } from '~/actions/login';
 import I18n from '~/i18n';
 import log, { logEvent, events } from '~/lib/methods/helpers/log';
 import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { pressWithToggleHaptic } from '~/lib/methods/helpers/haptics';
 import SafeAreaView from '~/containers/SafeAreaView';
 import * as List from '~/containers/List';
 import { getUserSelector } from '~/selectors/login';
@@ -140,7 +141,7 @@ const UserPreferencesView = ({ navigation }: IUserPreferencesViewProps) => {
 								testID='preferences-view-convert-ascii-to-emoji'
 							/>
 						)}
-						onPress={() => toggleConvertAsciiToEmoji(!convertAsciiEmoji)}
+						onPress={pressWithToggleHaptic(convertAsciiEmoji, () => toggleConvertAsciiToEmoji(!convertAsciiEmoji))}
 					/>
 					<List.Separator />
 					{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '6.10.0') ? (
@@ -154,7 +155,7 @@ const UserPreferencesView = ({ navigation }: IUserPreferencesViewProps) => {
 										testID='preferences-view-enable-mobile-ringing'
 									/>
 								)}
-								onPress={() => toggleEnableMobileRinging(!enableMobileRinging)}
+								onPress={pressWithToggleHaptic(enableMobileRinging, () => toggleEnableMobileRinging(!enableMobileRinging))}
 							/>
 							<List.Separator />
 						</>
