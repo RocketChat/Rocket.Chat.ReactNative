@@ -1,13 +1,15 @@
-import { forwardRef, type ReactNode, type RefObject } from 'react';
+import { type ComponentRef, forwardRef, type ReactNode, type RefObject } from 'react';
 import {
 	View,
 	StyleSheet,
 	type ViewStyle,
 	type StyleProp,
 	type AccessibilityActionEvent,
-	type AccessibilityActionInfo,
+	type AccessibilityProps,
 	TouchableOpacity,
 	TouchableHighlight,
+	type TouchableHighlightProps,
+	type TouchableOpacityProps,
 	type TouchableWithoutFeedbackProps
 } from 'react-native';
 import { withKeyboardFocus } from 'react-native-external-keyboard';
@@ -15,24 +17,27 @@ import { withKeyboardFocus } from 'react-native-external-keyboard';
 import { useTheme } from '~/theme';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 
+type TouchViewRef = ComponentRef<typeof View> | null;
+
 export interface ITouchProps extends TouchableWithoutFeedbackProps {
 	children: ReactNode;
 	accessible?: boolean;
 	accessibilityLabel?: string;
 	accessibilityHint?: string;
-	accessibilityActions?: AccessibilityActionInfo[];
+	accessibilityActions?: AccessibilityProps['accessibilityActions'];
 	onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
 	testID?: string;
 	rectButtonStyle?: StyleProp<ViewStyle>;
 	enabled?: boolean;
 	android_rippleColor?: string;
-	componentRef?: RefObject<View | null>;
+	componentRef?: RefObject<TouchViewRef>;
 }
 
-const Component = isIOS ? TouchableOpacity : TouchableHighlight;
-const KeyboardComponent = withKeyboardFocus(Component);
+const KeyboardComponent = isIOS
+	? withKeyboardFocus<TouchableOpacityProps, unknown, TouchViewRef>(TouchableOpacity)
+	: withKeyboardFocus<TouchableHighlightProps, unknown, TouchViewRef>(TouchableHighlight);
 
-const Touch = forwardRef<View, ITouchProps>(
+const Touch = forwardRef<ComponentRef<typeof View>, ITouchProps>(
 	(
 		{
 			children,
@@ -87,8 +92,7 @@ const Touch = forwardRef<View, ITouchProps>(
 		return (
 			<KeyboardComponent
 				ref={ref}
-				// Library types componentRef as RefObject<View>, but useRef<View>(null) yields RefObject<View | null>. The lib only reads .current with a null check, so the cast is safe.
-				componentRef={componentRef as RefObject<View>}
+				componentRef={componentRef}
 				onPress={onPress}
 				accessible={accessible}
 				accessibilityRole={props.accessibilityRole}
