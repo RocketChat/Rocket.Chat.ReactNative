@@ -41,6 +41,7 @@ let requestVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 'nu
 let extractionVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
 let waitingExtractions: Request[] = [];
 let isExtracting = false;
+let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 let running: Request[] = [];
 
 let eligibleWhenRequested: Record<Request, boolean> = { v1x: true, v1y: true, v2x: true, v2y: true };
@@ -54,6 +55,7 @@ let failedWithoutOwnError = false;
 let completeFileLeftWithoutThumbnail = false;
 let extractedIneligible = false;
 let extractedForOldGeneration = false;
+let startedOffScreenOverOnScreen = false;
 
 const videoOf = (r: Request): Video => (r === 'v1x' || r === 'v1y' ? 'v1' : 'v2');
 const firstSlot = (v: Video): Request => (v === 'v1' ? 'v1x' : 'v2x');
@@ -150,16 +152,28 @@ const getThumbnailAsync = (r: Request) => {
 	running.push(r);
 };
 
+const isOnScreen = (r: Request) => messageOnScreen[videoOf(r)];
+
+const findNextExtractionIndex = () => {
+	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
+	return newestOnScreen === -1 ? waitingExtractions.length - 1 : waitingExtractions.length - 1 - newestOnScreen;
+};
+
 const startNextExtraction = () => {
 	const hasNext = waitingExtractions.length > 0;
 	isExtracting = hasNext;
 	if (hasNext) {
-		stage[waitingExtractions[waitingExtractions.length - 1]] = 'started';
-		waitingExtractions.pop();
+		const index = findNextExtractionIndex();
+		const next = waitingExtractions[index];
+		startedOffScreenOverOnScreen =
+			startedOffScreenOverOnScreen ||
+			(!messageOnScreen[videoOf(next)] && waitingExtractions.some(waiting => messageOnScreen[videoOf(waiting)]));
+		stage[next] = 'started';
+		waitingExtractions = waitingExtractions.slice(0, index).concat(waitingExtractions.slice(index + 1));
 	}
 };
 
-const runNewestFirst = (r: Request) => {
+const runOnScreenFirst = (r: Request) => {
 	stage[r] = 'queued';
 	waitingExtractions.push(r);
 	if (!isExtracting) {
@@ -266,6 +280,11 @@ export const otherCopyMountsDuringDecryption = (v: Video) => {
 	underDocumentDirectory[v] = true;
 };
 
+export const messageScrollsOnOrOffScreen = (v: Video) => {
+	if (waitingExtractions.length === 0) return;
+	messageOnScreen[v] = !messageOnScreen[v];
+};
+
 /** @fair */
 export const versionCheckSettles = (r: Request, outcome: VersionReadOutcome) => {
 	if (stage[r] !== 'versionCheck') return;
@@ -290,7 +309,7 @@ export const diskCheckSettles = (r: Request, outcome: DiskCheckOutcome) => {
 	} else if (outcome === 'rejects') {
 		failOnOwnReadError(r);
 	} else {
-		runNewestFirst(r);
+		runOnScreenFirst(r);
 	}
 };
 
@@ -362,6 +381,9 @@ export const shownThumbnailIsOnDisk = () =>
 
 /** When a message mounts with the complete video file after its thumbnail failed on an older file, that request extracts a frame from the complete file or finds its thumbnail on disk, unless its own read fails. */
 export const completedVideoGetsThumbnail = () => !completeFileLeftWithoutThumbnail;
+
+/** When an extraction is taken from the queue while some waiting request's message is on screen, the one taken is on screen. */
+export const extractsOnScreenFirst = () => !startedOffScreenOverOnScreen;
 
 // eslint-disable-next-line no-unused-vars
 const entrySettled = (v: Video) => entries[v] !== 'pending';

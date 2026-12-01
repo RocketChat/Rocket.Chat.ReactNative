@@ -37,7 +37,7 @@ const thumbnailLabel = (vars: Vars, video: VideoName) => {
 };
 
 const videoLabel = (vars: Vars, video: VideoName) =>
-	`${thumbnailLabel(vars, video)}; ${fileLabel[vars.videoFile[video]]}${vars.thumbnailOnDisk[video] ? ', thumbnail file on disk' : ''}`;
+	`${thumbnailLabel(vars, video)}; ${fileLabel[vars.videoFile[video]]}${vars.thumbnailOnDisk[video] ? ', thumbnail file on disk' : ''}; message ${vars.messageOnScreen[video] ? 'on' : 'off'} screen`;
 
 export const title = 'Video thumbnail cache';
 
@@ -56,6 +56,7 @@ const stepLabels: Record<string, string | null> = {
 	fileDecrypted: 'the video is decrypted',
 	otherCopyMountsDuringDecryption:
 		'another copy of the message, already decrypted, mounts on the same file while it is still encrypted',
+	messageScrollsOnOrOffScreen: 'the message with the video scrolls on or off screen',
 	versionCheckSettles: 'the video version read before a retry answers',
 	diskCheckSettles: 'the disk check answers',
 	extractionStarts:
