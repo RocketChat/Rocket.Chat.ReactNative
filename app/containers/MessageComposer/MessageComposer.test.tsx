@@ -28,8 +28,10 @@ import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { RECORDING_SETTINGS } from '~/lib/constants/audio';
 import { useBackHandler } from '@react-native-community/hooks';
+import { haptics } from '~/lib/methods/helpers/haptics';
 
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('~/lib/methods/helpers/haptics');
 
 jest.mock('@react-native-community/hooks', () => ({
 	...jest.requireActual('@react-native-community/hooks'),
@@ -209,6 +211,7 @@ const mockEmojiKeyboard = (overrides: Partial<ReturnType<typeof EmojiKeyboardHoo
 
 beforeEach(() => {
 	(runSlashCommand as jest.Mock).mockClear();
+	jest.mocked(haptics.impact).mockClear();
 	// Default DB mocks used by autocomplete
 	(database.active.get as unknown as jest.Mock).mockImplementation(() => ({
 		query: jest.fn(() => ({ fetch: jest.fn(() => Promise.resolve([])) }))
@@ -691,6 +694,7 @@ describe('MessageComposer', () => {
 			await user.press(screen.getByTestId('message-composer-send'));
 			await waitFor(() => expect(screen.queryByTestId('autocomplete')).not.toBeOnTheScreen());
 			expect(runSlashCommand).toHaveBeenCalledWith('hello', 'rid', '', expect.any(String), undefined);
+			expect(haptics.impact).toHaveBeenCalledWith('light');
 			expect(onSendMessage).not.toHaveBeenCalled();
 		});
 
@@ -747,6 +751,7 @@ describe('MessageComposer', () => {
 			await user.press(screen.getByTestId('message-composer-send'));
 			expect(editRequest).toHaveBeenCalledTimes(1);
 			expect(editRequest).toHaveBeenCalledWith({ id, msg: `Message ${id}`, rid: 'rid' });
+			expect(haptics.impact).toHaveBeenCalledWith('light');
 		});
 	});
 
@@ -889,6 +894,7 @@ describe('MessageComposer', () => {
 			await screen.findByTestId('message-composer-attachment-0');
 			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
 			await user.press(screen.getByTestId('message-composer-send'));
+			expect(haptics.impact).toHaveBeenCalledWith('light');
 
 			await waitFor(() =>
 				expect(sendFileMessage).toHaveBeenCalledWith(

@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react-native';
-import * as Haptics from 'expo-haptics';
 
 import { clearInAppFeedback, removeInAppFeedback } from '~/actions/inAppFeedback';
+import { haptics } from '~/lib/methods/helpers/haptics';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { useInAppFeedback } from '../useInAppFeedback';
 
@@ -16,16 +16,12 @@ jest.mock('react-redux', () => ({
 jest.mock('@react-navigation/native', () => ({
 	useIsFocused: () => mockUseIsFocused()
 }));
-jest.mock('expo-haptics', () => ({
-	notificationAsync: jest.fn(),
-	NotificationFeedbackType: { Success: 'success' }
-}));
+jest.mock('~/lib/methods/helpers/haptics');
 jest.mock('~/lib/methods/userPreferences', () => ({
 	__esModule: true,
 	default: { getBool: jest.fn(() => null) }
 }));
 
-const mockNotificationAsync = Haptics.notificationAsync as jest.Mock;
 const mockGetBool = UserPreferences.getBool as jest.Mock;
 
 describe('useInAppFeedback', () => {
@@ -41,7 +37,7 @@ describe('useInAppFeedback', () => {
 		renderHook(() => useInAppFeedback());
 		renderHook(() => useInAppFeedback());
 
-		expect(mockNotificationAsync).toHaveBeenCalledTimes(1);
+		expect(haptics.success).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not fire a haptic when unfocused', () => {
@@ -49,7 +45,7 @@ describe('useInAppFeedback', () => {
 
 		renderHook(() => useInAppFeedback());
 
-		expect(mockNotificationAsync).not.toHaveBeenCalled();
+		expect(haptics.success).not.toHaveBeenCalled();
 	});
 
 	it('does not fire a haptic when the slice is empty', () => {
@@ -58,7 +54,7 @@ describe('useInAppFeedback', () => {
 
 		renderHook(() => useInAppFeedback());
 
-		expect(mockNotificationAsync).not.toHaveBeenCalled();
+		expect(haptics.success).not.toHaveBeenCalled();
 	});
 
 	it('dispatches clearInAppFeedback on mount and unmount', () => {
@@ -83,6 +79,6 @@ describe('useInAppFeedback', () => {
 
 		expect(mockDispatch).toHaveBeenCalledWith(removeInAppFeedback('msg-1'));
 		expect(mockDispatch).toHaveBeenCalledWith(removeInAppFeedback('msg-2'));
-		expect(mockNotificationAsync).toHaveBeenCalledTimes(1);
+		expect(haptics.success).toHaveBeenCalledTimes(1);
 	});
 });

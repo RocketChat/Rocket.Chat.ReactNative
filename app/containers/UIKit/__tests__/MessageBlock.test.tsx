@@ -155,7 +155,7 @@ describe('MessageBlock', () => {
 		fireEvent(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0'), 'longPress');
 
 		expect(Clipboard.setString).toHaveBeenCalledWith('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940');
-		expect(emit).toHaveBeenCalledWith(LISTENER, { message: 'Copied to clipboard!' });
+		expect(emit).toHaveBeenCalledWith(LISTENER, { message: 'Copied to clipboard!', outcome: 'success' });
 		emit.mockRestore();
 	});
 

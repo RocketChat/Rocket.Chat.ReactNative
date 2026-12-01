@@ -1,5 +1,4 @@
 import { Text, View, Pressable } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { type ReactElement } from 'react';
 
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
@@ -52,15 +51,10 @@ const CallActionButton = ({
 		return variant === 'danger' ? colors.buttonBackgroundDangerDefault : colors.buttonBackgroundSecondaryDefault;
 	};
 
-	const handlePress = () => {
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-		onPress();
-	};
-
 	return (
 		<View style={styles.actionButtonCell}>
 			<Pressable
-				onPress={handlePress}
+				onPress={onPress}
 				disabled={disabled}
 				style={({ pressed }) => [
 					styles.actionButton,

@@ -6,6 +6,7 @@ import * as List from '~/containers/List';
 import { checkedStateLabel } from '~/containers/List/native/utils/itemProps';
 import I18n from '~/i18n';
 import { useTheme } from '~/theme';
+import { pressWithSelectionHaptic } from '~/lib/methods/helpers/haptics';
 import sharedStyles from '~/views/Styles';
 import { type TAlertDisplayType } from '..';
 
@@ -62,10 +63,10 @@ const ListPicker = ({
 			title: i.label,
 			subtitle: i?.description || undefined,
 			accessibilityLabel: `${i.label}. ${i?.description || ''}. ${checkedStateLabel(option?.value === i.value)}`,
-			onPress: () => {
+			onPress: pressWithSelectionHaptic(option?.value === i.value, () => {
 				hideActionSheet();
 				onChangeValue(i.value);
-			},
+			}),
 			right: option?.value === i.value ? () => <CustomIcon name={'check'} size={20} color={colors.strokeHighlight} /> : undefined
 		}));
 

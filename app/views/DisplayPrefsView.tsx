@@ -19,6 +19,8 @@ import { useAppSelector } from '../lib/hooks/useAppSelector';
 import { useIsCustomCategoriesAvailable } from './RoomsListView/hooks/useSidebarCategories';
 import { useMasterDetail } from '../lib/hooks/useMasterDetail';
 import { headerLeftCloseModal } from '../lib/methods/helpers/navigation/headerActions';
+import { pressWithToggleHaptic } from '../lib/methods/helpers/haptics';
+import { useDisplayShortcuts } from './CategorySettingsView/hooks/useDisplayShortcuts';
 
 const DisplayPrefsView = (): ReactElement => {
 	const navigation = useNavigation<NativeStackNavigationProp<DisplayPrefStackParamList, 'DisplayPrefsView'>>();
@@ -28,6 +30,7 @@ const DisplayPrefsView = (): ReactElement => {
 	);
 	const isCustomCategoriesAvailable = useIsCustomCategoriesAvailable();
 	const dispatch = useDispatch();
+	const display = useDisplayShortcuts();
 	const isMasterDetail = useMasterDetail();
 
 	useLayoutEffect(() => {
@@ -45,12 +48,12 @@ const DisplayPrefsView = (): ReactElement => {
 
 	const sortByName = () => {
 		logEvent(events.DP_SORT_CHANNELS_BY_NAME);
-		setSortPreference({ sortBy: SortBy.Alphabetical });
+		display.setSortBy(SortBy.Alphabetical);
 	};
 
 	const sortByActivity = () => {
 		logEvent(events.DP_SORT_CHANNELS_BY_ACTIVITY);
-		setSortPreference({ sortBy: SortBy.Activity });
+		display.setSortBy(SortBy.Activity);
 	};
 
 	const toggleCategories = () => {
@@ -75,12 +78,12 @@ const DisplayPrefsView = (): ReactElement => {
 
 	const displayExpanded = () => {
 		logEvent(events.DP_DISPLAY_EXPANDED);
-		setSortPreference({ displayMode: DisplayMode.Expanded });
+		display.setDisplayMode(DisplayMode.Expanded);
 	};
 
 	const displayCondensed = () => {
 		logEvent(events.DP_DISPLAY_CONDENSED);
-		setSortPreference({ displayMode: DisplayMode.Condensed });
+		display.setDisplayMode(DisplayMode.Condensed);
 	};
 
 	const renderCheckBox = (value: boolean, onValueChange: () => void) => (
@@ -136,7 +139,7 @@ const DisplayPrefsView = (): ReactElement => {
 						title='Avatars'
 						testID='display-pref-view-avatars'
 						right={() => renderAvatarSwitch(showAvatar)}
-						onPress={toggleAvatar}
+						onPress={pressWithToggleHaptic(showAvatar, toggleAvatar)}
 						additionalAccessibilityLabel={showAvatar}
 						accessibilityRole='switch'
 					/>
@@ -173,7 +176,7 @@ const DisplayPrefsView = (): ReactElement => {
 						title='Unread'
 						testID='display-pref-view-unread'
 						left={() => <List.Icon name='flag' />}
-						onPress={toggleUnread}
+						onPress={pressWithToggleHaptic(showUnread, toggleUnread)}
 						right={() => renderCheckBox(showUnread, toggleUnread)}
 						additionalAccessibilityLabel={showUnread}
 						accessibilityRole='checkbox'
@@ -183,7 +186,7 @@ const DisplayPrefsView = (): ReactElement => {
 						title='Favorites'
 						testID='display-pref-view-favorites'
 						left={() => <List.Icon name='star' />}
-						onPress={toggleGroupByFavorites}
+						onPress={pressWithToggleHaptic(showFavorites, toggleGroupByFavorites)}
 						right={() => renderCheckBox(showFavorites, toggleGroupByFavorites)}
 						additionalAccessibilityLabel={showFavorites}
 						accessibilityRole='checkbox'
@@ -193,7 +196,7 @@ const DisplayPrefsView = (): ReactElement => {
 						title='Categories'
 						testID='display-pref-view-categories'
 						left={() => <List.Icon name='group-by-type' />}
-						onPress={toggleCategories}
+						onPress={pressWithToggleHaptic(groupByType, toggleCategories)}
 						right={() => renderCheckBox(groupByType, toggleCategories)}
 						additionalAccessibilityLabel={groupByType}
 						accessibilityRole='checkbox'

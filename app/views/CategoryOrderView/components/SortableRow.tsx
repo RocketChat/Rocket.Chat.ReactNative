@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { type ReactElement } from 'react';
 import { type AccessibilityActionEvent, StyleSheet } from 'react-native';
 import { type PanGesture, usePanGesture } from 'react-native-gesture-handler';
@@ -11,6 +10,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import i18n from '~/i18n';
 import { moveIndex, orderedIds, type SortablePositions } from '../sortablePositions';
 
@@ -24,10 +24,6 @@ const styles = StyleSheet.create({
 		right: 0
 	}
 });
-
-const triggerPickUpHaptic = () => {
-	Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-};
 
 interface ISortableRow {
 	id: string;
@@ -77,7 +73,7 @@ const SortableRow = ({
 			activeId.set(id);
 			isLifted.set(true);
 			dragStartOffset.set(offset.value);
-			scheduleOnRN(triggerPickUpHaptic);
+			scheduleOnRN(haptics.dragStart);
 		},
 		onUpdate: event => {
 			if (activeId.value !== id) {

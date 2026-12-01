@@ -11,6 +11,7 @@ import { type ISidebarCategory } from '~/definitions/IUser';
 import { DisplayMode, SortBy } from '~/lib/constants/constantDisplayMode';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
+import { pressWithToggleHaptic } from '~/lib/methods/helpers/haptics';
 import { startCategoryDraft } from '~/views/CreateCategoryView/hooks/useCategoryDraftStore';
 import { useCategoryUnreadToggles } from './hooks/useCategoryUnreadToggles';
 import { useSettingsCategory } from './hooks/useSettingsCategory';
@@ -84,7 +85,7 @@ const CategorySettings = ({ category, title }: { category: ISidebarCategory; tit
 							disabled={unread.alwaysDisplayDisabled}
 						/>
 					)}
-					onPress={unread.toggleShowUnreads}
+					onPress={pressWithToggleHaptic(unread.showUnreads, unread.toggleShowUnreads)}
 					disabled={unread.alwaysDisplayDisabled}
 					additionalAccessibilityLabel={unread.showUnreads}
 					accessibilityRole='switch'
@@ -102,7 +103,7 @@ const CategorySettings = ({ category, title }: { category: ISidebarCategory; tit
 							disabled={unread.keepOnTopDisabled}
 						/>
 					)}
-					onPress={unread.toggleKeepUnreadsOnTop}
+					onPress={pressWithToggleHaptic(unread.keepUnreadsOnTop, unread.toggleKeepUnreadsOnTop)}
 					disabled={unread.keepOnTopDisabled}
 					additionalAccessibilityLabel={unread.keepUnreadsOnTop}
 					accessibilityRole='switch'
@@ -137,7 +138,7 @@ const CategorySettings = ({ category, title }: { category: ISidebarCategory; tit
 					testID='category-settings-view-avatars'
 					left={() => <List.Icon name='avatar' />}
 					right={() => <Switch accessible={false} value={display.showAvatar} onValueChange={display.toggleAvatar} />}
-					onPress={display.toggleAvatar}
+					onPress={pressWithToggleHaptic(display.showAvatar, display.toggleAvatar)}
 					additionalAccessibilityLabel={display.showAvatar}
 					accessibilityRole='switch'
 				/>

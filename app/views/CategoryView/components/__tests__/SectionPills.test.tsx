@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import * as Haptics from 'expo-haptics';
 import { ScrollView } from 'react-native';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import SectionPills from '../SectionPills';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 const sections = [
 	{ header: 'Unread', title: 'Unread' },
@@ -31,8 +33,18 @@ describe('SectionPills', () => {
 
 		fireEvent.press(screen.getByTestId('category-view-section-Unread'));
 
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+		expect(haptics.selection).toHaveBeenCalledTimes(1);
 		expect(onSelect).toHaveBeenCalledWith('Unread', 'Unread');
+	});
+
+	it('plays no haptic when the pill pressed is already selected', () => {
+		const onSelect = jest.fn();
+		render(<SectionPills sections={sections} selectedHeader='catWork' onSelect={onSelect} />);
+
+		fireEvent.press(screen.getByTestId('category-view-section-catWork'));
+
+		expect(haptics.selection).not.toHaveBeenCalled();
+		expect(onSelect).toHaveBeenCalledWith('catWork', 'Work Stuff');
 	});
 
 	it('scrolls to the opened section only on its first layout', () => {

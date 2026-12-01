@@ -95,7 +95,7 @@ it('finishes the flow with the created category when assigning its rooms fails',
 
 	expect(store.getState().login.user.sidebarCategories).toContainEqual(expect.objectContaining({ name: 'Work' }));
 	expect(showErrorAlert).toHaveBeenCalledWith('Category created, but its rooms could not be added', 'Oops!');
-	expect(emit).toHaveBeenCalledWith(LISTENER, { message: 'Category created' });
+	expect(emit).toHaveBeenCalledWith(LISTENER, { message: 'Category created', outcome: 'success' });
 	expect(Navigation.popTo).toHaveBeenCalledWith('DrawerNavigator');
 });
 

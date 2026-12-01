@@ -23,6 +23,7 @@ import { type IApplicationState } from '../definitions/redux';
 import { type TServerModel } from '../definitions/IServer';
 import Switch from '../containers/Switch';
 import { showErrorAlert } from '../lib/methods/helpers/info';
+import { pressWithToggleHaptic } from '../lib/methods/helpers/haptics';
 
 const DEFAULT_BIOMETRY = false;
 
@@ -331,7 +332,7 @@ class ScreenLockConfigView extends Component<IScreenLockConfigViewProps, IScreen
 							title='Local_authentication_unlock_option'
 							right={() => this.renderAutoLockSwitch()}
 							additionalAccessibilityLabel={autoLock}
-							onPress={Force_Screen_Lock ? undefined : this.toggleAutoLock}
+							onPress={Force_Screen_Lock ? undefined : pressWithToggleHaptic(autoLock, this.toggleAutoLock)}
 							disabled={Force_Screen_Lock}
 							accessibilityRole='switch'
 						/>

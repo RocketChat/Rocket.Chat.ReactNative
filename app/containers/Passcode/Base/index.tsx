@@ -3,8 +3,8 @@ import { Col, Grid, Row } from 'react-native-easy-grid';
 import range from 'lodash/range';
 import { type View } from 'react-native';
 import * as Animatable from 'react-native-animatable';
-import * as Haptics from 'expo-haptics';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import styles from './styles';
 import Button from './Button';
 import Dots from './Dots';
@@ -53,7 +53,7 @@ const Base = forwardRef<IBase, IPasscodeBase>(
 		const wrongPasscode = () => {
 			clearPasscode();
 			dotsRef?.current?.shake?.(500);
-			Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+			haptics.error();
 		};
 
 		const animate = (animation: Animatable.Animation, duration = 500) => {

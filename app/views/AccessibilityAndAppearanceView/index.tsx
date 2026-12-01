@@ -10,6 +10,7 @@ import { type AccessibilityStackParamList } from '~/stacks/types';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { useUserPreferences } from '~/lib/methods/userPreferences';
 import { headerLeftDrawer } from '~/lib/methods/helpers/navigation/headerActions';
+import { pressWithToggleHaptic } from '~/lib/methods/helpers/haptics';
 import {
 	USER_MENTIONS_PREFERENCES_KEY,
 	ROOM_MENTIONS_PREFERENCES_KEY,
@@ -85,7 +86,7 @@ const AccessibilityAndAppearanceView = () => {
 						testID='accessibility-autoplay-gifs-switch'
 						title='Autoplay_gifs'
 						right={renderAutoplayGifs}
-						onPress={toggleAutoplayGifs}
+						onPress={pressWithToggleHaptic(!!autoplayGifs, toggleAutoplayGifs)}
 						accessibilityRole='switch'
 						additionalAccessibilityLabel={autoplayGifs}
 						additionalAccessibilityLabelCheck
@@ -95,7 +96,7 @@ const AccessibilityAndAppearanceView = () => {
 						testID='accessibility-mentions-with-at-symbol-switch'
 						title='Mentions_With_@_Symbol'
 						right={renderMentionsWithAtSymbolSwitch}
-						onPress={toggleMentionsWithAtSymbol}
+						onPress={pressWithToggleHaptic(!!mentionsWithAtSymbol, toggleMentionsWithAtSymbol)}
 						accessibilityRole='switch'
 						additionalAccessibilityLabel={mentionsWithAtSymbol}
 						additionalAccessibilityLabelCheck
@@ -105,7 +106,7 @@ const AccessibilityAndAppearanceView = () => {
 						testID='accessibility-rooms-with-hashtag-symbol-switch'
 						title='Rooms_With_#_Symbol'
 						right={renderRoomsWithHashTagSwitch}
-						onPress={toggleRoomsWithHashTag}
+						onPress={pressWithToggleHaptic(!!roomsWithHashTagSymbol, toggleRoomsWithHashTag)}
 						accessibilityRole='switch'
 						additionalAccessibilityLabel={roomsWithHashTagSymbol}
 						additionalAccessibilityLabelCheck

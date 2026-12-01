@@ -1,12 +1,13 @@
 import { type BiometricInvalidationReason } from '~/definitions/IBiometricTrustStore';
 import { type ILoginCredentials } from '~/definitions/ILoginCredentials';
 import { type IEmitUserInteraction } from '~/containers/UIKit/interfaces';
+import { type IToastPayload } from '~/containers/Toast/toastHosts';
 import log from './log';
 
 type TEventEmitterEmmitArgs =
 	| { rid: string }
 	| { server: string }
-	| { message: string }
+	| IToastPayload
 	| { method: string }
 	| { invalid: boolean }
 	| { force: boolean }

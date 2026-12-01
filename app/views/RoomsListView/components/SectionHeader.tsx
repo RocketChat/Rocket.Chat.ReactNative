@@ -1,8 +1,8 @@
-import * as Haptics from 'expo-haptics';
 import { memo, useState } from 'react';
 import { type GestureResponderEvent, Pressable, Text, View } from 'react-native';
 import Animated, { type EntryExitAnimationFunction } from 'react-native-reanimated';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { CustomIcon } from '~/containers/CustomIcon';
 import UnreadBadge from '~/containers/UnreadBadge';
 import i18n from '~/i18n';
@@ -49,13 +49,10 @@ const SectionHeader = ({
 	const hasHiddenUnread = collapsed && !!unread;
 	const showsCollapsed = collapsed || !!empty;
 
-	const onPressOpen = () => {
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-		onOpen(header, sectionTitle);
-	};
+	const onPressOpen = () => onOpen(header, sectionTitle);
 
 	const onPressToggle = (event: GestureResponderEvent) => {
-		Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+		haptics.impact('light');
 		const { currentTarget } = event;
 		if (typeof currentTarget === 'number') {
 			return;

@@ -96,7 +96,7 @@ const SettingsView = (): ReactElement => {
 
 	const saveToClipboard = async (content: string) => {
 		await Clipboard.setString(content);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard'), outcome: 'success' });
 	};
 
 	const copyServerVersion = () => {

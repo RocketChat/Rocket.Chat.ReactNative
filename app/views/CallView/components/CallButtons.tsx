@@ -13,6 +13,7 @@ import Dialpad from './Dialpad/Dialpad';
 import { useCallLayoutMode } from '../useCallLayoutMode';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { type TIconsName } from '~/containers/CustomIcon';
+import { pressWithToggleHaptic } from '~/lib/methods/helpers/haptics';
 
 interface ICallButtonConfig {
 	testID: string;
@@ -70,7 +71,7 @@ export const CallButtons = () => {
 			testID: 'call-view-speaker',
 			icon: isSpeakerOn ? 'volume' : 'volume-off',
 			label: I18n.t('Speaker'),
-			onPress: toggleSpeaker,
+			onPress: pressWithToggleHaptic(isSpeakerOn, toggleSpeaker),
 			variant: isSpeakerOn ? 'active' : 'default',
 			disabled: speakerDisabled
 		},
@@ -78,7 +79,7 @@ export const CallButtons = () => {
 			testID: 'call-view-hold',
 			icon: 'pause-shape-unfilled',
 			label: isOnHold ? I18n.t('Unhold') : I18n.t('Hold'),
-			onPress: toggleHold,
+			onPress: pressWithToggleHaptic(isOnHold, toggleHold),
 			variant: isOnHold ? 'active' : 'default',
 			disabled: isConnecting
 		},
@@ -86,7 +87,7 @@ export const CallButtons = () => {
 			testID: 'call-view-mute',
 			icon: isMuted ? 'mic-off' : 'mic',
 			label: isMuted ? I18n.t('Unmute') : I18n.t('Mute'),
-			onPress: toggleMute,
+			onPress: pressWithToggleHaptic(isMuted, toggleMute),
 			variant: isMuted ? 'active' : 'default',
 			disabled: isConnecting
 		},

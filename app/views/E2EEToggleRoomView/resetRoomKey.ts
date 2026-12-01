@@ -34,13 +34,13 @@ export const resetRoomKey = (rid: string) => {
 						}
 
 						await e2eResetRoomKey(rid, e2eKey, e2eKeyId);
-						showToast(I18n.t('Encryption_keys_reset'));
+						showToast(I18n.t('Encryption_keys_reset'), 'success');
 					} catch (e) {
 						if (isTwoFactorCancelled(e)) {
 							return;
 						}
 						log(e);
-						showToast(I18n.t('Encryption_keys_failed'));
+						showToast(I18n.t('Encryption_keys_failed'), 'error');
 					}
 				}
 			}

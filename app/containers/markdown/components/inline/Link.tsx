@@ -45,7 +45,7 @@ const Link = ({ value, children }: ILinkProps) => {
 			return;
 		}
 		Clipboard.setString(src.value);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard'), outcome: 'success' });
 	};
 
 	return (

@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import * as Haptics from 'expo-haptics';
 import { type EntryExitAnimationFunction } from 'react-native-reanimated';
 
+import { haptics } from '~/lib/methods/helpers/haptics';
 import SectionHeader from '../SectionHeader';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 const noAnimation: EntryExitAnimationFunction = () => ({ initialValues: {}, animations: {} });
 
@@ -29,12 +31,12 @@ describe('SectionHeader', () => {
 		jest.clearAllMocks();
 	});
 
-	it('opens the category with a haptic when the title is pressed', () => {
+	it('opens the category without a haptic when the title is pressed', () => {
 		const { onOpen } = renderSectionHeader();
 
 		fireEvent.press(screen.getByTestId('rooms-list-section-open-catWork'));
 
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+		expect(haptics.impact).not.toHaveBeenCalled();
 		expect(onOpen).toHaveBeenCalledWith('catWork', 'Work Stuff');
 	});
 
@@ -65,7 +67,7 @@ describe('SectionHeader', () => {
 		fireEvent.press(screen.getByTestId('rooms-list-section-catWork'), pressEvent);
 
 		expect(onToggle).toHaveBeenCalledWith('catWork', 148);
-		expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+		expect(haptics.impact).toHaveBeenCalledWith('light');
 	});
 
 	it('shows an empty category as collapsed, ignores its toggle and still opens it', () => {

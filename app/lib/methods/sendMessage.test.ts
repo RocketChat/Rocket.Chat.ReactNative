@@ -311,7 +311,7 @@ describe('sendMessage', () => {
 			const message = { mentions: [{ _id: 'mentioned' }], channels: [{ _id: 'channel' }] };
 			mockPost.mockImplementation(() => Promise.resolve({ success: true, message }));
 
-			await sendMessage(rid, 'hello', undefined, user);
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(true);
 
 			const record = createdRecord('messages');
 			expect(record.status).toBe(messagesStatus.SENT);
@@ -387,10 +387,24 @@ describe('sendMessage', () => {
 			expect(record.status).toBe(messagesStatus.SENT);
 		});
 
+		it('counts the send as accepted and never marks it errored when the reply cannot be read', async () => {
+			const unreadableReply = Object.defineProperty({}, 'reactions', {
+				get: () => {
+					throw new Error('unreadable reply');
+				}
+			});
+			mockPost.mockImplementation(() => Promise.resolve({ success: true, message: unreadableReply }));
+
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(true);
+
+			expect(createdRecord('messages').status).toBe(messagesStatus.TEMP);
+			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'unreadable reply' }));
+		});
+
 		it('marks the message as errored when the server answers success: false', async () => {
 			mockPost.mockImplementation(() => Promise.resolve({ success: false }));
 
-			await sendMessage(rid, 'hello', undefined, user);
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(false);
 
 			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
 		});
@@ -398,7 +412,7 @@ describe('sendMessage', () => {
 		it('marks the message as errored when the request rejects', async () => {
 			mockPost.mockImplementation(() => Promise.reject(new Error('offline')));
 
-			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBeUndefined();
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(false);
 
 			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
 		});
@@ -408,7 +422,7 @@ describe('sendMessage', () => {
 		it('logs and skips the request when the write fails', async () => {
 			mockDbBatch.mockImplementationOnce(() => Promise.reject(new Error('batch failed')));
 
-			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBeUndefined();
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(false);
 
 			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'batch failed' }));
 			expect(mockPost).not.toHaveBeenCalled();
@@ -417,7 +431,7 @@ describe('sendMessage', () => {
 		it('logs and writes nothing when encryption fails', async () => {
 			mockEncryptMessage.mockImplementation(() => Promise.reject(new Error('encryption failed')));
 
-			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBeUndefined();
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(false);
 
 			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'encryption failed' }));
 			expect(mockDbBatch).not.toHaveBeenCalled();
@@ -427,7 +441,7 @@ describe('sendMessage', () => {
 		it('stores the message as errored and posts nothing when the encrypted room has no session key', async () => {
 			mockEncryptMessage.mockResolvedValue(undefined);
 
-			await sendMessage(rid, 'hello', undefined, user);
+			await expect(sendMessage(rid, 'hello', undefined, user)).resolves.toBe(false);
 
 			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
 			expect(mockPost).not.toHaveBeenCalled();

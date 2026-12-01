@@ -22,7 +22,7 @@ export const useSaveCategoryRooms = (categoryId: string, initialRoomIds: string[
 			if (removedRoomIds.length > 0) {
 				await setRoomsCategory(removedRoomIds, null);
 			}
-			EventEmitter.emit(LISTENER, { message: I18n.t('Category_saved') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Category_saved'), outcome: 'success' });
 			navigation.dispatch(StackActions.popTo('CategorySettingsView', { categoryId }));
 		} catch (error) {
 			alertCategoryError(error);

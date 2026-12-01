@@ -15,7 +15,7 @@ export const useDeleteCategory = (category: ISidebarCategory, roomIds: string[])
 			if (!isDeleted) {
 				return;
 			}
-			EventEmitter.emit(LISTENER, { message: I18n.t('Category_deleted', { name: category.name }) });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Category_deleted', { name: category.name }), outcome: 'success' });
 		} catch (error) {
 			alertCategoryError(error);
 		}

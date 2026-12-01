@@ -6,6 +6,7 @@ import { CustomIcon } from '~/containers/CustomIcon';
 import * as List from '~/containers/List';
 import I18n from '~/i18n';
 import { useTheme } from '~/theme';
+import { pressWithSelectionHaptic } from '~/lib/methods/helpers/haptics';
 import sharedStyles from '../Styles';
 
 const styles = StyleSheet.create({
@@ -62,10 +63,10 @@ const ListPicker = ({
 	const getOptions = (): TActionSheetOptionsItem[] =>
 		OPTIONS[preference].map(i => ({
 			title: I18n.t(i.label, { defaultValue: i.label }),
-			onPress: () => {
+			onPress: pressWithSelectionHaptic(option?.value === i.value, () => {
 				hideActionSheet();
 				selectOption(i.value);
-			},
+			}),
 			right: option?.value === i.value ? () => <CustomIcon name={'check'} size={20} color={colors.fontHint} /> : undefined
 		}));
 

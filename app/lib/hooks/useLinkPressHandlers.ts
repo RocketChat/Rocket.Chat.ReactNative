@@ -19,7 +19,7 @@ export const useLinkPressHandlers = (url?: string) => {
 			return;
 		}
 		Clipboard.setString(url);
-		showToast(I18n.t('Copied_to_clipboard'));
+		showToast(I18n.t('Copied_to_clipboard'), 'success');
 	};
 
 	return { onPress, onLongPress };

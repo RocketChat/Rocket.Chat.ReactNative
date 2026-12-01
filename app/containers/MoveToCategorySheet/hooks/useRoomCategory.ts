@@ -33,7 +33,7 @@ export const useRoomCategory = (room: TRoomPlacement) => {
 			if (customCategoryNames.has(categoryId) && categoryId !== currentCategoryId) {
 				showCustomCategories();
 			}
-			EventEmitter.emit(LISTENER, { message: I18n.t('Category_saved') });
+			EventEmitter.emit(LISTENER, { message: I18n.t('Category_saved'), outcome: 'success' });
 		} catch (error) {
 			alertCategoryError(error);
 		}

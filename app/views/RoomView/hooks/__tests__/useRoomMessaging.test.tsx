@@ -5,7 +5,10 @@ import { sendMessage as sendMessageRequest } from '~/lib/methods/sendMessage';
 import { Review } from '~/lib/methods/helpers/review';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { MessageActionProvider, useMessageAction } from '~/containers/message/stores/MessageActionStore';
+import { haptics } from '~/lib/methods/helpers/haptics';
 import { useRoomMessaging } from '../useRoomMessaging';
+
+jest.mock('~/lib/methods/helpers/haptics');
 
 jest.mock('~/lib/methods/sendMessage', () => ({
 	sendMessage: jest.fn()
@@ -49,9 +52,9 @@ const mockLogEvent = logEvent as jest.Mock;
 const mockLog = log as unknown as jest.Mock;
 
 const createDeferred = () => {
-	let resolve!: () => void;
+	let resolve!: (sent?: boolean) => void;
 	let reject!: (error: Error) => void;
-	const promise = new Promise<void>((promiseResolve, promiseReject) => {
+	const promise = new Promise<boolean | undefined>((promiseResolve, promiseReject) => {
 		resolve = promiseResolve;
 		reject = promiseReject;
 	});
@@ -110,7 +113,7 @@ describe('useRoomMessaging', () => {
 		expect(mockReview).not.toHaveBeenCalled();
 
 		await act(async () => {
-			deferred.resolve();
+			deferred.resolve(true);
 			await sendPromise;
 		});
 
@@ -128,7 +131,7 @@ describe('useRoomMessaging', () => {
 		expect(mockReview).not.toHaveBeenCalled();
 
 		await act(async () => {
-			deferred.resolve();
+			deferred.resolve(true);
 			await Promise.resolve();
 		});
 
@@ -165,5 +168,37 @@ describe('useRoomMessaging', () => {
 		expect(mockSendMessageRequest).not.toHaveBeenCalled();
 		expect(mockLogEvent).not.toHaveBeenCalled();
 		expect(result.current.messageActionStore.getState().action).toEqual({ kind: 'quote', messageIds: ['quoted-message'] });
+	});
+
+	it('plays an error without success side effects when the send fails', async () => {
+		const deferred = createDeferred();
+		mockSendMessageRequest.mockReturnValue(deferred.promise);
+		const { result } = renderRoomMessaging();
+		const clearLastSeen = require('../useRoomInit').useRoomInit.mock.results[0].value.clearLastSeen as jest.Mock;
+
+		act(() => result.current.sendMessage('hello'));
+
+		await act(async () => {
+			deferred.resolve(false);
+			await Promise.resolve();
+		});
+
+		expect(haptics.error).toHaveBeenCalledTimes(1);
+		expect(clearLastSeen).not.toHaveBeenCalled();
+		expect(mockReview).not.toHaveBeenCalled();
+	});
+
+	it('plays no error haptic when the message is sent', async () => {
+		const deferred = createDeferred();
+		mockSendMessageRequest.mockReturnValue(deferred.promise);
+		const { result } = renderRoomMessaging();
+
+		act(() => result.current.sendMessage('hello'));
+		await act(async () => {
+			deferred.resolve(true);
+			await Promise.resolve();
+		});
+
+		expect(haptics.error).not.toHaveBeenCalled();
 	});
 });
