@@ -11,13 +11,13 @@ import { fileDownload } from '~/lib/methods/helpers/fileDownload';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
-import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
+import { CustomIcon } from '~/containers/CustomIcon';
+import RCActivityIndicator from '~/containers/ActivityIndicator';
 import { LISTENER } from '~/containers/Toast';
 import Markdown from '~/containers/markdown';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
-import BlurComponent from '../OverlayComponent';
 import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
@@ -44,7 +44,12 @@ const styles = StyleSheet.create({
 		...sharedStyles.textRegular,
 		fontSize: 12
 	},
-	playIndicator: {
+	frame: {
+		...StyleSheet.absoluteFill,
+		borderWidth: 1,
+		borderRadius: 4
+	},
+	indicator: {
 		...StyleSheet.absoluteFill,
 		alignItems: 'center',
 		justifyContent: 'center'
@@ -81,48 +86,60 @@ const CancelIndicator = () => {
 	);
 };
 
-const VideoFrame = ({ uri }: { uri: string }) => {
+const PlayBadge = ({ overFrame }: { overFrame: boolean }) => {
 	const { colors } = useTheme();
-	return (
-		<>
-			<Image
-				source={{ uri: encodeAttachmentUrl(uri) }}
-				style={[messageStyles.image, { borderColor: colors.strokeLight, borderWidth: 1, backgroundColor: colors.surfaceNeutral }]}
-				contentFit='cover'
-				enforceEarlyResizing
-				recyclingKey={uri}
-			/>
-			<View style={styles.playIndicator}>
-				{hasLiquidGlass ? (
-					<GlassView style={styles.playGlass} glassEffectStyle='clear' colorScheme='dark'>
-						<CustomIcon name='play-shape-filled' size={26} color={colors.fontPureWhite} />
-					</GlassView>
-				) : (
-					<CustomIcon name='play-filled' size={54} color={colors.fontPureWhite} style={styles.playIconShadow} />
-				)}
-			</View>
-		</>
-	);
+	const iconColor = overFrame ? colors.fontPureWhite : colors.fontDefault;
+	if (hasLiquidGlass) {
+		return (
+			<GlassView style={styles.playGlass} glassEffectStyle='clear' colorScheme='dark'>
+				<CustomIcon name='play-shape-filled' size={26} color={iconColor} />
+			</GlassView>
+		);
+	}
+	return <CustomIcon name='play-filled' size={54} color={iconColor} style={overFrame ? styles.playIconShadow : undefined} />;
+};
+
+const StatusIndicator = ({
+	status,
+	encrypted,
+	overFrame
+}: {
+	status: TDownloadState;
+	encrypted: boolean;
+	overFrame: boolean;
+}) => {
+	if (status === 'loading') {
+		return <RCActivityIndicator size={54} />;
+	}
+	if (status !== 'downloaded') {
+		return <CustomIcon name='arrow-down-circle' size={54} />;
+	}
+	if (encrypted) {
+		return <CustomIcon name='encrypted' size={54} />;
+	}
+	return <PlayBadge overFrame={overFrame} />;
 };
 
 const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const { colors } = useTheme();
 	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }));
-	if (thumbnailUri) {
-		return <VideoFrame uri={thumbnailUri} />;
-	}
-	let icon: TIconsName = status === 'downloaded' ? 'play-filled' : 'arrow-down-circle';
-	if (encrypted && status === 'downloaded') {
-		icon = 'encrypted';
-	}
+	const frameStyle = [styles.frame, { borderColor: colors.strokeLight }];
 
 	return (
 		<>
-			<BlurComponent
-				iconName={icon}
-				loading={status === 'loading'}
-				style={[messageStyles.image, { borderColor: colors.strokeLight, borderWidth: 1 }]}
-			/>
+			<View style={[frameStyle, { backgroundColor: colors.surfaceNeutral }]} />
+			{thumbnailUri ? (
+				<Image
+					source={{ uri: encodeAttachmentUrl(thumbnailUri) }}
+					style={frameStyle}
+					contentFit='cover'
+					enforceEarlyResizing
+					recyclingKey={thumbnailUri}
+				/>
+			) : null}
+			<View style={styles.indicator}>
+				<StatusIndicator status={status} encrypted={encrypted} overFrame={!!thumbnailUri} />
+			</View>
 			{status === 'loading' ? <CancelIndicator /> : null}
 		</>
 	);

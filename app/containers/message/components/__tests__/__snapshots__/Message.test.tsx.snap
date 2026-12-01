@@ -86707,23 +86707,17 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                                           [
                                             {
                                               "borderRadius": 4,
-                                              "minHeight": 200,
-                                              "overflow": "hidden",
-                                              "width": "100%",
+                                              "borderWidth": 1,
+                                              "bottom": 0,
+                                              "left": 0,
+                                              "position": "absolute",
+                                              "right": 0,
+                                              "top": 0,
                                             },
                                             {
                                               "borderColor": "#CBCED1",
-                                              "borderWidth": 1,
                                             },
                                           ],
-                                          {
-                                            "borderWidth": 0,
-                                            "bottom": 0,
-                                            "left": 0,
-                                            "position": "absolute",
-                                            "right": 0,
-                                            "top": 0,
-                                          },
                                           {
                                             "backgroundColor": "#E4E7EA",
                                           },
@@ -86732,25 +86726,15 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                                     />
                                     <View
                                       style={
-                                        [
-                                          [
-                                            {
-                                              "borderRadius": 4,
-                                              "minHeight": 200,
-                                              "overflow": "hidden",
-                                              "width": "100%",
-                                            },
-                                            {
-                                              "borderColor": "#CBCED1",
-                                              "borderWidth": 1,
-                                            },
-                                          ],
-                                          {
-                                            "alignItems": "center",
-                                            "justifyContent": "center",
-                                            "position": "absolute",
-                                          },
-                                        ]
+                                        {
+                                          "alignItems": "center",
+                                          "bottom": 0,
+                                          "justifyContent": "center",
+                                          "left": 0,
+                                          "position": "absolute",
+                                          "right": 0,
+                                          "top": 0,
+                                        }
                                       }
                                     >
                                       <Text
@@ -99740,23 +99724,17 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                                           [
                                             {
                                               "borderRadius": 4,
-                                              "minHeight": 200,
-                                              "overflow": "hidden",
-                                              "width": "100%",
+                                              "borderWidth": 1,
+                                              "bottom": 0,
+                                              "left": 0,
+                                              "position": "absolute",
+                                              "right": 0,
+                                              "top": 0,
                                             },
                                             {
                                               "borderColor": "#CBCED1",
-                                              "borderWidth": 1,
                                             },
                                           ],
-                                          {
-                                            "borderWidth": 0,
-                                            "bottom": 0,
-                                            "left": 0,
-                                            "position": "absolute",
-                                            "right": 0,
-                                            "top": 0,
-                                          },
                                           {
                                             "backgroundColor": "#E4E7EA",
                                           },
@@ -99765,25 +99743,15 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                                     />
                                     <View
                                       style={
-                                        [
-                                          [
-                                            {
-                                              "borderRadius": 4,
-                                              "minHeight": 200,
-                                              "overflow": "hidden",
-                                              "width": "100%",
-                                            },
-                                            {
-                                              "borderColor": "#CBCED1",
-                                              "borderWidth": 1,
-                                            },
-                                          ],
-                                          {
-                                            "alignItems": "center",
-                                            "justifyContent": "center",
-                                            "position": "absolute",
-                                          },
-                                        ]
+                                        {
+                                          "alignItems": "center",
+                                          "bottom": 0,
+                                          "justifyContent": "center",
+                                          "left": 0,
+                                          "position": "absolute",
+                                          "right": 0,
+                                          "top": 0,
+                                        }
                                       }
                                     >
                                       <Text
@@ -178148,23 +178116,17 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -178173,25 +178135,15 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -178483,23 +178435,17 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -178508,25 +178454,15 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -179082,23 +179018,17 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -179107,25 +179037,15 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -179209,23 +179129,17 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -179234,25 +179148,15 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -179857,23 +179761,17 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -179882,25 +179780,15 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -180383,23 +180271,17 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -180408,25 +180290,15 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -180975,23 +180847,17 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -181000,25 +180866,15 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
@@ -181102,23 +180958,17 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                                 [
                                   {
                                     "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
+                                    "borderWidth": 1,
+                                    "bottom": 0,
+                                    "left": 0,
+                                    "position": "absolute",
+                                    "right": 0,
+                                    "top": 0,
                                   },
                                   {
                                     "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
                                   },
                                 ],
-                                {
-                                  "borderWidth": 0,
-                                  "bottom": 0,
-                                  "left": 0,
-                                  "position": "absolute",
-                                  "right": 0,
-                                  "top": 0,
-                                },
                                 {
                                   "backgroundColor": "#E4E7EA",
                                 },
@@ -181127,25 +180977,15 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                           />
                           <View
                             style={
-                              [
-                                [
-                                  {
-                                    "borderRadius": 4,
-                                    "minHeight": 200,
-                                    "overflow": "hidden",
-                                    "width": "100%",
-                                  },
-                                  {
-                                    "borderColor": "#CBCED1",
-                                    "borderWidth": 1,
-                                  },
-                                ],
-                                {
-                                  "alignItems": "center",
-                                  "justifyContent": "center",
-                                  "position": "absolute",
-                                },
-                              ]
+                              {
+                                "alignItems": "center",
+                                "bottom": 0,
+                                "justifyContent": "center",
+                                "left": 0,
+                                "position": "absolute",
+                                "right": 0,
+                                "top": 0,
+                              }
                             }
                           >
                             <Text
