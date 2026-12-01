@@ -12,6 +12,7 @@ const stageLabel: Record<string, string> = {
 	versionCheck: 'reading the video version before a retry',
 	diskCheck: 'checking disk',
 	queued: 'waiting in queue',
+	started: 'taken from the queue, about to read the video version',
 	extracting: 'frame extracting'
 };
 
@@ -58,7 +59,7 @@ const stepLabels: Record<string, string | null> = {
 	versionCheckSettles: 'the video version read before a retry answers',
 	diskCheckSettles: 'the disk check answers',
 	extractionStarts:
-		'the queue reaches the request: a request from before Clear cache is skipped, any other reads the video version and the decoder opens the file',
+		'the extraction taken from the queue starts: a request from before Clear cache is skipped, any other reads the video version and the decoder opens the file',
 	extractionSettles: 'the frame extraction finishes'
 };
 

@@ -6,8 +6,7 @@ type EntryState = 'none' | 'pending' | 'ready' | 'failed';
 type VideoVersion = 'null' | 'partial' | 'encrypted' | 'complete';
 type PreviousFailure = VideoVersion | 'noFailure';
 type RequestOutcome = 'ready' | 'failed' | 'skipped' | 'rejected';
-type RequestStage = 'idle' | 'versionCheck' | 'diskCheck' | 'queued' | 'extracting';
-type QueueTail = 'resolved' | 'rejected';
+type RequestStage = 'idle' | 'versionCheck' | 'diskCheck' | 'queued' | 'started' | 'extracting';
 type DiskCheckOutcome = 'exists' | 'missing' | 'rejects';
 type VersionReadOutcome = 'reads' | 'rejects';
 type ExtractionOutcome = 'saved' | 'thumbnailRejects' | 'moveRejects';
@@ -40,9 +39,9 @@ let previousFailure: Record<Request, PreviousFailure> = {
 };
 let requestVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
 let extractionVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 'null', v2x: 'null', v2y: 'null' };
-let queue: Request[] = [];
+let waitingExtractions: Request[] = [];
+let isExtracting = false;
 let running: Request[] = [];
-let extractionQueueTail: QueueTail = 'resolved';
 
 let eligibleWhenRequested: Record<Request, boolean> = { v1x: true, v1y: true, v2x: true, v2y: true };
 let ownError: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
@@ -149,6 +148,23 @@ const getThumbnailAsync = (r: Request) => {
 	}
 	stage[r] = 'extracting';
 	running.push(r);
+};
+
+const startNextExtraction = () => {
+	const hasNext = waitingExtractions.length > 0;
+	isExtracting = hasNext;
+	if (hasNext) {
+		stage[waitingExtractions[waitingExtractions.length - 1]] = 'started';
+		waitingExtractions.pop();
+	}
+};
+
+const runNewestFirst = (r: Request) => {
+	stage[r] = 'queued';
+	waitingExtractions.push(r);
+	if (!isExtracting) {
+		startNextExtraction();
+	}
 };
 
 const loadVideoThumbnail = (v: Video) => {
@@ -274,22 +290,19 @@ export const diskCheckSettles = (r: Request, outcome: DiskCheckOutcome) => {
 	} else if (outcome === 'rejects') {
 		failOnOwnReadError(r);
 	} else {
-		stage[r] = 'queued';
-		queue.push(r);
+		runNewestFirst(r);
 	}
 };
 
 /** @fair */
 export const extractionStarts = (r: Request, outcome: VersionReadOutcome) => {
-	if (queue.length === 0 || queue[0] !== r || running.length > 0) return;
-	queue.shift();
-	if (extractionQueueTail === 'rejected') {
-		settleRequest(r, 'failed', outerCatchFailureVersion(r));
-	} else if (!isCurrentRequest(r)) {
+	if (stage[r] !== 'started') return;
+	if (!isCurrentRequest(r)) {
 		settleRequest(r, 'skipped', 'null');
+		startNextExtraction();
 	} else if (outcome === 'rejects') {
-		extractionQueueTail = 'resolved';
 		failOnOwnReadError(r);
+		startNextExtraction();
 	} else {
 		extractionVideoVersion[r] = getVideoVersion(videoOf(r));
 		getThumbnailAsync(r);
@@ -312,6 +325,7 @@ export const extractionSettles = (r: Request, outcome: ExtractionOutcome) => {
 		ownError[r] = true;
 		settleRequest(r, 'failed', extractionVideoVersion[r]);
 	}
+	startNextExtraction();
 };
 
 /** A frame is extracted at most once per version of a video file; a new version comes only from the file changing or Clear cache. */
@@ -322,6 +336,11 @@ export const oldGenerationNeverExtracts = () => !extractedForOldGeneration;
 
 /** At most one frame extraction runs at a time. */
 export const oneExtractionAtATime = () => running.length <= 1;
+
+const anyRequestIn = (s: RequestStage) => stage.v1x === s || stage.v1y === s || stage.v2x === s || stage.v2y === s;
+
+/** While a request waits in the extraction queue, another extraction is starting or running, so the queue never stalls. */
+export const queueNeverStalls = () => !anyRequestIn('queued') || anyRequestIn('started') || anyRequestIn('extracting');
 
 /** A video's thumbnail fails only because its own version read, disk check, frame extraction or move failed, never because an earlier one did. */
 export const failsOnlyOnOwnError = () => !failedWithoutOwnError;

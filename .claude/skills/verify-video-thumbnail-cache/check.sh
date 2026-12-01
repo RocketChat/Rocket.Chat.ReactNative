@@ -9,7 +9,7 @@ STATUS=0
 MODEL="videoThumbnail"
 WORKERS="${WORKERS:-4}"
 
-RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail pendingEntrySettles"
+RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail pendingEntrySettles"
 
 echo "Tool output: $WORK"
 
@@ -33,12 +33,19 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|const cached = await FileSystem.getInfoAsync(thumbnailPath);"
 	"app/lib/methods/videoThumbnail.ts|if (cached.exists) {"
 	"app/lib/methods/videoThumbnail.ts|return { state: 'ready', uri: thumbnailPath };"
-	"app/lib/methods/videoThumbnail.ts|return runSerially(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));"
+	"app/lib/methods/videoThumbnail.ts|return runNewestFirst(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));"
 	"app/lib/methods/videoThumbnail.ts|const videoVersion = await getVideoVersion(videoUri);"
 	"app/lib/methods/videoThumbnail.ts|return { state: 'failed', videoVersion };"
 	"app/lib/methods/videoThumbnail.ts|return entry?.state === 'ready' ? entry.uri : null;"
-	"app/lib/methods/videoThumbnail.ts|const run = extractionQueueTail.then(task);"
-	"app/lib/methods/videoThumbnail.ts|extractionQueueTail = run.catch(() => undefined);"
+	"app/lib/methods/videoThumbnail.ts|const waitingExtractions: (() => void)[] = [];"
+	"app/lib/methods/videoThumbnail.ts|let isExtracting = false;"
+	"app/lib/methods/videoThumbnail.ts|const next = waitingExtractions.pop();"
+	"app/lib/methods/videoThumbnail.ts|isExtracting = !!next;"
+	"app/lib/methods/videoThumbnail.ts|next?.();"
+	"app/lib/methods/videoThumbnail.ts|waitingExtractions.push(() => {"
+	"app/lib/methods/videoThumbnail.ts|Promise.resolve().then(task).then(resolve, reject).finally(startNextExtraction);"
+	"app/lib/methods/videoThumbnail.ts|if (!isExtracting) {"
+	"app/lib/methods/videoThumbnail.ts|startNextExtraction();"
 	"app/lib/methods/videoThumbnail.ts|const getVideoThumbnailPath = (videoUri: string) => \`\${videoUri}.thumbnail.jpg\`;"
 	"app/lib/methods/videoThumbnail.ts|const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });"
 	"app/lib/methods/videoThumbnail.ts|await FileSystem.moveAsync({ from: uri, to: thumbnailPath });"
@@ -213,16 +220,27 @@ mutant no-reset-call shownThumbnailIsOnDisk \
 mutant no-generation-check completedVideoGetsThumbnail \
 	"} else if (outcome !== 'skipped' && isCurrentRequest(r)) {" "} else if (outcome !== 'skipped') {"
 mutant no-generation-check-in-queue oldGenerationNeverExtracts \
-	"	} else if (!isCurrentRequest(r)) {
+	"	if (!isCurrentRequest(r)) {
 		settleRequest(r, 'skipped', 'null');
-" ""
+		startNextExtraction();
+	} else if (outcome === 'rejects') {" "	if (outcome === 'rejects') {"
 mutant no-serial-queue oneExtractionAtATime \
-	"if (queue.length === 0 || queue[0] !== r || running.length > 0) return;" "if (!queue.includes(r)) return;" \
-	"	queue.shift();" "	queue = queue.filter(other => other !== r);"
-mutant tail-without-catch failsOnlyOnOwnError \
-	"		extractionQueueTail = 'resolved';
-		failOnOwnReadError(r);" "		extractionQueueTail = 'rejected';
-		failOnOwnReadError(r);"
+	"	if (!isExtracting) {" "	if (true) {"
+mutant no-next-after-extraction queueNeverStalls \
+	"	}
+	startNextExtraction();
+};" "	}
+};" \
+	"		settleRequest(r, 'skipped', 'null');
+		startNextExtraction();" "		settleRequest(r, 'skipped', 'null');" \
+	"		failOnOwnReadError(r);
+		startNextExtraction();" "		failOnOwnReadError(r);"
+mutant extracting-flag-never-reset queueNeverStalls \
+	"	isExtracting = hasNext;" "	isExtracting = isExtracting || hasNext;"
+mutant rejection-never-settles pendingEntrySettles \
+	"		failOnOwnReadError(r);
+		startNextExtraction();" "		settleRequest(r, 'skipped', 'null');
+		startNextExtraction();"
 mutant no-failure-handler-rejects loadNeverRejects \
 	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
