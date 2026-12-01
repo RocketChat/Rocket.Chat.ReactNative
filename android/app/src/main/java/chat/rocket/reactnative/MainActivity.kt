@@ -10,6 +10,7 @@ import com.zoontek.rnbootsplash.RNBootSplash
 import android.content.Intent
 import android.content.res.Configuration
 import chat.rocket.reactnative.notification.NotificationIntentHandler
+import chat.rocket.reactnative.voip.VoipNotification
 
 class MainActivity : ReactActivity() {
 
@@ -40,6 +41,11 @@ class MainActivity : ReactActivity() {
 
     // Handle notification intents when activity is already running
     NotificationIntentHandler.handleIntent(this, intent)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    VoipNotification.showRingingCallScreen(this)
   }
 
   override fun invokeDefaultOnBackPressed() {
