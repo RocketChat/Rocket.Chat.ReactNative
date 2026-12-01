@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import {
 	type EntryExitAnimationFunction,
+	type ExitAnimationsValues,
 	type ILayoutAnimationBuilder,
 	type LayoutAnimationsValues,
 	ReduceMotion,
@@ -28,7 +29,7 @@ const SECTION_SPRING = {
 };
 const BADGE_IN_SPRING = { stiffness: 313, damping: 32.6, mass: 1, reduceMotion: ReduceMotion.System };
 const BADGE_OUT_SPRING = { stiffness: 376, damping: 38, mass: 1, reduceMotion: ReduceMotion.System };
-const TOGGLE_SETTLE_MS = 500;
+export const TOGGLE_SETTLE_MS = 500;
 const UNUSED_TOGGLE_DISARM_MS = 2000;
 const COVER_HANDOFF_MS = 50;
 
@@ -74,6 +75,11 @@ const isInsideToggle = (isToggling: SharedValue<boolean>, toggleAnimatedAt: Shar
 	'worklet';
 	const animatedAt = toggleAnimatedAt.get();
 	return isToggling.get() && (!animatedAt || Date.now() - animatedAt < TOGGLE_SETTLE_MS);
+};
+
+const isOffScreen = (values: ExitAnimationsValues) => {
+	'worklet';
+	return values.currentGlobalOriginY >= values.windowHeight || values.currentGlobalOriginY + values.currentHeight <= 0;
 };
 
 const isAnimatingToggle = (isToggling: SharedValue<boolean>, toggleAnimatedAt: SharedValue<number>) => {
@@ -123,9 +129,9 @@ export const useSectionToggleAnimation = (
 
 	const fadeOut =
 		(spring: WithSpringConfig): EntryExitAnimationFunction =>
-		() => {
+		(values: ExitAnimationsValues) => {
 			'worklet';
-			if (isReducedMotion || !isAnimatingToggle(isToggling, toggleAnimatedAt)) {
+			if (isReducedMotion || !isAnimatingToggle(isToggling, toggleAnimatedAt) || isOffScreen(values)) {
 				return { initialValues: {}, animations: {} };
 			}
 			return {

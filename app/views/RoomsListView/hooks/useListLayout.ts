@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react';
-import { PixelRatio, StyleSheet } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { type LayoutChangeEvent, PixelRatio, StyleSheet, useWindowDimensions } from 'react-native';
 import { shallowEqual } from 'react-redux';
 
 import { type IRoomItem } from '~/containers/RoomItem/interfaces';
@@ -21,9 +21,18 @@ const useSectionHeaderHeight = () => {
 	);
 };
 
-export const useGetItemLayout = (items: ArrayLike<IRoomItem>) => {
+const countItemsFillingList = (offsets: number[], listHeight: number) => {
+	const firstItemBelowList = offsets.findIndex(offset => offset >= listHeight);
+	const itemCount = offsets.length - 1;
+	return firstItemBelowList === -1 ? itemCount : Math.min(firstItemBelowList + 1, itemCount);
+};
+
+export const useListLayout = (items: ArrayLike<IRoomItem>) => {
 	const rowHeight = useRowHeight();
 	const sectionHeaderHeight = useSectionHeaderHeight();
+	const { height: windowHeight } = useWindowDimensions();
+	const [measuredListHeight, setMeasuredListHeight] = useState<number>();
+	const listHeight = measuredListHeight ?? windowHeight;
 
 	const offsets = useMemo(() => {
 		const itemOffsets = [0];
@@ -42,5 +51,7 @@ export const useGetItemLayout = (items: ArrayLike<IRoomItem>) => {
 		[offsets]
 	);
 
-	return getItemLayout;
+	const onLayout = useCallback((event: LayoutChangeEvent) => setMeasuredListHeight(event.nativeEvent.layout.height), []);
+
+	return { getItemLayout, onLayout, initialNumToRender: countItemsFillingList(offsets, listHeight) };
 };

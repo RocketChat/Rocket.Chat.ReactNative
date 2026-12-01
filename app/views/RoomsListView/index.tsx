@@ -23,13 +23,14 @@ import { getRoomAvatar } from '~/lib/methods/helpers/getRoomAvatar';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
 import { isRead } from '~/lib/methods/helpers/isRead';
-import { hasNativeHeaderBar, isIOS, isTablet } from '~/lib/methods/helpers/deviceInfo';
+import { hasNativeHeaderBar, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { goRoom } from '~/lib/methods/helpers/goRoom';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { getUserSelector } from '~/selectors/login';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
 import Container from './components/Container';
+import DeferredMount from './components/DeferredMount';
 import FadeInOnMount from './components/FadeInOnMount';
 import ListHeader from './components/ListHeader';
 import NewMessageButton from './components/NewMessageButton';
@@ -37,16 +38,16 @@ import SectionHeader from './components/SectionHeader';
 import SectionRevealFooter from './components/SectionRevealFooter';
 import RoomsSearchProvider, { RoomsSearchContext } from './contexts/RoomsSearchProvider';
 import { useCollapsedGroups } from './hooks/useCollapsedGroups';
-import { useGetItemLayout } from './hooks/useGetItemLayout';
+import { useListLayout } from './hooks/useListLayout';
 import { useHeader } from './hooks/useHeader';
+import { useListFillAfterToggle } from './hooks/useListFillAfterToggle';
 import { useNewMessage } from './hooks/useNewMessage';
 import { useRefresh } from './hooks/useRefresh';
 import { SECTION_REFLOW, useSectionToggleAnimation } from './hooks/useSectionToggleAnimation';
 import { useSubscriptions } from './hooks/useSubscriptions';
+import { useToggleViewport } from './hooks/useToggleViewport';
 import { useWarmUpMessageBlocks } from './hooks/useWarmUpMessageBlocks';
 import styles from './styles';
-
-const INITIAL_NUM_TO_RENDER = isTablet ? 20 : 12;
 
 const RoomsListView = memo(function RoomsListView() {
 	useHeader();
@@ -65,7 +66,9 @@ const RoomsListView = memo(function RoomsListView() {
 	const { collapsedGroups, toggleGroup } = useCollapsedGroups();
 	const { subscriptions, loading } = useSubscriptions(collapsedGroups);
 	const listItems = searchEnabled ? searchResults : subscriptions;
-	const getItemLayout = useGetItemLayout(listItems);
+	const { getItemLayout, onLayout, initialNumToRender } = useListLayout(listItems);
+	const { isSettling, listFill } = useListFillAfterToggle(collapsedGroups);
+	const { captureViewport, isOutsideViewport } = useToggleViewport(listItems, getItemLayout);
 	const { onToggle, rowFadeIn, rowExiting, badgeFadeIn, badgeExiting, revealKey, coverEntering, coverExiting } =
 		useSectionToggleAnimation(collapsedGroups, toggleGroup, subscriptions.length);
 	const store = useStore<IApplicationState>();
@@ -106,52 +109,62 @@ const RoomsListView = memo(function RoomsListView() {
 		navigation.navigate('CategoryView', { header, title });
 	};
 
-	const renderItem = ({ item }: { item: IRoomItem }) => {
+	const onSectionToggle = (header: string, headerBottom: number) => {
+		captureViewport(header, headerBottom);
+		onToggle(header, headerBottom);
+	};
+
+	const renderItem = ({ item, index }: { item: IRoomItem; index: number }) => {
 		if (item.separator) {
 			return (
-				<SectionHeader
-					header={item.rid}
-					title={item.name}
-					collapsed={collapsedGroups.has(item.rid)}
-					empty={item.empty}
-					unread={item.unread}
-					userMentions={item.userMentions}
-					groupMentions={item.groupMentions}
-					tunread={item.tunread}
-					tunreadUser={item.tunreadUser}
-					tunreadGroup={item.tunreadGroup}
-					onToggle={onToggle}
-					onOpen={onOpenSection}
-					badgeFadeIn={badgeFadeIn}
-					badgeExiting={badgeExiting}
-				/>
+				<FadeInOnMount fadeIn={rowFadeIn} exiting={rowExiting}>
+					<SectionHeader
+						header={item.rid}
+						title={item.name}
+						collapsed={collapsedGroups.has(item.rid)}
+						empty={item.empty}
+						unread={item.unread}
+						userMentions={item.userMentions}
+						groupMentions={item.groupMentions}
+						tunread={item.tunread}
+						tunreadUser={item.tunreadUser}
+						tunreadGroup={item.tunreadGroup}
+						onToggle={onSectionToggle}
+						onOpen={onOpenSection}
+						badgeFadeIn={badgeFadeIn}
+						badgeExiting={badgeExiting}
+					/>
+				</FadeInOnMount>
 			);
 		}
 
 		const id = item.search && item.t === 'd' ? item._id : getUidDirectMessage(item);
-		// TODO: move to RoomItem
 		const swipeEnabled = !(item?.search || item?.joinCodeRequired || item?.outside);
 
 		return (
 			<FadeInOnMount fadeIn={rowFadeIn} exiting={rowExiting}>
-				<RoomItem
-					item={item}
-					id={id}
-					username={username}
-					showLastMessage={showLastMessage}
-					onPress={onPressItem}
-					// TODO: move to RoomItem
-					width={isMasterDetail ? MAX_SIDEBAR_WIDTH : width}
-					useRealName={useRealName}
-					getRoomTitle={getRoomTitle}
-					getRoomAvatar={getRoomAvatar}
-					getIsRead={isRead}
-					isFocused={focusedRoom === item.rid}
-					swipeEnabled={swipeEnabled}
-					navigationSwipeEdgeWidth={isMasterDetail ? 0 : DRAWER_SWIPE_EDGE_WIDTH}
-					showAvatar={showAvatar}
-					displayMode={displayMode}
-				/>
+				<DeferredMount
+					defersOnMount={isSettling && isOutsideViewport(index)}
+					isSettling={isSettling}
+					height={getItemLayout(listItems, index).length}>
+					<RoomItem
+						item={item}
+						id={id}
+						username={username}
+						showLastMessage={showLastMessage}
+						onPress={onPressItem}
+						width={isMasterDetail ? MAX_SIDEBAR_WIDTH : width}
+						useRealName={useRealName}
+						getRoomTitle={getRoomTitle}
+						getRoomAvatar={getRoomAvatar}
+						getIsRead={isRead}
+						isFocused={focusedRoom === item.rid}
+						swipeEnabled={swipeEnabled}
+						navigationSwipeEdgeWidth={isMasterDetail ? 0 : DRAWER_SWIPE_EDGE_WIDTH}
+						showAvatar={showAvatar}
+						displayMode={displayMode}
+					/>
+				</DeferredMount>
 			</FadeInOnMount>
 		);
 	};
@@ -203,9 +216,12 @@ const RoomsListView = memo(function RoomsListView() {
 				getItemLayout={getItemLayout}
 				contentInsetAdjustmentBehavior={isIOS ? 'automatic' : undefined}
 				keyboardShouldPersistTaps='always'
-				initialNumToRender={INITIAL_NUM_TO_RENDER}
+				initialNumToRender={initialNumToRender}
+				onLayout={onLayout}
 				refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.fontSecondaryInfo} />}
 				windowSize={9}
+				maxToRenderPerBatch={listFill.maxToRenderPerBatch}
+				updateCellsBatchingPeriod={listFill.updateCellsBatchingPeriod}
 				onEndReachedThreshold={0.5}
 				keyboardDismissMode={isIOS ? 'on-drag' : 'none'}
 			/>
