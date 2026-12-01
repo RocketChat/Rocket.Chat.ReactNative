@@ -104,13 +104,10 @@ export type IRoomItemContentProps = Pick<
 	| 'getRoomAvatar'
 >;
 
-export interface IRoomItemProps {
-	showLastMessage?: boolean;
-	useRealName: boolean;
-	displayMode: string;
-	showAvatar: boolean;
-	autoJoin?: boolean;
-	username?: string;
+export interface IRoomItemProps extends Pick<
+	IBaseRoomItem,
+	'showLastMessage' | 'useRealName' | 'displayMode' | 'showAvatar' | 'autoJoin' | 'username'
+> {
 	rid: string;
 	userId: string | null;
 	type: SubscriptionType;
