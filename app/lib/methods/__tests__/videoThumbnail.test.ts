@@ -110,6 +110,45 @@ describe('videoThumbnail', () => {
 		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_C, VIDEO_B]);
 	});
 
+	it('extracts a video whose message is on screen before newer requests whose messages are not', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+		const isOffScreen = () => false;
+
+		const first = loadVideoThumbnail(VIDEO_A, isOffScreen);
+		await new Promise(setImmediate);
+		const onScreen = loadVideoThumbnail(VIDEO_B, () => true);
+		await new Promise(setImmediate);
+		const newerOffScreen = loadVideoThumbnail(VIDEO_C, isOffScreen);
+		await new Promise(setImmediate);
+
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, onScreen, newerOffScreen]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_B, VIDEO_C]);
+	});
+
+	it('checks whether a message is on screen when its extraction is picked, not when it is requested', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+		let isBOnScreen = false;
+
+		const first = loadVideoThumbnail(VIDEO_A);
+		await new Promise(setImmediate);
+		const scrolledIntoView = loadVideoThumbnail(VIDEO_B, () => isBOnScreen);
+		await new Promise(setImmediate);
+		const newer = loadVideoThumbnail(VIDEO_C);
+		await new Promise(setImmediate);
+
+		isBOnScreen = true;
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, scrolledIntoView, newer]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_B, VIDEO_C]);
+	});
+
 	it('shows no thumbnail after a failure, does not retry while the video is unchanged, and keeps the queue going', async () => {
 		mockGetThumbnailAsync.mockRejectedValueOnce(new Error('unsupported'));
 		const { getCachedVideoThumbnail } = videoThumbnail;

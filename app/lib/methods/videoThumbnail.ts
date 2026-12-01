@@ -13,9 +13,11 @@ type TSettledEntry = { state: 'ready'; uri: string } | TFailedEntry;
 
 type TThumbnailEntry = { state: 'pending' } | TSettledEntry;
 
+type TWaitingExtraction = { start: () => void; isOnScreen: () => boolean };
+
 const entries = new Map<string, TThumbnailEntry>();
 const listeners = new Set<() => void>();
-const waitingExtractions: (() => void)[] = [];
+const waitingExtractions: TWaitingExtraction[] = [];
 let isExtracting = false;
 let cacheGeneration = 0;
 
@@ -39,16 +41,30 @@ export const resetVideoThumbnails = () => {
 	notifyListeners();
 };
 
-const startNextExtraction = () => {
-	const next = waitingExtractions.pop();
-	isExtracting = !!next;
-	next?.();
+const isNotOnScreen = () => false;
+
+const findNextExtractionIndex = () => {
+	for (let index = waitingExtractions.length - 1; index >= 0; index -= 1) {
+		if (waitingExtractions[index].isOnScreen()) {
+			return index;
+		}
+	}
+	return waitingExtractions.length - 1;
 };
 
-const runNewestFirst = <T>(task: () => Promise<T>): Promise<T> =>
+const startNextExtraction = () => {
+	const [next] = waitingExtractions.splice(findNextExtractionIndex(), 1);
+	isExtracting = !!next;
+	next?.start();
+};
+
+const runOnScreenFirst = <T>(task: () => Promise<T>, isOnScreen: () => boolean): Promise<T> =>
 	new Promise<T>((resolve, reject) => {
-		waitingExtractions.push(() => {
-			Promise.resolve().then(task).then(resolve, reject).finally(startNextExtraction);
+		waitingExtractions.push({
+			start: () => {
+				Promise.resolve().then(task).then(resolve, reject).finally(startNextExtraction);
+			},
+			isOnScreen
 		});
 		if (!isExtracting) {
 			startNextExtraction();
@@ -80,6 +96,7 @@ const extractThumbnail = async (videoUri: string, thumbnailPath: string): Promis
 const resolveThumbnail = async (
 	videoUri: string,
 	isCurrentRequest: () => boolean,
+	isOnScreen: () => boolean,
 	previousFailure?: TFailedEntry
 ): Promise<TSettledEntry | null> => {
 	if (previousFailure && isSameVideoVersion(await getVideoVersion(videoUri), previousFailure.videoVersion)) {
@@ -90,7 +107,10 @@ const resolveThumbnail = async (
 	if (cached.exists) {
 		return { state: 'ready', uri: thumbnailPath };
 	}
-	return runNewestFirst(() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)));
+	return runOnScreenFirst(
+		() => (isCurrentRequest() ? extractThumbnail(videoUri, thumbnailPath) : Promise.resolve(null)),
+		isOnScreen
+	);
 };
 
 export const getCachedVideoThumbnail = (videoUri: string): string | null => {
@@ -98,7 +118,7 @@ export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 	return entry?.state === 'ready' ? entry.uri : null;
 };
 
-export const loadVideoThumbnail = (videoUri: string): Promise<void> => {
+export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean = isNotOnScreen): Promise<void> => {
 	const entry = entries.get(videoUri);
 	if (entry?.state === 'ready' || entry?.state === 'pending') {
 		return Promise.resolve();
@@ -107,7 +127,7 @@ export const loadVideoThumbnail = (videoUri: string): Promise<void> => {
 	const requestGeneration = cacheGeneration;
 	const isCurrentRequest = () => requestGeneration === cacheGeneration;
 	entries.set(videoUri, { state: 'pending' });
-	return resolveThumbnail(videoUri, isCurrentRequest, entry)
+	return resolveThumbnail(videoUri, isCurrentRequest, isOnScreen, entry)
 		.catch((error): TSettledEntry => {
 			log(error);
 			return entry ?? { state: 'failed', videoVersion: null };

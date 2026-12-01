@@ -18,6 +18,7 @@ import Markdown from '~/containers/markdown';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
+import { useMessageId } from '~/containers/message/stores/MessageStore';
 import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
@@ -122,7 +123,8 @@ const StatusIndicator = ({
 
 const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const { colors } = useTheme();
-	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }));
+	const messageId = useMessageId();
+	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }), messageId);
 	const frameStyle = [styles.frame, { borderColor: colors.strokeLight }];
 
 	return (

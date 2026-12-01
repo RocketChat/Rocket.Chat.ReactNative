@@ -20,7 +20,8 @@ jest.mock('~/containers/message/stores/MessageRoomStore', () => ({
 }));
 
 jest.mock('~/containers/message/stores/MessageStore', () => ({
-	useMessageLongPress: () => undefined
+	useMessageLongPress: () => undefined,
+	useMessageId: () => 'message'
 }));
 
 jest.mock('~/lib/methods/videoThumbnail', () => {
@@ -69,7 +70,7 @@ describe('Video attachment thumbnail', () => {
 		const { UNSAFE_queryByType } = renderVideo({});
 		await act(() => Promise.resolve());
 
-		expect(mockLoadVideoThumbnail).toHaveBeenCalledWith(LOCAL_VIDEO);
+		expect(mockLoadVideoThumbnail).toHaveBeenCalledWith(LOCAL_VIDEO, expect.any(Function));
 		expect(UNSAFE_queryByType(ExpoImage)?.props.source).toEqual({ uri: `${LOCAL_VIDEO}.thumbnail.jpg` });
 	});
 
