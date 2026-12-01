@@ -29,6 +29,7 @@ jobs:
     if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
     env:
       XCODE_COMPILATION_CACHE_PATH: /Users/runner/xcode-compilation-cache
+      XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES: 50
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -100,15 +101,17 @@ jobs:
           BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
 
       - name: Report compilation cache hits
+        id: compilation-cache-report
         run: |
           gym_log=$(ls -t ~/Library/Logs/gym/*.log | head -n 1)
           hits=$(grep -c '^Cache hit' "$gym_log" || true)
           misses=$(grep -c '^Cache miss' "$gym_log" || true)
           size=$(du -sh "$XCODE_COMPILATION_CACHE_PATH" | cut -f1)
-          grep -i 'CachingPruneData\|larger than size limit' "$gym_log" || true
           echo "Xcode compilation cache: $hits hits, $misses misses, $size on disk" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "misses=${misses:-0}" >> "$GITHUB_OUTPUT"
 
       - name: Save Xcode compilation cache
+        if: ${{ inputs.trigger == 'develop' || fromJSON(steps.compilation-cache-report.outputs.misses) > fromJSON(env.XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES) }}
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
