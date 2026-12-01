@@ -2,6 +2,7 @@ import { I18nManager } from 'react-native';
 
 import ListIcon from '~/containers/List/components/ListIcon';
 import { useTheme } from '~/theme';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 
 export type TIndicator = 'disclosure' | 'external' | 'check';
 
@@ -19,11 +20,12 @@ const RTL_MIRROR = {
 
 const Indicator = ({ indicator }: { indicator: TIndicator }) => {
 	const { colors } = useTheme();
+	const iosColor = indicator === 'check' ? colors.badgeBackgroundLevel2 : colors.fontHint;
 
 	return (
 		<ListIcon
 			name={ICONS[indicator]}
-			color={indicator === 'check' ? colors.badgeBackgroundLevel2 : colors.fontHint}
+			color={isIOS ? iosColor : undefined}
 			style={I18nManager.isRTL ? RTL_MIRROR[indicator] : undefined}
 		/>
 	);
