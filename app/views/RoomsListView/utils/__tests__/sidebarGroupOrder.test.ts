@@ -144,6 +144,14 @@ describe('moveGroup', () => {
 		]);
 	});
 
+	it('saves the dropped order when an earlier drop has not reached the screen yet', () => {
+		expect(moveGroup(['a', 'b', 'c'], ['c', 'b', 'a'], 'c')).toEqual(['c', 'b', 'a']);
+	});
+
+	it('saves the dropped order when another client reordered during the drag', () => {
+		expect(moveGroup(['c', 'a', 'b'], ['b', 'a', 'c'], 'a')).toEqual(['b', 'a', 'c']);
+	});
+
 	it('leaves the order alone when the group did not move or is unknown', () => {
 		const groupOrder = ['Favorites', ...typeGroups, 'Conversations'];
 

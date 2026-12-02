@@ -1,3 +1,4 @@
+import invert from 'lodash/invert';
 import partition from 'lodash/partition';
 
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
@@ -24,7 +25,9 @@ const CATEGORY_ID_BY_HEADER: Record<string, string> = {
 
 export const categoryIdOfHeader = (header: string) => CATEGORY_ID_BY_HEADER[header] ?? header;
 
-export const headerOfGroup = (key: string) => (key === CONVERSATIONS_GROUP ? CHATS_HEADER : key);
+const HEADER_BY_CATEGORY_ID = invert(CATEGORY_ID_BY_HEADER);
+
+export const headerOfGroup = (key: string) => HEADER_BY_CATEGORY_ID[key] ?? key;
 
 const filterIsUnread = (subscription: TSubscriptionModel) =>
 	(subscription.alert || subscription.unread || subscription.tunread?.length) && !subscription.hideUnreadStatus;

@@ -76,16 +76,19 @@ export const isVisibleGroup = (key: string, { customCategoryNames, showFavorites
 };
 
 export const moveGroup = (groupOrder: string[], reorderedGroups: string[], movedGroup: string) => {
-	const previousIndex = groupOrder.filter(key => reorderedGroups.includes(key)).indexOf(movedGroup);
-	const nextIndex = reorderedGroups.indexOf(movedGroup);
-	if (previousIndex < 0 || nextIndex === previousIndex) {
-		return groupOrder;
+	const knownGroups = reorderedGroups.filter(key => groupOrder.includes(key));
+	const otherGroups = knownGroups.filter(key => key !== movedGroup);
+	const remainingGroups = [...otherGroups];
+	const alignedOrder = groupOrder.map(key => (otherGroups.includes(key) ? (remainingGroups.shift() ?? key) : key));
+	const alignedVisibleOrder = alignedOrder.filter(key => knownGroups.includes(key));
+	if (!otherGroups.length || alignedVisibleOrder.join() === knownGroups.join()) {
+		return alignedOrder;
 	}
-	const nextOrder = groupOrder.filter(key => key !== movedGroup);
+	const nextOrder = alignedOrder.filter(key => key !== movedGroup);
+	const previousIndex = alignedVisibleOrder.indexOf(movedGroup);
+	const nextIndex = knownGroups.indexOf(movedGroup);
 	const position =
-		nextIndex < previousIndex
-			? nextOrder.indexOf(reorderedGroups[nextIndex + 1])
-			: nextOrder.indexOf(reorderedGroups[nextIndex - 1]) + 1;
+		nextIndex < previousIndex ? nextOrder.indexOf(knownGroups[nextIndex + 1]) : nextOrder.indexOf(knownGroups[nextIndex - 1]) + 1;
 	nextOrder.splice(position, 0, movedGroup);
 	return nextOrder;
 };
