@@ -32,8 +32,8 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 	const userRoles = useAppSelector(state => getUserSelector(state).roles || [], shallowEqual);
 	const language = useAppSelector(state => getUserSelector(state).language);
 
-	const permissionKey = collectPermissions(buttons).join(',');
-	const roleKey = collectRoles(buttons).join(',');
+	const permissionKey = JSON.stringify(collectPermissions(buttons));
+	const roleKey = JSON.stringify(collectRoles(buttons));
 	const hasButtons = buttons.length > 0;
 
 	const context$ = useMemo(() => {
@@ -42,8 +42,8 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 		}
 
 		const db = database.active;
-		const permissionIds = permissionKey ? permissionKey.split(',') : [];
-		const roleRefs = roleKey ? roleKey.split(',') : [];
+		const permissionIds: string[] = JSON.parse(permissionKey);
+		const roleRefs: string[] = JSON.parse(roleKey);
 		const subscription$ = rid
 			? db.get('subscriptions').query(Q.where('id', rid)).observeWithColumns(['t', 'roles', 'team_main', 'prid', 'uids'])
 			: of([]);
