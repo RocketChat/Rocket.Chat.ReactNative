@@ -13,7 +13,7 @@ import {
 
 import Markdown, { MarkdownPreview } from '../markdown';
 import Button from './Button';
-import { FormTextInput } from '../TextInput';
+import { FormTextInput } from '../TextInput/FormTextInput';
 import { textParser, useBlockContext } from './utils';
 import { themes } from '~/lib/constants/colors';
 import sharedStyles from '~/views/Styles';
@@ -30,6 +30,7 @@ import { Overflow } from './Overflow';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
 import { InfoCard } from './InfoCard';
+import { Preview } from './Preview';
 import { ThemeContext } from '~/theme';
 import {
 	type IActions,
@@ -41,6 +42,7 @@ import {
 	type IInfoCard,
 	type IInputIndex,
 	type IParser,
+	type IPreview,
 	type ISection
 } from './interfaces';
 import VideoConferenceBlock from './VideoConferenceBlock';
@@ -66,12 +68,13 @@ const styles = StyleSheet.create({
 
 const plainText = ({ text } = { text: '' }) => text;
 
+const LAYOUT_BLOCK_TYPES_MISSING_FROM_UI_KIT_MESSAGES = ['info_card', 'markdown'];
+
 class MessageParser extends UiKitParserMessage<ReactElement> {
 	constructor() {
 		super();
-		// Compatibility for @rocket.chat/ui-kit@0.39.0 where info_card is exported
-		// but still missing from message allowed layout block types.
-		this.allowedLayoutBlockTypes.add('info_card' as any);
+		const allowedLayoutBlockTypes: Set<string> = this.allowedLayoutBlockTypes;
+		LAYOUT_BLOCK_TYPES_MISSING_FROM_UI_KIT_MESSAGES.forEach(type => allowedLayoutBlockTypes.add(type));
 	}
 
 	get current() {
@@ -158,13 +161,30 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 		return <Image element={element} context={context} />;
 	}
 
-	context(args: IContext): ReactElement {
-		const { theme } = useContext(ThemeContext);
-		return <Context {...args} theme={theme} parser={this.current} />;
+	context({ elements }: IContext): ReactElement {
+		return <Context elements={elements} parser={this.current} />;
 	}
 
 	info_card(args: IInfoCard): ReactElement {
 		return <InfoCard {...args} parser={this.current} />;
+	}
+
+	preview({ title, description, preview, thumb, externalUrl, footer }: Omit<IPreview, 'parser'>): ReactElement {
+		return (
+			<Preview
+				title={title}
+				description={description}
+				preview={preview}
+				thumb={thumb}
+				externalUrl={externalUrl}
+				footer={footer}
+				parser={this.current}
+			/>
+		);
+	}
+
+	markdown({ text }: { text: string }): ReactElement {
+		return <Markdown msg={text} />;
 	}
 
 	multiStaticSelect(element: IElement, context: BlockContext): ReactElement {
@@ -230,6 +250,7 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 		return (
 			<FormTextInput
 				key={actionId}
+				testID={actionId ? `uikit-input-${actionId}` : undefined}
 				{...(placeholder && { placeholder: plainText(placeholder) })}
 				multiline={multiline}
 				loading={loading}

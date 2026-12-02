@@ -8,9 +8,20 @@ import styles from './styles';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import I18n from '~/i18n';
 
-const Wrapper = ({ accessibilityLabel, onShowActions, children, displayMode, testID, ...props }: IWrapperProps): ReactElement => {
+const Wrapper = ({
+	accessibilityLabel,
+	onShowActions,
+	children,
+	displayMode,
+	testID,
+	avatar,
+	type,
+	rid,
+	showAvatar,
+	showLastMessage
+}: IWrapperProps): ReactElement => {
 	const { rowHeight, rowHeightCondensed } = useResponsiveLayout();
-	const isExpandedWithLastMessage = displayMode === DisplayMode.Expanded && props.showLastMessage;
+	const isExpandedWithLastMessage = displayMode === DisplayMode.Expanded && showLastMessage;
 	return (
 		<View
 			style={[
@@ -30,7 +41,7 @@ const Wrapper = ({ accessibilityLabel, onShowActions, children, displayMode, tes
 						}
 					: undefined
 			}>
-			<IconOrAvatar displayMode={displayMode} {...props} />
+			<IconOrAvatar avatar={avatar} type={type} rid={rid} showAvatar={showAvatar} />
 			<View style={styles.centerContainer}>{children}</View>
 		</View>
 	);

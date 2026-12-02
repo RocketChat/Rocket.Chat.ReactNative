@@ -27,12 +27,42 @@ jobs:
       contents: read
     needs: [build-hold]
     if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
+    env:
+      XCODE_COMPILATION_CACHE_PATH: /Users/runner/xcode-compilation-cache
+      XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES: 50
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Checkout and Setup Node
-        uses: ./.github/actions/setup-node
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: '26.6'
+
+      - parallel:
+          - name: Checkout and Setup Node
+            uses: ./.github/actions/setup-node
+
+          - name: Remove simulator and its cache
+            run: |
+              xcrun simctl delete all
+              sudo rm -rf ~/Library/Developer/CoreSimulator/Caches/*
+
+          - name: Set up Ruby
+            uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
+            with:
+              ruby-version: 2.7.7
+              bundler-cache: true
+
+          - name: Pod Cache
+            uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+            with:
+              path: |
+                ~/.pods
+                ios/Pods
+              key: pods-v2-${{ hashFiles('ios/Podfile.lock') }}
+              restore-keys: |
+                pods-v2-
 
       - name: Fetch supported versions from Cloud
         uses: ./.github/actions/fetch-supported-versions
@@ -44,6 +74,16 @@ jobs:
         uses: ./.github/actions/generate-build-version
         with:
           RN_VARIABLES_PAT: ${{ secrets.RN_VARIABLES_PAT }}
+
+      - name: Restore Xcode compilation cache
+        id: restore-compilation-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
+          key: xcode-cas-ios-release-${{ hashFiles('ios/Podfile.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            xcode-cas-ios-release-${{ hashFiles('ios/Podfile.lock') }}-
+            xcode-cas-ios-release-
 
       - name: Build iOS
         uses: ./.github/actions/build-ios
@@ -60,6 +100,42 @@ jobs:
           GOOGLE_SERVICES_IOS: ${{ secrets.GOOGLE_SERVICES_IOS }}
           BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
 
+      - name: Report compilation cache hits
+        id: compilation-cache-report
+        run: |
+          gym_log=$(ls -t ~/Library/Logs/gym/*.log | head -n 1)
+          hits=$(grep -c '^Cache hit' "$gym_log" || true)
+          misses=$(grep -c '^Cache miss' "$gym_log" || true)
+          size=$(du -sh "$XCODE_COMPILATION_CACHE_PATH" | cut -f1)
+          echo "Xcode compilation cache: $hits hits, $misses misses, $size on disk" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "misses=${misses:-0}" >> "$GITHUB_OUTPUT"
+
+      - name: Save Xcode compilation cache
+        if: ${{ inputs.trigger == 'develop' || fromJSON(steps.compilation-cache-report.outputs.misses) > fromJSON(env.XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES) }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
+          key: ${{ steps.restore-compilation-cache.outputs.cache-primary-key }}
+
+      - parallel:
+          - name: Upload IPA artifact
+            uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+            with:
+              name: ios-build
+              path: ios/Rocket.Chat.ipa
+
+          - name: Upload Rocket.Chat.app.dSYM.zip
+            uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+            with:
+              name: ios-build-dSYM
+              path: ios/Rocket.Chat.app.dSYM.zip
+
+          - name: Upload RocketChatRN/Info.plist
+            uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+            with:
+              name: ios-build-info-plist
+              path: ios/RocketChatRN/Info.plist
+
   upload-ios:
     name: Upload
     runs-on: macos-26
@@ -72,8 +148,55 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Setup Node
-        uses: ./.github/actions/setup-node
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
+        with:
+          xcode-version: '26.6'
+
+      - parallel:
+          - name: Setup Node
+            uses: ./.github/actions/setup-node
+
+          - name: Download iOS build
+            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+            with:
+              name: ios-build
+              path: ios/
+
+          - name: Download dSYM
+            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+            with:
+              name: ios-build-dSYM
+              path: ios/
+
+          - name: Download Info.plist
+            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+            with:
+              name: ios-build-info-plist
+              path: ios/RocketChatRN/
+
+          - name: Download changelog
+            if: ${{ inputs.trigger == 'develop' || inputs.trigger == 'pr' }}
+            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+            with:
+              name: release-changelog
+              path: .
+
+          - name: Restore Pod Cache
+            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+            with:
+              path: |
+                ~/.pods
+                ios/Pods
+              key: pods-v2-${{ hashFiles('ios/Podfile.lock') }}
+              restore-keys: |
+                pods-v2-
+
+          - name: Set up Ruby
+            uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
+            with:
+              ruby-version: 2.7.7
+              bundler-cache: true
 
       - name: Upload iOS
         uses: ./.github/actions/upload-ios

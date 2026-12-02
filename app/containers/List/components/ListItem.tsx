@@ -22,9 +22,9 @@ import NativeListItem from '../native/components/Item';
 import { nativeListItemAccessibilityLabel, pressNativeListItem } from '../native/utils/itemProps';
 import { CustomIcon } from '~/containers/CustomIcon';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
-import { isIOS } from '~/lib/methods/helpers';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 
-// Maestro fail to click on child component when we enable accessibility in parent component on iOS
+// XCUITest fails to tap a child component when its parent is accessible on iOS
 const shouldDisableAccessibility = process.env.RUNNING_E2E_TESTS === 'true' && isIOS;
 
 const styles = StyleSheet.create({
@@ -213,7 +213,7 @@ const Button = memo(
 		return (
 			<Touch
 				onPress={() => pressNativeListItem({ title, disabled, disabledReason, onPress })}
-				style={[{ backgroundColor: backgroundColor || colors.surfaceRoom }, style]}
+				style={[{ backgroundColor: backgroundColor || colors.surfaceLight }, style]}
 				underlayColor={underlayColor}
 				disabled={disabled && !disabledReason}>
 				{children}
@@ -232,7 +232,7 @@ export interface IListItem extends Omit<IListItemContent, 'theme'>, Omit<IListIt
 const ListItem = memo((props: IListItem) => {
 	const { colors } = useTheme();
 	const isNativeList = useIsNativeList();
-	const backgroundColor = props.backgroundColor || colors.surfaceRoom;
+	const backgroundColor = props.backgroundColor || colors.surfaceLight;
 
 	if (isNativeList) {
 		return <NativeListItem item={props} />;

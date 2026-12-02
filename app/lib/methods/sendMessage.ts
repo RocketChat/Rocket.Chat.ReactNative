@@ -3,15 +3,37 @@ import { type Model } from '@nozbe/watermelondb';
 
 import database from '../database';
 import log from './helpers/log';
-import { random } from './helpers';
+import { random } from './helpers/random';
+import normalizeMessage from './helpers/normalizeMessage';
 import { closeUnclosedCodeBlock } from './helpers/closeUnclosedCodeBlock';
 import { Encryption } from '../encryption';
-import type { E2EType, IMessage, IUser, MessageType, TMessageModel } from '~/definitions';
+import type { E2EType, IMessage, MessageType, TMessageModel } from '~/definitions/IMessage';
+import type { IUser } from '~/definitions/IUser';
+import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
 import sdk from '../services/sdk';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
 
-const changeMessageStatus = async (id: string, status: number, tmid?: string, message?: IMessage) => {
+const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
+	if (record.status === messagesStatus.SENT) {
+		return;
+	}
+	record.status = status;
+	if (!message) {
+		return;
+	}
+	record.mentions = message.mentions;
+	record.channels = message.channels;
+	if (message.t === E2E_MESSAGE_TYPE) {
+		return;
+	}
+	record.attachments = message.attachments;
+	record.urls = message.urls;
+	record.md = message.md;
+};
+
+const changeMessageStatus = async (id: string, status: number, tmid?: string, serverMessage?: IMessage) => {
+	const message = normalizeMessage(serverMessage) as IMessage | null;
 	const db = database.active;
 	const msgCollection = db.get('messages');
 	const threadMessagesCollection = db.get('thread_messages');
@@ -20,27 +42,11 @@ const changeMessageStatus = async (id: string, status: number, tmid?: string, me
 		await db.write(async () => {
 			const successBatch: Model[] = [];
 			const messageRecord = await msgCollection.find(id);
-			successBatch.push(
-				messageRecord.prepareUpdate(m => {
-					m.status = status;
-					if (message) {
-						m.mentions = message.mentions;
-						m.channels = message.channels;
-					}
-				})
-			);
+			successBatch.push(messageRecord.prepareUpdate(m => applySendResult(m, status, message)));
 
 			if (tmid) {
 				const threadMessageRecord = await threadMessagesCollection.find(id);
-				successBatch.push(
-					threadMessageRecord.prepareUpdate(tm => {
-						tm.status = status;
-						if (message) {
-							tm.mentions = message.mentions;
-							tm.channels = message.channels;
-						}
-					})
-				);
+				successBatch.push(threadMessageRecord.prepareUpdate(tm => applySendResult(tm, status, message)));
 			}
 
 			await db.batch(successBatch);
@@ -80,6 +86,10 @@ export async function resendMessage(message: TMessageModel, tmid?: string) {
 			msg: message.msg,
 			...(tmid && { tmid })
 		} as IMessage);
+		if (!m) {
+			await changeMessageStatus(message.id, messagesStatus.ERROR, tmid);
+			return;
+		}
 
 		await sendMessageCall(m);
 	} catch (e) {
@@ -112,6 +122,7 @@ export async function sendMessage(
 		} as IMessage);
 
 		const messageDate = new Date();
+		const status = message ? messagesStatus.TEMP : messagesStatus.ERROR;
 
 		try {
 			await db.write(async () => {
@@ -169,7 +180,7 @@ export async function sendMessage(
 								tm.msg = msg;
 								tm.ts = messageDate;
 								tm._updatedAt = messageDate;
-								tm.status = messagesStatus.TEMP;
+								tm.status = status;
 								tm.u = {
 									_id: user.id || '1',
 									username: user.username,
@@ -196,7 +207,7 @@ export async function sendMessage(
 						m.msg = msg;
 						m.ts = messageDate;
 						m._updatedAt = messageDate;
-						m.status = messagesStatus.TEMP;
+						m.status = status;
 						m.u = {
 							_id: user.id || '1',
 							username: user.username,
@@ -235,7 +246,9 @@ export async function sendMessage(
 			return;
 		}
 
-		await sendMessageCall(message);
+		if (message) {
+			await sendMessageCall(message);
+		}
 	} catch (e) {
 		log(e);
 	}

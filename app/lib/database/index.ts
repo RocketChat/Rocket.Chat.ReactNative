@@ -16,6 +16,7 @@ import Role from './model/Role';
 import Permission from './model/Permission';
 import SlashCommand from './model/SlashCommand';
 import User from './model/User';
+import AudioWaveform from './model/AudioWaveform';
 import LoggedUser from './model/servers/User';
 import Server from './model/servers/Server';
 import ServersHistory from './model/ServersHistory';
@@ -59,7 +60,8 @@ export const getDatabase = (database = ''): Database => {
 			Role,
 			Permission,
 			SlashCommand,
-			User
+			User,
+			AudioWaveform
 		]
 	});
 };
@@ -84,6 +86,8 @@ class DB {
 		}) as TServerDatabase
 	};
 
+	private activeDBListeners = new Set<() => void>();
+
 	get active(): TAppDatabase {
 		return this.databases.activeDB!;
 	}
@@ -94,7 +98,15 @@ class DB {
 
 	setActiveDB(database: string) {
 		this.databases.activeDB = getDatabase(database) as TAppDatabase;
+		this.activeDBListeners.forEach(listener => listener());
 	}
+
+	subscribeToActiveDB = (listener: () => void) => {
+		this.activeDBListeners.add(listener);
+		return () => {
+			this.activeDBListeners.delete(listener);
+		};
+	};
 }
 
 const db = new DB();

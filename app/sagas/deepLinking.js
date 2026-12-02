@@ -1,4 +1,3 @@
-import { InteractionManager } from 'react-native';
 import RNCallKeep from 'react-native-callkeep';
 import I18n from 'i18n-js';
 import { all, call, delay, put, race, select, take, takeLatest } from 'redux-saga/effects';
@@ -9,13 +8,14 @@ import { appInit, appStart, appReady } from '../actions/app';
 import { inviteLinksRequest, inviteLinksSetToken } from '../actions/inviteLinks';
 import { loginRequest } from '../actions/login';
 import { selectServerRequest, serverInitAdd } from '../actions/server';
-import { RootEnum } from '../definitions';
+import { RootEnum } from '../definitions/redux/TRootEnum';
 import { CURRENT_SERVER, getServerUserIdKey } from '../lib/constants/keys';
 import database from '../lib/database';
 import { getServerById } from '../lib/database/services/Server';
 import { canOpenRoom } from '../lib/methods/canOpenRoom';
 import { getServerInfo } from '../lib/methods/getServerInfo';
-import { getUidDirectMessage, normalizeDeepLinkingServerHost } from '../lib/methods/helpers';
+import { getUidDirectMessage } from '../lib/methods/helpers/getUidDirectMessage';
+import { normalizeDeepLinkingServerHost } from '../lib/methods/helpers/normalizeDeepLinkingServerHost';
 import EventEmitter from '../lib/methods/helpers/events';
 import { goRoom, navigateToRoom } from '../lib/methods/helpers/goRoom';
 import { getIsMasterDetail } from '../lib/hooks/useMasterDetail';
@@ -37,6 +37,8 @@ const roomTypes = {
 	group: 'p',
 	channels: 'l'
 };
+
+const DEEP_LINK_SIGN_IN_TIMEOUT = 60_000;
 
 export const shouldAutoConfirmDeepLinkLogin = (isE2E, params = {}) => isE2E && params.forceLoginPrompt !== 'true';
 
@@ -136,13 +138,6 @@ const handleVoipAcceptFailed = function* handleVoipAcceptFailed(params) {
 		};
 		yield navigate({ params: navigateParams });
 
-		yield call(
-			() =>
-				new Promise(resolve => {
-					InteractionManager.runAfterInteractions(() => resolve());
-				})
-		);
-
 		showToast(I18n.t('VoIP_Call_Issue'));
 	} catch (e) {
 		log(e);
@@ -234,6 +229,7 @@ const handleShareExtension = function* handleOpen({ params }) {
 			}
 			// Unlock canceled or superseded by another lock request — restart the normal flow instead
 			// of leaving the share extension stuck on the loading root.
+			yield put(appStart({ root: RootEnum.ROOT_LOADING }));
 			yield put(appInit());
 			return;
 		}
@@ -290,23 +286,43 @@ const handleKnownServerDeepLink = function* handleKnownServerDeepLink({ params, 
 	}
 };
 
-const loginWithDeepLinkToken = function* loginWithDeepLinkToken({ params, hostAlreadyConnected }) {
+const waitForServerConnection = function* waitForServerConnection() {
+	yield take(types.SERVER.SELECT_SUCCESS);
+	const connected = yield select(state => state.meteor.connected);
+	if (!connected) {
+		yield take(types.METEOR.SUCCESS);
+	}
+	return true;
+};
+
+const signInWithDeepLinkToken = function* signInWithDeepLinkToken({ params, hostAlreadyConnected = false }) {
 	if (!hostAlreadyConnected) {
-		yield take(types.SERVER.SELECT_SUCCESS);
-		const connected = yield select(state => state.meteor.connected);
+		const { connected, failed, timedOut } = yield race({
+			connected: call(waitForServerConnection),
+			failed: take([types.LOGIN.FAILURE, types.SERVER.SELECT_FAILURE]),
+			loggedOut: take(types.LOGOUT),
+			timedOut: delay(DEEP_LINK_SIGN_IN_TIMEOUT)
+		});
+		if (timedOut) {
+			showToast(I18n.t('Deep_link_login_timed_out'));
+		}
+		if (failed) {
+			showToast(I18n.t('Deep_link_login_failed'));
+		}
 		if (!connected) {
-			yield take(types.METEOR.SUCCESS);
+			return false;
 		}
 	}
 	yield put(loginRequest({ resume: params.token }, true));
-	yield take(types.LOGIN.SUCCESS);
-	yield put(appReady({}));
-
-	const currentRoot = yield select(state => state.app.root);
-	if (currentRoot !== RootEnum.ROOT_INSIDE) {
-		yield take(action => action.type === types.APP.START && action.root === RootEnum.ROOT_INSIDE);
+	const { signedIn, failed } = yield race({
+		signedIn: take(types.LOGIN.SUCCESS),
+		failed: take(types.LOGIN.FAILURE),
+		loggedOut: take(types.LOGOUT)
+	});
+	if (failed) {
+		showToast(I18n.t('Deep_link_login_failed'));
 	}
-	yield completeDeepLinkNavigation(params);
+	return !!signedIn;
 };
 
 const handleOpenDifferentServer = function* handleOpenDifferentServer({ params, server, user, serverRecord, skipLoginConsent }) {
@@ -339,11 +355,19 @@ const handleOpenDifferentServer = function* handleOpenDifferentServer({ params, 
 		EventEmitter.emit('NewServer', { server: host });
 	}
 
-	if (params.token) {
-		yield loginWithDeepLinkToken({ params, hostAlreadyConnected });
-	} else {
+	if (!params.token) {
 		yield handleInviteLink({ params, requireLogin: true });
+		return;
 	}
+	if (!(yield* signInWithDeepLinkToken({ params, hostAlreadyConnected }))) {
+		return;
+	}
+	yield put(appReady({}));
+	const currentRoot = yield select(state => state.app.root);
+	if (currentRoot !== RootEnum.ROOT_INSIDE) {
+		yield take(action => action.type === types.APP.START && action.root === RootEnum.ROOT_INSIDE);
+	}
+	yield completeDeepLinkNavigation(params);
 };
 
 const handleOpen = function* handleOpen({ params, skipLoginConsent }) {
@@ -474,10 +498,7 @@ const handleClickCallPush = function* handleClickCallPush({ params }) {
 	yield put(serverInitAdd(server));
 	yield delay(1000);
 	EventEmitter.emit('NewServer', { server: host });
-	if (params.token) {
-		yield take(types.SERVER.SELECT_SUCCESS);
-		yield put(loginRequest({ resume: params.token }, true));
-		yield take(types.LOGIN.SUCCESS);
+	if (params.token && (yield* signInWithDeepLinkToken({ params }))) {
 		yield handleNavigateCallRoom({ params });
 	}
 };

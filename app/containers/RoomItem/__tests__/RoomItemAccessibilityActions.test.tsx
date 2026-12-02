@@ -9,7 +9,7 @@ import RoomItemContainer from '..';
 import { openSwipeItem, settleSwipeRow } from '../utils/openSwipeItem';
 
 const mockShowActionSheet = jest.fn();
-jest.mock('../../ActionSheet', () => ({ useActionSheet: () => ({ showActionSheet: mockShowActionSheet }) }));
+jest.mock('../../ActionSheet/Provider', () => ({ useActionSheet: () => ({ showActionSheet: mockShowActionSheet }) }));
 jest.unmock('~/lib/hooks/useResponsiveLayout/useResponsiveLayout');
 jest.mock('~/lib/methods/helpers/externalInput', () => ({ isExternalKeyboardConnected: () => false }));
 

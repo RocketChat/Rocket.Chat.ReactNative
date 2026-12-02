@@ -16,11 +16,13 @@
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,
 		"resolveJsonModule": true,
+		"customConditions": ["react-native-strict-api"],
 		"paths": {
 			"~/*": ["./app/*"],
 			"~/scripts/*": ["./scripts/*"],
-			"~/.rnstorybook/*": ["./.rnstorybook/*"]
+			"~/.rnstorybook/*": ["./.rnstorybook/*"],
+			"~e2e/*": ["./e2e/*"]
 		}
 	},
-	"exclude": ["node_modules", "__mocks__", "**/.worktrees/**"]
+	"exclude": ["node_modules", "__mocks__", "**/.worktrees/**", ".claude"]
 }

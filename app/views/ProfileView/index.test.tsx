@@ -36,7 +36,7 @@ jest.mock('~/lib/methods/helpers/handleSaveUserProfileError', () => jest.fn());
 
 const mockShowActionSheet = jest.fn();
 const mockHideActionSheet = jest.fn();
-jest.mock('~/containers/ActionSheet', () => ({
+jest.mock('~/containers/ActionSheet/Provider', () => ({
 	useActionSheet: () => ({ showActionSheet: mockShowActionSheet, hideActionSheet: mockHideActionSheet })
 }));
 
@@ -204,5 +204,26 @@ describe('ProfileView submit', () => {
 			expect(saveUserProfile).toHaveBeenCalledWith({ email: 'jane@rocket.chat', currentPassword: sha256('my-secret') }, {})
 		);
 		expect(mockHideActionSheet).toHaveBeenCalled();
+	});
+
+	it('keeps the new email in the form and the stored user after saving it', async () => {
+		(saveUserProfile as jest.Mock).mockResolvedValue(true);
+		let confirmOnSubmit: ((password: string) => Promise<void>) | undefined;
+		mockShowActionSheet.mockImplementation(({ children }: any) => {
+			confirmOnSubmit = children?.props?.onSubmit;
+		});
+
+		const { getByTestId } = renderProfile();
+		await changeAndSubmit(getByTestId, 'profile-view-email', 'jane@rocket.chat');
+
+		await waitFor(() => expect(confirmOnSubmit).toBeDefined());
+		await act(async () => {
+			await confirmOnSubmit!('my-secret');
+		});
+
+		await waitFor(() => expect(getByTestId('profile-view-email').props.value).toBe('jane@rocket.chat'));
+		expect(dispatch).toHaveBeenCalledWith(
+			setUser(expect.objectContaining({ emails: [{ address: 'jane@rocket.chat', verified: false }] }))
+		);
 	});
 });

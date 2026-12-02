@@ -22,6 +22,8 @@ loadAsyncMock.mockImplementation(() => Promise.resolve({ width: 200, height: 300
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/lib/module/mock'));
 
+jest.mock('react-native-audio-api', () => jest.requireActual('react-native-audio-api/mock'));
+
 jest.mock('react-native-reanimated/src/css/native/proxy', () => ({
 	...jest.requireActual('react-native-reanimated/src/css/native/proxy'),
 	setCSSEventHandler: jest.fn()
@@ -47,7 +49,12 @@ jest.mock('react-native-reanimated', () => {
 		withTiming: jest.fn(value => value),
 		useAnimatedGestureHandler: jest.fn(() => jest.fn()),
 		useAnimatedStyle: jest.fn(fn => fn),
-		useDerivedValue: jest.fn(fn => fn)
+		useDerivedValue: jest.fn(derive => ({
+			get value() {
+				return derive();
+			},
+			get: derive
+		}))
 	};
 });
 
@@ -268,7 +275,7 @@ jest.mock('react-native-math-view', () => {
 	};
 });
 
-jest.mock('react-native-keyboard-controller');
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
 
 jest.mock('react-native-keychain', () => ({
 	ACCESS_CONTROL: { BIOMETRY_CURRENT_SET: 'BiometryCurrentSet' },
@@ -284,6 +291,15 @@ jest.mock('react-native-keychain', () => ({
 	getGenericPassword: jest.fn(() => Promise.resolve(false)),
 	resetGenericPassword: jest.fn(() => Promise.resolve(true)),
 	hasGenericPassword: jest.fn(() => Promise.resolve(false))
+}));
+
+jest.mock('./app/lib/native/NativeSSLPinningAndroid', () => ({
+	__esModule: true,
+	default: {
+		setCertificate: jest.fn(() => Promise.resolve(null)),
+		removeCertificate: jest.fn(),
+		pickCertificate: jest.fn()
+	}
 }));
 
 jest.mock('./app/lib/methods/helpers/externalInput', () => ({

@@ -6,6 +6,9 @@ import type {
 	Markdown,
 	ModalView,
 	PlainText,
+	PreviewBlockBase,
+	PreviewBlockWithPreview,
+	PreviewBlockWithThumb,
 	ServerInteraction,
 	ViewBlockActionUserInteraction,
 	ViewClosedUserInteraction,
@@ -99,7 +102,7 @@ export interface IContainer {
 	id: string;
 }
 
-type TModalServerInteraction = Extract<ServerInteraction, { type: 'modal.open' | 'modal.update' | 'errors' }>;
+type TModalServerInteraction = Extract<ServerInteraction, { type: 'modal.open' | 'modal.update' | 'modal.close' | 'errors' }>;
 export type IUserInteraction = Omit<TModalServerInteraction, 'type'>;
 export type IEmitUserInteraction = TModalServerInteraction | ({ type: 'modal' } & IUserInteraction);
 
@@ -287,3 +290,13 @@ export interface IInfoCard extends Omit<InfoCardBlock, 'rows'> {
 }
 export type IBlockActionForView = ViewBlockActionUserInteraction;
 export type IViewClosedInteraction = ViewClosedUserInteraction;
+
+export interface IPreview {
+	title?: PreviewBlockBase['title'] | null;
+	description?: PreviewBlockBase['description'] | null;
+	preview?: PreviewBlockWithPreview['preview'];
+	thumb?: PreviewBlockWithThumb['thumb'];
+	externalUrl?: string;
+	footer?: Omit<IContext, 'parser'>;
+	parser: IParser;
+}
