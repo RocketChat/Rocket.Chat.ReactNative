@@ -1,6 +1,6 @@
 import { DrawerActions } from '@react-navigation/native';
 
-import { triggerAppActionButton } from '~/lib/apps/actions';
+import { triggerUserDropdownAction } from '~/lib/apps/actions';
 import { UIActionButtonContext } from '~/lib/apps/definitions';
 import { useAppActionButtons } from '~/lib/apps/useAppActionButtons';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
@@ -29,7 +29,7 @@ export const useSidebarAppActions = (): ISidebarAppAction[] => {
 				} else {
 					Navigation.dispatch(DrawerActions.closeDrawer());
 				}
-				triggerAppActionButton({ button });
+				triggerUserDropdownAction(button);
 			}
 		}));
 };

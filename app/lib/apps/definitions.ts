@@ -42,6 +42,13 @@ export interface IAppActionButton {
 	category?: TAppActionButtonCategory;
 }
 
+export type TRoomActionButton = IAppActionButton & {
+	context: typeof UIActionButtonContext.ROOM_ACTION | typeof UIActionButtonContext.MESSAGE_BOX_ACTION;
+};
+
+export const isRoomActionButton = (button: IAppActionButton): button is TRoomActionButton =>
+	button.context !== UIActionButtonContext.USER_DROPDOWN_ACTION;
+
 export interface IAppActionButtonRoom {
 	t?: string;
 	teamMain?: boolean;

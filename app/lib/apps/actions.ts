@@ -18,7 +18,7 @@ import log from '~/lib/methods/helpers/log';
 import { random } from '~/lib/methods/helpers';
 import Navigation from '~/lib/navigation/appNavigation';
 import { appsApiFetch } from '~/lib/services/appsApiFetch';
-import { type IAppActionButton, UIActionButtonContext } from './definitions';
+import { type IAppActionButton, type TRoomActionButton, UIActionButtonContext } from './definitions';
 
 const TRIGGER_TIMEOUT = 5000;
 
@@ -138,29 +138,36 @@ export async function triggerBlockAction(options: ITriggerBlockAction): Promise<
 }
 
 interface ITriggerAppActionButton {
-	button: IAppActionButton;
-	rid?: string;
+	button: TRoomActionButton;
+	rid: string;
 	tmid?: string;
 	message?: string;
 }
 
-export async function triggerAppActionButton({ button, rid, tmid, message }: ITriggerAppActionButton) {
+async function postActionButton(appId: string, toInteraction: (triggerId: string) => UserInteraction) {
 	try {
-		const { actionId, appId, context } = button;
-		await postUserInteraction(appId, (triggerId): UserInteraction => {
-			if (context === UIActionButtonContext.USER_DROPDOWN_ACTION) {
-				return { type: 'actionButton', actionId, triggerId, payload: { context } };
-			}
-			if (!rid) {
-				throw new Error(`rid is required for ${context} action buttons`);
-			}
-			if (context === UIActionButtonContext.ROOM_ACTION) {
-				return { type: 'actionButton', actionId, rid, triggerId, payload: { context } };
-			}
-			return { type: 'actionButton', actionId, rid, tmid, triggerId, payload: { context, message: message ?? '' } };
-		});
+		await postUserInteraction(appId, toInteraction);
 	} catch (e) {
 		log(e);
 		showToast(I18n.t('App_action_error'));
 	}
+}
+
+export function triggerAppActionButton({ button, rid, tmid, message }: ITriggerAppActionButton) {
+	const { actionId, appId, context } = button;
+	return postActionButton(appId, triggerId => {
+		if (context === UIActionButtonContext.ROOM_ACTION) {
+			return { type: 'actionButton', actionId, rid, triggerId, payload: { context } };
+		}
+		return { type: 'actionButton', actionId, rid, tmid, triggerId, payload: { context, message: message ?? '' } };
+	});
+}
+
+export function triggerUserDropdownAction({ appId, actionId }: IAppActionButton) {
+	return postActionButton(appId, triggerId => ({
+		type: 'actionButton',
+		actionId,
+		triggerId,
+		payload: { context: UIActionButtonContext.USER_DROPDOWN_ACTION }
+	}));
 }
