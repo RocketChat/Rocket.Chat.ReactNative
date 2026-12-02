@@ -4,7 +4,6 @@ import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Q } from '@nozbe/watermelondb';
 import { useNavigation } from '@react-navigation/native';
 import { useDispatch } from 'react-redux';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import I18n from '../i18n';
 import ServerItem, { ROW_HEIGHT } from '../containers/ServerItem';
@@ -17,13 +16,14 @@ import { useAppSelector } from '../lib/hooks/useAppSelector';
 import { selectServerRequest } from '../actions/server';
 import { useResponsiveLayout } from '../lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 
 const keyExtractor = (item: TServerModel) => item.id;
 
 const SelectServerView = () => {
 	const [servers, setServers] = useState<TServerModel[]>([]);
 	const dispatch = useDispatch();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 
 	const server = useAppSelector(state => state.server.server);
 	const navigation = useNavigation<NativeStackNavigationProp<ShareInsideStackParamList, 'SelectServerView'>>();
