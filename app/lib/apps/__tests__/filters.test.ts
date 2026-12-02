@@ -95,7 +95,7 @@ describe('applyAuthFilter', () => {
 	});
 
 	test('a custom role referenced by name matches the random id the user holds', () => {
-		const custom = { ...auth, userRoles: ['user', 'custom-id'], roleIdsByName: { ManagerAssistant: 'custom-id' } };
+		const custom = { ...auth, userRoles: ['user', 'custom-id'], roleIdsByName: { ManagerAssistant: ['custom-id'] } };
 		expect(applyAuthFilter(button({ when: { hasOneRole: ['ManagerAssistant'] } }), custom)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasAllRoles: ['user', 'ManagerAssistant'] } }), custom)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasOneRole: ['custom-id'] } }), custom)).toBe(true);
@@ -111,8 +111,24 @@ describe('indexRoleIdsByName', () => {
 				{ id: 'admin', name: 'admin' }
 			])
 		).toEqual({
-			ManagerAssistant: 'custom-id'
+			ManagerAssistant: ['custom-id']
 		});
+	});
+
+	test('keeps every id for a name shared by a stale and a current role', () => {
+		const roleIdsByName = indexRoleIdsByName([
+			{ id: 'stale-id', name: 'ManagerAssistant' },
+			{ id: 'current-id', name: 'ManagerAssistant' }
+		]);
+		expect(roleIdsByName).toEqual({ ManagerAssistant: ['stale-id', 'current-id'] });
+		expect(
+			applyAuthFilter(button({ when: { hasOneRole: ['ManagerAssistant'] } }), {
+				userRoles: ['user', 'current-id'],
+				roomRoles: [],
+				permissions: {},
+				roleIdsByName
+			})
+		).toBe(true);
 	});
 
 	test('a known id wins over another role named the same', () => {
