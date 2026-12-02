@@ -19,6 +19,12 @@ afterEach(deleteCreatedUsers);
 
 const MEDIA_TYPES = ['image', 'video', 'audio'] as const;
 
+const DEFAULT_MEDIA_DOWNLOAD_LABEL = {
+	image: 'Wi-Fi and mobile data',
+	video: 'Wi-Fi',
+	audio: 'Wi-Fi'
+} as const;
+
 const checkMediaAutoDownloadOptions = async (fixtures: Fixtures, mediaType: (typeof MEDIA_TYPES)[number]) => {
 	const prefix = `media-auto-download-${mediaType}`;
 	await tapWhenUncovered(fixtures.screen.getByTestId(prefix));
@@ -26,7 +32,7 @@ const checkMediaAutoDownloadOptions = async (fixtures: Fixtures, mediaType: (typ
 		for (const option of ['Wi-Fi and mobile data', 'Wi-Fi', 'Never']) {
 			await expect(fixtures.screen.getByRole('button', option)).toBeVisible({ timeout: LONG_TIMEOUT });
 		}
-		await closeMenuOnSelectedOption(fixtures);
+		await closeMenuOnSelectedOption(fixtures, DEFAULT_MEDIA_DOWNLOAD_LABEL[mediaType]);
 		return;
 	}
 	await expectAllVisible(fixtures, [`${prefix}-wifi_mobile_data`, `${prefix}-wifi`, `${prefix}-never`]);

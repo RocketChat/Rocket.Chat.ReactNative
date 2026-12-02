@@ -104,7 +104,7 @@ export const expectVisible = ({ screen }: Fixtures, testId: string) =>
 export const expectHidden = ({ screen }: Fixtures, testId: string) =>
 	expect(screen.getByTestId(testId)).toBeHidden({ timeout: LONG_TIMEOUT });
 
-export const closeMenuOnSelectedOption = async ({ screen }: Fixtures, name?: string) => {
+export const closeMenuOnSelectedOption = async ({ screen }: Fixtures, name: string) => {
 	const selectedOption = screen.getByRole('button', { name, selected: true });
 	await expect(selectedOption).toBeVisible({ timeout: LONG_TIMEOUT });
 	await selectedOption.tap();

@@ -25,10 +25,12 @@ const convertAsciiToEmojiSwitch = ({ screen, platform }: Fixtures) =>
 
 const ASCII_EMOJI_ROOM = 'maestro-ascii-emoji-test';
 
+const DEFAULT_NOTIFICATION_LABEL = 'Default';
+
 const checkPreferenceOptions = async (fixtures: Fixtures, rowTestId: string, optionTestIds: readonly string[]) => {
 	await fixtures.screen.getByTestId(rowTestId).tap();
 	if (fixtures.platform === 'ios') {
-		await closeMenuOnSelectedOption(fixtures);
+		await closeMenuOnSelectedOption(fixtures, DEFAULT_NOTIFICATION_LABEL);
 		return;
 	}
 	await expectAllVisible(fixtures, optionTestIds);
