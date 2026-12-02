@@ -8,12 +8,16 @@ import {
 	type AccessibilityProps,
 	TouchableOpacity,
 	TouchableHighlight,
+	type TouchableHighlightProps,
+	type TouchableOpacityProps,
 	type TouchableWithoutFeedbackProps
 } from 'react-native';
 import { withKeyboardFocus } from 'react-native-external-keyboard';
 
 import { useTheme } from '~/theme';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+
+type TouchViewRef = ComponentRef<typeof View> | null;
 
 export interface ITouchProps extends TouchableWithoutFeedbackProps {
 	children: ReactNode;
@@ -26,10 +30,12 @@ export interface ITouchProps extends TouchableWithoutFeedbackProps {
 	rectButtonStyle?: StyleProp<ViewStyle>;
 	enabled?: boolean;
 	android_rippleColor?: string;
-	componentRef?: RefObject<ComponentRef<typeof View> | null>;
+	componentRef?: RefObject<TouchViewRef>;
 }
 
-const KeyboardComponent = isIOS ? withKeyboardFocus(TouchableOpacity) : withKeyboardFocus(TouchableHighlight);
+const KeyboardComponent = isIOS
+	? withKeyboardFocus<TouchableOpacityProps, unknown, TouchViewRef>(TouchableOpacity)
+	: withKeyboardFocus<TouchableHighlightProps, unknown, TouchViewRef>(TouchableHighlight);
 
 const Touch = forwardRef<ComponentRef<typeof View>, ITouchProps>(
 	(
@@ -86,7 +92,7 @@ const Touch = forwardRef<ComponentRef<typeof View>, ITouchProps>(
 		return (
 			<KeyboardComponent
 				ref={ref}
-				componentRef={componentRef as unknown as RefObject<View>}
+				componentRef={componentRef}
 				onPress={onPress}
 				accessible={accessible}
 				accessibilityRole={props.accessibilityRole}
