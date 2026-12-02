@@ -79,6 +79,8 @@
   "At_Most_Characters": "Al massimo {{quantity}} caratteri",
   "Attention": "Attenzione",
   "Audio": "Audio",
+  "Audio_position": "Posizione audio",
+  "Audio_position_value": "{{current}} di {{total}}",
   "Auto_Translate": "Traduzione automatica",
   "Automatic": "Automatico",
   "Autoplay_gifs": "Riproduzione automatica GIF",
