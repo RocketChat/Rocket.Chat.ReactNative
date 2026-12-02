@@ -99,7 +99,7 @@ index d8a5396..f6930ef 100644
      return OrderedListSpan.measureExtraWidth(listStyle, factory.context, wideNumbers)
    }
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt
-index 9aea981..f2595f4 100644
+index 9aea981..23de543 100644
 --- a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt
 +++ b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt
 @@ -1,19 +1,21 @@
@@ -135,7 +135,11 @@ index 9aea981..f2595f4 100644
  import com.swmansion.enriched.markdown.utils.text.view.repaintSpan
  import java.lang.ref.WeakReference
  import java.util.concurrent.Executors
-@@ -104,10 +106,79 @@ class ImageSpan(
+@@ -101,13 +103,83 @@ class ImageSpan(
+   private val capBounds = Rect()
+   private var viewRef: WeakReference<TextView>? = null
+   private var sourceDrawable: Drawable? = null
++  private var remoteImageHold: RemoteImageLoader.DeliveredImageHold? = null
    private var onBoxHeightChanged: (() -> Unit)? = null
    private var boxHeightReported = false
  
@@ -151,7 +155,7 @@ index 9aea981..f2595f4 100644
 +          view?.removeOnAttachStateChangeListener(hostAttachListener)
 +          return
 +        }
-+        view.invalidate()
++        (view.text as? Spannable)?.repaintSpan(this@ImageSpan) ?: view.invalidate()
 +      }
 +
 +      override fun scheduleDrawable(
@@ -217,12 +221,13 @@ index 9aea981..f2595f4 100644
    }
  
    // Sizing precedence: aspectRatio > maxHeight > height. Returns the legacy fixed
-@@ -160,28 +231,37 @@ class ImageSpan(
+@@ -160,28 +232,38 @@ class ImageSpan(
      if (requestUrl.isEmpty()) return
      val scheme = Uri.parse(requestUrl).scheme?.lowercase()
      if (scheme == "http" || scheme == "https") {
 -      ImageDownloader.download(context, requestUrl, requestHeaders, ::handleLoadResult)
-+      RemoteImageLoader.loadDrawable(context, requestUrl, requestHeaders, height.takeIf { isInline }, ::handleLoadResult)
++      remoteImageHold =
++        RemoteImageLoader.loadDrawable(context, requestUrl, requestHeaders, height.takeIf { isInline }, ::handleLoadResult)
      } else {
 -      val cached = ImageCache.getOriginal(requestKey)
 -      val bitmap = cached ?: LocalImageLoader.load(context, requestUrl)
@@ -263,7 +268,7 @@ index 9aea981..f2595f4 100644
      wrapAndAssignDrawable(previousSize)
    }
  
-@@ -217,7 +297,9 @@ class ImageSpan(
+@@ -217,7 +299,9 @@ class ImageSpan(
      val base = sourceDrawable ?: return
      boxHeight = resolveBoxHeight(targetWidth)
  
@@ -274,7 +279,7 @@ index 9aea981..f2595f4 100644
  
      if (cachedBitmap != null) {
        loadedDrawable =
-@@ -234,7 +316,7 @@ class ImageSpan(
+@@ -234,7 +318,7 @@ class ImageSpan(
            isBlockImage = !isInline,
            resizeMode = resizeMode,
            legacySizing = legacySizing,
@@ -283,7 +288,7 @@ index 9aea981..f2595f4 100644
          )
      }
    }
-@@ -289,7 +371,12 @@ class ImageSpan(
+@@ -289,7 +373,12 @@ class ImageSpan(
      onBoxHeightChanged: (() -> Unit)? = null,
    ) {
      this.onBoxHeightChanged = onBoxHeightChanged
@@ -296,7 +301,7 @@ index 9aea981..f2595f4 100644
      if (!isInline) {
        val availableWidth = getAvailableWidth(view)
        if (availableWidth > 0) {
-@@ -448,8 +535,17 @@ class ImageSpan(
+@@ -448,8 +537,17 @@ class ImageSpan(
      private val cacheKey: CacheKey? = null,
    ) : Drawable() {
      private val clipPath: Path?
@@ -314,7 +319,7 @@ index 9aea981..f2595f4 100644
      init {
        setBounds(0, 0, targetWidth, targetHeight)
        val intrinsicWidth = imageDrawable.intrinsicWidth
-@@ -482,7 +578,8 @@ class ImageSpan(
+@@ -482,7 +580,8 @@ class ImageSpan(
  
        val left = (targetWidth - scaledWidth) / 2
        val top = (targetHeight - scaledHeight) / 2
@@ -324,7 +329,7 @@ index 9aea981..f2595f4 100644
  
        val clipLeft = maxOf(0, left).toFloat()
        val clipTop = maxOf(0, top).toFloat()
-@@ -534,17 +631,28 @@ class ImageSpan(
+@@ -534,17 +633,28 @@ class ImageSpan(
      }
  
      override fun draw(canvas: Canvas) {
@@ -359,7 +364,7 @@ index 9aea981..f2595f4 100644
      private fun scheduleCacheBitmap() {
        if (hasCached || cacheKey == null || targetWidth <= 0 || targetHeight <= 0) return
        hasCached = true
-@@ -594,6 +702,11 @@ class ImageSpan(
+@@ -594,6 +704,11 @@ class ImageSpan(
    }
  
    companion object {
@@ -372,7 +377,7 @@ index 9aea981..f2595f4 100644
      private val cacheExecutor = Executors.newSingleThreadExecutor()
    }
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkPillIconCache.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkPillIconCache.kt
-index 9510b5f..bff8e97 100644
+index 9510b5f..f6e4a97 100644
 --- a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkPillIconCache.kt
 +++ b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkPillIconCache.kt
 @@ -8,15 +8,15 @@ import android.util.LruCache
@@ -413,6 +418,19 @@ index 9510b5f..bff8e97 100644
     */
    fun loadRemote(
      context: Context,
+@@ -123,9 +125,10 @@ internal object LinkPillIconCache {
+     return null
+   }
+ 
+-  private fun thumbnail(bitmap: Bitmap): Bitmap {
++  // The cache outlives the download, so it keeps its own copy of Glide's pooled bitmap.
++  private fun thumbnail(bitmap: Bitmap): Bitmap? {
+     val longest = max(bitmap.width, bitmap.height)
+-    if (longest <= REMOTE_MAX_DIMENSION) return bitmap
++    if (longest <= REMOTE_MAX_DIMENSION) return bitmap.copy(bitmap.config ?: Bitmap.Config.ARGB_8888, false)
+     val ratio = REMOTE_MAX_DIMENSION.toFloat() / longest
+     return bitmap.scale((bitmap.width * ratio).toInt().coerceAtLeast(1), (bitmap.height * ratio).toInt().coerceAtLeast(1))
+   }
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkSpan.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkSpan.kt
 index ff00069..75f1228 100644
 --- a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/LinkSpan.kt
@@ -445,10 +463,10 @@ index ff00069..75f1228 100644
      textPaint.isUnderlineText = variant?.underline ?: styleCache.linkUnderline
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/SharedAnimationRunner.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/SharedAnimationRunner.kt
 new file mode 100644
-index 0000000..abf0db3
+index 0000000..eb286dc
 --- /dev/null
 +++ b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/SharedAnimationRunner.kt
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,76 @@
 +package com.swmansion.enriched.markdown.spans
 +
 +import android.graphics.drawable.Animatable
@@ -462,6 +480,10 @@ index 0000000..abf0db3
 +// (APNG4Android's drawables), so one span stopping it must not freeze the others.
 +internal object SharedAnimationRunner {
 +  private val runningOwnersByAnimation = WeakHashMap<Animatable, MutableSet<Any>>()
++
++  // APNG4Android restarts from the first frame on every start and only queues its stops, so the
++  // last owner leaving stops on the next turn, and an owner arriving before then keeps it playing.
++  private val pendingStops = WeakHashMap<Animatable, Runnable>()
 +
 +  private val mainHandler = Handler(Looper.getMainLooper())
 +
@@ -478,17 +500,18 @@ index 0000000..abf0db3
 +    // and starts itself there unless autoPlay is off; only owners may keep it running.
 +    drawable.setVisible(true, false)
 +    val animatable = drawable as? Animatable ?: return
-+    if (animatable.isRunning && runningOwnersByAnimation[animatable].isNullOrEmpty()) animatable.stop()
++    val unowned = runningOwnersByAnimation[animatable].isNullOrEmpty() && !pendingStops.containsKey(animatable)
++    if (animatable.isRunning && unowned) stopNow(animatable)
 +  }
 +
 +  fun start(
 +    animatable: Animatable,
 +    owner: Any,
 +  ) {
++    val stopWasPending = cancelPendingStop(animatable)
 +    val owners = runningOwnersByAnimation.getOrPut(animatable) { Collections.newSetFromMap(WeakHashMap()) }
-+    val wasStopped = owners.isEmpty()
++    val wasStopped = owners.isEmpty() && !stopWasPending
 +    owners.add(owner)
-+    // APNG4Android only queues a stop on its decoder thread and keeps reporting itself running until then.
 +    if (wasStopped || !animatable.isRunning) animatable.start()
 +  }
 +
@@ -498,7 +521,24 @@ index 0000000..abf0db3
 +  ) {
 +    val owners = runningOwnersByAnimation[animatable] ?: return
 +    owners.remove(owner)
-+    if (owners.isNotEmpty()) return
++    if (owners.isNotEmpty() || pendingStops.containsKey(animatable)) return
++    val stop =
++      Runnable {
++        pendingStops.remove(animatable)
++        if (runningOwnersByAnimation[animatable].isNullOrEmpty()) stopNow(animatable)
++      }
++    pendingStops[animatable] = stop
++    mainHandler.post(stop)
++  }
++
++  private fun cancelPendingStop(animatable: Animatable): Boolean {
++    val stop = pendingStops.remove(animatable) ?: return false
++    mainHandler.removeCallbacks(stop)
++    return true
++  }
++
++  private fun stopNow(animatable: Animatable) {
++    cancelPendingStop(animatable)
 +    runningOwnersByAnimation.remove(animatable)
 +    animatable.stop()
 +  }
@@ -900,10 +940,10 @@ index a1c9133..39c12a1 100644
  }
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/utils/text/RemoteImageLoader.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/utils/text/RemoteImageLoader.kt
 new file mode 100644
-index 0000000..4eef2a4
+index 0000000..163e898
 --- /dev/null
 +++ b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/utils/text/RemoteImageLoader.kt
-@@ -0,0 +1,169 @@
+@@ -0,0 +1,177 @@
 +package com.swmansion.enriched.markdown.utils.text
 +
 +import android.content.Context
@@ -945,7 +985,7 @@ index 0000000..4eef2a4
 +    headers: Map<String, String>,
 +    fitWithin: Int?,
 +    onLoaded: (Drawable?) -> Unit,
-+  ) {
++  ): DeliveredImageHold {
 +    val request =
 +      Glide
 +        .with(context.applicationContext)
@@ -958,8 +998,16 @@ index 0000000..4eef2a4
 +      } else {
 +        request.override(fitWithin, fitWithin).downsample(DownsampleStrategy.CENTER_INSIDE)
 +      }
-+    sizedRequest.into(DeliveringTarget(deliveryKey("drawable", url, headers, fitWithin), onLoaded))
++    val target = DeliveringTarget(deliveryKey("drawable", url, headers, fitWithin), onLoaded)
++    sizedRequest.into(target)
++    return DeliveredImageHold(target)
 +  }
++
++  // Glide returns a delivered bitmap to its pool once nothing references its request, so whoever
++  // draws the delivered image keeps this until it stops drawing it.
++  class DeliveredImageHold internal constructor(
++    @Suppress("unused") private val target: Any,
++  )
 +
 +  fun loadBitmap(
 +    context: Context,
@@ -1699,10 +1747,10 @@ index 0000000..4dea088
 +NS_ASSUME_NONNULL_END
 diff --git a/node_modules/react-native-enriched-markdown/ios/attachments/ENRMSharedImageAnimation.m b/node_modules/react-native-enriched-markdown/ios/attachments/ENRMSharedImageAnimation.m
 new file mode 100644
-index 0000000..5259984
+index 0000000..0341c08
 --- /dev/null
 +++ b/node_modules/react-native-enriched-markdown/ios/attachments/ENRMSharedImageAnimation.m
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,210 @@
 +#import "ENRMSharedImageAnimation.h"
 +#import <SDWebImage/SDWebImage.h>
 +
@@ -1814,7 +1862,7 @@ index 0000000..5259984
 +
 +- (void)dealloc
 +{
-+  [_player stopPlaying];
++  [self releasePlayer];
 +}
 +
 +- (void)playForDisplay:(id<ENRMAnimatedImageDisplay>)display
@@ -1844,14 +1892,21 @@ index 0000000..5259984
 +    _player = [SDAnimatedImagePlayer playerWithProvider:_frameProvider];
 +    _player.maxBufferSize = kFrameBufferBytesPerPlayer;
 +    __weak typeof(self) weakSelf = self;
-+    _player.animationFrameHandler = ^(NSUInteger index, RCTUIImage *frame) { [weakSelf showFrame:frame]; };
-+    _player.animationLoopHandler = ^(NSUInteger loopCount) { [weakSelf didCompleteLoop:loopCount]; };
++    __weak SDAnimatedImagePlayer *weakPlayer = _player;
++    _player.animationFrameHandler = ^(NSUInteger index, RCTUIImage *frame) {
++      [weakSelf player:weakPlayer showFrame:frame];
++    };
++    _player.animationLoopHandler = ^(NSUInteger loopCount) {
++      [weakSelf player:weakPlayer didCompleteLoop:loopCount];
++    };
 +  }
 +  return _player;
 +}
 +
-+- (void)didCompleteLoop:(NSUInteger)loopCount
++- (void)player:(SDAnimatedImagePlayer *)player didCompleteLoop:(NSUInteger)loopCount
 +{
++  if (player != _player)
++    return;
 +  NSUInteger totalLoopCount = _frameProvider.animatedImageLoopCount;
 +  _playedAllLoops = totalLoopCount != 0 && loopCount >= totalLoopCount;
 +  if (_playedAllLoops)
@@ -1861,12 +1916,16 @@ index 0000000..5259984
 +- (void)releasePlayer
 +{
 +  SDAnimatedImagePlayer *player = _player;
++  if (!player)
++    return;
 +  _player = nil;
 +  dispatch_async(dispatch_get_main_queue(), ^{ [player stopPlaying]; });
 +}
 +
-+- (void)showFrame:(RCTUIImage *)frame
++- (void)player:(SDAnimatedImagePlayer *)player showFrame:(RCTUIImage *)frame
 +{
++  if (player != _player)
++    return;
 +  NSMapTable<ENRMPlatformTextView *, NSHashTable<id<ENRMAnimatedImageDisplay>> *> *displaysByTextView =
 +      [NSMapTable strongToStrongObjectsMapTable];
 +  for (id<ENRMAnimatedImageDisplay> display in _displays.allObjects) {
@@ -1882,6 +1941,7 @@ index 0000000..5259984
 +
 +  if (displaysByTextView.count == 0) {
 +    [self releasePlayer];
++    _currentFrame = nil;
 +    return;
 +  }
 +
@@ -2043,7 +2103,7 @@ index 7a49023..17d59e5 100644
    ENRMTableIOSItemHit *hit = [[ENRMTableIOSItemHit alloc] init];
    hit.kind = linkURL ? ENRMTableIOSItemKindLink : ENRMTableIOSItemKindImage;
 diff --git a/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m b/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m
-index 3ef8cd6..f0a2ff0 100644
+index 3ef8cd6..36c178e 100644
 --- a/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m
 +++ b/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m
 @@ -1,11 +1,7 @@
@@ -2078,17 +2138,18 @@ index 3ef8cd6..f0a2ff0 100644
  static NSDictionary<NSString *, NSString *> *ENRMNormalizedImageHeaders(NSDictionary<NSString *, NSString *> *headers)
  {
    NSMutableDictionary<NSString *, NSString *> *normalized = [NSMutableDictionary dictionary];
-@@ -60,8 +68,7 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
+@@ -60,9 +68,7 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
  }
  
  @implementation ENRMImageDownloader {
 -  NSURLSession *_session;
 -  NSURLSession *_headerSession;
+-  NSMutableDictionary<NSString *, NSMutableArray<ENRMImageDownloadCompletion> *> *_inFlightRequests;
 +  SDWebImageManager *_imageManager;
-   NSMutableDictionary<NSString *, NSMutableArray<ENRMImageDownloadCompletion> *> *_inFlightRequests;
  }
  
-@@ -77,18 +84,8 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
+ + (instancetype)shared
+@@ -77,19 +83,8 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
  {
    self = [super init];
    if (self) {
@@ -2104,82 +2165,54 @@ index 3ef8cd6..f0a2ff0 100644
 -    NSURLSessionConfiguration *headerConfig = [config copy];
 -    headerConfig.URLCache = nil;
 -    _headerSession = [NSURLSession sessionWithConfiguration:headerConfig];
+-    _inFlightRequests = [NSMutableDictionary dictionary];
 +    _imageManager = [[SDWebImageManager alloc] initWithCache:[SDImageCache sharedImageCache]
 +                                                      loader:[SDWebImageDownloader sharedDownloader]];
-     _inFlightRequests = [NSMutableDictionary dictionary];
    }
    return self;
-@@ -103,22 +100,26 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
+ }
+@@ -103,80 +98,58 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
      return;
    }
  
 -  headers = ENRMNormalizedImageHeaders(headers);
 -  BOOL isLocal = ENRMIsLocalImageURL(url);
 -  NSString *cacheKey = isLocal ? url : ENRMImageCacheKey(url, headers);
-+  if (ENRMIsLocalImageURL(url)) {
-+    [self loadLocalURL:url completion:completion];
-+    return;
-+  }
- 
+-
 -  RCTUIImage *cached = [[ENRMImageAttachment originalImageCache] objectForKey:cacheKey];
 -  if (cached) {
 -    completion(cached);
-+  NSURL *requestURL = [NSURL URLWithString:url];
-+  if (!requestURL) {
-+    completion(nil);
-     return;
-   }
- 
+-    return;
+-  }
+-
 -  if (isLocal) {
 -    RCTUIImage *local = ENRMLoadLocalImage(url);
 -    if (local) {
 -      [[ENRMImageAttachment originalImageCache] setObject:local forKey:cacheKey cost:ENRMImageByteCost(local)];
 -    }
 -    completion(local);
-+  headers = ENRMNormalizedImageHeaders(headers);
-+  NSString *cacheKey = ENRMImageCacheKey(url, headers);
-+  SDWebImageContext *context = [self imageContextForCacheKey:cacheKey headers:headers];
-+
-+  RCTUIImage *memoryImage =
-+      [[SDImageCache sharedImageCache] imageFromMemoryCacheForKey:[_imageManager cacheKeyForURL:requestURL
-+                                                                                        context:context]];
-+  if (memoryImage) {
-+    completion(memoryImage);
++  if (ENRMIsLocalImageURL(url)) {
++    [self loadLocalURL:url completion:completion];
      return;
    }
  
-@@ -131,34 +132,43 @@ NSString *ENRMImageCacheKey(NSString *url, NSDictionary<NSString *, NSString *>
-     _inFlightRequests[cacheKey] = [NSMutableArray arrayWithObject:completion];
-   }
- 
+-  @synchronized(_inFlightRequests) {
+-    NSMutableArray *existing = _inFlightRequests[cacheKey];
+-    if (existing) {
+-      [existing addObject:completion];
+-      return;
+-    }
+-    _inFlightRequests[cacheKey] = [NSMutableArray arrayWithObject:completion];
+-  }
+-
 -  NSURL *nsURL = [NSURL URLWithString:url];
 -  if (!nsURL) {
 -    [self dispatchCallbacksForKey:cacheKey image:nil];
--    return;
-+  [_imageManager loadImageWithURL:requestURL
-+                          options:SDWebImageRetryFailed | SDWebImageHandleCookies
-+                          context:context
-+                         progress:nil
-+                        completed:^(RCTUIImage *image, __unused NSData *data, __unused NSError *error,
-+                                    __unused SDImageCacheType cacheType, BOOL finished, __unused NSURL *imageURL) {
-+                          if (finished) {
-+                            [self dispatchCallbacksForKey:cacheKey image:image];
-+                          }
-+                        }];
-+}
-+
-+- (SDWebImageContext *)imageContextForCacheKey:(NSString *)cacheKey headers:(NSDictionary<NSString *, NSString *> *)headers
-+{
-+  NSMutableDictionary<SDWebImageContextOption, id> *context = [NSMutableDictionary dictionary];
-+  context[SDWebImageContextAnimatedImageClass] = [SDAnimatedImage class];
-+  if (headers.count > 0) {
-+    context[SDWebImageContextDownloadRequestModifier] =
-+        [[SDWebImageDownloaderRequestModifier alloc] initWithHeaders:headers];
-+    context[SDWebImageContextCacheKeyFilter] =
-+        [SDWebImageCacheKeyFilter cacheKeyFilterWithBlock:^NSString *(__unused NSURL *imageURL) { return cacheKey; }];
++  NSURL *requestURL = [NSURL URLWithString:url];
++  if (!requestURL) {
++    completion(nil);
+     return;
    }
-+  return context;
-+}
  
 -  NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:nsURL];
 -  [headers enumerateKeysAndObjectsUsingBlock:^(NSString *name, NSString *value, BOOL *stop) {
@@ -2203,12 +2236,53 @@ index 3ef8cd6..f0a2ff0 100644
 -
 -                [self dispatchCallbacksForKey:cacheKey image:image];
 -              }] resume];
++  headers = ENRMNormalizedImageHeaders(headers);
++  NSString *cacheKey = ENRMImageCacheKey(url, headers);
++  SDWebImageContext *context = [self imageContextForCacheKey:cacheKey headers:headers];
++
++  [_imageManager loadImageWithURL:requestURL
++                          options:SDWebImageRetryFailed | SDWebImageHandleCookies
++                          context:context
++                         progress:nil
++                        completed:^(RCTUIImage *image, __unused NSData *data, __unused NSError *error,
++                                    __unused SDImageCacheType cacheType, BOOL finished, __unused NSURL *imageURL) {
++                          if (finished) {
++                            completion(image);
++                          }
++                        }];
+ }
+ 
+-- (void)dispatchCallbacksForKey:(NSString *)cacheKey image:(RCTUIImage *_Nullable)image
++- (SDWebImageContext *)imageContextForCacheKey:(NSString *)cacheKey headers:(NSDictionary<NSString *, NSString *> *)headers
+ {
+-  NSArray<ENRMImageDownloadCompletion> *callbacks;
+-  @synchronized(_inFlightRequests) {
+-    callbacks = [_inFlightRequests[cacheKey] copy];
+-    [_inFlightRequests removeObjectForKey:cacheKey];
++  NSMutableDictionary<SDWebImageContextOption, id> *context = [NSMutableDictionary dictionary];
++  context[SDWebImageContextAnimatedImageClass] = [SDAnimatedImage class];
++  if (headers.count > 0) {
++    context[SDWebImageContextDownloadRequestModifier] =
++        [[SDWebImageDownloaderRequestModifier alloc] initWithHeaders:headers];
++    context[SDWebImageContextCacheKeyFilter] =
++        [SDWebImageCacheKeyFilter cacheKeyFilterWithBlock:^NSString *(__unused NSURL *imageURL) { return cacheKey; }];
+   }
++  return context;
++}
+ 
+-  if (!callbacks)
 +- (void)loadLocalURL:(NSString *)url completion:(ENRMImageDownloadCompletion)completion
 +{
 +  RCTUIImage *cached = [ENRMLocalImageCache() objectForKey:url];
 +  if (cached) {
 +    completion(cached);
-+    return;
+     return;
+-
+-  dispatch_async(dispatch_get_main_queue(), ^{
+-    for (ENRMImageDownloadCompletion cb in callbacks) {
+-      cb(image);
+-    }
+-  });
 +  }
 +  RCTUIImage *local = ENRMLoadLocalImage(url);
 +  if (local) {
@@ -2217,7 +2291,7 @@ index 3ef8cd6..f0a2ff0 100644
 +  completion(local);
  }
  
- - (void)dispatchCallbacksForKey:(NSString *)cacheKey image:(RCTUIImage *_Nullable)image
+ @end
 diff --git a/node_modules/react-native-enriched-markdown/ios/utils/ENRMLinkLongPressRecognizer.h b/node_modules/react-native-enriched-markdown/ios/utils/ENRMLinkLongPressRecognizer.h
 new file mode 100644
 index 0000000..6cd8a98
