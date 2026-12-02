@@ -22,7 +22,7 @@ import log from '~/lib/methods/helpers/log';
 import { getUserSelector } from '~/selectors/login';
 import { type TPermissionModel, type TRoleModel, type TSubscriptionModel } from '~/definitions';
 
-type TAppActionButtonContext = { room?: IAppActionButtonRoom } & Omit<IAppActionButtonAuth, 'userRoles'>;
+type TAppActionButtonContext = { room: IAppActionButtonRoom } & Omit<IAppActionButtonAuth, 'userRoles'>;
 
 export interface IAppActionButtonItem {
 	id: string;
@@ -69,7 +69,7 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 			map(([subscriptions, permissionRecords, roleRecords]): TAppActionButtonContext => {
 				const [sub] = subscriptions as TSubscriptionModel[];
 				return {
-					room: rid ? (sub ?? {}) : undefined,
+					room: sub ?? {},
 					roomRoles: sub?.roles ?? [],
 					permissions: (permissionRecords as TPermissionModel[]).reduce<{ [permission: string]: string[] }>((acc, record) => {
 						acc[record.id] = record.roles ?? [];
@@ -94,13 +94,12 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 		return buttons
 			.filter(
 				button =>
-					(!room || applyRoomFilter(button, room)) &&
-					applyAuthFilter(button, { userRoles, roomRoles, permissions, roleIdsByName })
+					(!rid || applyRoomFilter(button, room)) && applyAuthFilter(button, { userRoles, roomRoles, permissions, roleIdsByName })
 			)
 			.map(button => ({
 				id: getIdForActionButton(button),
 				label: translateAppKey({ appId: button.appId, key: button.labelI18n, translations, locale: language }),
 				button
 			}));
-	}, [buttons, filterContext, translations, userRoles, language]);
+	}, [buttons, filterContext, rid, translations, userRoles, language]);
 };
