@@ -1,13 +1,13 @@
 module.exports = {
-	'reorder-moves-every-group': {
+	'reorder-guesses-moved-group': {
 		file: 'app/views/RoomsListView/utils/sidebarGroupOrder.ts',
-		from: 'common.add(first[row]);',
-		to: ''
+		from: 'export const moveGroup = (groupOrder: string[], reorderedGroups: string[], movedGroup: string) => {\n\tconst previousIndex = groupOrder.filter(key => reorderedGroups.includes(key)).indexOf(movedGroup);\n\tconst nextIndex = reorderedGroups.indexOf(movedGroup);\n\tif (previousIndex < 0 || nextIndex === previousIndex) {\n\t\treturn groupOrder;\n\t}\n\tconst nextOrder = groupOrder.filter(key => key !== movedGroup);\n\tconst position =\n\t\tnextIndex < previousIndex\n\t\t\t? nextOrder.indexOf(reorderedGroups[nextIndex + 1])\n\t\t\t: nextOrder.indexOf(reorderedGroups[nextIndex - 1]) + 1;\n\tnextOrder.splice(position, 0, movedGroup);\n\treturn nextOrder;\n};\n\n',
+		to: 'const longestCommonSubsequence = (first: string[], second: string[]): Set<string> => {\n\tconst lengths = first.map(() => second.map(() => 0));\n\tconst lengthAt = (row: number, column: number) => lengths[row]?.[column] ?? 0;\n\tfor (let row = first.length - 1; row >= 0; row -= 1) {\n\t\tfor (let column = second.length - 1; column >= 0; column -= 1) {\n\t\t\tlengths[row][column] =\n\t\t\t\tfirst[row] === second[column]\n\t\t\t\t\t? lengthAt(row + 1, column + 1) + 1\n\t\t\t\t\t: Math.max(lengthAt(row + 1, column), lengthAt(row, column + 1));\n\t\t}\n\t}\n\tconst common = new Set<string>();\n\tlet row = 0;\n\tlet column = 0;\n\twhile (row < first.length && column < second.length) {\n\t\tif (first[row] === second[column]) {\n\t\t\tcommon.add(first[row]);\n\t\t\trow += 1;\n\t\t\tcolumn += 1;\n\t\t} else if (lengthAt(row + 1, column) >= lengthAt(row, column + 1)) {\n\t\t\trow += 1;\n\t\t} else {\n\t\t\tcolumn += 1;\n\t\t}\n\t}\n\treturn common;\n};\n\nexport const moveGroup = (groupOrder: string[], reorderedGroups: string[], _movedGroup?: string) => {\n\tconst knownReorderedGroups = reorderedGroups.filter(key => groupOrder.includes(key));\n\tconst previousOrder = groupOrder.filter(key => knownReorderedGroups.includes(key));\n\tconst unmovedGroups = longestCommonSubsequence(previousOrder, knownReorderedGroups);\n\tconst movedGroups = new Set(knownReorderedGroups.filter(key => !unmovedGroups.has(key)));\n\tconst nextOrder = groupOrder.filter(key => !movedGroups.has(key));\n\tknownReorderedGroups.forEach((key, index) => {\n\t\tif (!movedGroups.has(key)) {\n\t\t\treturn;\n\t\t}\n\t\tconst predecessor = knownReorderedGroups[index - 1];\n\t\tconst position =\n\t\t\tpredecessor === undefined\n\t\t\t\t? nextOrder.findIndex(group => knownReorderedGroups.includes(group))\n\t\t\t\t: nextOrder.indexOf(predecessor) + 1;\n\t\tnextOrder.splice(position, 0, key);\n\t});\n\treturn nextOrder;\n};\n\n'
 	},
 	'reorder-ignores-drag': {
 		file: 'app/views/RoomsListView/utils/sidebarGroupOrder.ts',
-		from: 'nextOrder.splice(position, 0, key);',
-		to: 'nextOrder.push(key);'
+		from: 'nextOrder.splice(position, 0, movedGroup);',
+		to: 'nextOrder.push(movedGroup);'
 	},
 	'save-drops-stored-dynamic-groups': {
 		file: 'app/views/RoomsListView/utils/sidebarGroupOrder.ts',
@@ -21,8 +21,8 @@ module.exports = {
 	},
 	'save-drops-hidden-groups': {
 		file: 'app/views/CategoryOrderView/hooks/useCategoryOrder.ts',
-		from: 'reorderGroups(groupOrder, ',
-		to: '('
+		from: 'moveGroup(groupOrder, orderedIds, movedGroup)',
+		to: 'orderedIds'
 	},
 	'screen-hides-favorites': {
 		file: 'app/views/CategoryOrderView/hooks/useCategoryOrder.ts',

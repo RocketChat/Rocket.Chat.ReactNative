@@ -68,8 +68,6 @@ const VISIBILITIES = [
 	{ showFavorites: true, groupByType: true },
 	{ showFavorites: false, groupByType: true }
 ];
-const MAX_EXHAUSTIVE_VISIBLE = Number(process.env.CO_MAX_EXHAUSTIVE_VISIBLE ?? 5);
-const SAMPLED_PERMUTATIONS = Number(process.env.CO_SAMPLED_PERMUTATIONS ?? 60);
 
 const storedCategoryOf = (id: string): ISidebarCategory =>
 	CUSTOM_CATEGORIES[id] ? { _id: id, name: CUSTOM_CATEGORIES[id] } : { _id: id, name: id, default: true };
@@ -87,49 +85,19 @@ const orderedSubsets = (ids: string[]): string[][] => {
 	return subsets;
 };
 
-const singleMovedGroup = (before: string[], after: string[]) =>
-	sameList(before, after)
-		? undefined
-		: before.find(id =>
-				sameList(
-					before.filter(other => other !== id),
-					after.filter(other => other !== id)
-				)
-			);
+type Drag = { dragged: string[]; movedId: string };
 
-const permutations = (ids: string[]): string[][] =>
-	ids.length <= 1
-		? [ids]
-		: ids.flatMap((id, index) => permutations([...ids.slice(0, index), ...ids.slice(index + 1)]).map(rest => [id, ...rest]));
-
-const seededRandom = (seed: number) => {
-	let state = seed;
-	return () => {
-		state = (state * 1103515245 + 12345) % 2147483648;
-		return state / 2147483648;
-	};
-};
-
-const sampledPermutations = (ids: string[], seed: number): string[][] => {
-	if (ids.length <= MAX_EXHAUSTIVE_VISIBLE) {
-		return permutations(ids);
-	}
-	const random = seededRandom(seed);
-	const samples = [ids, [...ids].reverse()];
-	ids.forEach(id => {
-		samples.push([id, ...ids.filter(other => other !== id)]);
-		samples.push([...ids.filter(other => other !== id), id]);
-	});
-	while (samples.length < SAMPLED_PERMUTATIONS) {
-		const shuffled = [...ids];
-		for (let index = shuffled.length - 1; index > 0; index -= 1) {
-			const swap = Math.floor(random() * (index + 1));
-			[shuffled[index], shuffled[swap]] = [shuffled[swap], shuffled[index]];
-		}
-		samples.push(shuffled);
-	}
-	return samples;
-};
+const singleDrags = (ids: string[]): Drag[] =>
+	ids.flatMap((movedId, from) =>
+		ids
+			.map((_id, to) => to)
+			.filter(to => to !== from)
+			.map(to => {
+				const dragged = ids.filter(id => id !== movedId);
+				dragged.splice(to, 0, movedId);
+				return { dragged, movedId };
+			})
+	);
 
 const roomOf = (group: string): TSubscriptionModel => {
 	const base = {
@@ -227,9 +195,9 @@ it('checks every world', async () => {
 		}
 	};
 
-	const savedOf = async (save: (ids: string[]) => Promise<void>, sentIds: string[]) => {
+	const savedOf = async (save: (ids: string[], movedId: string) => Promise<void>, sentIds: string[], movedId: string) => {
 		saveMock.mockClear();
-		await save(sentIds);
+		await save(sentIds, movedId);
 		saveCount += 1;
 		return saveMock.mock.calls[0]?.[0] as ISidebarCategory[] | undefined;
 	};
@@ -279,7 +247,7 @@ it('checks every world', async () => {
 				}
 
 				await act(async () => {
-					const shownSaved = await savedOf(order.saveOrder, draggableIds);
+					const shownSaved = await savedOf(order.saveOrder, draggableIds, draggableIds[0] ?? '');
 					const shownSavedOrder = shownSaved ? getGroupOrder(shownSaved, sectionsOrder) : [];
 					if (!sameList(shownSavedOrder, groupOrder)) {
 						fail(
@@ -290,9 +258,9 @@ it('checks every world', async () => {
 						);
 					}
 
-					for (const dragged of sampledPermutations(visibleGroups, worldCount)) {
-						const sentIds = dragged.filter(id => draggableIds.includes(id));
-						const saved = await savedOf(order.saveOrder, sentIds);
+					for (const { dragged, movedId } of singleDrags(draggableIds)) {
+						const sentIds = dragged;
+						const saved = await savedOf(order.saveOrder, sentIds, movedId);
 						if (!saved) {
 							fail('savedOrderIsDraggedOrder', world, size, `saveOrder([${sentIds}]) saved nothing`);
 							continue;
@@ -347,17 +315,14 @@ it('checks every world', async () => {
 							);
 						}
 
-						const draggedGroup = singleMovedGroup(visibleGroups, dragged);
-						if (draggedGroup !== undefined) {
-							const others = (order: string[]) => order.filter(id => id !== draggedGroup);
-							if (!sameList(others(savedOrder), others(groupOrder))) {
-								fail(
-									'singleDragMovesOnlyTheDraggedGroup',
-									world,
-									size,
-									`group order [${groupOrder}], user drags ${draggedGroup} to make [${dragged}], saved group order [${savedOrder}] also moves groups that were not dragged`
-								);
-							}
+						const withoutMoved = (groups: string[]) => groups.filter(id => id !== movedId);
+						if (!sameList(withoutMoved(savedOrder), withoutMoved(groupOrder))) {
+							fail(
+								'singleDragMovesOnlyTheDraggedGroup',
+								world,
+								size,
+								`group order [${groupOrder}], user drags ${movedId} to make [${dragged}], saved group order [${savedOrder}] also moves groups that were not dragged`
+							);
 						}
 
 						const { sections, headers } = roomsListSections(saved, sectionsOrder, visibility, visibleGroups);
