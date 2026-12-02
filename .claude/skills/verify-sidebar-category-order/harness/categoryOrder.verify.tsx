@@ -42,10 +42,10 @@ jest.setTimeout(600_000);
 
 const RULES = [
 	'screenShowsStoredOrder',
-	'everyVisibleGroupIsDraggable',
 	'screenListsOnlyRoomsListSections',
 	'savedOrderIsDraggedOrder',
 	'saveKeepsOtherGroups',
+	'singleDragMovesOnlyTheDraggedGroup',
 	'roomsListFollowsSavedOrder',
 	'savingShownOrderKeepsStoredOrder'
 ] as const;
@@ -86,6 +86,16 @@ const orderedSubsets = (ids: string[]): string[][] => {
 	extend([], ids);
 	return subsets;
 };
+
+const singleMovedGroup = (before: string[], after: string[]) =>
+	sameList(before, after)
+		? undefined
+		: before.find(id =>
+				sameList(
+					before.filter(other => other !== id),
+					after.filter(other => other !== id)
+				)
+			);
 
 const permutations = (ids: string[]): string[][] =>
 	ids.length <= 1
@@ -257,14 +267,6 @@ it('checks every world', async () => {
 						)}]`
 					);
 				}
-				if (!sameList([...draggableIds].sort(), [...visibleGroups].sort())) {
-					fail(
-						'everyVisibleGroupIsDraggable',
-						world,
-						size,
-						`visible groups [${visibleGroups}] but only [${draggableIds}] can be dragged`
-					);
-				}
 				const storedSections = roomsListSections(storedCategories, sectionsOrder, visibility, visibleGroups).sections;
 				const notInRoomsList = shownIds.filter(id => !storedSections.includes(id));
 				if (notInRoomsList.length) {
@@ -320,11 +322,11 @@ it('checks every world', async () => {
 						if (!sameList([...savedOrder].sort(), [...groupOrder].sort())) {
 							problems.push(`saved groups [${savedOrder}] are not the groups [${groupOrder}]`);
 						}
-						groupOrder.forEach((id, index) => {
-							if (!visibleGroups.includes(id) && savedOrder[index] !== id) {
-								problems.push(`hidden ${id} moved from slot ${index}`);
-							}
-						});
+						const hiddenOrder = groupOrder.filter(id => !visibleGroups.includes(id));
+						const savedHiddenOrder = savedOrder.filter(id => !visibleGroups.includes(id));
+						if (!sameList(savedHiddenOrder, hiddenOrder)) {
+							problems.push(`hidden groups [${hiddenOrder}] saved as [${savedHiddenOrder}]`);
+						}
 						const expectedDynamic = [
 							...storedIds.filter(id => DYNAMIC_GROUPS.includes(id)),
 							...sectionsOrder.filter(id => DYNAMIC_GROUPS.includes(id))
@@ -343,6 +345,19 @@ it('checks every world', async () => {
 								size,
 								`group order [${groupOrder}], drag [${dragged}], saved [${savedIds}]: ${problems.join('; ')}`
 							);
+						}
+
+						const draggedGroup = singleMovedGroup(visibleGroups, dragged);
+						if (draggedGroup !== undefined) {
+							const others = (order: string[]) => order.filter(id => id !== draggedGroup);
+							if (!sameList(others(savedOrder), others(groupOrder))) {
+								fail(
+									'singleDragMovesOnlyTheDraggedGroup',
+									world,
+									size,
+									`group order [${groupOrder}], user drags ${draggedGroup} to make [${dragged}], saved group order [${savedOrder}] also moves groups that were not dragged`
+								);
+							}
 						}
 
 						const { sections, headers } = roomsListSections(saved, sectionsOrder, visibility, visibleGroups);

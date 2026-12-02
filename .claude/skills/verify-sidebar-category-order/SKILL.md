@@ -9,7 +9,7 @@ metadata:
     - app/views/RoomsListView/hooks/useSidebarCategories.ts
   check: $SKILL_DIR/check.sh
   check-model: $SKILL_DIR/check.sh --model
-  sync: f1f8a7449850e1a9e2f6e7972a277229dfe3e3af
+  sync: bde435d7d08f71c1085384ed8f741d7f9f905a91
 ---
 
 # Verify sidebar category order
@@ -31,15 +31,15 @@ That is 23,484 worlds and about 740,000 saves, in about 30 s.
 
 ## Rules it checks
 
-| Rule                               | Plain sentence                                                                                                                                                                                                                  | Harm when broken                                                                                                          |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `screenShowsStoredOrder`           | The screen's rows, in render order, are the visible groups in `groupOrder` order, titled `Chats` for `Conversations`, the custom name for a custom category, and `i18n.t(id)` otherwise.                                        | The screen shows an order the rooms list doesn't have.                                                                    |
-| `everyVisibleGroupIsDraggable`     | Every visible group, `Conversations` included, is a draggable row.                                                                                                                                                              | Users can't put Chats where they want, as they can on web.                                                                |
-| `screenListsOnlyRoomsListSections` | Every row the screen lists is a section the rooms list shows when each listed group has a room.                                                                                                                                 | Users reorder a row that changes nothing they can see.                                                                    |
-| `savedOrderIsDraggedOrder`         | After the save, `getGroupOrder(saved, sectionsOrder)` filtered to visible groups is exactly the order the user dragged the rows into.                                                                                           | The rooms list ignores the user's order, e.g. Chats snaps back to last.                                                   |
-| `saveKeepsOtherGroups`             | The saved list has no duplicate id; its group order holds the same ids as before; each hidden group keeps its slot; every stored and every `sectionsOrder` dynamic id is kept; stored categories keep their name and `default`. | Reordering loses a custom category, a dynamic section (Unread, omnichannel) or a hidden group's place, or duplicates one. |
-| `roomsListFollowsSavedOrder`       | `buildRoomList` on the saved list shows its sections in the saved visible order, and the Conversations section is headed `Chats` when it has a header.                                                                          | The rooms list doesn't follow what was saved.                                                                             |
-| `savingShownOrderKeepsStoredOrder` | Saving the rows exactly as the screen shows them leaves `getGroupOrder` unchanged.                                                                                                                                              | Opening Category order and dropping a row in place moves sections in the rooms list.                                      |
+| Rule                                 | Plain sentence                                                                                                                                                                                                                                     | Harm when broken                                                                                                                            |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `screenShowsStoredOrder`             | Every visible group, `Conversations` included, is a draggable row; the rows, in render order, are the visible groups in `groupOrder` order, titled `Chats` for `Conversations`, the custom name for a custom category, and `i18n.t(id)` otherwise. | The screen shows an order the rooms list doesn't have, or Chats can't be put where the user wants, as on web.                               |
+| `screenListsOnlyRoomsListSections`   | Every row the screen lists is a section the rooms list shows when each listed group has a room.                                                                                                                                                    | Users reorder a row that changes nothing they can see.                                                                                      |
+| `savedOrderIsDraggedOrder`           | After the save, `getGroupOrder(saved, sectionsOrder)` filtered to visible groups is exactly the order the user dragged the rows into.                                                                                                              | The rooms list ignores the user's order, e.g. Chats snaps back to last.                                                                     |
+| `saveKeepsOtherGroups`               | The saved list has no duplicate id; its group order holds the same ids as before; hidden groups keep their order among themselves; every stored and every `sectionsOrder` dynamic id is kept; stored categories keep their name and `default`.     | Reordering loses a custom category, a dynamic section (Unread, omnichannel) or a hidden group, reshuffles hidden groups, or duplicates one. |
+| `singleDragMovesOnlyTheDraggedGroup` | When the drag moves one row, the saved group order without that group equals the stored group order without it: every other group, hidden ones included, keeps its order relative to every other.                                                  | Dragging Chats in the grouping-off view moves Favorites or a custom category in the grouped view, which the user never touched.             |
+| `roomsListFollowsSavedOrder`         | `buildRoomList` on the saved list shows its sections in the saved visible order, and the Conversations section is headed `Chats` when it has a header.                                                                                             | The rooms list doesn't follow what was saved.                                                                                               |
+| `savingShownOrderKeepsStoredOrder`   | Saving the rows exactly as the screen shows them leaves `getGroupOrder` unchanged.                                                                                                                                                                 | Opening Category order and dropping a row in place moves sections in the rooms list.                                                        |
 
 `savedOrderIsDraggedOrder` and `roomsListFollowsSavedOrder` together give "the rooms list shows the sections in the dragged order"; they are split so a break says which half failed.
 
@@ -80,6 +80,7 @@ After you edit the harness or this skill, also run:
 It reruns the harness once per mutation in `harness/mutations.js` (about 4 minutes). `harness/mutatingTransformer.js` rewrites the target file in memory only. Each mutation must print `CAUGHT` with the rules whose failure count grew. `MISSED` means no rule catches that break any more; `STALE` means the mutation's `from` text is gone: point it at the new text of the same code. The mutations:
 
 - `reorderGroups` ignores the dragged order
+- `reorderGroups` treats every visible group as moved, packing them together past hidden groups
 - `toSidebarCategories` drops stored dynamic groups
 - `toSidebarCategories` rebuilds stored categories instead of keeping them
 - `saveOrder` saves only the dragged ids, dropping hidden groups
@@ -106,20 +107,20 @@ If the hook's return shape changes, update how the harness reads draggable and s
 
 ## Coverage
 
-Sync commit: `f1f8a7449850e1a9e2f6e7972a277229dfe3e3af` (also `metadata.sync`). Line numbers are at that commit; find functions by name if lines moved. To list what changed since the harness last matched the code:
+Sync commit: `bde435d7d08f71c1085384ed8f741d7f9f905a91` (also `metadata.sync`). Line numbers are at that commit; find functions by name if lines moved. To list what changed since the harness last matched the code:
 
 ```sh
-git diff f1f8a7449850e1a9e2f6e7972a277229dfe3e3af -- app/views/CategoryOrderView/hooks/useCategoryOrder.ts app/views/RoomsListView/utils/sidebarGroupOrder.ts app/views/RoomsListView/utils/groupRooms.ts app/views/RoomsListView/hooks/useSidebarCategories.ts
+git diff bde435d7d08f71c1085384ed8f741d7f9f905a91 -- app/views/CategoryOrderView/hooks/useCategoryOrder.ts app/views/RoomsListView/utils/sidebarGroupOrder.ts app/views/RoomsListView/utils/groupRooms.ts app/views/RoomsListView/hooks/useSidebarCategories.ts
 ```
 
-| Code                                                                                                 | What the check covers                                                                                                 |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `app/views/CategoryOrderView/hooks/useCategoryOrder.ts:23-37` `useCategoryOrder`                     | rows shown and draggable, their titles, `saveOrder` for every reachable drag                                          |
-| `app/views/RoomsListView/utils/sidebarGroupOrder.ts:35-60` `mergeWithSectionsOrder`, `getGroupOrder` | stored order merged with `sectionsOrder`, dynamic ids dropped, before and after a save                                |
-| `app/views/RoomsListView/utils/sidebarGroupOrder.ts:62-76` `isVisibleGroup`                          | which groups are visible for each visibility                                                                          |
-| `app/views/RoomsListView/utils/sidebarGroupOrder.ts:78-94` `reorderGroups`, `toSidebarCategories`    | slot-preserving reorder; dynamic ids and stored fields kept                                                           |
-| `app/views/RoomsListView/utils/groupRooms.ts:139-238` `groupRooms`, `buildRoomList`                  | section order and the `Chats` header, with no unread, no omnichannel and nothing collapsed                            |
-| `app/views/RoomsListView/hooks/useSidebarCategories.ts:15-46` `useSidebarCategories`                 | `groupOrder`, `sectionsOrder`, custom names from the store, on a server with custom categories (8.9.0, valid license) |
+| Code                                                                                                                           | What the check covers                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `app/views/CategoryOrderView/hooks/useCategoryOrder.ts:23-37` `useCategoryOrder`                                               | rows shown and draggable, their titles, `saveOrder` for every reachable drag                                          |
+| `app/views/RoomsListView/utils/sidebarGroupOrder.ts:35-60` `mergeWithSectionsOrder`, `getGroupOrder`                           | stored order merged with `sectionsOrder`, dynamic ids dropped, before and after a save                                |
+| `app/views/RoomsListView/utils/sidebarGroupOrder.ts:62-76` `isVisibleGroup`                                                    | which groups are visible for each visibility                                                                          |
+| `app/views/RoomsListView/utils/sidebarGroupOrder.ts:78-136` `longestCommonSubsequence`, `reorderGroups`, `toSidebarCategories` | reorder that moves only the dragged groups; dynamic ids and stored fields kept                                        |
+| `app/views/RoomsListView/utils/groupRooms.ts:141-240` `groupRooms`, `buildRoomList`                                            | section order and the `Chats` header, with no unread, no omnichannel and nothing collapsed                            |
+| `app/views/RoomsListView/hooks/useSidebarCategories.ts:15-46` `useSidebarCategories`                                           | `groupOrder`, `sectionsOrder`, custom names from the store, on a server with custom categories (8.9.0, valid license) |
 
 Move the sync commit forward, here and in `metadata.sync`, only to a pushed commit, after you have read the covered code at that commit and confirmed the harness still describes it, or updated the harness and rerun. Then update the line numbers.
 
