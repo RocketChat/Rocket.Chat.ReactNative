@@ -67,10 +67,7 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 				return {
 					room: sub ?? {},
 					roomRoles: sub?.roles ?? [],
-					permissions: (permissionRecords as TPermissionModel[]).reduce<{ [permission: string]: string[] }>((acc, record) => {
-						acc[record.id] = record.roles ?? [];
-						return acc;
-					}, {}),
+					permissions: new Map((permissionRecords as TPermissionModel[]).map(record => [record.id, record.roles ?? []])),
 					roleIdsByName: indexRoleIdsByName(roleRecords as TRoleModel[])
 				};
 			}),

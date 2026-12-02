@@ -32,21 +32,19 @@ export const applyCategoryFilter = (button: IAppActionButton, category: TAppActi
 export interface IAppActionButtonAuth {
 	userRoles: string[];
 	roomRoles: string[];
-	permissions: { [permission: string]: string[] };
-	roleIdsByName?: { [name: string]: string[] };
+	permissions: Map<string, string[]>;
+	roleIdsByName: Map<string, string[]>;
 }
-
-const lookup = <T>(map: { [key: string]: T }, key: string): T | undefined => (Object.hasOwn(map, key) ? map[key] : undefined);
 
 export const applyAuthFilter = (
 	button: IAppActionButton,
-	{ userRoles, roomRoles, permissions, roleIdsByName = {} }: IAppActionButtonAuth
+	{ userRoles, roomRoles, permissions, roleIdsByName }: IAppActionButtonAuth
 ): boolean => {
 	const { hasAllPermissions, hasOnePermission, hasAllRoles, hasOneRole } = button.when || {};
 
-	const grants = (permission: string): boolean => (lookup(permissions, permission) ?? []).some(role => userRoles.includes(role));
+	const grants = (permission: string): boolean => (permissions.get(permission) ?? []).some(role => userRoles.includes(role));
 	const holds = (role: string): boolean => {
-		const roleIds = lookup(roleIdsByName, role) ?? [role];
+		const roleIds = roleIdsByName.get(role) ?? [role];
 		return roleIds.some(roleId => userRoles.includes(roleId) || roomRoles.includes(roleId));
 	};
 
@@ -62,14 +60,14 @@ export const collectRoles = (buttons: IAppActionButton[]): string[] => [
 	...new Set(buttons.flatMap(({ when }) => [...(when?.hasAllRoles ?? []), ...(when?.hasOneRole ?? [])]))
 ];
 
-export const indexRoleIdsByName = (roles: { id: string; name?: string }[]): { [name: string]: string[] } => {
+export const indexRoleIdsByName = (roles: { id: string; name?: string }[]): Map<string, string[]> => {
 	const ids = new Set(roles.map(({ id }) => id));
-	return roles.reduce<{ [name: string]: string[] }>((acc, { id, name }) => {
+	return roles.reduce((acc, { id, name }) => {
 		if (name && !ids.has(name)) {
-			acc[name] = [...(lookup(acc, name) ?? []), id];
+			acc.set(name, [...(acc.get(name) ?? []), id]);
 		}
 		return acc;
-	}, Object.create(null));
+	}, new Map<string, string[]>());
 };
 
 export const collectPermissions = (buttons: IAppActionButton[]): string[] => [

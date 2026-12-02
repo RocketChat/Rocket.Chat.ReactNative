@@ -62,7 +62,12 @@ describe('applyAuthFilter', () => {
 	const auth = {
 		userRoles: ['user', 'leader'],
 		roomRoles: ['owner'],
-		permissions: { 'pin-message': ['leader'], 'delete-p': ['admin'], 'edit-room': ['owner'] }
+		permissions: new Map([
+			['pin-message', ['leader']],
+			['delete-p', ['admin']],
+			['edit-room', ['owner']]
+		]),
+		roleIdsByName: new Map<string, string[]>()
 	};
 
 	test('a button with no conditions always passes', () => {
@@ -100,7 +105,7 @@ describe('applyAuthFilter', () => {
 	});
 
 	test('a custom role referenced by name matches the random id the user holds', () => {
-		const custom = { ...auth, userRoles: ['user', 'custom-id'], roleIdsByName: { ManagerAssistant: ['custom-id'] } };
+		const custom = { ...auth, userRoles: ['user', 'custom-id'], roleIdsByName: new Map([['ManagerAssistant', ['custom-id']]]) };
 		expect(applyAuthFilter(button({ when: { hasOneRole: ['ManagerAssistant'] } }), custom)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasAllRoles: ['user', 'ManagerAssistant'] } }), custom)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasOneRole: ['custom-id'] } }), custom)).toBe(true);
@@ -115,9 +120,7 @@ describe('indexRoleIdsByName', () => {
 				{ id: 'custom-id', name: 'ManagerAssistant' },
 				{ id: 'admin', name: 'admin' }
 			])
-		).toEqual({
-			ManagerAssistant: ['custom-id']
-		});
+		).toEqual(new Map([['ManagerAssistant', ['custom-id']]]));
 	});
 
 	test('keeps every id for a name shared by a stale and a current role', () => {
@@ -125,12 +128,12 @@ describe('indexRoleIdsByName', () => {
 			{ id: 'stale-id', name: 'ManagerAssistant' },
 			{ id: 'current-id', name: 'ManagerAssistant' }
 		]);
-		expect(roleIdsByName).toEqual({ ManagerAssistant: ['stale-id', 'current-id'] });
+		expect(roleIdsByName).toEqual(new Map([['ManagerAssistant', ['stale-id', 'current-id']]]));
 		expect(
 			applyAuthFilter(button({ when: { hasOneRole: ['ManagerAssistant'] } }), {
 				userRoles: ['user', 'current-id'],
 				roomRoles: [],
-				permissions: {},
+				permissions: new Map(),
 				roleIdsByName
 			})
 		).toBe(true);
@@ -142,11 +145,11 @@ describe('indexRoleIdsByName', () => {
 				{ id: 'admin', name: 'admin' },
 				{ id: 'impostor-id', name: 'admin' }
 			])
-		).toEqual({});
+		).toEqual(new Map());
 	});
 
 	test('skips roles without a name', () => {
-		expect(indexRoleIdsByName([{ id: 'custom-id' }])).toEqual({});
+		expect(indexRoleIdsByName([{ id: 'custom-id' }])).toEqual(new Map());
 	});
 
 	test('indexes roles named like built-in object keys', () => {
@@ -154,8 +157,12 @@ describe('indexRoleIdsByName', () => {
 			{ id: 'constructor-id', name: 'constructor' },
 			{ id: 'proto-id', name: '__proto__' }
 		]);
-		expect(roleIdsByName.constructor).toEqual(['constructor-id']);
-		expect(Object.keys(roleIdsByName)).toEqual(['constructor', '__proto__']);
+		expect(roleIdsByName).toEqual(
+			new Map([
+				['constructor', ['constructor-id']],
+				['__proto__', ['proto-id']]
+			])
+		);
 	});
 });
 
