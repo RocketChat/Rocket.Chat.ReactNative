@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
+import { type IKeyboardState, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ModalBlockView from '../ModalBlockView';
@@ -175,11 +175,27 @@ describe('ModalBlockView', () => {
 	});
 
 	describe('bottom inset', () => {
+		const defaultInsets = jest.mocked(useSafeAreaInsets).getMockImplementation();
+		const defaultKeyboardState = jest.mocked(useKeyboardState).getMockImplementation();
+
+		afterEach(() => {
+			jest.mocked(useSafeAreaInsets).mockImplementation(defaultInsets);
+			jest.mocked(useKeyboardState).mockImplementation(defaultKeyboardState);
+		});
+
 		const contentPaddingBottom = (isKeyboardVisible: boolean) => {
 			jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, right: 0, bottom: 34, left: 0 });
-			jest
-				.mocked(useKeyboardState)
-				.mockImplementation((selector?: (state: any) => unknown) => selector?.({ isVisible: isKeyboardVisible }));
+			jest.mocked(useKeyboardState).mockImplementation((selector?: (state: IKeyboardState) => unknown) =>
+				selector?.({
+					isVisible: isKeyboardVisible,
+					height: 0,
+					duration: 0,
+					timestamp: 0,
+					target: -1,
+					type: 'default',
+					appearance: 'light'
+				})
+			);
 			render(renderModal(modalData('trigger-1'), mockNavigation()));
 			return StyleSheet.flatten(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle).paddingBottom;
 		};

@@ -1,3 +1,4 @@
+import { Q } from '@nozbe/watermelondb';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { BehaviorSubject } from 'rxjs';
 
@@ -183,8 +184,10 @@ describe('useAppActionButtons', () => {
 
 		renderHook(() => useAppActionButtons('rid'));
 
-		await waitFor(() => expect(mockQuery).toHaveBeenCalledWith('roles', expect.anything()));
-		const [, conditions] = mockQuery.mock.calls.find(([table]) => table === 'roles');
-		expect(JSON.stringify(conditions)).toContain('"Sales, EMEA"');
+		await waitFor(() =>
+			expect(mockQuery).toHaveBeenCalledWith('roles', [
+				Q.or(Q.where('id', Q.oneOf(['Sales, EMEA'])), Q.where('name', Q.oneOf(['Sales, EMEA'])))
+			])
+		);
 	});
 });
