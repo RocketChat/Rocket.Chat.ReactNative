@@ -134,7 +134,7 @@ export function getUserPresence(uid: string) {
 	}
 }
 
-export const setPresenceCap = async (enabled: boolean) => {
+export const setPresenceCap = (enabled: boolean) => {
 	if (enabled) {
 		const notificationPresenceCap = userPreferences.getBool(NOTIFICATION_PRESENCE_CAP);
 		if (notificationPresenceCap !== false) {
