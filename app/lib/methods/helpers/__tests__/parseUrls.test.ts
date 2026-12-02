@@ -341,11 +341,13 @@ describe('parseUrls function', () => {
 		).toBe('Hello world');
 	});
 
-	it('keeps the text after a custom element named like a hidden tag when the oEmbed html is cut', () => {
-		const { description } = parseMeta({
-			oembedHtml: `<div>Before</div><template-card>Card</template-card><div>${'a '.repeat(2500)}</div>`
-		});
-		expect(description?.startsWith('Before Card a a')).toBe(true);
+	it.each([
+		['a custom element named like a hidden tag', '<div>Before</div><template-card>Card</template-card>', 'Before Card'],
+		['a comment opener inside a quoted attribute', '<p>One <a title="<!--">x</a>', 'One x'],
+		['a < inside a quoted attribute', '<p>One <a title="Love </3">x</a>', 'One x']
+	])('keeps the text after %s when the oEmbed html is cut', (_, start, text) => {
+		const { description } = parseMeta({ oembedHtml: `${start} ${'a '.repeat(2500)}</p>` });
+		expect(description?.startsWith(`${text} a a`)).toBe(true);
 	});
 
 	it.each([
@@ -356,6 +358,8 @@ describe('parseUrls function', () => {
 			'Hi there Second para'
 		],
 		['a comment opener inside a quoted attribute', '<p>One</p><a title="<!--">x</a><p>Two</p>', 'One Two'],
+		['a < inside a quoted attribute', '<iframe title="Love </3"></iframe><div>After</div>', 'After'],
+		['a raw & as its last word', '<div>Ask me</div> Q&A', 'Ask me Q&A'],
 		[
 			'a custom element named like a hidden tag',
 			'<div>Before</div><template-card>Card</template-card><div>After</div>',

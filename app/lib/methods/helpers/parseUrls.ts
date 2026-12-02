@@ -37,22 +37,26 @@ const decodeEntities = (text: string): string =>
 const MAX_OEMBED_HTML_LENGTH = 5000;
 const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^"'<>])*`;
 const HIDDEN_TAG = 'script|style|noscript|template';
-const NON_CONTENT = new RegExp(String.raw`<!--[\s\S]*?-->|<(${HIDDEN_TAG})(?![\w-])${TAG_BODY}>[\s\S]*?<\/\1\s*>`, 'gi');
+const HIDDEN_OR_TAG = new RegExp(
+	String.raw`<!--[\s\S]*?(?:-->|$)|<(${HIDDEN_TAG})(?![\w-])${TAG_BODY}(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)|<[a-z/!?]${TAG_BODY}>`,
+	'gi'
+);
 const PARAGRAPH = new RegExp(String.raw`<p\b${TAG_BODY}>([\s\S]*?)(?:<\/p\s*>|$)`, 'gi');
 const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\b${TAG_BODY}>`, 'gi');
 const ANY_TAG = new RegExp(String.raw`<[a-z/!?]${TAG_BODY}>`, 'gi');
-const CUT_TAIL = new RegExp(
-	String.raw`<(?:!--|(?:${HIDDEN_TAG})(?![\w-]))[\s\S]*$|<(?:[a-z/!?]${TAG_BODY}(?:"[^"]*|'[^']*)?)?$|&#?\w*$|[\ud800-\udbff]$`,
-	'i'
-);
+const UNFINISHED_TAG = new RegExp(String.raw`<(?:[a-z/!?]${TAG_BODY}(?:"[^"]*|'[^']*)?)?$`, 'i');
+const CUT_CHARACTER = /&#?\w*$|[\ud800-\udbff]$/;
+
+const removeHidden = (html: string): string =>
+	html.replace(HIDDEN_OR_TAG, (match, hiddenTag?: string) => (hiddenTag || match.startsWith('<!--') ? '' : match));
 
 const getOembedText = (html = ''): string => {
 	const isCut = html.length > MAX_OEMBED_HTML_LENGTH;
-	const withoutHidden = html.slice(0, MAX_OEMBED_HTML_LENGTH).replace(NON_CONTENT, '');
-	const markup = isCut ? withoutHidden.replace(CUT_TAIL, '') : withoutHidden;
+	const markup = removeHidden(html.slice(0, MAX_OEMBED_HTML_LENGTH));
 	const paragraphs = Array.from(markup.matchAll(PARAGRAPH), ([, content]) => content);
 	const text = (paragraphs.length ? paragraphs.join(' ') : markup).replace(BLOCK_TAG, ' ').replace(ANY_TAG, '');
-	return decodeEntities(text).replace(/\s+/g, ' ').trim();
+	const visibleText = isCut ? text.replace(UNFINISHED_TAG, '').replace(CUT_CHARACTER, '') : text;
+	return decodeEntities(visibleText).replace(/\s+/g, ' ').trim();
 };
 
 export default (urls: IUrlFromServer[]): IUrl[] =>
