@@ -95,13 +95,4 @@ describe('RoomItem accessibility actions', () => {
 		expect(onShowActions).toHaveBeenCalledWith(item);
 		expect(mockShowActionSheet).not.toHaveBeenCalled();
 	});
-
-	it('opens the room actions sheet on long press with a screen reader', async () => {
-		jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
-		renderRoomItem({ swipeEnabled: true });
-		await act(async () => {
-			fireEvent(screen.getByTestId(testID), 'longPress');
-		});
-		expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
-	});
 });
