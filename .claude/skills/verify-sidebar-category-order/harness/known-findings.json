@@ -1,7 +1,1 @@
-[
-	"screenShowsStoredOrder",
-	"everyVisibleGroupIsDraggable",
-	"screenListsOnlyRoomsListSections",
-	"savedOrderIsDraggedOrder",
-	"savingShownOrderKeepsStoredOrder"
-]
+["screenListsOnlyRoomsListSections"]

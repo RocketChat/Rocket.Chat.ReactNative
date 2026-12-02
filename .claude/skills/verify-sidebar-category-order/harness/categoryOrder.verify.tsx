@@ -239,14 +239,8 @@ it('checks every world', async () => {
 				const { groupOrder, sectionsOrder } = sidebar;
 				const customCategoryNames = customNamesOf(storedCategories);
 				const visibleGroups = groupOrder.filter(id => isVisibleGroup(id, { customCategoryNames, ...visibility }));
-				const hookRows = order as unknown as {
-					groups?: { id: string; title: string }[];
-					movableGroups?: { id: string; title: string }[];
-					pinnedGroup?: { id: string; title: string };
-					saveOrder: (ids: string[]) => Promise<void>;
-				};
-				const draggableRows = hookRows.groups ?? hookRows.movableGroups ?? [];
-				const shownRows = [...draggableRows, ...(hookRows.pinnedGroup ? [hookRows.pinnedGroup] : [])];
+				const draggableRows = order.groups;
+				const shownRows = draggableRows;
 				const draggableIds = draggableRows.map(row => row.id);
 				const shownIds = shownRows.map(row => row.id);
 				const size = storedIds.length + visibleGroups.length + ADMIN_SECTIONS_ORDERS.indexOf(adminSectionsOrder);
@@ -283,7 +277,7 @@ it('checks every world', async () => {
 				}
 
 				await act(async () => {
-					const shownSaved = await savedOf(hookRows.saveOrder, draggableIds);
+					const shownSaved = await savedOf(order.saveOrder, draggableIds);
 					const shownSavedOrder = shownSaved ? getGroupOrder(shownSaved, sectionsOrder) : [];
 					if (!sameList(shownSavedOrder, groupOrder)) {
 						fail(
@@ -296,7 +290,7 @@ it('checks every world', async () => {
 
 					for (const dragged of sampledPermutations(visibleGroups, worldCount)) {
 						const sentIds = dragged.filter(id => draggableIds.includes(id));
-						const saved = await savedOf(hookRows.saveOrder, sentIds);
+						const saved = await savedOf(order.saveOrder, sentIds);
 						if (!saved) {
 							fail('savedOrderIsDraggedOrder', world, size, `saveOrder([${sentIds}]) saved nothing`);
 							continue;

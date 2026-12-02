@@ -26,8 +26,13 @@ module.exports = {
 	},
 	'screen-wrong-custom-title': {
 		file: 'app/views/CategoryOrderView/hooks/useCategoryOrder.ts',
-		from: 'customCategoryNames.get(key) ?? i18n.t(key)',
-		to: 'i18n.t(key)'
+		from: 'customCategoryNames.get(key) ?? i18n.t(',
+		to: 'i18n.t('
+	},
+	'screen-pins-chats-last': {
+		file: 'app/views/CategoryOrderView/hooks/useCategoryOrder.ts',
+		from: '.filter(key => isVisibleGroup(',
+		to: '.filter(key => key !== CONVERSATIONS_GROUP)\n\t\t.filter(key => isVisibleGroup('
 	},
 	'rooms-list-ignores-group-order': {
 		file: 'app/views/RoomsListView/utils/groupRooms.ts',

@@ -9,14 +9,14 @@ metadata:
     - app/views/RoomsListView/hooks/useSidebarCategories.ts
   check: $SKILL_DIR/check.sh
   check-model: $SKILL_DIR/check.sh --model
-  sync: f01dcdf2a386356b1054f7e3bf8691f4842bfcda
+  sync: f1f8a7449850e1a9e2f6e7972a277229dfe3e3af
 ---
 
 # Verify sidebar category order
 
 The real `useCategoryOrder` hook, rendered with the real `useSidebarCategories` against a mocked Redux store (`createMockedStore`, as in `app/views/CategoryOrderView/hooks/__tests__/useCategoryOrder.test.tsx`), runs under Jest in every world of a bounded set. The only fake is `saveSidebarCategories` in `~/lib/services/restApi`, which resolves and records what the hook saved. The saved list then goes through the real `getGroupOrder`, `isVisibleGroup` and `buildRoomList`. No part of the code under check is re-implemented in the harness, except `customNamesOf`, which copies the one-line `customCategoryNames` derivation in `useSidebarCategories` so the rooms list can be built from the saved list.
 
-The harness models the screen the way `app/views/CategoryOrderView/index.tsx` renders it: the rows passed to `SortableList` (the hook's `groups`, or `movableGroups` while the hook still has the pinned row) are draggable, and `pinnedGroup`, when present, is a disabled row under them. A drag can reorder only the draggable rows, so when the user wants the visible groups in order P, the screen calls `saveOrder` with P restricted to the draggable ids.
+The harness models the screen the way `app/views/CategoryOrderView/index.tsx` renders it: every row the hook returns in `groups` is passed to `SortableList` and is draggable, so when the user wants the visible groups in order P, the screen calls `saveOrder(P)`.
 
 ## Worlds
 
@@ -47,18 +47,7 @@ That is 23,484 worlds and about 740,000 saves, in about 30 s.
 
 `harness/known-findings.json` lists the rules the code at the sync commit breaks. `check.sh` passes only while exactly those rules break.
 
-1. Chats is forced last (`everyVisibleGroupIsDraggable`, `savedOrderIsDraggedOrder`, `screenShowsStoredOrder`, `savingShownOrderKeepsStoredOrder`). `useCategoryOrder` filters `Conversations` out of `movableGroups`, renders it as the disabled `pinnedGroup`, and `saveOrder` appends it after the dragged ids. Shortest run:
-   - Stored `sidebarCategories` empty, admin `sectionsOrder` unset, `showFavorites` on, `groupByType` off.
-   - `groupOrder` is `Favorites, Teams, Discussions, Channels, Direct_Messages, Conversations`; the screen shows Favorites, then Chats (disabled).
-   - The user wants Chats first: P = `Conversations, Favorites`. Only Favorites can be dragged, so the screen calls `saveOrder(['Favorites'])`.
-   - The saved visible order is `Favorites, Conversations`: Chats stays last.
-     And saving what is shown moves sections:
-   - Admin `sectionsOrder` `Unread, Conversations, …, Favorites`, nothing stored, `showFavorites` on, `groupByType` off: the rooms list shows Chats above Favorites.
-   - The screen lists Favorites, then Chats.
-   - Saving that order (`saveOrder(['Favorites'])`) stores `Favorites, Direct_Messages, Channels, Discussions, Teams, Conversations`: the rooms list flips to Favorites above Chats.
-2. Custom categories listed while grouping is off (`screenListsOnlyRoomsListSections`). With `groupByType` off, `buildRoomList` drops `customCategoryNames` (custom categories hide, their rooms go to Chats), but `useCategoryOrder` still lists them. Shortest run: stored `work`, `sectionsOrder` unset, `showFavorites` and `groupByType` off: the screen lists Work and Chats; the rooms list shows only Chats.
-
-The change the Chats ticket asks for (the hook returns one `groups` list with `Conversations` in its stored position, titled `i18n.t('Chats')`, and `saveOrder(orderedIds)` saves `reorderGroups(groupOrder, orderedIds)`) fixes finding 1 and leaves finding 2. When it lands, `check.sh` prints `FIXED` for the four rules: remove them from `harness/known-findings.json`, update this section, and move the sync commit.
+1. Custom categories listed while grouping is off (`screenListsOnlyRoomsListSections`). With `groupByType` off, `buildRoomList` drops `customCategoryNames` (custom categories hide, their rooms go to Chats), but `useCategoryOrder` still lists them. Shortest run: stored `work`, `sectionsOrder` unset, `showFavorites` and `groupByType` off: the screen lists Work and Chats; the rooms list shows only Chats.
 
 ## When to run it
 
@@ -96,6 +85,7 @@ It reruns the harness once per mutation in `harness/mutations.js` (about 4 minut
 - `saveOrder` saves only the dragged ids, dropping hidden groups
 - the hook hides Favorites
 - the hook titles custom categories with `i18n.t` instead of their name
+- the hook filters Chats out of the draggable rows
 - `buildRoomList` sorts the group order alphabetically
 - the Conversations section header is `Conversations` instead of `Chats`
 
@@ -112,19 +102,19 @@ Never weaken a rule to make the current code pass.
 
 ## Changing the verification
 
-If the hook's return shape changes, update how the harness reads draggable and shown rows (`hookRows` in `categoryOrder.verify.tsx`) to match `CategoryOrderView/index.tsx`. Once no code returns `movableGroups`/`pinnedGroup`, drop those fallbacks. If a rule's intent changes (for example, grouping-off is meant to show custom categories), update the rule, add or adjust a mutation that breaks the new guard, update `known-findings.json`, and run both commands.
+If the hook's return shape changes, update how the harness reads draggable and shown rows (`draggableRows` and `shownRows` in `categoryOrder.verify.tsx`) to match `CategoryOrderView/index.tsx`. If a rule's intent changes (for example, grouping-off is meant to show custom categories), update the rule, add or adjust a mutation that breaks the new guard, update `known-findings.json`, and run both commands.
 
 ## Coverage
 
-Sync commit: `f01dcdf2a386356b1054f7e3bf8691f4842bfcda` (also `metadata.sync`). Line numbers are at that commit; find functions by name if lines moved. To list what changed since the harness last matched the code:
+Sync commit: `f1f8a7449850e1a9e2f6e7972a277229dfe3e3af` (also `metadata.sync`). Line numbers are at that commit; find functions by name if lines moved. To list what changed since the harness last matched the code:
 
 ```sh
-git diff f01dcdf2a386356b1054f7e3bf8691f4842bfcda -- app/views/CategoryOrderView/hooks/useCategoryOrder.ts app/views/RoomsListView/utils/sidebarGroupOrder.ts app/views/RoomsListView/utils/groupRooms.ts app/views/RoomsListView/hooks/useSidebarCategories.ts
+git diff f1f8a7449850e1a9e2f6e7972a277229dfe3e3af -- app/views/CategoryOrderView/hooks/useCategoryOrder.ts app/views/RoomsListView/utils/sidebarGroupOrder.ts app/views/RoomsListView/utils/groupRooms.ts app/views/RoomsListView/hooks/useSidebarCategories.ts
 ```
 
 | Code                                                                                                 | What the check covers                                                                                                 |
 | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `app/views/CategoryOrderView/hooks/useCategoryOrder.ts:20-41` `useCategoryOrder`                     | rows shown and draggable, their titles, `saveOrder` for every reachable drag                                          |
+| `app/views/CategoryOrderView/hooks/useCategoryOrder.ts:23-37` `useCategoryOrder`                     | rows shown and draggable, their titles, `saveOrder` for every reachable drag                                          |
 | `app/views/RoomsListView/utils/sidebarGroupOrder.ts:35-60` `mergeWithSectionsOrder`, `getGroupOrder` | stored order merged with `sectionsOrder`, dynamic ids dropped, before and after a save                                |
 | `app/views/RoomsListView/utils/sidebarGroupOrder.ts:62-76` `isVisibleGroup`                          | which groups are visible for each visibility                                                                          |
 | `app/views/RoomsListView/utils/sidebarGroupOrder.ts:78-94` `reorderGroups`, `toSidebarCategories`    | slot-preserving reorder; dynamic ids and stored fields kept                                                           |
