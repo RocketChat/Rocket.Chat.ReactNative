@@ -87,12 +87,11 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 
-export const InsetScrollView = ({ children }: { children: ReactElement }) => {
+const InsetScrollView = ({ children }: { children: ReactElement }) => {
 	const { bottom } = useSafeAreaInsets();
 	const isKeyboardVisible = useKeyboardState(state => state.isVisible);
 	return (
 		<ScrollView
-			testID='inset-scroll-view'
 			contentContainerStyle={[styles.content, { paddingBottom: styles.content.padding + (isKeyboardVisible ? 0 : bottom) }]}>
 			{children}
 		</ScrollView>

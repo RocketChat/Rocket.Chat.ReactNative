@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ModalBlockView from '../ModalBlockView';
 import { ModalActions } from '~/containers/UIKit/interfaces';
@@ -168,6 +171,25 @@ describe('ModalBlockView', () => {
 			await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('bottom inset', () => {
+		const contentPaddingBottom = (isKeyboardVisible: boolean) => {
+			jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, right: 0, bottom: 34, left: 0 });
+			jest
+				.mocked(useKeyboardState)
+				.mockImplementation((selector?: (state: any) => unknown) => selector?.({ isVisible: isKeyboardVisible }));
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			return StyleSheet.flatten(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle).paddingBottom;
+		};
+
+		it('keeps the content above the home indicator while the keyboard is hidden', () => {
+			expect(contentPaddingBottom(false)).toBe(16 + 34);
+		});
+
+		it('drops the home indicator inset while the keyboard is open', () => {
+			expect(contentPaddingBottom(true)).toBe(16);
 		});
 	});
 });
