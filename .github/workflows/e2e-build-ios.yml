@@ -44,7 +44,7 @@ jobs:
   ios-build:
     needs: native-fingerprint
     if: ${{ !(inputs.seed-only && needs.native-fingerprint.outputs.cache-hit == 'true') }}
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
 
@@ -70,7 +70,7 @@ jobs:
         if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: '26.6'
+          xcode-version: '27.2'
 
       - parallel:
           - name: Set up Ruby

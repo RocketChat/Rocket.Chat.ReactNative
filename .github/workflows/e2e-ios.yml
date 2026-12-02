@@ -19,7 +19,7 @@ permissions: {}
 
 jobs:
   ios-test:
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 125
@@ -35,7 +35,7 @@ jobs:
       - name: Set up Xcode (same version e2e-build-ios.yml builds with)
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: '26.6'
+          xcode-version: '27.2'
 
       - name: Configure Simulator
         run: |
@@ -118,9 +118,9 @@ jobs:
           path: |
             ~/.agent-device/apple-runner
             ~/.agent-device/ios-runner
-          key: agent-device-runner-${{ runner.os }}-xcode-26.6-${{ hashFiles('node_modules/agent-device/package.json', 'patches/agent-device+*.patch') }}
+          key: agent-device-runner-${{ runner.os }}-xcode-27.2-${{ hashFiles('node_modules/agent-device/package.json', 'patches/agent-device+*.patch') }}
           restore-keys: |
-            agent-device-runner-${{ runner.os }}-xcode-26.6-
+            agent-device-runner-${{ runner.os }}-xcode-27.2-
 
       - name: Wait for Simulator Boot
         wait: simulator-boot
@@ -149,7 +149,7 @@ jobs:
           path: |
             ~/.agent-device/apple-runner
             ~/.agent-device/ios-runner
-          key: agent-device-runner-${{ runner.os }}-xcode-26.6-${{ hashFiles('node_modules/agent-device/package.json', 'patches/agent-device+*.patch') }}
+          key: agent-device-runner-${{ runner.os }}-xcode-27.2-${{ hashFiles('node_modules/agent-device/package.json', 'patches/agent-device+*.patch') }}
 
       - name: Redact E2E Report
         id: redact
