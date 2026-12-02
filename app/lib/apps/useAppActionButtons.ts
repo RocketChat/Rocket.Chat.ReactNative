@@ -5,7 +5,7 @@ import { combineLatest, EMPTY, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 
 import { useAppsStore } from './appsStore';
-import { getIdForActionButton, type IAppActionButton, type IAppActionButtonRoom } from './definitions';
+import { getIdForActionButton, type IAppActionButtonItem, type IAppActionButtonRoom } from './definitions';
 import {
 	applyAuthFilter,
 	applyRoomFilter,
@@ -25,12 +25,6 @@ import { type TRoleModel } from '~/definitions/IRole';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
 
 type TAppActionButtonContext = { room: IAppActionButtonRoom } & Omit<IAppActionButtonAuth, 'userRoles'>;
-
-export interface IAppActionButtonItem {
-	id: string;
-	label: string;
-	button: IAppActionButton;
-}
 
 export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 	const buttons = useAppsStore(state => state.actionButtons);

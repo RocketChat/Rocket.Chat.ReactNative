@@ -18,7 +18,7 @@ import log from '~/lib/methods/helpers/log';
 import { random } from '~/lib/methods/helpers/random';
 import Navigation from '~/lib/navigation/appNavigation';
 import { appsApiFetch } from '~/lib/services/appsApiFetch';
-import { type IAppActionButton, type TRoomActionButton, UIActionButtonContext } from './definitions';
+import { type TAppActionButtonOf, type TRoomActionButton, UIActionButtonContext } from './definitions';
 
 const TRIGGER_TIMEOUT = 5000;
 
@@ -163,7 +163,10 @@ export function triggerAppActionButton({ button, rid, tmid, message }: ITriggerA
 	});
 }
 
-export function triggerUserDropdownAction({ appId, actionId }: IAppActionButton) {
+export function triggerUserDropdownAction({
+	appId,
+	actionId
+}: TAppActionButtonOf<typeof UIActionButtonContext.USER_DROPDOWN_ACTION>) {
 	return postActionButton(appId, triggerId => ({
 		type: 'actionButton',
 		actionId,

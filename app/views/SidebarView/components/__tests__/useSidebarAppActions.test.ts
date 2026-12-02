@@ -2,7 +2,8 @@ import { renderHook } from '@testing-library/react-native';
 
 import { useSidebarAppActions } from '../useSidebarAppActions';
 import { triggerUserDropdownAction } from '~/lib/apps/actions';
-import { type IAppActionButtonItem, useAppActionButtons } from '~/lib/apps/useAppActionButtons';
+import { type IAppActionButtonItem } from '~/lib/apps/definitions';
+import { useAppActionButtons } from '~/lib/apps/useAppActionButtons';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { logEvent } from '~/lib/methods/helpers/log';
 import Navigation from '~/lib/navigation/appNavigation';

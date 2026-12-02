@@ -1,7 +1,7 @@
 import { DrawerActions } from '@react-navigation/native';
 
 import { triggerUserDropdownAction } from '~/lib/apps/actions';
-import { UIActionButtonContext } from '~/lib/apps/definitions';
+import { hasContext, UIActionButtonContext } from '~/lib/apps/definitions';
 import { useAppActionButtons } from '~/lib/apps/useAppActionButtons';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { events, logEvent } from '~/lib/methods/helpers/log';
@@ -17,7 +17,7 @@ export interface ISidebarAppAction {
 export const useSidebarAppActions = (): ISidebarAppAction[] => {
 	const isMasterDetail = useMasterDetail();
 	return useAppActionButtons()
-		.filter(({ button }) => button.context === UIActionButtonContext.USER_DROPDOWN_ACTION)
+		.filter(hasContext(UIActionButtonContext.USER_DROPDOWN_ACTION))
 		.map(({ id, label, button }) => ({
 			id,
 			title: label,
