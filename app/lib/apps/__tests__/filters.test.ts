@@ -69,6 +69,11 @@ describe('applyAuthFilter', () => {
 		expect(applyAuthFilter(button(), auth)).toBe(true);
 	});
 
+	test('a role or permission named like a built-in object key is not held', () => {
+		expect(applyAuthFilter(button({ when: { hasOneRole: ['constructor'] } }), auth)).toBe(false);
+		expect(applyAuthFilter(button({ when: { hasOnePermission: ['constructor'] } }), auth)).toBe(false);
+	});
+
 	test('hasOnePermission passes when any listed permission is granted by a held role', () => {
 		expect(applyAuthFilter(button({ when: { hasOnePermission: ['delete-p', 'pin-message'] } }), auth)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasOnePermission: ['delete-p'] } }), auth)).toBe(false);
@@ -142,6 +147,15 @@ describe('indexRoleIdsByName', () => {
 
 	test('skips roles without a name', () => {
 		expect(indexRoleIdsByName([{ id: 'custom-id' }])).toEqual({});
+	});
+
+	test('indexes roles named like built-in object keys', () => {
+		const roleIdsByName = indexRoleIdsByName([
+			{ id: 'constructor-id', name: 'constructor' },
+			{ id: 'proto-id', name: '__proto__' }
+		]);
+		expect(roleIdsByName.constructor).toEqual(['constructor-id']);
+		expect(Object.keys(roleIdsByName)).toEqual(['constructor', '__proto__']);
 	});
 });
 

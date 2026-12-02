@@ -36,15 +36,17 @@ export interface IAppActionButtonAuth {
 	roleIdsByName?: { [name: string]: string[] };
 }
 
+const lookup = <T>(map: { [key: string]: T }, key: string): T | undefined => (Object.hasOwn(map, key) ? map[key] : undefined);
+
 export const applyAuthFilter = (
 	button: IAppActionButton,
 	{ userRoles, roomRoles, permissions, roleIdsByName = {} }: IAppActionButtonAuth
 ): boolean => {
 	const { hasAllPermissions, hasOnePermission, hasAllRoles, hasOneRole } = button.when || {};
 
-	const grants = (permission: string): boolean => (permissions[permission] ?? []).some(role => userRoles.includes(role));
+	const grants = (permission: string): boolean => (lookup(permissions, permission) ?? []).some(role => userRoles.includes(role));
 	const holds = (role: string): boolean => {
-		const roleIds = roleIdsByName[role] ?? [role];
+		const roleIds = lookup(roleIdsByName, role) ?? [role];
 		return roleIds.some(roleId => userRoles.includes(roleId) || roomRoles.includes(roleId));
 	};
 
@@ -64,10 +66,10 @@ export const indexRoleIdsByName = (roles: { id: string; name?: string }[]): { [n
 	const ids = new Set(roles.map(({ id }) => id));
 	return roles.reduce<{ [name: string]: string[] }>((acc, { id, name }) => {
 		if (name && !ids.has(name)) {
-			acc[name] = [...(acc[name] ?? []), id];
+			acc[name] = [...(lookup(acc, name) ?? []), id];
 		}
 		return acc;
-	}, {});
+	}, Object.create(null));
 };
 
 export const collectPermissions = (buttons: IAppActionButton[]): string[] => [
