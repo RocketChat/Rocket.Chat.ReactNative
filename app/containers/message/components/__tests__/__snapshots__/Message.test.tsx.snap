@@ -377,6 +377,7 @@ exports[`Story Snapshots: Archived should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message is inside an archived room"
                   >
@@ -780,6 +781,7 @@ exports[`Story Snapshots: ArchivedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message is inside an archived room"
                   >
@@ -2595,6 +2597,7 @@ exports[`Story Snapshots: Avatar should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message has no avatar."
                   >
@@ -2993,6 +2996,7 @@ exports[`Story Snapshots: Avatar should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message uses the user's profile picture as the avatar."
                   >
@@ -3377,6 +3381,7 @@ exports[`Story Snapshots: Avatar should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message uses a Unicode emoji as the avatar."
                   >
@@ -3771,6 +3776,7 @@ exports[`Story Snapshots: Avatar should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message uses a custom animated emoji as the avatar."
                   >
@@ -4165,6 +4171,7 @@ exports[`Story Snapshots: Avatar should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This message uses a custom static emoji as the avatar."
                   >
@@ -4576,6 +4583,7 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -4974,6 +4982,7 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -5385,6 +5394,7 @@ exports[`Story Snapshots: BasicLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -5783,6 +5793,7 @@ exports[`Story Snapshots: BasicLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -6194,6 +6205,7 @@ exports[`Story Snapshots: BlockQuote should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-> Testing block quote"
                   >
@@ -6593,6 +6605,7 @@ Testing block quote."
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-> Testing block quote
 Testing block quote"
@@ -7008,6 +7021,7 @@ exports[`Story Snapshots: BlockQuoteLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-> Testing block quote"
                   >
@@ -7407,6 +7421,7 @@ Testing block quote."
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-> Testing block quote
 Testing block quote"
@@ -7822,6 +7837,7 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Broadcasted message"
                   >
@@ -8356,6 +8372,7 @@ exports[`Story Snapshots: BroadcastLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Broadcasted message"
                   >
@@ -8890,6 +8907,7 @@ exports[`Story Snapshots: CollapsedAttachments should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -9675,6 +9693,7 @@ exports[`Story Snapshots: CollapsedAttachments should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -10086,6 +10105,7 @@ exports[`Story Snapshots: CollapsedAttachmentsLargeFont should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -10871,6 +10891,7 @@ exports[`Story Snapshots: CollapsedAttachmentsLargeFont should match snapshot 1`
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -11282,6 +11303,7 @@ exports[`Story Snapshots: CollapsibleAttachmentWithText should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the main message body."
                   >
@@ -12125,6 +12147,7 @@ exports[`Story Snapshots: CollapsibleAttachmentWithText should match snapshot 1`
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the main message body."
                   >
@@ -12536,6 +12559,7 @@ exports[`Story Snapshots: CollapsibleAttachmentWithTextLargeFont should match sn
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the main message body."
                   >
@@ -13379,6 +13403,7 @@ exports[`Story Snapshots: CollapsibleAttachmentWithTextLargeFont should match sn
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the main message body."
                   >
@@ -15965,6 +15990,7 @@ exports[`Story Snapshots: CustomFields should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -16731,6 +16757,7 @@ exports[`Story Snapshots: CustomFields should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -17375,6 +17402,7 @@ exports[`Story Snapshots: CustomFieldsLargeFont should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -18141,6 +18169,7 @@ exports[`Story Snapshots: CustomFieldsLargeFont should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -18552,6 +18581,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Fourth message"
                   >
@@ -19018,6 +19048,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Third message"
                   >
@@ -19211,6 +19242,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Second message"
                   >
@@ -19616,6 +19648,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Second message"
                   >
@@ -20091,6 +20124,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-First message"
                   >
@@ -20502,6 +20536,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Fourth message"
                   >
@@ -20968,6 +21003,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Third message"
                   >
@@ -21161,6 +21197,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Second message"
                   >
@@ -21566,6 +21603,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Second message"
                   >
@@ -22041,6 +22079,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-First message"
                   >
@@ -27118,6 +27157,7 @@ exports[`Story Snapshots: Edited should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message header"
                   >
@@ -27264,6 +27304,7 @@ exports[`Story Snapshots: Edited should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message without header"
                   >
@@ -27754,6 +27795,7 @@ exports[`Story Snapshots: EditedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message header"
                   >
@@ -27900,6 +27942,7 @@ exports[`Story Snapshots: EditedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message without header"
                   >
@@ -28355,6 +28398,7 @@ exports[`Story Snapshots: Editing should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message being edited"
                   >
@@ -28767,6 +28811,7 @@ exports[`Story Snapshots: EditingLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message being edited"
                   >
@@ -29178,6 +29223,7 @@ exports[`Story Snapshots: Emojis should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-👊🤙👏"
                   >
@@ -29576,6 +29622,7 @@ exports[`Story Snapshots: Emojis should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-👏"
                   >
@@ -29974,6 +30021,7 @@ exports[`Story Snapshots: Emojis should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-:react_rocket: :nyan_rocket: :marioparty:"
                   >
@@ -30395,6 +30443,7 @@ exports[`Story Snapshots: Emojis should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-:react_rocket:"
                   >
@@ -30800,6 +30849,7 @@ exports[`Story Snapshots: Emojis should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-🤙:react_rocket:"
                   >
@@ -31205,6 +31255,7 @@ exports[`Story Snapshots: Emojis should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-🤙:react_rocket:🤙🤙"
                   >
@@ -31616,6 +31667,7 @@ exports[`Story Snapshots: EmojisLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-👊🤙👏"
                   >
@@ -32014,6 +32066,7 @@ exports[`Story Snapshots: EmojisLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-👏"
                   >
@@ -32412,6 +32465,7 @@ exports[`Story Snapshots: EmojisLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-:react_rocket: :nyan_rocket: :marioparty:"
                   >
@@ -32833,6 +32887,7 @@ exports[`Story Snapshots: EmojisLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-:react_rocket:"
                   >
@@ -33238,6 +33293,7 @@ exports[`Story Snapshots: EmojisLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-🤙:react_rocket:"
                   >
@@ -33643,6 +33699,7 @@ exports[`Story Snapshots: EmojisLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-🤙:react_rocket:🤙🤙"
                   >
@@ -34126,6 +34183,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -34284,6 +34342,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message Encrypted without Header"
                   >
@@ -34845,6 +34904,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message Encrypted with Reactions"
                   >
@@ -35732,6 +35792,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Thread reply encrypted"
                   >
@@ -36206,6 +36267,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={
                       {
                         "opacity": 0.3,
@@ -36692,6 +36754,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message Edited encrypted"
                   >
@@ -37165,6 +37228,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -37678,6 +37742,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Read Receipt encrypted with Header"
                   >
@@ -37836,6 +37901,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Read Receipt encrypted without Header"
                   >
@@ -38440,6 +38506,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -38598,6 +38665,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message Encrypted without Header"
                   >
@@ -39159,6 +39227,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message Encrypted with Reactions"
                   >
@@ -40046,6 +40115,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Thread reply encrypted"
                   >
@@ -40520,6 +40590,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={
                       {
                         "opacity": 0.3,
@@ -41006,6 +41077,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message Edited encrypted"
                   >
@@ -41479,6 +41551,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -41992,6 +42065,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Read Receipt encrypted with Header"
                   >
@@ -42150,6 +42224,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Read Receipt encrypted without Header"
                   >
@@ -42674,6 +42749,7 @@ exports[`Story Snapshots: Error should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -43065,6 +43141,7 @@ exports[`Story Snapshots: Error should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -43469,6 +43546,7 @@ exports[`Story Snapshots: ErrorLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -43860,6 +43938,7 @@ exports[`Story Snapshots: ErrorLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -44418,6 +44497,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenames should match snapshot 1`]
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Check out this Python file"
                   >
@@ -44962,6 +45042,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenames should match snapshot 1`]
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-TypeScript component"
                   >
@@ -45506,6 +45587,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenames should match snapshot 1`]
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Configuration file"
                   >
@@ -46035,6 +46117,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenames should match snapshot 1`]
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-File with description"
                   >
@@ -47011,6 +47094,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenamesLargeFont should match sna
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Check out this Python file"
                   >
@@ -47555,6 +47639,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenamesLargeFont should match sna
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-TypeScript component"
                   >
@@ -48099,6 +48184,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenamesLargeFont should match sna
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Configuration file"
                   >
@@ -48628,6 +48714,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenamesLargeFont should match sna
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-File with description"
                   >
@@ -49652,6 +49739,7 @@ exports[`Story Snapshots: FileAttachmentsWithFilenamesLargeFont should match sna
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -50063,6 +50151,7 @@ exports[`Story Snapshots: FullName should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -50474,6 +50563,7 @@ exports[`Story Snapshots: FullNameLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -50885,6 +50975,7 @@ exports[`Story Snapshots: GroupedMessages should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-..."
                   >
@@ -51283,6 +51374,7 @@ exports[`Story Snapshots: GroupedMessages should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Different user"
                   >
@@ -51429,6 +51521,7 @@ exports[`Story Snapshots: GroupedMessages should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the third message"
                   >
@@ -51582,6 +51675,7 @@ exports[`Story Snapshots: GroupedMessages should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the second message"
                   >
@@ -51987,6 +52081,7 @@ exports[`Story Snapshots: GroupedMessages should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the first message"
                   >
@@ -52398,6 +52493,7 @@ exports[`Story Snapshots: GroupedMessagesLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-..."
                   >
@@ -52796,6 +52892,7 @@ exports[`Story Snapshots: GroupedMessagesLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Different user"
                   >
@@ -52942,6 +53039,7 @@ exports[`Story Snapshots: GroupedMessagesLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the third message"
                   >
@@ -53095,6 +53193,7 @@ exports[`Story Snapshots: GroupedMessagesLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the second message"
                   >
@@ -53500,6 +53599,7 @@ exports[`Story Snapshots: GroupedMessagesLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-This is the first message"
                   >
@@ -53811,6 +53911,7 @@ exports[`Story Snapshots: Ignored should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -54133,6 +54234,7 @@ exports[`Story Snapshots: IgnoredLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -54555,6 +54657,7 @@ exports[`Story Snapshots: InlineKatex should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-\\(xˆ2 + yˆ2 - zˆ2\\)"
                   >
@@ -54966,6 +55069,7 @@ exports[`Story Snapshots: InlineKatexLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-\\(xˆ2 + yˆ2 - zˆ2\\)"
                   >
@@ -56423,6 +56527,7 @@ exports[`Story Snapshots: Katex should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-\\[ \\color{black} \\colorbox{white}{ \\boxed{ \\begin{matrix} \\;\\;\\;\\; \\overlinesegment {\\underlinesegment{ \\Huge Test\\; Test \\; in \\; Test} } & \\\\ \\;\\;\\textit{develop}\\end{matrix} } }\\]"
                   >
@@ -56834,6 +56939,7 @@ exports[`Story Snapshots: KatexArray should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-\\[ \\begin{array}{|c|c|c|c|c|c|} \\hline \\text{testing} & \\text{testingII} & \\text{testing III} & \\text{testing IV} & \\text{testV} & \\text{testVI} \\\\ \\hline \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} \\\\ \\hline\\text{TEST} & \\text{✅} & \\text{test} & \\text{test} & \\text{test} & \\text{✅} \\\\ \\hline \\end{array} \\]"
                   >
@@ -57245,6 +57351,7 @@ exports[`Story Snapshots: KatexArrayLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-\\[ \\begin{array}{|c|c|c|c|c|c|} \\hline \\text{testing} & \\text{testingII} & \\text{testing III} & \\text{testing IV} & \\text{testV} & \\text{testVI} \\\\ \\hline \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} \\\\ \\hline\\text{TEST} & \\text{✅} & \\text{test} & \\text{test} & \\text{test} & \\text{✅} \\\\ \\hline \\end{array} \\]"
                   >
@@ -57656,6 +57763,7 @@ exports[`Story Snapshots: KatexLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-\\[ \\color{black} \\colorbox{white}{ \\boxed{ \\begin{matrix} \\;\\;\\;\\; \\overlinesegment {\\underlinesegment{ \\Huge Test\\; Test \\; in \\; Test} } & \\\\ \\;\\;\\textit{develop}\\end{matrix} } }\\]"
                   >
@@ -58069,6 +58177,7 @@ exports[`Story Snapshots: Lists should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-* Dogs
 * cats
@@ -58474,6 +58583,7 @@ exports[`Story Snapshots: Lists should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-1. Dogs 
 2. Cats"
@@ -58874,6 +58984,7 @@ exports[`Story Snapshots: Lists should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-1. Dogs"
                   >
@@ -59020,6 +59131,7 @@ exports[`Story Snapshots: Lists should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-2. Cats"
                   >
@@ -59440,6 +59552,7 @@ exports[`Story Snapshots: ListsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-* Dogs
 * cats
@@ -59845,6 +59958,7 @@ exports[`Story Snapshots: ListsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-1. Dogs 
 2. Cats"
@@ -60245,6 +60359,7 @@ exports[`Story Snapshots: ListsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-1. Dogs"
                   >
@@ -60391,6 +60506,7 @@ exports[`Story Snapshots: ListsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-2. Cats"
                   >
@@ -60809,6 +60925,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-this is a normal message"
                   >
@@ -61243,6 +61360,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Edited message"
                   >
@@ -61676,6 +61794,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Translated message"
                   >
@@ -62146,6 +62265,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Encrypted message"
                   >
@@ -62548,6 +62668,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -62978,6 +63099,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message with read receipt"
                   >
@@ -63478,6 +63600,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message with read receipt"
                   >
@@ -64050,6 +64173,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -64623,6 +64747,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -65196,6 +65321,7 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -65620,6 +65746,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-this is a normal message"
                   >
@@ -66054,6 +66181,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Edited message"
                   >
@@ -66487,6 +66615,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Translated message"
                   >
@@ -66957,6 +67086,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Encrypted message"
                   >
@@ -67359,6 +67489,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -67789,6 +67920,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message with read receipt"
                   >
@@ -68289,6 +68421,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message with read receipt"
                   >
@@ -68861,6 +68994,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -69434,6 +69568,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -70007,6 +70142,7 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -70431,6 +70567,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-@rocket.cat @diego.mello @all @here #general @team"
                   >
@@ -70867,6 +71004,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-@rocket.cat Lorem ipsum dolor @diego.mello sit amet, @all consectetur adipiscing @here elit, sed do eiusmod tempor #general incididunt ut labore et dolore magna aliqua."
                   >
@@ -71309,6 +71447,7 @@ exports[`Story Snapshots: MentionsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-@rocket.cat @diego.mello @all @here #general @team"
                   >
@@ -71745,6 +71884,7 @@ exports[`Story Snapshots: MentionsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-@rocket.cat Lorem ipsum dolor @diego.mello sit amet, @all consectetur adipiscing @here elit, sed do eiusmod tempor #general incididunt ut labore et dolore magna aliqua."
                   >
@@ -72581,6 +72721,7 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Forwarded message with file inside"
                   >
@@ -73289,6 +73430,7 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Forwarded message with nested image"
                   >
@@ -73995,6 +74137,7 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Forwarded message with nested audio"
                   >
@@ -75395,6 +75538,7 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Forwarded message with nested video"
                   >
@@ -76048,6 +76192,7 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message forwarded twice with file inside"
                   >
@@ -76942,6 +77087,7 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -77088,6 +77234,7 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -77555,6 +77702,7 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -77701,6 +77849,7 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -78181,6 +78330,7 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -78327,6 +78477,7 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -78794,6 +78945,7 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -78940,6 +79092,7 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -79521,6 +79674,7 @@ exports[`Story Snapshots: MessageWithReply should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -80199,6 +80353,7 @@ exports[`Story Snapshots: MessageWithReply should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -80597,6 +80752,7 @@ exports[`Story Snapshots: MessageWithReply should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Looks cool!"
                   >
@@ -81303,6 +81459,7 @@ exports[`Story Snapshots: MessageWithReply should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Yes, I am"
                   >
@@ -82199,6 +82356,7 @@ exports[`Story Snapshots: MessageWithReplyAndFile should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Here is the file"
                   >
@@ -82751,6 +82909,7 @@ exports[`Story Snapshots: MessageWithReplyAndFile should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Got it!"
                   >
@@ -83478,6 +83637,7 @@ exports[`Story Snapshots: MessageWithReplyAndFile should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Multiple files"
                   >
@@ -84058,6 +84218,7 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Here is the file"
                   >
@@ -84610,6 +84771,7 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Got it!"
                   >
@@ -85337,6 +85499,7 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Multiple files"
                   >
@@ -85735,6 +85898,7 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Forwarded message with nested audio"
                   >
@@ -87135,6 +87299,7 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Forwarded message with nested video"
                   >
@@ -87788,6 +87953,7 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message forwarded twice with file inside"
                   >
@@ -88783,6 +88949,7 @@ exports[`Story Snapshots: MessageWithReplyLargeFont should match snapshot 1`] = 
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -89320,6 +89487,7 @@ exports[`Story Snapshots: MessageWithReplyLargeFont should match snapshot 1`] = 
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -89718,6 +89886,7 @@ exports[`Story Snapshots: MessageWithReplyLargeFont should match snapshot 1`] = 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Looks cool!"
                   >
@@ -90424,6 +90593,7 @@ exports[`Story Snapshots: MessageWithReplyLargeFont should match snapshot 1`] = 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Yes, I am"
                   >
@@ -91152,6 +91322,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-How are you?"
                   >
@@ -91934,6 +92105,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -92370,6 +92542,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -92806,6 +92979,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -93242,6 +93416,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -93678,6 +93853,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -94114,6 +94290,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -94550,6 +94727,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -94986,6 +95164,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -95422,6 +95601,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -95849,6 +96029,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-How are you?"
                   >
@@ -96631,6 +96812,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -97067,6 +97249,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -97503,6 +97686,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -97939,6 +98123,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -98375,6 +98560,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -98811,6 +98997,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -99247,6 +99434,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -99683,6 +99871,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -100119,6 +100308,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -100545,6 +100735,7 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Small name (2 chars)"
                   >
@@ -101134,6 +101325,7 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -101545,6 +101737,7 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Medium name (8 chars)"
                   >
@@ -102134,6 +102327,7 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -102545,6 +102739,7 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Long name (22 chars) - should truncate"
                   >
@@ -103134,6 +103329,7 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -103588,6 +103784,7 @@ exports[`Story Snapshots: Pinned should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message header"
                   >
@@ -103734,6 +103931,7 @@ exports[`Story Snapshots: Pinned should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message without header"
                   >
@@ -104212,6 +104410,7 @@ exports[`Story Snapshots: PinnedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message header"
                   >
@@ -104358,6 +104557,7 @@ exports[`Story Snapshots: PinnedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message without header"
                   >
@@ -104806,6 +105006,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Reactions"
                   >
@@ -105764,6 +105965,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Multiple Reactions"
                   >
@@ -107211,6 +107413,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Reactions"
                   >
@@ -108169,6 +108372,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Multiple Reactions"
                   >
@@ -109617,6 +109821,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButton should m
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-How are you?"
                   >
@@ -110276,6 +110481,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButton should m
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -110589,6 +110795,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButton should m
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -110902,6 +111109,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButton should m
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -111329,6 +111537,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButtonLargeFont
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-How are you?"
                   >
@@ -111988,6 +112197,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButtonLargeFont
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -112301,6 +112511,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButtonLargeFont
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -112614,6 +112825,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButtonLargeFont
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -113063,6 +113275,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReply should ma
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -113376,6 +113589,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReply should ma
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Cool!"
                   >
@@ -113689,6 +113903,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReply should ma
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -114002,6 +114217,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReply should ma
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -114451,6 +114667,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReplyLargeFont 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-I'm fine!"
                   >
@@ -114764,6 +114981,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReplyLargeFont 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Cool!"
                   >
@@ -115077,6 +115295,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReplyLargeFont 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
                   >
@@ -115390,6 +115609,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadReplyLargeFont 
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-"
                   >
@@ -117798,6 +118018,7 @@ exports[`Story Snapshots: StaticAvatar should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -118209,6 +118430,7 @@ exports[`Story Snapshots: StaticAvatarLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -132179,6 +132401,7 @@ exports[`Story Snapshots: Temp should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={
                       {
                         "opacity": 0.3,
@@ -132586,6 +132809,7 @@ exports[`Story Snapshots: TempLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={
                       {
                         "opacity": 0.3,
@@ -133176,6 +133400,7 @@ exports[`Story Snapshots: ThumbnailFromServer should match snapshot 1`] = `
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-this is a thumbnail"
                   >
@@ -133762,6 +133987,7 @@ exports[`Story Snapshots: ThumbnailFromServerLargeFont should match snapshot 1`]
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-this is a thumbnail"
                   >
@@ -134173,6 +134399,7 @@ exports[`Story Snapshots: TimeFormat should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Testing"
                   >
@@ -134584,6 +134811,7 @@ exports[`Story Snapshots: TimeFormatLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Testing"
                   >
@@ -135030,6 +135258,7 @@ exports[`Story Snapshots: Translated should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message translated"
                   >
@@ -135476,6 +135705,7 @@ exports[`Story Snapshots: TranslatedLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message translated"
                   >
@@ -136350,6 +136580,7 @@ exports[`Story Snapshots: TwoShortCustomFieldsWithMarkdown should match snapshot
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -137224,6 +137455,7 @@ exports[`Story Snapshots: TwoShortCustomFieldsWithMarkdownLargeFont should match
                     </View>
                   </View>
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -138285,6 +138517,7 @@ exports[`Story Snapshots: URL should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message :nyan_rocket:"
                   >
@@ -141644,6 +141877,7 @@ exports[`Story Snapshots: URLLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message :nyan_rocket:"
                   >
@@ -142441,6 +142675,7 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Small username (2 chars)"
                   >
@@ -143030,6 +143265,7 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -143441,6 +143677,7 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Medium username (8 chars)"
                   >
@@ -144030,6 +144267,7 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -144441,6 +144679,7 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Long username (22 chars) - should truncate"
                   >
@@ -145030,6 +145269,7 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
             }
           >
             <View
+              collapsable={false}
               style={
                 {
                   "opacity": 0.3,
@@ -145476,6 +145716,7 @@ exports[`Story Snapshots: WithAlias should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -145896,6 +146137,7 @@ exports[`Story Snapshots: WithAlias should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -146329,6 +146571,7 @@ exports[`Story Snapshots: WithAliasLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -146749,6 +146992,7 @@ exports[`Story Snapshots: WithAliasLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -149221,6 +149465,7 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -155211,6 +155456,7 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-First message"
                   >
@@ -157413,6 +157659,7 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -162740,6 +162987,7 @@ exports[`Story Snapshots: WithImage should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message, not description"
                   >
@@ -163681,6 +163929,7 @@ exports[`Story Snapshots: WithImage should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -165883,6 +166132,7 @@ exports[`Story Snapshots: WithImageLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -168008,6 +168258,7 @@ exports[`Story Snapshots: WithVideo should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -169735,6 +169986,7 @@ exports[`Story Snapshots: WithVideoLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-multi file"
                   >
@@ -170156,6 +170408,7 @@ exports[`Story Snapshots: WithoutHeader should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >
@@ -170322,6 +170575,7 @@ exports[`Story Snapshots: WithoutHeaderLargeFont should match snapshot 1`] = `
                   }
                 >
                   <View
+                    collapsable={false}
                     style={false}
                     testID="message-content-Message"
                   >

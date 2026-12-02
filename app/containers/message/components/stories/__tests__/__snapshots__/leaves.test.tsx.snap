@@ -255,6 +255,7 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
 
 exports[`Story Snapshots: Content should match snapshot 1`] = `
 <View
+  collapsable={false}
   style={false}
   testID="message-content-This is a plain text message"
 >
