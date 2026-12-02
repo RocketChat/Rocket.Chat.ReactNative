@@ -4,7 +4,9 @@ import { Provider } from 'react-redux';
 
 import { setEnterpriseModules } from '~/actions/enterpriseModules';
 import { setUser } from '~/actions/login';
+import { type ISidebarCategory } from '~/definitions/IUser';
 import { selectServerSuccess } from '~/actions/server';
+import { setPreference } from '~/actions/sortPreferences';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import { saveSidebarCategories } from '~/lib/services/restApi';
 import { createMockedStore } from '~/reducers/mockedStore';
@@ -25,11 +27,15 @@ const deferredRejection = () => {
 	return { promise, reject };
 };
 
-const renderCategoryOrder = () => {
+const favorites = { _id: 'Favorites', name: 'Favorites', default: true };
+const conversations = { _id: 'Conversations', name: 'Conversations', default: true };
+
+const renderCategoryOrder = (sidebarCategories: ISidebarCategory[] = [work, home]) => {
 	const store = createMockedStore();
 	store.dispatch(selectServerSuccess({ server: 'https://a.rocket.chat', version: '8.9.0', name: 'A' }));
 	store.dispatch(setEnterpriseModules([], true));
-	store.dispatch(setUser({ id: 'user-a', sidebarCategories: [work, home] }));
+	store.dispatch(setUser({ id: 'user-a', sidebarCategories }));
+	store.dispatch(setPreference({ groupByType: false, showFavorites: true }));
 	const Wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
 	const { result } = renderHook(() => useCategoryOrder(), { wrapper: Wrapper });
 	return { store, result };
@@ -42,7 +48,7 @@ afterEach(() => {
 it('tells the user when the new order cannot be saved', async () => {
 	jest.mocked(saveSidebarCategories).mockRejectedValueOnce(new Error('network'));
 	const { store, result } = renderCategoryOrder();
-	const movedIds = result.current.movableGroups.map(group => group.id).reverse();
+	const movedIds = result.current.groups.map(group => group.id).reverse();
 
 	await act(() => result.current.saveOrder(movedIds));
 
@@ -58,7 +64,7 @@ it('stays quiet when a failed order was already replaced by a newer saved order'
 		.mockReturnValueOnce(firstSave.promise as any)
 		.mockResolvedValueOnce(undefined as any);
 	const { result } = renderCategoryOrder();
-	const originalIds = result.current.movableGroups.map(group => group.id);
+	const originalIds = result.current.groups.map(group => group.id);
 
 	const first = result.current.saveOrder([...originalIds].reverse());
 	await act(() => result.current.saveOrder(originalIds));
@@ -66,4 +72,27 @@ it('stays quiet when a failed order was already replaced by a newer saved order'
 	await act(() => first);
 
 	expect(showErrorAlert).not.toHaveBeenCalled();
+});
+
+it('lists Chats as a regular row at its stored position', () => {
+	const { result } = renderCategoryOrder([work, conversations, favorites]);
+
+	expect(result.current.groups).toEqual([
+		{ id: 'work', title: 'Work' },
+		{ id: 'Conversations', title: 'Chats' },
+		{ id: 'Favorites', title: 'Favorites' }
+	]);
+});
+
+it('saves Chats at the position it was dragged to', async () => {
+	jest.mocked(saveSidebarCategories).mockResolvedValueOnce(undefined as any);
+	const { store, result } = renderCategoryOrder([favorites, work, conversations]);
+
+	await act(() => result.current.saveOrder(['Conversations', 'Favorites', 'work']));
+
+	const savedIds = store
+		.getState()
+		.login.user.sidebarCategories?.map(category => category._id)
+		.filter(id => ['Conversations', 'Favorites', 'work'].includes(id));
+	expect(savedIds).toEqual(['Conversations', 'Favorites', 'work']);
 });

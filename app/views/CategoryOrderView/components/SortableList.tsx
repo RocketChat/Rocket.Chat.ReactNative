@@ -53,7 +53,7 @@ const SortableList = ({ groups, onReorder }: ISortableList) => {
 					activeId={activeId}
 					onDrop={onDrop}
 					onMoveBy={onMoveBy}>
-					{dragGesture => <CategoryOrderRow title={group.title} dragGesture={dragGesture} showSeparator />}
+					{dragGesture => <CategoryOrderRow title={group.title} dragGesture={dragGesture} />}
 				</SortableRow>
 			))}
 		</View>

@@ -17,25 +17,21 @@ export interface ICategoryOrderGroup {
 	title: string;
 }
 
+const groupTitle = (key: string, customCategoryNames: Map<string, string>) =>
+	customCategoryNames.get(key) ?? i18n.t(key === CONVERSATIONS_GROUP ? 'Chats' : key);
+
 export const useCategoryOrder = () => {
 	const saveOptimistically = useSaveSidebarCategories();
 	const { storedCategories, customCategoryNames, sectionsOrder, groupOrder } = useSidebarCategories();
 	const { showFavorites, groupByType } = useAppSelector(state => state.sortPreferences, shallowEqual);
-	const visibleGroups = groupOrder.filter(key => isVisibleGroup(key, { customCategoryNames, showFavorites, groupByType }));
-	const showsConversations = visibleGroups.includes(CONVERSATIONS_GROUP);
-
-	const movableGroups: ICategoryOrderGroup[] = visibleGroups
-		.filter(key => key !== CONVERSATIONS_GROUP)
-		.map(key => ({ id: key, title: customCategoryNames.get(key) ?? i18n.t(key) }));
-	const pinnedGroup: ICategoryOrderGroup | undefined = showsConversations
-		? { id: CONVERSATIONS_GROUP, title: i18n.t('Chats') }
-		: undefined;
+	const groups: ICategoryOrderGroup[] = groupOrder
+		.filter(key => isVisibleGroup(key, { customCategoryNames, showFavorites, groupByType }))
+		.map(key => ({ id: key, title: groupTitle(key, customCategoryNames) }));
 
 	const saveOrder = async (orderedIds: string[]) => {
-		const reorderedGroups = showsConversations ? [...orderedIds, CONVERSATIONS_GROUP] : orderedIds;
-		const sidebarCategories = toSidebarCategories(storedCategories, reorderGroups(groupOrder, reorderedGroups), sectionsOrder);
+		const sidebarCategories = toSidebarCategories(storedCategories, reorderGroups(groupOrder, orderedIds), sectionsOrder);
 		await saveOptimistically(sidebarCategories, { ignoreSupersededFailure: true }).catch(alertCategoryError);
 	};
 
-	return { movableGroups, pinnedGroup, saveOrder };
+	return { groups, saveOrder };
 };

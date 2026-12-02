@@ -20,12 +20,12 @@ const groups = [
 const mockSaveOrder = jest.fn();
 
 const useReorderableGroups = () => {
-	const [movableGroups, setMovableGroups] = useState(groups);
+	const [currentGroups, setCurrentGroups] = useState(groups);
 	const saveOrder = async (orderedIds: string[]) => {
 		mockSaveOrder(orderedIds);
-		setMovableGroups(orderedIds.map(id => groups.find(group => group.id === id) ?? groups[0]));
+		setCurrentGroups(orderedIds.map(id => groups.find(group => group.id === id) ?? groups[0]));
 	};
-	return { movableGroups, pinnedGroup: undefined, saveOrder };
+	return { groups: currentGroups, saveOrder };
 };
 
 beforeEach(() => {
