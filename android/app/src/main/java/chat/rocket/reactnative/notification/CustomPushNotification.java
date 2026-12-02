@@ -542,12 +542,13 @@ public class CustomPushNotification {
                         }
 
                         Person person = senderBuilder.build();
-                        Notification.MessagingStyle.Message styledMessage = new Notification.MessagingStyle.Message(m, timestamp, person);
+                        messageStyle.addMessage(m, timestamp, person);
                         String imageUri = data.getString("imageUri");
                         if (imageUri != null) {
-                            styledMessage.setData(data.getString("imageMimeType"), Uri.parse(imageUri));
+                            Notification.MessagingStyle.Message imageMessage = new Notification.MessagingStyle.Message(m, timestamp, person);
+                            imageMessage.setData(data.getString("imageMimeType"), Uri.parse(imageUri));
+                            messageStyle.addMessage(imageMessage);
                         }
-                        messageStyle.addMessage(styledMessage);
                     }
                 }
             }
