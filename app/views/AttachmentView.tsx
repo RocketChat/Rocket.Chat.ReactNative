@@ -1,7 +1,8 @@
 import { CameraRoll } from '@react-native-camera-roll/camera-roll';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { useCallback, useLayoutEffect, useState, type Dispatch, type SetStateAction, type ReactElement } from 'react';
-import { PermissionsAndroid, useWindowDimensions, View } from 'react-native';
+import { PermissionsAndroid, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shallowEqual } from 'react-redux';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -24,17 +25,29 @@ import { fileDownload } from '../lib/methods/helpers/fileDownload';
 import EventEmitter from '../lib/methods/helpers/events';
 import { getUserSelector } from '../selectors/login';
 import { type TNavigation } from '../stacks/stackType';
-import { useTheme } from '../theme';
 import { LOCAL_DOCUMENT_DIRECTORY, getFilename } from '../lib/methods/handleMediaDownload';
+import { type TMediaSharedTransition } from '~/lib/animations/mediaSharedTransition';
+import { FocusedSharedTransitionBoundary } from '~/containers/FocusedSharedTransitionBoundary';
+import { type TSwipeToDismiss } from '~/lib/hooks/useSwipeToDismiss';
+
+const styles = StyleSheet.create({
+	container: {
+		flex: 1
+	}
+});
 
 const RenderContent = ({
 	setLoading,
 	attachment,
-	altText
+	altText,
+	sharedTransition,
+	swipeToDismiss
 }: {
 	setLoading: Dispatch<SetStateAction<boolean>>;
 	attachment: IAttachment;
 	altText?: string;
+	sharedTransition?: TMediaSharedTransition;
+	swipeToDismiss: TSwipeToDismiss;
 }) => {
 	const insets = useSafeAreaInsets();
 	const { width, height } = useWindowDimensions();
@@ -59,11 +72,23 @@ const RenderContent = ({
 				height={height - insets.top - insets.bottom - (headerHeight || 0)}
 				altText={altText}
 				isAnimated={isAnimated}
+				sharedTransitionTag={sharedTransition?.tag}
+				initialImageSize={sharedTransition?.mediaSize}
+				swipeToDismiss={swipeToDismiss}
 			/>
 		);
 	}
 	if (attachment.video_url) {
-		return <VideoPlayer attachment={attachment} user={user} baseUrl={baseUrl} setLoading={setLoading} />;
+		return (
+			<VideoPlayer
+				attachment={attachment}
+				user={user}
+				baseUrl={baseUrl}
+				setLoading={setLoading}
+				sharedTransitionTag={sharedTransition?.tag}
+				swipeToDismiss={swipeToDismiss}
+			/>
+		);
 	}
 	return null;
 };
@@ -71,10 +96,11 @@ const RenderContent = ({
 const AttachmentView = (): ReactElement => {
 	const navigation = useAppNavigation<TNavigation, 'AttachmentView'>();
 	const {
-		params: { attachment }
+		params: { attachment, sharedTransition }
 	} = useAppRoute<TNavigation, 'AttachmentView'>();
 	const [loading, setLoading] = useState(true);
-	const { colors } = useTheme();
+	const dismissProgress = useSharedValue(0);
+	const swipeToDismiss = { progress: dismissProgress, onDismiss: () => navigation.goBack() };
 	const isAltTextSupported = useAltTextSupported();
 	const altText = isAltTextSupported && attachment.image_url ? attachment.description || attachment.altText : undefined;
 
@@ -163,8 +189,17 @@ const AttachmentView = (): ReactElement => {
 	}, [Allow_Save_Media_to_Gallery, attachment.image_url, getTitle, handleSave, navigation]);
 
 	return (
-		<View style={{ backgroundColor: colors.surfaceRoom, flex: 1 }}>
-			<RenderContent attachment={attachment} setLoading={setLoading} altText={altText} />
+		<View style={styles.container}>
+			<FocusedSharedTransitionBoundary>
+				<RenderContent
+					key={attachment.title_link || attachment.image_url || attachment.video_url}
+					attachment={attachment}
+					setLoading={setLoading}
+					altText={altText}
+					sharedTransition={sharedTransition}
+					swipeToDismiss={swipeToDismiss}
+				/>
+			</FocusedSharedTransitionBoundary>
 
 			{altText ? (
 				<View style={{ position: 'absolute', bottom: 20, left: 0, right: 0 }}>

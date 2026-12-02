@@ -81,6 +81,7 @@ import DiscussionsView from '~/views/DiscussionsView';
 import AccessibilityAndAppearanceView from '~/views/AccessibilityAndAppearanceView';
 import { SupportedVersionsWarning } from '~/containers/SupportedVersions/SupportedVersionsWarning';
 import AttachmentView from '~/views/AttachmentView';
+import { mediaViewerScreenOptions } from '~/lib/animations/mediaSharedTransition';
 import ModalBlockView from '~/views/ModalBlockView';
 import ConferenceView from '~/views/ConferenceView';
 import JitsiMeetView from '~/views/JitsiMeetView';
@@ -307,7 +308,10 @@ const InsideStack = createNativeStackNavigator({
 			screen: ModalStack as any,
 			options: { headerShown: false }
 		}),
-		AttachmentView,
+		AttachmentView: createNativeStackScreen({
+			screen: AttachmentView,
+			options: mediaViewerScreenOptions
+		}),
 		ModalBlockView: createNativeStackScreen({
 			screen: ModalBlockViewScreen,
 			options: ModalBlockView.navigationOptions as any
