@@ -392,24 +392,7 @@ describe('useScroll', () => {
 		expect(setHighTs).toHaveBeenCalledWith(null);
 	});
 
-	it('does not grow the window for a non-anchored (contiguous) target that is not yet present', () => {
-		const setHighTs = jest.fn();
-		const fetchMessages = jest.fn(() => Promise.resolve());
-		const { result, rerender } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs, fetchMessages);
-
-		// Contiguous jump passes highTs = null: there is no Anchored Window to grow, so a missing target
-		// must simply wait (or hit the safety net) — never trigger window growth.
-		act(() => {
-			result.current.jumpToMessage('target', null);
-		});
-		act(() => {
-			rerender({ rows: [{ id: 'live-1' }, { id: 'live-2' }, { id: 'live-3' }] });
-		});
-
-		expect(fetchMessages).not.toHaveBeenCalled();
-	});
-
-	it('starts growing the window as soon as a thread jump targets a message outside it', () => {
+	it('does not poll fetchMessages for a thread jump because window sizing happens in one step before scrolling', () => {
 		const fetchMessages = jest.fn(() => Promise.resolve());
 		const { result } = renderUseScroll([{ id: 'tm-1' }, { id: 'tm-2' }], jest.fn(), fetchMessages, null, 'THREAD_ID');
 
@@ -417,7 +400,7 @@ describe('useScroll', () => {
 			result.current.jumpToMessage('target', null);
 		});
 
-		expect(fetchMessages).toHaveBeenCalledTimes(1);
+		expect(fetchMessages).not.toHaveBeenCalled();
 	});
 
 	it('scroll-to-index-failed steps to the measured frontier first, then lands on the actual target index', async () => {

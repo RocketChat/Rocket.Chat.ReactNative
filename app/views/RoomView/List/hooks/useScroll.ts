@@ -206,8 +206,7 @@ export const useScroll = ({
 		}
 		const index = indexOfMessage(jump.messageId);
 		if (index === -1) {
-			const growsWindowTowardTarget = jump.anchored || !!tmid;
-			if (growsWindowTowardTarget && jumpGrowthRetries.current < MAX_JUMP_GROWTH_RETRIES) {
+			if (jump.anchored && jumpGrowthRetries.current < MAX_JUMP_GROWTH_RETRIES) {
 				jumpGrowthRetries.current += 1;
 				armJumpSafety(jump); // productive growth → grant the next growth step its own arrival window
 				// A grow failure leaves the jump pending; the safety net aborts it, so swallow here.

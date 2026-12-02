@@ -10,7 +10,7 @@ import { useScroll } from './hooks/useScroll';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, flatListRef, serverVersion }, ref) => {
-		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages }] = useMessages({
+		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages, growWindowToTs }] = useMessages({
 			rid,
 			tmid,
 			showMessageInMainThread,
@@ -43,7 +43,8 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 		useImperativeHandle(ref, () => ({
 			jumpToMessage,
 			cancelJumpToMessage,
-			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false
+			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false,
+			growThreadWindowToTarget: growWindowToTs
 		}));
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (

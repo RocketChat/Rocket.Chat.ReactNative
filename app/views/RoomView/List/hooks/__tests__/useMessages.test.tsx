@@ -870,4 +870,40 @@ describe('useMessages', () => {
 		expect(result.current[3].highTs).not.toBeNull();
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeDefined();
 	});
+
+	it('grows the thread message window to rowsToTarget + QUERY_SIZE in a single step on growWindowToTs', async () => {
+		const originalGetImpl = (database.active.get as jest.Mock).getMockImplementation();
+		const mockFetchCount = jest.fn(() => Promise.resolve(350));
+
+		(database.active.get as jest.Mock).mockImplementation((table: string) => {
+			const baseCollection = originalGetImpl ? originalGetImpl(table) : { query: jest.fn() };
+			return {
+				...baseCollection,
+				query: (...clauses: unknown[]) => {
+					const q = baseCollection.query ? baseCollection.query(...clauses) : {};
+					return {
+						...q,
+						fetchCount: mockFetchCount
+					};
+				}
+			};
+		});
+
+		try {
+			const { result } = renderUseMessages({ tmid: 'THREAD_350' });
+
+			await act(async () => {
+				await result.current[3].growWindowToTs(1000);
+			});
+
+			expect(mockFetchCount).toHaveBeenCalledTimes(1);
+			const lastClauses = queryCalls[queryCalls.length - 1] as any[];
+			const takeClause = lastClauses.find(c => c?.type === 'take');
+			expect(takeClause?.count).toBe(350 + QUERY_SIZE + 1);
+		} finally {
+			if (originalGetImpl) {
+				(database.active.get as jest.Mock).mockImplementation(originalGetImpl);
+			}
+		}
+	});
 });

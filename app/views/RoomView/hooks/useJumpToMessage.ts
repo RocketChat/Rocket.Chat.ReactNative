@@ -164,6 +164,11 @@ export function useJumpToMessage({
 		if (!(await ensureThreadTargetLoaded(message, inWindow, generation))) {
 			return false;
 		}
+		if (tmid && !inWindow) {
+			const targetTsMs = typeof message.ts === 'number' ? message.ts : new Date(message.ts).getTime();
+			await listContainerRef.current?.growThreadWindowToTarget?.(targetTsMs);
+			if (!isCurrentJump(generation)) return false;
+		}
 		const highTsMs = tmid ? null : await resolveJumpAnchor(rid, message, inWindow, { loadSurroundingMessages, getLocalAnchorTs });
 		if (!isCurrentJump(generation)) return false;
 		await waitForFabricCommit();
