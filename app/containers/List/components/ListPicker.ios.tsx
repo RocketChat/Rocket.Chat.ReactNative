@@ -1,4 +1,4 @@
-import { MenuView } from '@react-native-menu/menu';
+import { type MenuAction, MenuView, type NativeActionEvent } from '@react-native-menu/menu';
 import { type AccessibilityProps, StyleSheet, Text, View } from 'react-native';
 
 import { CustomIcon } from '~/containers/CustomIcon';
@@ -8,7 +8,6 @@ import { useIsNativeList } from '../native/context';
 import { useNativeListRowMinHeight } from '../native/hooks/useNativeListRowMinHeight';
 import nativeListStyles from '../native/styles';
 import { type IListPicker } from './ListPicker';
-import { listPickerMenu } from './listPickerMenu';
 
 const CHEVRON_SIZE = 16;
 
@@ -29,7 +28,18 @@ const ListPicker = <T extends string>({ children, title, testID, options, select
 		return children;
 	}
 
-	const { selectedLabel, actions, selectAction } = listPickerMenu({ options, selection, onSelectionChange });
+	const selectedLabel = options.find(option => option.value === selection)?.label ?? '';
+	const actions: MenuAction[] = options.map((option, index) => ({
+		id: String(index),
+		title: option.label,
+		state: option.value === selection ? 'on' : 'off'
+	}));
+	const selectAction = ({ nativeEvent }: NativeActionEvent) => {
+		const chosen = options[Number(nativeEvent.event)];
+		if (chosen) {
+			onSelectionChange(chosen.value);
+		}
+	};
 	const rowAccessibility: AccessibilityProps = {
 		accessibilityRole: 'button',
 		accessibilityLabel: title,
