@@ -9291,7 +9291,7 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -9883,7 +9883,7 @@ exports[`Story Snapshots: BroadcastLargeFont should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -27615,7 +27615,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -28197,7 +28197,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -28781,7 +28781,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -29365,7 +29365,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -29962,7 +29962,7 @@ exports[`Story Snapshots: DiscussionLargeFont should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -30544,7 +30544,7 @@ exports[`Story Snapshots: DiscussionLargeFont should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -31128,7 +31128,7 @@ exports[`Story Snapshots: DiscussionLargeFont should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -31712,7 +31712,7 @@ exports[`Story Snapshots: DiscussionLargeFont should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -33389,7 +33389,7 @@ exports[`Story Snapshots: Editing should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "backgroundColor": "#FFF6D6",
+            "backgroundColor": "#FFF8E0",
             "borderRadius": undefined,
             "margin": undefined,
             "marginBottom": undefined,
@@ -33859,7 +33859,7 @@ exports[`Story Snapshots: EditingLargeFont should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "backgroundColor": "#FFF6D6",
+            "backgroundColor": "#FFF8E0",
             "borderRadius": undefined,
             "margin": undefined,
             "marginBottom": undefined,
@@ -41385,7 +41385,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -41416,7 +41416,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -41491,7 +41491,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -41547,7 +41547,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -41622,7 +41622,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -41653,7 +41653,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -41740,7 +41740,7 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                             style={
                               [
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                   "fontSize": 20,
                                 },
                                 [
@@ -45763,7 +45763,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -45794,7 +45794,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -45869,7 +45869,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -45925,7 +45925,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -46000,7 +46000,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -46031,7 +46031,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -46118,7 +46118,7 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                             style={
                               [
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                   "fontSize": 26,
                                 },
                                 [
@@ -63891,7 +63891,7 @@ exports[`Story Snapshots: JitsiCall should match snapshot 1`] = `
                             "paddingVertical": 8,
                           },
                           {
-                            "backgroundColor": "#1D74F5",
+                            "backgroundColor": "#156FF5",
                           },
                         ]
                       }
@@ -64400,7 +64400,7 @@ exports[`Story Snapshots: JitsiCallLargeFont should match snapshot 1`] = `
                             "paddingVertical": 8,
                           },
                           {
-                            "backgroundColor": "#1D74F5",
+                            "backgroundColor": "#156FF5",
                           },
                         ]
                       }
@@ -80977,7 +80977,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                                     "textAlign": "left",
                                   },
                                   {
-                                    "color": "#8E6300",
+                                    "color": "#895F00",
                                   },
                                 ]
                               }
@@ -81169,7 +81169,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                                     "textAlign": "left",
                                   },
                                   {
-                                    "color": "#8E6300",
+                                    "color": "#895F00",
                                   },
                                 ]
                               }
@@ -81630,7 +81630,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                                     "textAlign": "left",
                                   },
                                   {
-                                    "color": "#8E6300",
+                                    "color": "#895F00",
                                   },
                                 ]
                               }
@@ -82275,7 +82275,7 @@ exports[`Story Snapshots: MentionsLargeFont should match snapshot 1`] = `
                                     "textAlign": "left",
                                   },
                                   {
-                                    "color": "#8E6300",
+                                    "color": "#895F00",
                                   },
                                 ]
                               }
@@ -82467,7 +82467,7 @@ exports[`Story Snapshots: MentionsLargeFont should match snapshot 1`] = `
                                     "textAlign": "left",
                                   },
                                   {
-                                    "color": "#8E6300",
+                                    "color": "#895F00",
                                   },
                                 ]
                               }
@@ -82928,7 +82928,7 @@ exports[`Story Snapshots: MentionsLargeFont should match snapshot 1`] = `
                                     "textAlign": "left",
                                   },
                                   {
-                                    "color": "#8E6300",
+                                    "color": "#895F00",
                                   },
                                 ]
                               }
@@ -105373,7 +105373,7 @@ exports[`Story Snapshots: MessageWithThread should match snapshot 1`] = `
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -110119,7 +110119,7 @@ exports[`Story Snapshots: MessageWithThreadLargeFont should match snapshot 1`] =
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -119581,7 +119581,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -119612,7 +119612,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -119743,7 +119743,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -119849,7 +119849,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -119955,7 +119955,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -120042,7 +120042,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                             style={
                               [
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                   "fontSize": 20,
                                 },
                                 [
@@ -120596,7 +120596,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -120652,7 +120652,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -120727,7 +120727,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -120783,7 +120783,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -120858,7 +120858,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -120914,7 +120914,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -120989,7 +120989,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -121020,7 +121020,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -121095,7 +121095,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -121126,7 +121126,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -121201,7 +121201,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -121232,7 +121232,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -121307,7 +121307,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -121338,7 +121338,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -121413,7 +121413,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -121444,7 +121444,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -121531,7 +121531,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
                             style={
                               [
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                   "fontSize": 20,
                                 },
                                 [
@@ -122098,7 +122098,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -122129,7 +122129,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -122260,7 +122260,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -122366,7 +122366,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -122472,7 +122472,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -122559,7 +122559,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                             style={
                               [
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                   "fontSize": 26,
                                 },
                                 [
@@ -123113,7 +123113,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123169,7 +123169,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123244,7 +123244,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123300,7 +123300,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123375,7 +123375,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123431,7 +123431,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123506,7 +123506,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123537,7 +123537,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123612,7 +123612,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123643,7 +123643,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123718,7 +123718,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123749,7 +123749,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123824,7 +123824,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123855,7 +123855,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -123930,7 +123930,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                 "paddingHorizontal": 4,
                               },
                               {
-                                "borderColor": "#1D74F5",
+                                "borderColor": "#156FF5",
                                 "height": 28,
                               },
                             ]
@@ -123961,7 +123961,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                                   "textAlign": "left",
                                 },
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                 },
                               ]
                             }
@@ -124048,7 +124048,7 @@ exports[`Story Snapshots: ReactionsLargeFont should match snapshot 1`] = `
                             style={
                               [
                                 {
-                                  "color": "#1D74F5",
+                                  "color": "#156FF5",
                                   "fontSize": 26,
                                 },
                                 [
@@ -124592,7 +124592,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButton should m
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -126359,7 +126359,7 @@ exports[`Story Snapshots: SequentialThreadMessagesFollowingThreadButtonLargeFont
                               "paddingVertical": 8,
                             },
                             {
-                              "backgroundColor": "#1D74F5",
+                              "backgroundColor": "#156FF5",
                             },
                           ]
                         }
@@ -140304,6 +140304,498 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
               }
             }
           >
+            <Text>
+              <Text
+                onPress={[Function]}
+                style={
+                  [
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "500",
+                      "textAlign": "left",
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
+              </Text>
+               
+              <Text
+                accessibilityLabel="changed the room attributes, and 1 member was removed by ABAC"
+                style={
+                  [
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    },
+                    {
+                      "color": "#6C727A",
+                    },
+                  ]
+                }
+              >
+                changed the room attributes, and 1 member was removed by ABAC
+              </Text>
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+    <View
+      style={
+        [
+          {
+            "flexDirection": "column",
+            "gap": 8,
+            "paddingHorizontal": 12,
+            "paddingVertical": 4,
+            "width": "100%",
+          },
+          {
+            "marginTop": 4,
+          },
+        ]
+      }
+    >
+      <View
+        style={
+          [
+            {
+              "flexDirection": "row",
+            },
+            {
+              "alignItems": "center",
+            },
+          ]
+        }
+      >
+        <View
+          style={
+            {
+              "alignItems": "flex-end",
+              "width": 36,
+            }
+          }
+        >
+          <View
+            accessible={true}
+            style={
+              [
+                {
+                  "borderRadius": 4,
+                  "height": 20,
+                  "width": 20,
+                },
+                undefined,
+              ]
+            }
+            testID="avatar"
+          >
+            <ExternalKeyboardView
+              canBeFocused={true}
+              enableA11yFocus={false}
+              enableContextMenu={false}
+              group={false}
+              haloEffect={true}
+              hasKeyDownPress={false}
+              hasKeyUpPress={true}
+              hasOnFocusChanged={true}
+              lockFocus={0}
+              onContextMenuPress={[Function]}
+              onFocusChange={[Function]}
+              onKeyUpPress={[Function]}
+              orderIndex={-1}
+              screenAutoA11yFocusDelay={300}
+              style={
+                [
+                  undefined,
+                  undefined,
+                ]
+              }
+            >
+              <View
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                activeUnderlayOpacity={1}
+                animationDuration={0}
+                collapsable={false}
+                focusable={true}
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    [
+                      undefined,
+                      {
+                        "margin": undefined,
+                        "marginBottom": undefined,
+                        "marginEnd": undefined,
+                        "marginHorizontal": undefined,
+                        "marginLeft": undefined,
+                        "marginRight": undefined,
+                        "marginStart": undefined,
+                        "marginTop": undefined,
+                        "marginVertical": undefined,
+                      },
+                      {
+                        "backgroundColor": undefined,
+                        "borderRadius": undefined,
+                      },
+                    ],
+                    undefined,
+                  ]
+                }
+                underlayColor="#E4E7EA"
+              >
+                <View
+                  accessibilityLabel="diego.mello's avatar"
+                  accessible={true}
+                  style={{}}
+                >
+                  <ViewManagerAdapter_ExpoImage
+                    borderRadius={4}
+                    containerViewRef={{"current":"Object"}}
+                    contentFit="cover"
+                    contentPosition={
+                      {
+                        "left": "50%",
+                        "top": "50%",
+                      }
+                    }
+                    height={20}
+                    nativeViewRef={{"current":"NativeComponent"}}
+                    onError={[Function]}
+                    onLoad={[Function]}
+                    onLoadStart={[Function]}
+                    onProgress={[Function]}
+                    placeholder={[]}
+                    priority="high"
+                    sfEffect={null}
+                    source={
+                      [
+                        {
+                          "headers": {
+                            "User-Agent": "RC Mobile; ios unknown; vunknown (unknown)",
+                          },
+                          "uri": "https://open.rocket.chat/avatar/diego.mello?format=png&size=40&rc_token=abc&rc_uid=y8bd77ptZswPj3EW8",
+                        },
+                      ]
+                    }
+                    style={
+                      {
+                        "borderRadius": 4,
+                        "height": 20,
+                        "width": 20,
+                      }
+                    }
+                    symbolSize={null}
+                    symbolWeight={null}
+                    transition={null}
+                    width={20}
+                  />
+                </View>
+              </View>
+            </ExternalKeyboardView>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "flex": 1,
+                "marginLeft": 10,
+              }
+            }
+          >
+            <Text>
+              <Text
+                onPress={[Function]}
+                style={
+                  [
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "500",
+                      "textAlign": "left",
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
+              </Text>
+               
+              <Text
+                accessibilityLabel="changed the room attributes, and 50 members were removed by ABAC"
+                style={
+                  [
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    },
+                    {
+                      "color": "#6C727A",
+                    },
+                  ]
+                }
+              >
+                changed the room attributes, and 50 members were removed by ABAC
+              </Text>
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+    <View
+      style={
+        [
+          {
+            "flexDirection": "column",
+            "gap": 8,
+            "paddingHorizontal": 12,
+            "paddingVertical": 4,
+            "width": "100%",
+          },
+          {
+            "marginTop": 4,
+          },
+        ]
+      }
+    >
+      <View
+        style={
+          [
+            {
+              "flexDirection": "row",
+            },
+            {
+              "alignItems": "center",
+            },
+          ]
+        }
+      >
+        <View
+          style={
+            {
+              "alignItems": "flex-end",
+              "width": 36,
+            }
+          }
+        >
+          <View
+            accessible={true}
+            style={
+              [
+                {
+                  "borderRadius": 4,
+                  "height": 20,
+                  "width": 20,
+                },
+                undefined,
+              ]
+            }
+            testID="avatar"
+          >
+            <ExternalKeyboardView
+              canBeFocused={true}
+              enableA11yFocus={false}
+              enableContextMenu={false}
+              group={false}
+              haloEffect={true}
+              hasKeyDownPress={false}
+              hasKeyUpPress={true}
+              hasOnFocusChanged={true}
+              lockFocus={0}
+              onContextMenuPress={[Function]}
+              onFocusChange={[Function]}
+              onKeyUpPress={[Function]}
+              orderIndex={-1}
+              screenAutoA11yFocusDelay={300}
+              style={
+                [
+                  undefined,
+                  undefined,
+                ]
+              }
+            >
+              <View
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                activeUnderlayOpacity={1}
+                animationDuration={0}
+                collapsable={false}
+                focusable={true}
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    [
+                      undefined,
+                      {
+                        "margin": undefined,
+                        "marginBottom": undefined,
+                        "marginEnd": undefined,
+                        "marginHorizontal": undefined,
+                        "marginLeft": undefined,
+                        "marginRight": undefined,
+                        "marginStart": undefined,
+                        "marginTop": undefined,
+                        "marginVertical": undefined,
+                      },
+                      {
+                        "backgroundColor": undefined,
+                        "borderRadius": undefined,
+                      },
+                    ],
+                    undefined,
+                  ]
+                }
+                underlayColor="#E4E7EA"
+              >
+                <View
+                  accessibilityLabel="diego.mello's avatar"
+                  accessible={true}
+                  style={{}}
+                >
+                  <ViewManagerAdapter_ExpoImage
+                    borderRadius={4}
+                    containerViewRef={{"current":"Object"}}
+                    contentFit="cover"
+                    contentPosition={
+                      {
+                        "left": "50%",
+                        "top": "50%",
+                      }
+                    }
+                    height={20}
+                    nativeViewRef={{"current":"NativeComponent"}}
+                    onError={[Function]}
+                    onLoad={[Function]}
+                    onLoadStart={[Function]}
+                    onProgress={[Function]}
+                    placeholder={[]}
+                    priority="high"
+                    sfEffect={null}
+                    source={
+                      [
+                        {
+                          "headers": {
+                            "User-Agent": "RC Mobile; ios unknown; vunknown (unknown)",
+                          },
+                          "uri": "https://open.rocket.chat/avatar/diego.mello?format=png&size=40&rc_token=abc&rc_uid=y8bd77ptZswPj3EW8",
+                        },
+                      ]
+                    }
+                    style={
+                      {
+                        "borderRadius": 4,
+                        "height": 20,
+                        "width": 20,
+                      }
+                    }
+                    symbolSize={null}
+                    symbolWeight={null}
+                    transition={null}
+                    width={20}
+                  />
+                </View>
+              </View>
+            </ExternalKeyboardView>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "flex": 1,
+                "marginLeft": 10,
+              }
+            }
+          >
             <Text
               accessibilityLabel="Unsupported system message"
               style={
@@ -146490,6 +146982,252 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                 }
               >
                 was removed by ABAC
+              </Text>
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+    <View
+      style={
+        [
+          {
+            "flexDirection": "column",
+            "gap": 8,
+            "paddingHorizontal": 12,
+            "paddingVertical": 4,
+            "width": "100%",
+          },
+          {
+            "marginTop": 4,
+          },
+        ]
+      }
+    >
+      <View
+        style={
+          [
+            {
+              "flexDirection": "row",
+            },
+            {
+              "alignItems": "center",
+            },
+          ]
+        }
+      >
+        <View
+          style={
+            {
+              "alignItems": "flex-end",
+              "width": 46.800000000000004,
+            }
+          }
+        >
+          <View
+            accessible={true}
+            style={
+              [
+                {
+                  "borderRadius": 4,
+                  "height": 26,
+                  "width": 26,
+                },
+                undefined,
+              ]
+            }
+            testID="avatar"
+          >
+            <ExternalKeyboardView
+              canBeFocused={true}
+              enableA11yFocus={false}
+              enableContextMenu={false}
+              group={false}
+              haloEffect={true}
+              hasKeyDownPress={false}
+              hasKeyUpPress={true}
+              hasOnFocusChanged={true}
+              lockFocus={0}
+              onContextMenuPress={[Function]}
+              onFocusChange={[Function]}
+              onKeyUpPress={[Function]}
+              orderIndex={-1}
+              screenAutoA11yFocusDelay={300}
+              style={
+                [
+                  undefined,
+                  undefined,
+                ]
+              }
+            >
+              <View
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                activeUnderlayOpacity={1}
+                animationDuration={0}
+                collapsable={false}
+                focusable={true}
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    [
+                      undefined,
+                      {
+                        "margin": undefined,
+                        "marginBottom": undefined,
+                        "marginEnd": undefined,
+                        "marginHorizontal": undefined,
+                        "marginLeft": undefined,
+                        "marginRight": undefined,
+                        "marginStart": undefined,
+                        "marginTop": undefined,
+                        "marginVertical": undefined,
+                      },
+                      {
+                        "backgroundColor": undefined,
+                        "borderRadius": undefined,
+                      },
+                    ],
+                    undefined,
+                  ]
+                }
+                underlayColor="#E4E7EA"
+              >
+                <View
+                  accessibilityLabel="diego.mello's avatar"
+                  accessible={true}
+                  style={{}}
+                >
+                  <ViewManagerAdapter_ExpoImage
+                    borderRadius={4}
+                    containerViewRef={{"current":"Object"}}
+                    contentFit="cover"
+                    contentPosition={
+                      {
+                        "left": "50%",
+                        "top": "50%",
+                      }
+                    }
+                    height={26}
+                    nativeViewRef={{"current":"NativeComponent"}}
+                    onError={[Function]}
+                    onLoad={[Function]}
+                    onLoadStart={[Function]}
+                    onProgress={[Function]}
+                    placeholder={[]}
+                    priority="high"
+                    sfEffect={null}
+                    source={
+                      [
+                        {
+                          "headers": {
+                            "User-Agent": "RC Mobile; ios unknown; vunknown (unknown)",
+                          },
+                          "uri": "https://open.rocket.chat/avatar/diego.mello?format=png&size=52&rc_token=abc&rc_uid=y8bd77ptZswPj3EW8",
+                        },
+                      ]
+                    }
+                    style={
+                      {
+                        "borderRadius": 4,
+                        "height": 26,
+                        "width": 26,
+                      }
+                    }
+                    symbolSize={null}
+                    symbolWeight={null}
+                    transition={null}
+                    width={26}
+                  />
+                </View>
+              </View>
+            </ExternalKeyboardView>
+          </View>
+        </View>
+        <View
+          style={
+            {
+              "flex": 1,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "flex": 1,
+                "marginLeft": 10,
+              }
+            }
+          >
+            <Text>
+              <Text
+                onPress={[Function]}
+                style={
+                  [
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "500",
+                      "textAlign": "left",
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
+              </Text>
+               
+              <Text
+                accessibilityLabel="changed the room attributes, and 50 members were removed by ABAC"
+                style={
+                  [
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontSize": 16,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    },
+                    {
+                      "color": "#6C727A",
+                    },
+                  ]
+                }
+              >
+                changed the room attributes, and 50 members were removed by ABAC
               </Text>
             </Text>
           </View>
