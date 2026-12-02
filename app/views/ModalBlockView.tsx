@@ -19,6 +19,7 @@ import KeyboardView from '../containers/KeyboardView';
 import { MessageRoomProvider } from '../containers/message/stores/MessageRoomStore';
 import { A11yGateProvider } from '../containers/message/stores/A11yGate';
 import { MessageProvider } from '../containers/message/stores/MessageStore';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	content: {
@@ -280,7 +281,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			.join('-')}`;
 		return (
 			<KeyboardView>
-				<ScrollView style={styles.content}>
+				<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} style={styles.content}>
 					<Fragment key={modalKey}>
 						<A11yGateProvider>
 							<MessageRoomProvider>

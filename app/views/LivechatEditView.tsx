@@ -31,6 +31,8 @@ import { type ChatsStackParamList } from '../stacks/types';
 import sharedStyles from './Styles';
 import { getAgentDepartments, getCustomFields, editLivechat, getTagsList } from '../lib/services/restApi';
 import { usePermissions } from '../lib/hooks/usePermissions';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	container: {
@@ -199,8 +201,8 @@ const LivechatEditView = ({ user, navigation, route, theme }: ILivechatEditViewP
 	}, []);
 
 	return (
-		<KeyboardView backgroundColor={themes[theme].surfaceHover}>
-			<ScrollView {...scrollPersistTaps} style={styles.container}>
+		<KeyboardView backgroundColor={screenBackgroundColor(themes[theme], 'surfaceHover')}>
+			<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps} style={styles.container}>
 				<SafeAreaView>
 					<Title title={visitor?.username} theme={theme} />
 					<FormTextInput

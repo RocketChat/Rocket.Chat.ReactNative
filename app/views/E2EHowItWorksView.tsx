@@ -8,6 +8,8 @@ import SafeAreaView from '../containers/SafeAreaView';
 import I18n from '../i18n';
 import { type E2ESaveYourPasswordStackParamList } from '../stacks/types';
 import { useTheme } from '../theme';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	container: {
@@ -29,7 +31,10 @@ const E2EHowItWorksView = (): ReactElement => {
 	}, []);
 
 	return (
-		<SafeAreaView style={[styles.container, { backgroundColor: colors.surfaceRoom }]} testID='e2e-how-it-works-view'>
+		<SafeAreaView
+			style={[styles.container, { backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }]}
+			testID='e2e-how-it-works-view'>
+			<NativeHeaderSpacer />
 			<Markdown msg={I18n.t('E2E_How_It_Works_info1')} />
 			<Markdown msg={I18n.t('E2E_How_It_Works_info2')} />
 			<Markdown msg={I18n.t('E2E_How_It_Works_info3')} />

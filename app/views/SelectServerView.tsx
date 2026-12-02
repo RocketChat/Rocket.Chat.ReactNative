@@ -16,6 +16,7 @@ import { type TServerModel } from '../definitions/IServer';
 import { useAppSelector } from '../lib/hooks/useAppSelector';
 import { selectServerRequest } from '../actions/server';
 import { useResponsiveLayout } from '../lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const keyExtractor = (item: TServerModel) => item.id;
 
@@ -64,6 +65,7 @@ const SelectServerView = () => {
 	return (
 		<SafeAreaView testID='select-server-view'>
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				data={servers}
 				renderItem={({ item }: { item: TServerModel }) => (
 					<ServerItem onPress={() => select(item.id, item.version)} item={item} hasCheck={item.id === server} />

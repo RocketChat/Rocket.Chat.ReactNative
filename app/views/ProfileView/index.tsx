@@ -2,7 +2,7 @@ import { type NativeStackNavigationOptions, type NativeStackNavigationProp } fro
 import { type ReactElement, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Keyboard, ScrollView, View } from 'react-native';
 import { useDispatch } from 'react-redux';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm, useWatch } from 'react-hook-form';
@@ -44,6 +44,7 @@ import handleSaveUserProfileError from '~/lib/methods/helpers/handleSaveUserProf
 import logoutOtherLocations from './methods/logoutOtherLocations';
 import buildProfileParams from './methods/buildProfileParams';
 import ConfirmEmailChangeActionSheetContent from './components/ConfirmEmailChangeActionSheetContent';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 // https://github.com/RocketChat/Rocket.Chat/blob/174c28d40b3d5a52023ee2dca2e81dd77ff33fa5/apps/meteor/app/lib/server/functions/saveUser.js#L24-L25
 const MAX_BIO_LENGTH = 260;
@@ -63,7 +64,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const dispatch = useDispatch();
 	const {
 		Accounts_AllowDeleteOwnAccount,
@@ -296,6 +297,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 		<KeyboardView>
 			<SafeAreaView testID='profile-view'>
 				<ScrollView
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					contentContainerStyle={[
 						sharedStyles.containerScrollView,
 						{ backgroundColor: colors.surfaceTint, paddingTop: 32, paddingBottom: bottom }

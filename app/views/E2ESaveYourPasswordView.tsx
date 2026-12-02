@@ -21,6 +21,8 @@ import UserPreferences from '../lib/methods/userPreferences';
 import { type E2ESaveYourPasswordStackParamList } from '../stacks/types';
 import { useTheme } from '../theme';
 import sharedStyles from './Styles';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	container: {
@@ -103,12 +105,13 @@ const E2ESaveYourPasswordView = () => {
 	};
 
 	return (
-		<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='e2e-save-password-view'>
+		<SafeAreaView style={{ backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }} testID='e2e-save-password-view'>
 			<ScrollView
 				{...scrollPersistTaps}
 				style={sharedStyles.container}
 				contentContainerStyle={[sharedStyles.containerScrollView, { flexGrow: 1, paddingBottom: bottom }]}>
-				<View style={[styles.container, { backgroundColor: colors.surfaceRoom }]}>
+				<NativeHeaderSpacer />
+				<View style={styles.container}>
 					<View style={{ flex: 1, gap: 64 }}>
 						<Text style={[styles.warning, { color: colors.fontDanger }]}>{I18n.t('Save_Your_Encryption_Password_warning')}</Text>
 						<View style={styles.content}>

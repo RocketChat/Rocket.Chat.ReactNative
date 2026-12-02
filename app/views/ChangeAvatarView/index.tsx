@@ -32,6 +32,7 @@ import { useDebounce } from '~/lib/methods/helpers/debounce';
 import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
 import { HeaderBackButton } from '~/containers/Header/components/HeaderBackButton';
 import { isTwoFactorCancelled } from '~/lib/services/twoFactor/twoFactorCancelled';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 enum AvatarStateActions {
 	CHANGE_AVATAR = 'CHANGE_AVATAR',
@@ -225,6 +226,7 @@ const ChangeAvatarView = () => {
 		<KeyboardView>
 			<SafeAreaView testID='change-avatar-view'>
 				<ScrollView
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					contentContainerStyle={{ ...sharedStyles.containerScrollView, paddingTop: 32 }}
 					testID='change-avatar-view-list'
 					{...scrollPersistTaps}>

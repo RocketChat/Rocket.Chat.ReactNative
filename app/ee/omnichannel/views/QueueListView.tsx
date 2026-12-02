@@ -25,6 +25,7 @@ import { isIOS, isTablet } from '~/lib/methods/helpers/deviceInfo';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { DisplayMode } from '~/lib/constants/constantDisplayMode';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 type TNavigation = CompositeNavigationProp<
 	NativeStackNavigationProp<ChatsStackParamList, 'QueueListView'>,
@@ -115,6 +116,7 @@ const QueueListView = memo(() => {
 	return (
 		<SafeAreaView testID='queue-list-view' style={{ backgroundColor: colors.surfaceTint }}>
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				ref={getScrollRef}
 				data={queued}
 				extraData={queued}

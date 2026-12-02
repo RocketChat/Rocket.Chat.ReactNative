@@ -25,7 +25,7 @@ import { BASE_ROW_HEIGHT, BASE_ROW_HEIGHT_CONDENSED } from '../lib/hooks/useResp
 import I18n from '../i18n';
 import { type IHeaderAction } from '~/lib/methods/helpers/navigation/headerActions';
 import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
-import { nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import database from '../lib/database';
 import { CustomIcon } from '../containers/CustomIcon';
 import RoomItem from '../containers/RoomItem';
@@ -245,7 +245,6 @@ class TeamChannelsView extends Component<ITeamChannelsViewProps, ITeamChannelsVi
 		};
 		const titleOptions: NativeStackNavigationOptions = hasNativeHeaderBar
 			? {
-					...translucentHeader,
 					headerTitle: getRoomTitle(team),
 					headerSubtitle: team.topic,
 					onHeaderTitlePress: () => this.goRoomActionsView()

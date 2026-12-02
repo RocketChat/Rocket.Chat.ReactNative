@@ -16,7 +16,7 @@ import SafeAreaView from '~/containers/SafeAreaView';
 import RowSeparator from '~/containers/NativeListRow/components/Separator';
 import { useListBackgroundColor } from '~/containers/NativeListRow/hooks/useListBackgroundColor';
 import I18n from '~/i18n';
-import { stackedSearchBarOptions, nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { stackedSearchBarOptions, nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import database from '~/lib/database';
 import UserItem from '~/containers/UserItem';
@@ -116,7 +116,6 @@ const SelectedUsersView = () => {
 			),
 			...(hasNativeHeaderBar
 				? {
-						...translucentHeader,
 						headerSearchBarOptions: stackedSearchBarOptions({ onChangeText: handleSearch })
 					}
 				: {})

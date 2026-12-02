@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -16,6 +16,7 @@ import { SCROLL_LIMIT } from '../constants';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<TAnyMessageModel>);
 
@@ -31,6 +32,7 @@ const styles = StyleSheet.create({
 const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
+	const topInset = useContext(RoomTopInsetContext);
 	const wasScrolledPastLimit = useSharedValue(false);
 	const {
 		ts,
@@ -71,7 +73,7 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				testID='room-view-messages'
 				ref={flatListRef}
 				keyExtractor={item => item.id}
-				contentContainerStyle={styles.contentContainer}
+				contentContainerStyle={[styles.contentContainer, { paddingBottom: topInset }]}
 				style={styles.list}
 				inverted
 				renderScrollComponent={
@@ -90,7 +92,7 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				{...scrollPersistTaps}
 				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
 			/>
-			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} />
+			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} topOffset={topInset} />
 			<NavBottomFAB visible={visible} onPress={jumpToBottom} />
 		</View>
 	);

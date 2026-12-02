@@ -9,6 +9,8 @@ import { useTheme } from '../theme';
 import AppVersion from './AppVersion';
 import { isTablet } from '../lib/methods/helpers/deviceInfo';
 import SafeAreaView from './SafeAreaView';
+import NativeHeaderSpacer from './NativeHeaderSpacer';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 interface IFormContainer extends ScrollViewProps {
 	testID: string;
@@ -37,15 +39,17 @@ export const FormContainerInner = ({
 const FormContainer = ({ children, testID, showAppVersion = true, ...props }: IFormContainer): ReactElement => {
 	const { colors } = useTheme();
 	const { bottom } = useSafeAreaInsets();
+	const backgroundColor = screenBackgroundColor(colors, 'surfaceRoom');
 
 	return (
 		<KeyboardAwareScrollView
-			style={[sharedStyles.container, { backgroundColor: colors.surfaceRoom }]}
+			style={[sharedStyles.container, { backgroundColor }]}
 			contentContainerStyle={[sharedStyles.containerScrollView, styles.scrollView, { paddingBottom: Math.max(24, bottom) }]}
 			bottomOffset={20}
 			{...scrollPersistTaps}
 			{...props}>
-			<SafeAreaView testID={testID} style={{ backgroundColor: colors.surfaceRoom }}>
+			<SafeAreaView testID={testID} style={{ backgroundColor }}>
+				<NativeHeaderSpacer />
 				{children}
 				<>{showAppVersion && <AppVersion />}</>
 			</SafeAreaView>

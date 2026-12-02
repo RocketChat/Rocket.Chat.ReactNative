@@ -26,6 +26,7 @@ public class AppDelegate: ExpoAppDelegate {
     FirebaseApp.configure()
     Bugsnag.start()
     ReplyNotification.configure()
+    InvertedScrollEdgeEffects.install()
     if !VoipRegion.isChina() {
       VoipService.voipRegistration()
       RNCallKeep.setup([

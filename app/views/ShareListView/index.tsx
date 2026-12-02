@@ -22,6 +22,7 @@ import * as List from '~/containers/List';
 import { themes } from '~/lib/constants/colors';
 import { type TSupportedThemes, withTheme } from '~/theme';
 import SafeAreaView from '~/containers/SafeAreaView';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
 import { getSubscriptionSearchClause } from '~/lib/database/utils';
 import styles from './styles';
 import { type IApplicationState } from '~/definitions/redux';
@@ -34,6 +35,7 @@ import { getRoomAvatar } from '~/lib/methods/helpers/getRoomAvatar';
 import { hasNativeHeaderBar, isAndroid, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { getFilenameFromUri } from '~/lib/methods/helpers/getFilenameFromUri';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 import { showToast } from '~/lib/methods/helpers/showToast';
 import { shareSetParams } from '~/actions/share';
 import { appStart } from '~/actions/app';
@@ -484,7 +486,12 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 		const { theme } = this.props;
 		if (searching && searchText) {
 			return (
-				<View style={[styles.container, styles.emptyContainer, { backgroundColor: themes[theme].surfaceHover }]}>
+				<View
+					style={[
+						styles.container,
+						styles.emptyContainer,
+						{ backgroundColor: screenBackgroundColor(themes[theme], 'surfaceHover') }
+					]}>
 					<Text style={[styles.title, { color: themes[theme].fontTitlesLabels }]}>{I18n.t('No_results_found')}</Text>
 				</View>
 			);
@@ -518,6 +525,7 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 		if (this.airGappedReadOnly) {
 			return (
 				<SafeAreaView testID='share-list-view'>
+					<NativeHeaderSpacer />
 					{this.renderSelectServer()}
 					{serversCount > 1 ? (
 						<>
@@ -529,7 +537,7 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 						style={[
 							styles.readOnlyContainer,
 							{
-								backgroundColor: themes[theme].surfaceRoom,
+								backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom'),
 								...(serversCount > 1 ? { justifyContent: 'center' } : { paddingTop: 250 })
 							}
 						]}>
@@ -550,7 +558,7 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 					data={searching ? searchResults : chats}
 					extraData={[encryptionEnabled, encryptionPasswordRequired]}
 					keyExtractor={keyExtractor}
-					style={[styles.flatlist, { backgroundColor: themes[theme].surfaceHover }]}
+					style={[styles.flatlist, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceHover') }]}
 					contentContainerStyle={hasNativeHeaderBar ? searching && styles.nativeSearchContent : { paddingBottom: insets.bottom }}
 					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					renderItem={this.renderItem}

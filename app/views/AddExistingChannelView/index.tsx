@@ -3,7 +3,7 @@ import { type NativeStackNavigationOptions, type NativeStackNavigationProp } fro
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { FlatList } from 'react-native';
 import { Q } from '@nozbe/watermelondb';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import database from '~/lib/database';
@@ -28,6 +28,7 @@ import Navigation from '~/lib/navigation/appNavigation';
 import RowSeparator from '~/containers/NativeListRow/components/Separator';
 import { useListBackgroundColor } from '~/containers/NativeListRow/hooks/useListBackgroundColor';
 import ChannelItem from './ChannelItem';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 type TNavigation = NativeStackNavigationProp<ChatsStackParamList, 'AddExistingChannelView'>;
 type TRoute = RouteProp<ChatsStackParamList, 'AddExistingChannelView'>;
@@ -45,7 +46,7 @@ const AddExistingChannelView = () => {
 	const {
 		params: { teamId }
 	} = useRoute<TRoute>();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 
 	const { serverVersion, addTeamChannelPermission, moveRoomToTeamPermission } = useAppSelector(state => ({
 		serverVersion: state.server.version,
@@ -156,6 +157,7 @@ const AddExistingChannelView = () => {
 	return (
 		<SafeAreaView testID='add-existing-channel-view'>
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				data={channels}
 				extraData={channels}
 				keyExtractor={item => item.id}

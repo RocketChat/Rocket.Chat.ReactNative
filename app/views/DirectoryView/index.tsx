@@ -13,7 +13,7 @@ import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { type MasterDetailInsideStackParamList } from '~/stacks/MasterDetailStack/types';
 import I18n from '~/i18n';
-import { stackedSearchBarOptions, nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { stackedSearchBarOptions, nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import SearchBox from '~/containers/SearchBox';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import * as HeaderButton from '~/containers/Header/components/HeaderButton';
@@ -97,7 +97,6 @@ const DirectoryView = ({ navigation }: IDirectoryViewProps): ReactElement => {
 			? {
 					title: I18n.t('Directory'),
 					headerRight: undefined,
-					...translucentHeader,
 					headerSearchBarOptions: stackedSearchBarOptions({ onChangeText: onSearchChangeText, onSearch: search }),
 					unstable_headerRightItems: ({ tintColor }) => [
 						{

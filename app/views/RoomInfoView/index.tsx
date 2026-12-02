@@ -34,6 +34,8 @@ import RoomInfoViewTitle from './components/RoomInfoViewTitle';
 import styles from './styles';
 import { emitErrorCreateDirectMessage } from '~/lib/methods/helpers/emitErrorCreateDirectMessage';
 import Navigation from '~/lib/navigation/appNavigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 type TRoomInfoViewNavigationProp = CompositeNavigationProp<
 	NativeStackNavigationProp<ChatsStackParamList, 'RoomInfoView'>,
@@ -319,10 +321,15 @@ const RoomInfoView = (): ReactElement => {
 		});
 	};
 
+	const backgroundColor = screenBackgroundColor(colors, 'surfaceRoom');
+
 	return (
-		<ScrollView style={[styles.scroll, { backgroundColor: colors.surfaceRoom }]} contentContainerStyle={{ paddingBottom: 30 }}>
-			<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='room-info-view'>
-				<View style={[styles.avatarContainer, { backgroundColor: colors.surfaceHover }]}>
+		<ScrollView
+			contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+			style={[styles.scroll, { backgroundColor }]}
+			contentContainerStyle={{ paddingBottom: 30 }}>
+			<SafeAreaView style={{ backgroundColor }} testID='room-info-view'>
+				<View style={[styles.avatarContainer, { backgroundColor: screenBackgroundColor(colors, 'surfaceHover') }]}>
 					<RoomInfoViewAvatar
 						username={room?.name || roomUser.username}
 						rid={room?.rid}

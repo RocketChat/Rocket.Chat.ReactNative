@@ -19,7 +19,6 @@ import { cancelUpload, isUploadActive } from '~/lib/methods/sendFileMessage/util
 const styles = StyleSheet.create({
 	container: {
 		position: 'absolute',
-		top: 0,
 		width: '100%',
 		maxHeight: 246
 	},
@@ -57,6 +56,7 @@ const styles = StyleSheet.create({
 
 interface IUploadProgressProps {
 	width: number;
+	top: number;
 	rid: string;
 	user: Pick<IUser, 'id' | 'username' | 'token'>;
 	baseUrl: string;
@@ -262,7 +262,8 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 
 	render() {
 		const { uploads } = this.state;
-		return <ScrollView style={styles.container}>{uploads.map((item, i) => this.renderItem(item, i))}</ScrollView>;
+		const { top } = this.props;
+		return <ScrollView style={[styles.container, { top }]}>{uploads.map((item, i) => this.renderItem(item, i))}</ScrollView>;
 	}
 }
 

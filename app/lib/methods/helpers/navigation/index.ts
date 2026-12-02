@@ -9,10 +9,12 @@ import sharedStyles from '~/views/Styles';
 import Header from '~/containers/Header';
 import I18n from '~/i18n';
 import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 import { headerRightActions } from './headerActions';
 
 export const defaultHeader: NativeStackNavigationOptions = hasNativeHeaderBar
 	? {
+			headerTransparent: true,
 			headerBackButtonDisplayMode: 'minimal'
 		}
 	: {
@@ -53,26 +55,21 @@ export const stackedSearchBarOptions = ({
 });
 
 export const themedHeader = (theme: TSupportedThemes): NativeStackNavigationOptions => ({
-	headerStyle: {
-		backgroundColor: themes[theme].surfaceHeader
-	},
 	headerTintColor: themes[theme].fontDefault,
 	...(hasNativeHeaderBar
 		? {
+				headerTransparent: true,
 				headerShadowVisible: false,
 				headerTitleStyle: { color: themes[theme].fontTitlesLabels },
 				headerSubtitleColor: themes[theme].fontSecondaryInfo
 			}
-		: { headerTitleStyle: { ...sharedStyles.textBold, color: themes[theme].fontTitlesLabels, fontSize: 16 } })
+		: {
+				headerStyle: {
+					backgroundColor: themes[theme].surfaceHeader
+				},
+				headerTitleStyle: { ...sharedStyles.textBold, color: themes[theme].fontTitlesLabels, fontSize: 16 }
+			})
 });
-
-export const translucentHeader: NativeStackNavigationOptions = hasNativeHeaderBar
-	? {
-			headerTransparent: true,
-			headerStyle: { backgroundColor: 'transparent' },
-			scrollEdgeEffects: { top: 'soft' }
-		}
-	: {};
 
 export const nativeHeaderContentInset = hasNativeHeaderBar ? 'automatic' : undefined;
 
@@ -83,7 +80,7 @@ export const navigationTheme = (theme: TSupportedThemes) => {
 		...defaultNavTheme,
 		colors: {
 			...defaultNavTheme.colors,
-			background: themes[theme].surfaceRoom,
+			background: screenBackgroundColor(themes[theme], 'surfaceRoom'),
 			border: themes[theme].strokeLight
 		}
 	};

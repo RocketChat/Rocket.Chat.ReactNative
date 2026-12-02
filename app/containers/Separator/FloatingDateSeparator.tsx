@@ -9,7 +9,6 @@ const TOP_MARGIN = 8;
 const styles = StyleSheet.create({
 	container: {
 		position: 'absolute',
-		top: TOP_MARGIN,
 		left: 0,
 		right: 0,
 		alignItems: 'center'
@@ -17,7 +16,15 @@ const styles = StyleSheet.create({
 });
 
 const FloatingDateSeparator = memo(
-	({ ts, opacity }: { ts?: Date | string | null; opacity: SharedValue<number> }): ReactElement | null => {
+	({
+		ts,
+		opacity,
+		topOffset = 0
+	}: {
+		ts?: Date | string | null;
+		opacity: SharedValue<number>;
+		topOffset?: number;
+	}): ReactElement | null => {
 		const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
 		if (!ts) {
@@ -29,7 +36,7 @@ const FloatingDateSeparator = memo(
 				pointerEvents='none'
 				accessibilityElementsHidden
 				importantForAccessibility='no-hide-descendants'
-				style={[styles.container, style]}>
+				style={[styles.container, { top: TOP_MARGIN + topOffset }, style]}>
 				<DateSeparatorLabel ts={ts} />
 			</Animated.View>
 		);

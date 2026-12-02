@@ -25,6 +25,7 @@ import { RoomSettings } from './RoomSettings';
 import { type ISelectedUser } from '~/reducers/selectedUsers';
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import SelectedUsers from '~/containers/SelectedUsers';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	containerTextInput: {
@@ -134,7 +135,7 @@ const CreateChannelView = () => {
 	return (
 		<KeyboardView>
 			<SafeAreaView style={{ backgroundColor: colors.surfaceTint }} testID='create-channel-view'>
-				<ScrollView {...scrollPersistTaps}>
+				<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps}>
 					<View style={[styles.containerTextInput, { borderColor: colors.strokeLight }]}>
 						<ControlledFormTextInput
 							required

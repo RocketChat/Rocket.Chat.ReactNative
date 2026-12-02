@@ -11,7 +11,8 @@ import { Component, createRef } from 'react';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import I18n from '~/i18n';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
-import { nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
 import database from '~/lib/database';
 import { sanitizeLikeString } from '~/lib/database/utils';
@@ -129,7 +130,6 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 			testIDPrefix: 'thread-messages-view',
 			options: {
 				headerTitle: I18n.t('Threads'),
-				...translucentHeader,
 				...(isMasterDetail ? headerLeftCloseModal(navigation) : { headerLeft: undefined })
 			},
 			rightActions: [
@@ -473,7 +473,7 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 				data={displayingThreads}
 				extraData={this.state}
 				renderItem={this.renderItem}
-				style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
+				style={[styles.list, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
 				contentContainerStyle={[styles.contentContainer, { paddingBottom: hasNativeHeaderBar ? 0 : insets.bottom }]}
 				onEndReached={this.load}
 				onEndReachedThreshold={0.5}
