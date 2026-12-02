@@ -75,9 +75,52 @@ export const isVisibleGroup = (key: string, { customCategoryNames, showFavorites
 	}
 };
 
+const longestCommonSubsequence = (first: string[], second: string[]): Set<string> => {
+	const lengths = first.map(() => second.map(() => 0));
+	const lengthAt = (row: number, column: number) => lengths[row]?.[column] ?? 0;
+	for (let row = first.length - 1; row >= 0; row -= 1) {
+		for (let column = second.length - 1; column >= 0; column -= 1) {
+			lengths[row][column] =
+				first[row] === second[column]
+					? lengthAt(row + 1, column + 1) + 1
+					: Math.max(lengthAt(row + 1, column), lengthAt(row, column + 1));
+		}
+	}
+	const common = new Set<string>();
+	let row = 0;
+	let column = 0;
+	while (row < first.length && column < second.length) {
+		if (first[row] === second[column]) {
+			common.add(first[row]);
+			row += 1;
+			column += 1;
+		} else if (lengthAt(row + 1, column) >= lengthAt(row, column + 1)) {
+			row += 1;
+		} else {
+			column += 1;
+		}
+	}
+	return common;
+};
+
 export const reorderGroups = (groupOrder: string[], reorderedGroups: string[]) => {
-	const remainingGroups = [...reorderedGroups];
-	return groupOrder.map(key => (reorderedGroups.includes(key) ? (remainingGroups.shift() ?? key) : key));
+	const knownReorderedGroups = reorderedGroups.filter(key => groupOrder.includes(key));
+	const previousOrder = groupOrder.filter(key => knownReorderedGroups.includes(key));
+	const unmovedGroups = longestCommonSubsequence(previousOrder, knownReorderedGroups);
+	const movedGroups = new Set(knownReorderedGroups.filter(key => !unmovedGroups.has(key)));
+	const nextOrder = groupOrder.filter(key => !movedGroups.has(key));
+	knownReorderedGroups.forEach((key, index) => {
+		if (!movedGroups.has(key)) {
+			return;
+		}
+		const predecessor = knownReorderedGroups[index - 1];
+		const position =
+			predecessor === undefined
+				? nextOrder.findIndex(group => knownReorderedGroups.includes(group))
+				: nextOrder.indexOf(predecessor) + 1;
+		nextOrder.splice(position, 0, key);
+	});
+	return nextOrder;
 };
 
 export const toSidebarCategories = (

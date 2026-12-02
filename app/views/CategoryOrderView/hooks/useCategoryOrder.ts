@@ -2,12 +2,8 @@ import { shallowEqual } from 'react-redux';
 
 import i18n from '~/i18n';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import {
-	CONVERSATIONS_GROUP,
-	isVisibleGroup,
-	reorderGroups,
-	toSidebarCategories
-} from '~/views/RoomsListView/utils/sidebarGroupOrder';
+import { isVisibleGroup, reorderGroups, toSidebarCategories } from '~/views/RoomsListView/utils/sidebarGroupOrder';
+import { headerOfGroup } from '~/views/RoomsListView/utils/groupRooms';
 import { useSidebarCategories } from '~/views/RoomsListView/hooks/useSidebarCategories';
 import { useSaveSidebarCategories } from '~/views/RoomsListView/hooks/useSaveSidebarCategories';
 import { alertCategoryError } from '~/views/CategorySettingsView/utils/alertCategoryError';
@@ -17,16 +13,13 @@ export interface ICategoryOrderGroup {
 	title: string;
 }
 
-const groupTitle = (key: string, customCategoryNames: Map<string, string>) =>
-	customCategoryNames.get(key) ?? i18n.t(key === CONVERSATIONS_GROUP ? 'Chats' : key);
-
 export const useCategoryOrder = () => {
 	const saveOptimistically = useSaveSidebarCategories();
 	const { storedCategories, customCategoryNames, sectionsOrder, groupOrder } = useSidebarCategories();
 	const { showFavorites, groupByType } = useAppSelector(state => state.sortPreferences, shallowEqual);
 	const groups: ICategoryOrderGroup[] = groupOrder
 		.filter(key => isVisibleGroup(key, { customCategoryNames, showFavorites, groupByType }))
-		.map(key => ({ id: key, title: groupTitle(key, customCategoryNames) }));
+		.map(key => ({ id: key, title: customCategoryNames.get(key) ?? i18n.t(headerOfGroup(key)) }));
 
 	const saveOrder = async (orderedIds: string[]) => {
 		const sidebarCategories = toSidebarCategories(storedCategories, reorderGroups(groupOrder, orderedIds), sectionsOrder);

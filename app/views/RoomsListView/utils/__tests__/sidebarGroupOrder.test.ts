@@ -110,18 +110,52 @@ describe('getSectionsOrder', () => {
 });
 
 describe('reorderGroups', () => {
-	it('moves the reordered groups into the slots they occupied and leaves the rest in place', () => {
-		const groupOrder = ['work', 'Favorites', 'Teams', 'Discussions', 'Channels', 'Direct_Messages', 'Conversations'];
+	const typeGroups = ['Teams', 'Discussions', 'Channels', 'Direct_Messages'];
 
-		expect(reorderGroups(groupOrder, ['Favorites', 'Conversations', 'work'])).toEqual([
-			'Favorites',
+	it('moves only the dragged group, keeping the others where they were among the hidden groups', () => {
+		const groupOrder = ['Favorites', 'work', ...typeGroups, 'Conversations'];
+
+		expect(reorderGroups(groupOrder, ['Conversations', 'Favorites', 'work'])).toEqual([
 			'Conversations',
-			'Teams',
-			'Discussions',
-			'Channels',
-			'Direct_Messages',
+			'Favorites',
+			'work',
+			...typeGroups
+		]);
+	});
+
+	it('keeps an untouched group after the hidden groups it followed', () => {
+		const groupOrder = ['Favorites', ...typeGroups, 'work', 'Conversations'];
+
+		expect(reorderGroups(groupOrder, ['Conversations', 'Favorites', 'work'])).toEqual([
+			'Conversations',
+			'Favorites',
+			...typeGroups,
 			'work'
 		]);
+	});
+
+	it('places a group moved down right after its new predecessor', () => {
+		const groupOrder = ['work', 'Favorites', ...typeGroups, 'Conversations'];
+
+		expect(reorderGroups(groupOrder, ['Favorites', 'work', 'Conversations'])).toEqual([
+			'Favorites',
+			'work',
+			...typeGroups,
+			'Conversations'
+		]);
+	});
+
+	it('keeps every group when several are moved at once', () => {
+		const groupOrder = ['a', 'b', 'hidden', 'c', 'd'];
+
+		const reordered = reorderGroups(groupOrder, ['d', 'c', 'b', 'a']);
+
+		expect(reordered.filter(key => key !== 'hidden')).toEqual(['d', 'c', 'b', 'a']);
+		expect(reordered).toHaveLength(groupOrder.length);
+	});
+
+	it('ignores ids that are not in the group order and leaves unlisted groups in place', () => {
+		expect(reorderGroups(['a', 'b', 'c'], ['gone', 'b', 'a'])).toEqual(['b', 'a', 'c']);
 	});
 });
 
