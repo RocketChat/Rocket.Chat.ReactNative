@@ -1,4 +1,4 @@
-import { SubscriptionType, type TSubscriptionModel } from '~/definitions';
+import { SubscriptionType, type TSubscriptionModel } from '~/definitions/ISubscription';
 import { buildRoomList, categoryIdOfHeader, roomsInSection } from '../groupRooms';
 import { DEFAULT_GROUP_ORDER, SYSTEM_GROUPS } from '../sidebarGroupOrder';
 
@@ -222,6 +222,15 @@ describe('groupRooms', () => {
 			'# Favorites',
 			'unread'
 		]);
+	});
+
+	it('keeps the ungrouped list in sort order even when the Conversations category keeps unread rooms on top', () => {
+		const chats = [room({ rid: 'read' }), room({ rid: 'unread', unread: 1 }), room({ rid: 'older-read' })];
+		const categoryUnreadOptions = new Map([['Conversations', { showUnreads: true, keepUnreadsOnTop: true }]]);
+
+		expect(layout(buildRoomList(chats, { ...options, categoryUnreadOptions, showFavorites: false, groupByType: false }))).toEqual(
+			['read', 'unread', 'older-read']
+		);
 	});
 
 	it('keeps unread rooms visible in the collapsed Unread section that always displays them', () => {

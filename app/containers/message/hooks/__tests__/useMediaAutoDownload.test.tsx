@@ -8,7 +8,8 @@ import { MessageRoomProvider, type MessageRoomState } from '~/containers/message
 import { mockedStore } from '~/reducers/mockedStore';
 import { setUser } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
-import { type IAttachment, type IUserMessage, type TAnyMessageModel } from '~/definitions';
+import { type IAttachment } from '~/definitions/IAttachment';
+import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage';
 import { cancelDownload, downloadMediaFile, getMediaCache, isDownloadActive } from '~/lib/methods/handleMediaDownload';
 import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
@@ -170,6 +171,13 @@ describe('useMediaAutoDownload', () => {
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 			await waitFor(() => expect(result.current.status).toBe('downloaded'));
 			expect(result.current.currentFile.title_link).toBe('file://cache');
+		});
+
+		it('keeps the workspace url after a cache hit, so a video can still be saved from it', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { video_url: URL, title_link: '/file.png' } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.url).toBe(URL);
 		});
 
 		it('keeps the local title_link when the file prop changes back to the remote url', async () => {

@@ -1,9 +1,9 @@
-import { test } from '@e2e-dev/mobile';
+import { test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { launchApp, navigateToLogin, submitLoginForm } from '~e2e/support/flows';
 
-test('rejects invalid credentials', { tags: ['test-1'] }, async fixtures => {
+test('rejects invalid credentials', { tags: ['test-1'] }, async ({ fixtures }) => {
 	await launchApp(fixtures);
 	await navigateToLogin(fixtures);
 	await submitLoginForm(fixtures, { username: 'someusername', password: 'NotMyActualPassword' });

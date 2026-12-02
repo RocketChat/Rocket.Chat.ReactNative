@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Keyboard, Text, type TextInput, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, Text, View } from 'react-native';
 import parse from 'url-parse';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -12,13 +12,16 @@ import { loginRequest } from '~/actions/login';
 import Button from '~/containers/Button';
 import FormContainer, { FormContainerInner } from '~/containers/FormContainer';
 import LoginServices from '~/containers/LoginServices';
-import { ControlledFormTextInput } from '~/containers/TextInput';
+import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
+import { type TextInputInstance } from '~/containers/TextInput/TextInput';
 import I18n from '~/i18n';
 import { outsideHeaderRightLegal } from '~/lib/methods/helpers/navigation';
 import { getShowLoginButton } from '~/selectors/login';
 import { type OutsideParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
-import { showErrorAlert, isValidEmail, isAndroid } from '~/lib/methods/helpers';
+import { showErrorAlert } from '~/lib/methods/helpers/info';
+import { isValidEmail } from '~/lib/methods/helpers/isValidEmail';
+import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { register } from '~/lib/services/restApi';
 import UGCRules from '~/containers/UserGeneratedContentRules';
@@ -80,7 +83,7 @@ const RegisterView = ({ route }: RegisterViewProps) => {
 	const [customFields, setCustomFields] = useState(() => getCustomFields(parsedCustomFields));
 	const [saving, setSaving] = useState(false);
 	const { passwordPolicies, isPasswordValid } = useVerifyPassword(password, confirmPassword);
-	const customFieldsRef = useRef<{ [key: string]: TextInput | undefined }>({});
+	const customFieldsRef = useRef<{ [key: string]: TextInputInstance | undefined }>({});
 
 	const focusOnCustomFields = () => {
 		if (!parsedCustomFields) return;

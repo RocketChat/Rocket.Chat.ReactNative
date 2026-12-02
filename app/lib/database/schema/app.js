@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export default appSchema({
-	version: 31,
+	version: 32,
 	tables: [
 		tableSchema({
 			name: 'subscriptions',
@@ -289,6 +289,10 @@ export default appSchema({
 				{ name: 'username', type: 'string', isIndexed: true },
 				{ name: 'avatar_etag', type: 'string', isOptional: true }
 			]
+		}),
+		tableSchema({
+			name: 'audio_waveforms',
+			columns: [{ name: 'peaks', type: 'string' }]
 		})
 	]
 });
