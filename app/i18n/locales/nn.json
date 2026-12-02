@@ -50,6 +50,8 @@
   "Are_you_sure_you_want_to_delete_your_account": "Er du sikker på at du vil slette din konto?",
   "At_Least_Characters": "Minst {{limit}} tegn",
   "Audio": "Audio",
+  "Audio_position": "Lydposisjon",
+  "Audio_position_value": "{{current}} av {{total}}",
   "Avatar": "Avatar",
   "Avatar_Url": "Avatar-URL",
   "Avatars": "Avatarer",

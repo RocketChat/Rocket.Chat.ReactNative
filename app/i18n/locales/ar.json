@@ -72,6 +72,8 @@
   "At_Most_Characters": "بحد أقصى {{quantity}} حرفًا",
   "Attention": "انتباه",
   "Audio": "صوت",
+  "Audio_position": "موضع الصوت",
+  "Audio_position_value": "{{current}} من {{total}}",
   "Auto_Translate": "ترجمة تلقائية",
   "Automatic": "تلقائي",
   "Autoplay_gifs": "تشغيل تلقائي لصور GIF",

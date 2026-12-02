@@ -94,6 +94,8 @@
   "At_Most_Characters": "Maximálně {{quantity}} znaků",
   "Attention": "Pozornost",
   "Audio": "Zvuk",
+  "Audio_position": "Pozice zvuku",
+  "Audio_position_value": "{{current}} z {{total}}",
   "Auto_Translate": "Automatický překlad",
   "Auto-join": "Automatické připojení",
   "Automatic": "Automatický",

@@ -82,6 +82,8 @@
   "At_Most_Characters": "Не более {{quantity}} символов",
   "Attention": "Внимание",
   "Audio": "Аудио",
+  "Audio_position": "Позиция аудио",
+  "Audio_position_value": "{{current}} из {{total}}",
   "Auto_Translate": "Автоперевод",
   "Auto-join": "Автодобавление",
   "Automatic": "Автоматически",
