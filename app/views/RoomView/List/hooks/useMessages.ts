@@ -64,6 +64,7 @@ export const useMessages = ({
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
+	const isMounted = useRef(true);
 	const messagesIds = useRef<string[]>([]);
 	const lastDispatchedLoaderId = useRef<string | null>(null);
 	const autoLoadCount = useRef(0);
@@ -73,6 +74,13 @@ export const useMessages = ({
 	const boundaryLoaderPresent = useRef(false);
 	const dispatch = useDispatch();
 	const store = useStore<IApplicationState>();
+
+	useEffect(() => {
+		isMounted.current = true;
+		return () => {
+			isMounted.current = false;
+		};
+	}, []);
 
 	const unsubscribe = useCallback(() => {
 		subscription.current?.unsubscribe();
@@ -226,7 +234,6 @@ export const useMessages = ({
 			if (!tmid || !rid) {
 				return;
 			}
-			const sub = subscription.current;
 			const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
 			const clauses: Q.Clause[] = [
 				Q.where('rid', tmid),
@@ -234,7 +241,7 @@ export const useMessages = ({
 				Q.where('ts', Q.gte(targetTsMs))
 			];
 			const rowsToTarget = await database.active.get('thread_messages').query(...clauses).fetchCount();
-			if (subscription.current !== sub) {
+			if (!isMounted.current) {
 				return;
 			}
 			const requiredSize = rowsToTarget + QUERY_SIZE;
