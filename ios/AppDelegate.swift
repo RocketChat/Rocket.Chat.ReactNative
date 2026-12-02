@@ -5,6 +5,7 @@ import Firebase
 import Bugsnag
 import WatchConnectivity
 import PushKit
+import SDWebImage
 
 @UIApplicationMain
 public class AppDelegate: ExpoAppDelegate {
@@ -25,6 +26,7 @@ public class AppDelegate: ExpoAppDelegate {
     
     FirebaseApp.configure()
     Bugsnag.start()
+    SDWebImageDownloader.shared.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
     ReplyNotification.configure()
     if !VoipRegion.isChina() {
       VoipService.voipRegistration()
@@ -53,6 +55,15 @@ public class AppDelegate: ExpoAppDelegate {
     watchConnection = WatchConnection(session: WCSession.default)
 
     return result
+  }
+}
+
+extension AppDelegate {
+  static var userAgent: String {
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? ""
+    let build = info?["CFBundleVersion"] as? String ?? ""
+    return "RC Mobile; ios \(UIDevice.current.systemVersion); v\(version) (\(build))"
   }
 }
 
