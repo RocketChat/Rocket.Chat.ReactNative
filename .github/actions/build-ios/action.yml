@@ -65,6 +65,7 @@ runs:
       working-directory: ios
       run: bundle exec fastlane ios build
       env:
+        BUGSNAG_UPLOAD_SOURCE_MAPS: true
         MATCH_KEYCHAIN_NAME: ${{ inputs.MATCH_KEYCHAIN_NAME }}
         MATCH_KEYCHAIN_PASSWORD: ${{ inputs.MATCH_KEYCHAIN_PASSWORD }}
         MATCH_PASSWORD: ${{ inputs.MATCH_PASSWORD }}
