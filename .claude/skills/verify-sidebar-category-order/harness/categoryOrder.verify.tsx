@@ -85,7 +85,7 @@ const orderedSubsets = (ids: string[]): string[][] => {
 	return subsets;
 };
 
-type Drag = { dragged: string[]; movedId: string };
+type Drag = { dragged: string[]; movedId: string; fromCurrentScreen: boolean };
 
 const singleDrags = (ids: string[]): Drag[] =>
 	ids.flatMap((movedId, from) =>
@@ -95,9 +95,21 @@ const singleDrags = (ids: string[]): Drag[] =>
 			.map(to => {
 				const dragged = ids.filter(id => id !== movedId);
 				dragged.splice(to, 0, movedId);
-				return { dragged, movedId };
+				return { dragged, movedId, fromCurrentScreen: true };
 			})
 	);
+
+const MAX_STALE_SCREEN_ROWS = 4;
+
+const permutations = (ids: string[]): string[][] =>
+	ids.length <= 1
+		? [ids]
+		: ids.flatMap((id, index) => permutations([...ids.slice(0, index), ...ids.slice(index + 1)]).map(rest => [id, ...rest]));
+
+const staleScreenDrops = (ids: string[]): Drag[] =>
+	ids.length > MAX_STALE_SCREEN_ROWS
+		? []
+		: permutations(ids).flatMap(dragged => ids.map(movedId => ({ dragged, movedId, fromCurrentScreen: false })));
 
 const roomOf = (group: string): TSubscriptionModel => {
 	const base = {
@@ -195,9 +207,9 @@ it('checks every world', async () => {
 		}
 	};
 
-	const savedOf = async (save: (ids: string[], movedId: string) => Promise<void>, sentIds: string[], movedId: string) => {
+	const savedOf = async (save: (ids: string[], movedId: string) => Promise<void>, droppedIds: string[], movedId: string) => {
 		saveMock.mockClear();
-		await save(sentIds, movedId);
+		await save(droppedIds, movedId);
 		saveCount += 1;
 		return saveMock.mock.calls[0]?.[0] as ISidebarCategory[] | undefined;
 	};
@@ -217,26 +229,24 @@ it('checks every world', async () => {
 				const { groupOrder, sectionsOrder } = sidebar;
 				const customCategoryNames = customNamesOf(storedCategories);
 				const visibleGroups = groupOrder.filter(id => isVisibleGroup(id, { customCategoryNames, ...visibility }));
-				const draggableRows = order.groups;
-				const shownRows = draggableRows;
-				const draggableIds = draggableRows.map(row => row.id);
-				const shownIds = shownRows.map(row => row.id);
+				const rows = order.groups;
+				const rowIds = rows.map(row => row.id);
 				const size = storedIds.length + visibleGroups.length + ADMIN_SECTIONS_ORDERS.indexOf(adminSectionsOrder);
 				const expectedTitle = (id: string) =>
 					id === CONVERSATIONS_GROUP ? i18n.t('Chats') : (customCategoryNames.get(id) ?? i18n.t(id));
 
-				if (!sameList(shownIds, visibleGroups) || shownRows.some(row => row.title !== expectedTitle(row.id))) {
+				if (!sameList(rowIds, visibleGroups) || rows.some(row => row.title !== expectedTitle(row.id))) {
 					fail(
 						'screenShowsStoredOrder',
 						world,
 						size,
-						`stored order shows visible groups as [${visibleGroups}] but the screen lists [${shownRows.map(
+						`stored order shows visible groups as [${visibleGroups}] but the screen lists [${rows.map(
 							row => `${row.id} "${row.title}"`
 						)}]`
 					);
 				}
 				const storedSections = roomsListSections(storedCategories, sectionsOrder, visibility, visibleGroups).sections;
-				const notInRoomsList = shownIds.filter(id => !storedSections.includes(id));
+				const notInRoomsList = rowIds.filter(id => !storedSections.includes(id));
 				if (notInRoomsList.length) {
 					fail(
 						'screenListsOnlyRoomsListSections',
@@ -247,22 +257,21 @@ it('checks every world', async () => {
 				}
 
 				await act(async () => {
-					const shownSaved = await savedOf(order.saveOrder, draggableIds, draggableIds[0] ?? '');
+					const shownSaved = await savedOf(order.saveOrder, rowIds, rowIds[0] ?? '');
 					const shownSavedOrder = shownSaved ? getGroupOrder(shownSaved, sectionsOrder) : [];
 					if (!sameList(shownSavedOrder, groupOrder)) {
 						fail(
 							'savingShownOrderKeepsStoredOrder',
 							world,
 							size,
-							`group order was [${groupOrder}]; saving the rows as shown (saveOrder([${draggableIds}])) stored [${shownSavedOrder}]`
+							`group order was [${groupOrder}]; saving the rows as shown (saveOrder([${rowIds}])) stored [${shownSavedOrder}]`
 						);
 					}
 
-					for (const { dragged, movedId } of singleDrags(draggableIds)) {
-						const sentIds = dragged;
-						const saved = await savedOf(order.saveOrder, sentIds, movedId);
+					for (const { dragged, movedId, fromCurrentScreen } of [...singleDrags(rowIds), ...staleScreenDrops(rowIds)]) {
+						const saved = await savedOf(order.saveOrder, dragged, movedId);
 						if (!saved) {
-							fail('savedOrderIsDraggedOrder', world, size, `saveOrder([${sentIds}]) saved nothing`);
+							fail('savedOrderIsDraggedOrder', world, size, `saveOrder([${dragged}]) saved nothing`);
 							continue;
 						}
 						const savedOrder = getGroupOrder(saved, sectionsOrder);
@@ -278,7 +287,7 @@ it('checks every world', async () => {
 								'savedOrderIsDraggedOrder',
 								world,
 								size,
-								`group order [${groupOrder}], user drags the rows into [${dragged}], screen calls saveOrder([${sentIds}]), the saved visible order is [${savedVisible}]`
+								`group order [${groupOrder}], user drags the rows into [${dragged}], screen calls saveOrder([${dragged}]), the saved visible order is [${savedVisible}]`
 							);
 						}
 
@@ -316,7 +325,7 @@ it('checks every world', async () => {
 						}
 
 						const withoutMoved = (groups: string[]) => groups.filter(id => id !== movedId);
-						if (!sameList(withoutMoved(savedOrder), withoutMoved(groupOrder))) {
+						if (fromCurrentScreen && !sameList(withoutMoved(savedOrder), withoutMoved(groupOrder))) {
 							fail(
 								'singleDragMovesOnlyTheDraggedGroup',
 								world,
