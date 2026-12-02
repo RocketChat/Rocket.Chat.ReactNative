@@ -1,6 +1,7 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
+import { openRoom } from '~e2e/support/appduct';
 import { createRandomRoom, createUser, deleteCreatedUsers, getDeepLink, login, sendMessage } from '~e2e/support/api';
 import { data } from '~e2e/support/data';
 import {
@@ -9,7 +10,6 @@ import {
 	isVisibleNow,
 	launchApp,
 	navigateToRegister,
-	navigateToRoom,
 	openDeepLink,
 	type Fixtures,
 	LONG_TIMEOUT,
@@ -49,7 +49,7 @@ const shareTextTo = async (fixtures: Fixtures, room: string, message: string) =>
 	await expectVisible(fixtures, 'share-view');
 	await expect(fixtures.screen.getByText('Send')).toBeVisible({ timeout: LONG_TIMEOUT });
 	await fixtures.screen.getByText('Send').tap();
-	await navigateToRoom(fixtures, room);
+	await openRoom(fixtures, room);
 	await expectVisible(fixtures, `message-content-${message}`);
 };
 
@@ -84,7 +84,7 @@ const createDeepLinkTargets = async () => {
 
 const shareLink = (text: string) => `rocketchat://shareextension?text=${text}`;
 
-test('handles auth deep links', { tags: ['test-4'] }, async fixtures => {
+test('handles auth deep links', { tags: ['test-4'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	const { room, authLink } = await createDeepLinkTargets();
 	const roomItem = screen.getByTestId(`rooms-list-view-item-${room.name}`);
@@ -101,64 +101,68 @@ test('handles auth deep links', { tags: ['test-4'] }, async fixtures => {
 	await expect(roomItem).toBeVisible({ timeout: LONG_TIMEOUT });
 });
 
-test('handles room, thread and share deep links with two workspaces', { tags: ['test-7'], timeout: 900_000 }, async fixtures => {
-	const { screen } = fixtures;
-	const { room, roomPath, threadMessage, thread, authLink, roomLink } = await createDeepLinkTargets();
-	const roomItem = screen.getByTestId(`rooms-list-view-item-${room.name}`);
+test(
+	'handles room, thread and share deep links with two workspaces',
+	{ tags: ['test-7'], timeout: 900_000 },
+	async ({ fixtures }) => {
+		const { screen } = fixtures;
+		const { room, roomPath, threadMessage, thread, authLink, roomLink } = await createDeepLinkTargets();
+		const roomItem = screen.getByTestId(`rooms-list-view-item-${room.name}`);
 
-	await launchApp(fixtures);
-	await navigateToRegister(fixtures, data.alternateServer);
-	await registerAccount(fixtures);
+		await launchApp(fixtures);
+		await navigateToRegister(fixtures, data.alternateServer);
+		await registerAccount(fixtures);
 
-	await coldStartLink(fixtures, authLink());
-	await expectRoomTitle(fixtures, room.name);
-	await backToRoomsList(fixtures);
-	await checkServer(fixtures, data.server);
-	await expect(roomItem).toBeVisible({ timeout: LONG_TIMEOUT });
+		await coldStartLink(fixtures, authLink());
+		await expectRoomTitle(fixtures, room.name);
+		await backToRoomsList(fixtures);
+		await checkServer(fixtures, data.server);
+		await expect(roomItem).toBeVisible({ timeout: LONG_TIMEOUT });
 
-	await coldStartLink(fixtures, roomLink);
-	await expectRoomTitle(fixtures, room.name);
+		await coldStartLink(fixtures, roomLink);
+		await expectRoomTitle(fixtures, room.name);
 
-	await coldStartLink(fixtures, getDeepLink('room', data.server, { path: `${roomPath}/thread/${thread.message._id}` }));
-	await expectRoomTitle(fixtures, threadMessage);
+		await coldStartLink(fixtures, getDeepLink('room', data.server, { path: `${roomPath}/thread/${thread.message._id}` }));
+		await expectRoomTitle(fixtures, threadMessage);
 
-	await coldStartLink(fixtures, getDeepLink('room', data.server, { rid: room._id }));
-	await expectRoomTitle(fixtures, room.name);
-	await backToRoomsList(fixtures);
+		await coldStartLink(fixtures, getDeepLink('room', data.server, { rid: room._id }));
+		await expectRoomTitle(fixtures, room.name);
+		await backToRoomsList(fixtures);
 
-	await sendAppToBackground(fixtures);
-	await openDeepLink(fixtures, roomLink, roomTitle(fixtures, room.name));
-	await expectRoomTitle(fixtures, room.name);
+		await sendAppToBackground(fixtures);
+		await openDeepLink(fixtures, roomLink, roomTitle(fixtures, room.name));
+		await expectRoomTitle(fixtures, room.name);
 
-	await relaunchApp(fixtures, data.server);
-	await selectServer(fixtures, data.alternateServer);
-	await checkServer(fixtures, data.alternateServer);
-	await coldStartLink(fixtures, roomLink);
-	await expectRoomTitle(fixtures, room.name);
+		await relaunchApp(fixtures, data.server);
+		await selectServer(fixtures, data.alternateServer);
+		await checkServer(fixtures, data.alternateServer);
+		await coldStartLink(fixtures, roomLink);
+		await expectRoomTitle(fixtures, room.name);
 
-	await coldStartLink(fixtures, getDeepLink('room', 'https://google.com', {}));
-	await expectVisible(fixtures, 'rooms-list-view');
+		await coldStartLink(fixtures, getDeepLink('room', 'https://google.com', {}));
+		await expectVisible(fixtures, 'rooms-list-view');
 
-	const firstShare = random();
-	await coldStartLink(fixtures, shareLink(firstShare));
-	await expectVisible(fixtures, 'share-list-view');
-	await shareTextTo(fixtures, room.name, firstShare);
+		const firstShare = random();
+		await coldStartLink(fixtures, shareLink(firstShare));
+		await expectVisible(fixtures, 'share-list-view');
+		await shareTextTo(fixtures, room.name, firstShare);
 
-	const secondShare = random();
-	await backToRoomsList(fixtures);
-	await selectServer(fixtures, data.alternateServer);
-	await checkServer(fixtures, data.alternateServer);
-	await coldStartLink(fixtures, shareLink(secondShare));
-	await expectVisible(fixtures, 'share-list-view');
-	await tapWhenVisible(fixtures, `server-item-${data.alternateServer}`);
-	await expectVisible(fixtures, 'select-server-view');
-	await screen.getByTestId(`server-item-${data.server}`).tap();
-	await expectVisible(fixtures, 'share-list-view');
-	await expectVisible(fixtures, `server-item-${data.server}`);
-	await shareTextTo(fixtures, room.name, secondShare);
-});
+		const secondShare = random();
+		await backToRoomsList(fixtures);
+		await selectServer(fixtures, data.alternateServer);
+		await checkServer(fixtures, data.alternateServer);
+		await coldStartLink(fixtures, shareLink(secondShare));
+		await expectVisible(fixtures, 'share-list-view');
+		await tapWhenVisible(fixtures, `server-item-${data.alternateServer}`);
+		await expectVisible(fixtures, 'select-server-view');
+		await screen.getByTestId(`server-item-${data.server}`).tap();
+		await expectVisible(fixtures, 'share-list-view');
+		await expectVisible(fixtures, `server-item-${data.server}`);
+		await shareTextTo(fixtures, room.name, secondShare);
+	}
+);
 
-test('handles share and login prompt deep links without a workspace', { tags: ['test-4'] }, async fixtures => {
+test('handles share and login prompt deep links without a workspace', { tags: ['test-4'] }, async ({ fixtures }) => {
 	const { room, authLink } = await createDeepLinkTargets();
 
 	await launchApp(fixtures);
