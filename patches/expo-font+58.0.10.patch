@@ -1,8 +1,8 @@
 diff --git a/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt b/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt
-index c4913c9..1d17dbc 100644
+index c4913c9..410994f 100644
 --- a/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt
 +++ b/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt
-@@ -39,6 +39,25 @@ open class FontLoaderModule : Module() {
+@@ -39,6 +39,24 @@ open class FontLoaderModule : Module() {
      }
  
      AsyncFunction("loadAsync") { fontFamilyName: String, localUri: String ->
@@ -17,8 +17,7 @@ index c4913c9..1d17dbc 100644
 +            for (candidate in assetCandidates) {
 +                val typeface = runCatching { Typeface.createFromAsset(context.assets, candidate) }.getOrNull()
 +                if (typeface != null) {
-+                    ReactFontManager.getInstance().setTypeface(fontFamilyName, Typeface.NORMAL, typeface)
-+                    loadedFonts = getLoadedFonts().toMutableSet().apply { add(fontFamilyName) }.toList()
++                    registerTypeface(fontFamilyName, typeface)
 +                    return@AsyncFunction // Exit early if we successfully loaded the font
 +                }
 +            }

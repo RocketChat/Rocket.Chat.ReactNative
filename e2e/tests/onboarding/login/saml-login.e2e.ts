@@ -1,4 +1,4 @@
-import { test } from '@e2e-dev/mobile';
+import { test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { account, data } from '~e2e/support/data';
@@ -35,7 +35,7 @@ const fillSamlField = async (fixtures: Fixtures, label: string, text: string) =>
 	await fillWhenUncovered(field, text);
 };
 
-test('logs in with SAML', { tags: ['test-7'], skip: SAML_WORKSPACE_DOWN }, async fixtures => {
+test('logs in with SAML', { tags: ['test-7'], skip: SAML_WORKSPACE_DOWN }, async ({ fixtures }) => {
 	const { device, screen } = fixtures;
 	const isIOS = fixtures.platform === 'ios';
 	await launchApp(fixtures);

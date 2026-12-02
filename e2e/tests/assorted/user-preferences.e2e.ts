@@ -1,10 +1,12 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
+import { openScreen } from '~e2e/support/appduct';
 import {
+	closeMenuOnSelectedOption,
 	expectAllVisible,
-	loginWithDeepLink,
+	loginToApp,
 	searchRoom,
 	type Fixtures,
 	LONG_TIMEOUT,
@@ -23,11 +25,12 @@ const convertAsciiToEmojiSwitch = ({ screen, platform }: Fixtures) =>
 
 const ASCII_EMOJI_ROOM = 'maestro-ascii-emoji-test';
 
+const DEFAULT_NOTIFICATION_LABEL = 'Default';
+
 const checkPreferenceOptions = async (fixtures: Fixtures, rowTestId: string, optionTestIds: readonly string[]) => {
 	await fixtures.screen.getByTestId(rowTestId).tap();
 	if (fixtures.platform === 'ios') {
-		await expect(fixtures.screen.getByTestId('checkmark')).toBeVisible({ timeout: LONG_TIMEOUT });
-		await fixtures.screen.getByTestId('checkmark').tap();
+		await closeMenuOnSelectedOption(fixtures, DEFAULT_NOTIFICATION_LABEL);
 		return;
 	}
 	await expectAllVisible(fixtures, optionTestIds);
@@ -49,12 +52,12 @@ const openAsciiEmojiRoomFromProfile = async (fixtures: Fixtures, lastMessage: st
 	await expect(screen.getByText(messageText)).toBeVisible({ timeout: LONG_TIMEOUT });
 };
 
-test('shows notification preferences', { tags: ['test-2'] }, async fixtures => {
+test('shows notification preferences', { tags: ['test-2'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	const user = await createUser();
 
-	await loginWithDeepLink(fixtures, user);
-	await goToUserPreferences(fixtures);
+	await loginToApp(fixtures, user);
+	await openScreen(fixtures, 'UserPreferencesView');
 	for (const testId of ['preferences-view-notifications', 'preferences-view-enable-message-parser']) {
 		await expect(screen.getByTestId(testId)).toBeVisible({ timeout: LONG_TIMEOUT });
 	}

@@ -1,4 +1,4 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { deleteCreatedUsers, trackUserForCleanup } from '~e2e/support/api';
@@ -8,7 +8,7 @@ import { randomUser } from '~e2e/support/random';
 
 afterEach(deleteCreatedUsers);
 
-test('creates an account', { tags: ['test-1'] }, async fixtures => {
+test('creates an account', { tags: ['test-1'] }, async ({ fixtures }) => {
 	const user = randomUser();
 	trackUserForCleanup(user);
 	await launchApp(fixtures);
