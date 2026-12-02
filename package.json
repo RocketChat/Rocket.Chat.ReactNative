@@ -30,7 +30,6 @@
 	"dependencies": {
 		"@appduct/react-native": "0.16.0",
 		"@bugsnag/react-native": "8.4.0",
-		"@expo/ui": "~58.0.23",
 		"@expo/vector-icons": "^15.0.3",
 		"@hookform/resolvers": "^2.9.10",
 		"@lodev09/react-native-true-sheet": "~3.7.0",
@@ -48,6 +47,7 @@
 		"@react-native-firebase/app": "^21.12.2",
 		"@react-native-firebase/crashlytics": "^21.12.2",
 		"@react-native-masked-view/masked-view": "^0.3.1",
+		"@react-native-menu/menu": "2.3.6",
 		"@react-native-picker/picker": "2.11.4",
 		"@react-native/codegen": "0.88.0",
 		"@react-navigation/drawer": "^7.14.1",
@@ -232,9 +232,6 @@
 	"expo": {
 		"autolinking": {
 			"android": {
-				"exclude": [
-					"@expo/ui"
-				],
 				"buildFromSource": [
 					"expo-asset",
 					"expo-audio",

@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 import { createRandomRoom, createUser, deleteCreatedUsers } from '~e2e/support/api';
 import { openScreen } from '~e2e/support/appduct';
 import {
+	closeMenuOnSelectedOption,
 	expectAllVisible,
 	goBack,
 	loginToApp,
@@ -23,9 +24,9 @@ const checkMediaAutoDownloadOptions = async (fixtures: Fixtures, mediaType: (typ
 	await tapWhenUncovered(fixtures.screen.getByTestId(prefix));
 	if (fixtures.platform === 'ios') {
 		for (const option of ['Wi-Fi and mobile data', 'Wi-Fi', 'Never']) {
-			await expect(fixtures.screen.getByText(option, { exact: true }).last()).toBeVisible({ timeout: LONG_TIMEOUT });
+			await expect(fixtures.screen.getByRole('button', option)).toBeVisible({ timeout: LONG_TIMEOUT });
 		}
-		await fixtures.screen.getByTestId('checkmark').tap();
+		await closeMenuOnSelectedOption(fixtures);
 		return;
 	}
 	await expectAllVisible(fixtures, [`${prefix}-wifi_mobile_data`, `${prefix}-wifi`, `${prefix}-never`]);
