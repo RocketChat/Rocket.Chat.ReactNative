@@ -221,11 +221,12 @@ export const useMessages = ({
 		setHighTsState(next);
 	}, []);
 
-	const growWindowToTs = useCallback(
+		const growWindowToTs = useCallback(
 		async (targetTsMs: number) => {
 			if (!tmid || !rid) {
 				return;
 			}
+			const sub = subscription.current;
 			const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
 			const clauses: Q.Clause[] = [
 				Q.where('rid', tmid),
@@ -233,9 +234,11 @@ export const useMessages = ({
 				Q.where('ts', Q.gte(targetTsMs))
 			];
 			const rowsToTarget = await database.active.get('thread_messages').query(...clauses).fetchCount();
+			if (subscription.current !== sub) {
+				return;
+			}
 			const requiredSize = rowsToTarget + QUERY_SIZE;
 			if (requiredSize > count.current) {
-				// fetchMessages अपने आप count.current += QUERY_SIZE करता है, इसलिए पहले QUERY_SIZE घटाकर सेट करें
 				count.current = requiredSize - QUERY_SIZE;
 				await fetchMessages();
 			}
