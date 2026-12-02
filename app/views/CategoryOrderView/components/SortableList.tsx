@@ -10,7 +10,7 @@ import SortableRow from './SortableRow';
 
 interface ISortableList {
 	groups: ICategoryOrderGroup[];
-	onReorder: (ids: string[]) => void;
+	onReorder: (ids: string[], movedId: string) => void;
 }
 
 const SortableList = ({ groups, onReorder }: ISortableList) => {
@@ -26,16 +26,16 @@ const SortableList = ({ groups, onReorder }: ISortableList) => {
 		}
 	}, [order, positions, activeId]);
 
-	const onDrop = (droppedIds: string[]) => {
+	const onDrop = (droppedIds: string[], droppedId: string) => {
 		if (droppedIds.join() !== ids.join()) {
-			onReorder(droppedIds);
+			onReorder(droppedIds, droppedId);
 		}
 	};
 
 	const onMoveBy = (index: number, offset: -1 | 1) => {
 		const movedIds = swapWithNeighbour(ids, index, offset);
 		if (movedIds) {
-			onReorder(movedIds);
+			onReorder(movedIds, ids[index]);
 		}
 	};
 
@@ -51,7 +51,7 @@ const SortableList = ({ groups, onReorder }: ISortableList) => {
 					rowHeight={rowHeight}
 					positions={positions}
 					activeId={activeId}
-					onDrop={onDrop}
+					onDrop={droppedIds => onDrop(droppedIds, group.id)}
 					onMoveBy={onMoveBy}>
 					{dragGesture => <CategoryOrderRow title={group.title} dragGesture={dragGesture} />}
 				</SortableRow>

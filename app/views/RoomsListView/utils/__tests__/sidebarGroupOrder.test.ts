@@ -2,7 +2,7 @@ import {
 	DEFAULT_GROUP_ORDER,
 	getGroupOrder,
 	getSectionsOrder,
-	reorderGroups,
+	moveGroup,
 	SYSTEM_GROUPS,
 	toSidebarCategories
 } from '../sidebarGroupOrder';
@@ -109,35 +109,34 @@ describe('getSectionsOrder', () => {
 	});
 });
 
-describe('reorderGroups', () => {
+describe('moveGroup', () => {
 	const typeGroups = ['Teams', 'Discussions', 'Channels', 'Direct_Messages'];
 
-	it('moves only the dragged group, keeping the others where they were among the hidden groups', () => {
-		const groupOrder = ['Favorites', 'work', ...typeGroups, 'Conversations'];
+	it('moves Chats above Favorites without moving Favorites among the hidden groups', () => {
+		const groupOrder = ['Favorites', ...typeGroups, 'Conversations'];
 
-		expect(reorderGroups(groupOrder, ['Conversations', 'Favorites', 'work'])).toEqual([
+		expect(moveGroup(groupOrder, ['Conversations', 'Favorites'], 'Conversations')).toEqual([
 			'Conversations',
 			'Favorites',
-			'work',
 			...typeGroups
 		]);
 	});
 
-	it('keeps an untouched group after the hidden groups it followed', () => {
-		const groupOrder = ['Favorites', ...typeGroups, 'work', 'Conversations'];
+	it('moves a group up right before the row it passed', () => {
+		const groupOrder = ['Favorites', ...typeGroups, 'Conversations', 'work'];
 
-		expect(reorderGroups(groupOrder, ['Conversations', 'Favorites', 'work'])).toEqual([
-			'Conversations',
+		expect(moveGroup(groupOrder, ['Favorites', 'work', 'Conversations'], 'work')).toEqual([
 			'Favorites',
 			...typeGroups,
-			'work'
+			'work',
+			'Conversations'
 		]);
 	});
 
-	it('places a group moved down right after its new predecessor', () => {
+	it('moves a group down right after the row it passed', () => {
 		const groupOrder = ['work', 'Favorites', ...typeGroups, 'Conversations'];
 
-		expect(reorderGroups(groupOrder, ['Favorites', 'work', 'Conversations'])).toEqual([
+		expect(moveGroup(groupOrder, ['Favorites', 'work', 'Conversations'], 'work')).toEqual([
 			'Favorites',
 			'work',
 			...typeGroups,
@@ -145,17 +144,11 @@ describe('reorderGroups', () => {
 		]);
 	});
 
-	it('keeps every group when several are moved at once', () => {
-		const groupOrder = ['a', 'b', 'hidden', 'c', 'd'];
+	it('leaves the order alone when the group did not move or is unknown', () => {
+		const groupOrder = ['Favorites', ...typeGroups, 'Conversations'];
 
-		const reordered = reorderGroups(groupOrder, ['d', 'c', 'b', 'a']);
-
-		expect(reordered.filter(key => key !== 'hidden')).toEqual(['d', 'c', 'b', 'a']);
-		expect(reordered).toHaveLength(groupOrder.length);
-	});
-
-	it('ignores ids that are not in the group order and leaves unlisted groups in place', () => {
-		expect(reorderGroups(['a', 'b', 'c'], ['gone', 'b', 'a'])).toEqual(['b', 'a', 'c']);
+		expect(moveGroup(groupOrder, ['Favorites', 'Conversations'], 'Favorites')).toEqual(groupOrder);
+		expect(moveGroup(groupOrder, ['gone', 'Favorites', 'Conversations'], 'gone')).toEqual(groupOrder);
 	});
 });
 

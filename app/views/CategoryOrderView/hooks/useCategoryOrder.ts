@@ -2,7 +2,7 @@ import { shallowEqual } from 'react-redux';
 
 import i18n from '~/i18n';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { isVisibleGroup, reorderGroups, toSidebarCategories } from '~/views/RoomsListView/utils/sidebarGroupOrder';
+import { isVisibleGroup, moveGroup, toSidebarCategories } from '~/views/RoomsListView/utils/sidebarGroupOrder';
 import { headerOfGroup } from '~/views/RoomsListView/utils/groupRooms';
 import { useSidebarCategories } from '~/views/RoomsListView/hooks/useSidebarCategories';
 import { useSaveSidebarCategories } from '~/views/RoomsListView/hooks/useSaveSidebarCategories';
@@ -21,8 +21,8 @@ export const useCategoryOrder = () => {
 		.filter(key => isVisibleGroup(key, { customCategoryNames, showFavorites, groupByType }))
 		.map(key => ({ id: key, title: customCategoryNames.get(key) ?? i18n.t(headerOfGroup(key)) }));
 
-	const saveOrder = async (orderedIds: string[]) => {
-		const sidebarCategories = toSidebarCategories(storedCategories, reorderGroups(groupOrder, orderedIds), sectionsOrder);
+	const saveOrder = async (orderedIds: string[], movedGroup: string) => {
+		const sidebarCategories = toSidebarCategories(storedCategories, moveGroup(groupOrder, orderedIds, movedGroup), sectionsOrder);
 		await saveOptimistically(sidebarCategories, { ignoreSupersededFailure: true }).catch(alertCategoryError);
 	};
 

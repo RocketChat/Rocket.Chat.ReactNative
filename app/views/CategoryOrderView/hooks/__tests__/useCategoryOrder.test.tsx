@@ -50,7 +50,7 @@ it('tells the user when the new order cannot be saved', async () => {
 	const { store, result } = renderCategoryOrder();
 	const movedIds = result.current.groups.map(group => group.id).reverse();
 
-	await act(() => result.current.saveOrder(movedIds));
+	await act(() => result.current.saveOrder(movedIds, movedIds[0]));
 
 	expect(saveSidebarCategories).toHaveBeenCalledTimes(1);
 	expect(store.getState().login.user.sidebarCategories).toEqual([work, home]);
@@ -66,8 +66,8 @@ it('stays quiet when a failed order was already replaced by a newer saved order'
 	const { result } = renderCategoryOrder();
 	const originalIds = result.current.groups.map(group => group.id);
 
-	const first = result.current.saveOrder([...originalIds].reverse());
-	await act(() => result.current.saveOrder(originalIds));
+	const first = result.current.saveOrder([...originalIds].reverse(), originalIds[1]);
+	await act(() => result.current.saveOrder(originalIds, originalIds[1]));
 	firstSave.reject(new Error('network'));
 	await act(() => first);
 
@@ -88,7 +88,7 @@ it('saves Chats at the position it was dragged to', async () => {
 	jest.mocked(saveSidebarCategories).mockResolvedValueOnce(undefined as any);
 	const { store, result } = renderCategoryOrder([favorites, work, conversations]);
 
-	await act(() => result.current.saveOrder(['Conversations', 'Favorites', 'work']));
+	await act(() => result.current.saveOrder(['Conversations', 'Favorites', 'work'], 'Conversations'));
 
 	const savedIds = store
 		.getState()

@@ -57,7 +57,7 @@ it('saves the dropped order even when the settle animation is interrupted', asyn
 		a.end();
 	});
 
-	expect(onReorder).toHaveBeenCalledWith(['b', 'a', 'c']);
+	expect(onReorder).toHaveBeenCalledWith(['b', 'a', 'c'], 'a');
 });
 
 it('saves only the dropped order when another row is grabbed while the first one settles', async () => {
@@ -75,7 +75,7 @@ it('saves only the dropped order when another row is grabbed while the first one
 		finishSettles();
 	});
 
-	expect(onReorder.mock.calls).toEqual([[['b', 'a', 'c']]]);
+	expect(onReorder.mock.calls).toEqual([[['b', 'a', 'c'], 'a']]);
 });
 
 it('ignores a second row dragged while the first one is held', async () => {
@@ -94,5 +94,5 @@ it('ignores a second row dragged while the first one is held', async () => {
 		finishSettles();
 	});
 
-	expect(onReorder.mock.calls).toEqual([[['b', 'a', 'c']]]);
+	expect(onReorder.mock.calls).toEqual([[['b', 'a', 'c'], 'a']]);
 });
