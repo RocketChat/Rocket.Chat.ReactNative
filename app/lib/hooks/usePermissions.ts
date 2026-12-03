@@ -22,12 +22,29 @@ const useSubscriptionRoles = (rid?: string): TSubscriptionModel['roles'] => {
 	const subscriptionRoleRef = useRef<TSubscriptionModel['roles']>([]);
 
 	useEffect(() => {
+		// A pending lookup for a previous Room must never update the current one's roles.
+		let cancelled = false;
+		let subSubscription: Subscription | undefined;
+
+		const clearRoles = () => {
+			if (subscriptionRoleRef.current?.length) {
+				subscriptionRoleRef.current = [];
+				setSubscriptionRoles([]);
+			}
+		};
+
 		if (!rid) {
+			clearRoles();
 			return;
 		}
-		let subSubscription: Subscription;
+
 		getSubscriptionByRoomId(rid).then(sub => {
+			if (cancelled) {
+				return;
+			}
 			if (!sub) {
+				// Preview Mode Rooms have no Subscription, so they add no roles.
+				clearRoles();
 				return;
 			}
 			const observable = sub.observe();
@@ -41,11 +58,12 @@ const useSubscriptionRoles = (rid?: string): TSubscriptionModel['roles'] => {
 		});
 
 		return () => {
+			cancelled = true;
 			if (subSubscription && subSubscription?.unsubscribe) {
 				subSubscription.unsubscribe();
 			}
 		};
-	}, []);
+	}, [rid]);
 
 	return subscriptionRoles;
 };
