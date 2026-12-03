@@ -10,7 +10,7 @@ WORK=$(mktemp -d)
 
 echo "== 1/3 Miri: Rust side of the C ABI (unit + property tests)"
 (cd "$CRATE" && MIRIFLAGS=-Zmiri-disable-isolation C_ABI_CASES=${C_ABI_CASES:-16} cargo "+$NIGHTLY" miri test --locked --quiet \
-  --lib --test c_abi -- --skip parses_the_deepest_spoiler_emoticon_chain_on_its_own_stack)
+  --lib --test c_abi)
 
 echo "== host staticlib"
 (cd "$CRATE" && cargo build --release --locked --quiet --target-dir "$CRATE/target/verify")
