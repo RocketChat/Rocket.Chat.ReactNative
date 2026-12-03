@@ -30,9 +30,9 @@ run_mutant() {
 }
 
 run_mutant rust-free-wrong-length rust/src/lib.rs "output.bytes,
-            output.length," "output.bytes,
-            output.length / 2,"
-run_mutant rust-free-skipped rust/src/lib.rs "if !output.bytes.is_null() {" "if output.bytes.is_null() {"
+        output.length," "output.bytes,
+        output.length / 2,"
+run_mutant rust-free-skipped rust/src/lib.rs "drop(Box::from_raw(" "std::mem::forget(Box::from_raw("
 run_mutant cpp-double-free cpp/MessageParserFfi.cpp "~OwnedOutput() { rocketchat_message_parser_free(output_); }" "~OwnedOutput() { rocketchat_message_parser_free(output_); rocketchat_message_parser_free(output_); }"
 run_mutant cpp-free-skipped cpp/MessageParserFfi.cpp "~OwnedOutput() { rocketchat_message_parser_free(output_); }" "~OwnedOutput() {}"
 run_mutant cpp-read-past-end cpp/MessageParserFfi.cpp "output_.length);" "output_.length + 1);"

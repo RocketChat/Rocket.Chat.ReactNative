@@ -50,7 +50,7 @@ Tool setup, once per machine: `rustup toolchain install nightly-2026-11-20 --pro
 - Miri `Undefined Behavior` or `memory leaked` with a backtrace into `rocketchat_message_parser_parse`, `MessageParserOutput::new` or `rocketchat_message_parser_free`: a real bug in `rust/src/lib.rs`. Replay it by running the named test natively, then fix the code.
 - Miri `unsupported operation` (a syscall or foreign function Miri cannot run): the check, not the code. A new dependency call needs a Miri flag or a `#[cfg_attr(miri, ignore)]` on a test that only exercises that call.
 - AddressSanitizer report with a stack in `MessageParserFfi.cpp`: a real bug in the wrapper.
-- `FAIL: <expectation>` from the harness: the wrapper's contract changed (status mapping, exception type or message prefix). If intended, update `ffi_harness.cpp`; otherwise fix the code.
+- `FAIL: <expectation>` from the harness: the wrapper's contract changed (status, exception type or message prefix). If intended, update `ffi_harness.cpp`; otherwise fix the code.
 - `leaks` reporting leaked bytes: a result is never freed.
 - A failing `assert` in `tests/c_abi.rs` naming an input: the parser returned `Failed`, non-UTF-8, or a non-array for that input, or rejected a valid option set. Real behaviour change; check `parse_to_json`.
 
@@ -59,7 +59,7 @@ Tool setup, once per machine: `rustup toolchain install nightly-2026-11-20 --pro
 | Code                                                                                                                                                  | Verified by                                                 |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | `rust/src/lib.rs`: `parse_to_json`, `MessageParserOutput::new`, `borrowed_bytes`, `rocketchat_message_parser_parse`, `rocketchat_message_parser_free` | Miri (steps 1)                                              |
-| `cpp/MessageParserFfi.cpp`: `OwnedOutput`, `bytesOf`, `parseToJson`                                                                                   | AddressSanitizer, UBSan, leaks (steps 2, 3)                 |
+| `cpp/MessageParserFfi.cpp`: `OwnedOutput`, `parseToJson`                                                                                              | AddressSanitizer, UBSan, leaks (steps 2, 3)                 |
 | `cpp/rocketchat_message_parser_ffi.h`                                                                                                                 | Compiled into steps 2 and 3 against the real static library |
 
 Bounds and assumptions:
@@ -72,6 +72,6 @@ Not covered: `cpp/HybridMessageParser.cpp` (copies the two strings into a Nitro 
 
 ## Sync
 
-Last confirmed to describe the code at commit: `55be7cde0a` (Merge remote-tracking branch 'origin/feat/enriched-markdown-from-msg' into feat/native-message-parser). The covered files are unchanged since `d5ce8e778e`.
+Last confirmed to describe the code at commit: `9fb0a539c8` (refactor: return message parser errors as one failed status with the message from Rust).
 
 When covered files change after that commit, run /maintain-formal-verification-skill: re-read the covered functions, update `c_abi.rs`, `ffi_harness.cpp` or the mutants to match intended changes, run `check.sh` and `mutants.sh`, and only then move the sync commit to the commit that holds the code you checked.
