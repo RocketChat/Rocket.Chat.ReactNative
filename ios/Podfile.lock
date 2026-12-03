@@ -104,6 +104,8 @@ PODS:
     - ExpoModulesCore
   - ExpoFont (58.0.10):
     - ExpoModulesCore
+  - ExpoGlassEffect (58.0.6):
+    - ExpoModulesCore
   - ExpoHaptics (58.0.7):
     - ExpoModulesCore
   - ExpoImage (58.0.17):
@@ -364,6 +366,8 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - PasteInput (1.0.0):
+    - ExpoModulesCore
   - PromisesObjC (2.4.0)
   - PromisesSwift (2.4.0):
     - PromisesObjC (= 2.4.0)
@@ -3141,6 +3145,7 @@ DEPENDENCIES:
   - "ExpoDomWebView (from `../node_modules/@expo/dom-webview/ios`)"
   - ExpoFileSystem (from `../node_modules/expo-file-system/ios`)
   - ExpoFont (from `../node_modules/expo-font/ios`)
+  - ExpoGlassEffect (from `../node_modules/expo-glass-effect/ios`)
   - ExpoHaptics (from `../node_modules/expo-haptics/ios`)
   - ExpoImage (from `../node_modules/expo-image/ios`)
   - ExpoKeepAwake (from `../node_modules/expo-keep-awake/ios`)
@@ -3167,6 +3172,7 @@ DEPENDENCIES:
   - "MobileCrypto (from `../node_modules/@rocket.chat/mobile-crypto`)"
   - NitroMmkv (from `../node_modules/react-native-mmkv`)
   - NitroModules (from `../node_modules/react-native-nitro-modules`)
+  - PasteInput (from `../modules/paste-input/ios`)
   - RCT-Folly (from `build/rndeps-facades/RCT-Folly`)
   - RCTDeprecation (from `build/rncore-facades/RCTDeprecation`)
   - RCTRequired (from `build/rncore-facades/RCTRequired`)
@@ -3350,6 +3356,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-file-system/ios"
   ExpoFont:
     :path: "../node_modules/expo-font/ios"
+  ExpoGlassEffect:
+    :path: "../node_modules/expo-glass-effect/ios"
   ExpoHaptics:
     :path: "../node_modules/expo-haptics/ios"
   ExpoImage:
@@ -3399,6 +3407,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-mmkv"
   NitroModules:
     :path: "../node_modules/react-native-nitro-modules"
+  PasteInput:
+    :path: "../modules/paste-input/ios"
   RCT-Folly:
     :path: build/rndeps-facades/RCT-Folly
   RCTDeprecation:
@@ -3647,6 +3657,7 @@ SPEC CHECKSUMS:
   ExpoDomWebView: b2a6d681b9d34c23b1f584321386ca8da1d36afb
   ExpoFileSystem: b35d87e5219408a4052ee5adde99962d014efb09
   ExpoFont: b215bc738b2e3fba7ffed79903a6fccf66959dd0
+  ExpoGlassEffect: 08d1ca0dd20c907c4248522627461872e6bdc0a9
   ExpoHaptics: c95d1e2162895e710b68dd912eec619900ebdf33
   ExpoImage: 04f6e13379ea155eec04e99499baefba1c313f77
   ExpoKeepAwake: fd18a5d233329013c578030ad399d8e10b252b5f
@@ -3690,6 +3701,7 @@ SPEC CHECKSUMS:
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   NitroMmkv: 9d26ccadb2dd41ac74f6ca921fe2c3d74c9c40e0
   NitroModules: 92c2f230ec822ce8be72c8330fe292cdcf24e3a4
+  PasteInput: e7f7aec65f416e137bfed28bb73aa7dfbfddbf19
   PromisesObjC: f5707f49cb48b9636751c5b2e7d227e43fba9f47
   PromisesSwift: 9d77319bbe72ebf6d872900551f7eeba9bce2851
   RCT-Folly: 82921e585c0400eda46fac1068297aa9dfb035e4

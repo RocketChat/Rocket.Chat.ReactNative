@@ -165,6 +165,7 @@ export const useChooseMedia = ({
 		takePhoto,
 		takeVideo,
 		chooseFromLibrary,
-		chooseFile
+		chooseFile,
+		handleSelectedAttachments
 	};
 };

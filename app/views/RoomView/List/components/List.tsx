@@ -16,6 +16,7 @@ import { SCROLL_LIMIT } from '../constants';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
+import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<TAnyMessageModel>);
@@ -38,8 +39,10 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 		ts,
 		opacity: floatingDateOpacity,
 		scrollEvents: { onBeginDrag, onMomentumBegin, onEndDrag, onMomentumEnd },
-		viewabilityConfigCallbackPairs
+		viewabilityConfigCallbackPairs: floatingDateViewabilityPairs
 	} = useFloatingDate();
+	const messagesOnScreenViewabilityPair = useMessagesOnScreen();
+	const [viewabilityConfigCallbackPairs] = useState(() => [...floatingDateViewabilityPairs, messagesOnScreenViewabilityPair]);
 
 	// Spelled out rather than spread: the worklets babel plugin has to see an object hook's properties statically.
 	const scrollHandler = useAnimatedScrollHandler({

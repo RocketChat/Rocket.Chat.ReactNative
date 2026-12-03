@@ -9,7 +9,8 @@ import {
 	readOutcome,
 	succeeds,
 	tapIfVisible,
-	tapUntilVisible
+	tapUntilVisible,
+	tapWhenUncovered
 } from './flows';
 
 const PHOTOS_APP = 'com.apple.mobileslideshow';
@@ -60,6 +61,15 @@ export const openPhotoShareSheet = async (fixtures: Fixtures) => {
 		}
 	}
 	await expect(photoSelected).toBeVisible({ timeout: SHORT_TIMEOUT });
+};
+
+export const copyPhotoToClipboard = async (fixtures: Fixtures) => {
+	const { screen } = fixtures;
+	await openPhotoShareSheet(fixtures);
+	const copyPhoto = screen.getByText('Copy Photo');
+	await screen.scrollUntilVisible(copyPhoto, { direction: 'down', timeout: SHORT_TIMEOUT });
+	await tapWhenUncovered(copyPhoto);
+	await expect(screen.getByText(PHOTO_SELECTED)).toBeHidden({ timeout: SHORT_TIMEOUT });
 };
 
 export const shareToRocketChat = async ({ device, screen }: Fixtures, rocketChatApp: string) => {
