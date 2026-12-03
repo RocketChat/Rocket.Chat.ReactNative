@@ -21,8 +21,10 @@ const initialState: TAppsState = {
 	translations: {}
 };
 
+const APPS_UNAVAILABLE_STATUSES = new Set([401, 403, 404]);
+
 const logUnlessAppsUnavailable = (e: unknown) => {
-	if (e instanceof AppsApiError && e.status === 404) {
+	if (e instanceof AppsApiError && APPS_UNAVAILABLE_STATUSES.has(e.status)) {
 		return;
 	}
 	log(e);
