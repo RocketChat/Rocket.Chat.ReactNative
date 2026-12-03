@@ -1,3 +1,4 @@
+import { Q } from '@nozbe/watermelondb';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { BehaviorSubject } from 'rxjs';
 
@@ -13,19 +14,25 @@ jest.mock('../appsStore', () => ({
 
 let mockSubscriptions: BehaviorSubject<Record<string, unknown>[]>;
 let mockPermissionRecords: { id: string; roles: string[] }[] = [];
+let mockRoleRecords: { id: string; name?: string }[] = [];
+const mockQuery = jest.fn();
 jest.mock('~/lib/database', () => ({
 	__esModule: true,
 	default: {
 		get active() {
 			return {
 				get: (table: string) => ({
-					query: () => ({
-						observeWithColumns: () => {
-							const { BehaviorSubject: Subject, asapScheduler, observeOn } = jest.requireActual('rxjs');
-							const source = table === 'subscriptions' ? mockSubscriptions : new Subject(mockPermissionRecords);
-							return source.pipe(observeOn(asapScheduler));
-						}
-					})
+					query: (...conditions: unknown[]) => {
+						mockQuery(table, conditions);
+						return {
+							observeWithColumns: () => {
+								const { BehaviorSubject: Subject, asapScheduler, observeOn } = jest.requireActual('rxjs');
+								const records = table === 'roles' ? mockRoleRecords : mockPermissionRecords;
+								const source = table === 'subscriptions' ? mockSubscriptions : new Subject(records);
+								return source.pipe(observeOn(asapScheduler));
+							}
+						};
+					}
 				})
 			};
 		}
@@ -53,8 +60,21 @@ describe('useAppActionButtons', () => {
 		mockActionButtons = [];
 		mockSubscriptions = new BehaviorSubject<Record<string, unknown>[]>([{ t: 'c', roles: ['owner'] }]);
 		mockPermissionRecords = [];
+		mockRoleRecords = [];
 		mockUserRoles = ['user'];
 		mockLanguage = 'en';
+	});
+
+	it('shows a sidebar button filtered by a custom role name the user holds by id', async () => {
+		mockActionButtons = [
+			button({ context: UIActionButtonContext.USER_DROPDOWN_ACTION, when: { hasOneRole: ['ManagerAssistant'] } })
+		];
+		mockRoleRecords = [{ id: 'custom-role-id', name: 'ManagerAssistant' }];
+		mockUserRoles = ['user', 'custom-role-id'];
+
+		const { result } = renderHook(() => useAppActionButtons());
+
+		await waitFor(() => expect(result.current).toHaveLength(1));
 	});
 
 	it('returns nothing until the room is resolved', async () => {
@@ -112,6 +132,17 @@ describe('useAppActionButtons', () => {
 		await waitFor(() => expect(result.current).toHaveLength(1));
 	});
 
+	it('resolves buttons without a room, skipping the room type filter', async () => {
+		mockActionButtons = [
+			button({ context: UIActionButtonContext.USER_DROPDOWN_ACTION }),
+			button({ actionId: 'channel-only', when: { roomTypes: ['public_channel'] } })
+		];
+
+		const { result } = renderHook(() => useAppActionButtons());
+
+		await waitFor(() => expect(result.current).toHaveLength(2));
+	});
+
 	it('drops a button whose room type does not match', async () => {
 		mockActionButtons = [
 			button({ when: { roomTypes: ['direct'] } }),
@@ -146,5 +177,17 @@ describe('useAppActionButtons', () => {
 		const { result } = renderHook(() => useAppActionButtons('rid'));
 
 		await waitFor(() => expect(result.current).toHaveLength(1));
+	});
+
+	it('queries a role whose name contains a comma as one role', async () => {
+		mockActionButtons = [button({ when: { hasOneRole: ['Sales, EMEA'] } })];
+
+		renderHook(() => useAppActionButtons('rid'));
+
+		await waitFor(() =>
+			expect(mockQuery).toHaveBeenCalledWith('roles', [
+				Q.or(Q.where('id', Q.oneOf(['Sales, EMEA'])), Q.where('name', Q.oneOf(['Sales, EMEA'])))
+			])
+		);
 	});
 });

@@ -5843,6 +5843,7 @@ exports[`Story Snapshots: PreviewWithImage should match snapshot 1`] = `
           "width": "100%",
         }
       }
+      svgVariables={null}
       symbolSize={null}
       symbolWeight={null}
       transition={null}
@@ -6259,6 +6260,7 @@ exports[`Story Snapshots: PreviewWithThumb should match snapshot 1`] = `
           "width": 88,
         }
       }
+      svgVariables={null}
       symbolSize={null}
       symbolWeight={null}
       transition={null}
