@@ -34,6 +34,19 @@ describe('removeAllNotifications', () => {
 		expect(Notifications.dismissAllNotificationsAsync).not.toHaveBeenCalled();
 	});
 
+	it('logs and resolves when the native dismiss rejects on Android', async () => {
+		Platform.OS = 'android';
+		const error = new Error('dismiss failed');
+		nativeDismiss.mockRejectedValueOnce(error);
+		const logSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
+
+		await expect(removeAllNotifications()).resolves.toBeUndefined();
+
+		expect(logSpy).toHaveBeenCalledWith('Failed to dismiss notifications:', error);
+		expect(Notifications.dismissAllNotificationsAsync).not.toHaveBeenCalled();
+		logSpy.mockRestore();
+	});
+
 	it('dismisses every delivered notification on iOS', async () => {
 		Platform.OS = 'ios';
 
