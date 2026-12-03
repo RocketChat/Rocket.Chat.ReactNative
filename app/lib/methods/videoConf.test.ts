@@ -168,14 +168,17 @@ describe('videoConfJoin', () => {
 		});
 
 		test('requests voip permissions before opening the call', async () => {
+			let callWhenAsked: unknown;
 			(requestVoipCallPermissions as jest.Mock).mockImplementationOnce(() => {
-				expect(usePexipCallStore.getState().call).toBeNull();
+				callWhenAsked = usePexipCallStore.getState().call;
 				return Promise.resolve(true);
 			});
 
 			await videoConfJoin('call1', true, true, { rid: 'GENERAL' });
 
 			expect(requestVoipCallPermissions).toHaveBeenCalled();
+			expect(callWhenAsked).toBeNull();
+			expect(showErrorAlert).not.toHaveBeenCalled();
 			expect(usePexipCallStore.getState().call).toMatchObject({ callId: 'call1', url: PEXIP_URL, rid: 'GENERAL' });
 		});
 
