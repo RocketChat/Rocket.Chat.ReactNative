@@ -62,6 +62,20 @@ describe('VideoConferenceBlock', () => {
 		expect(mockedGet).toHaveBeenCalledTimes(1);
 	});
 
+	it('reloads the call info when its room reconnects', async () => {
+		mockedGet.mockResolvedValueOnce(calling).mockResolvedValueOnce(started);
+		renderBlock();
+		await screen.findByText('Waiting for answer');
+
+		act(() => emitter.emit('roomReconnected', 'other-rid'));
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+
+		act(() => emitter.emit('roomReconnected', 'rid1'));
+
+		await waitFor(() => expect(screen.getByText('Join')).toBeTruthy());
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+	});
+
 	it('hides the join discussion button when the call has no discussion', async () => {
 		mockedGet.mockResolvedValue(calling);
 		renderBlock();

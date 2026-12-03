@@ -58,7 +58,7 @@ export default class RoomSubscription {
 		}
 		this.promises = sdk.subscribeRoom(this.rid);
 
-		this.connectedListener = sdk.onStreamData('connected', this.handleConnection);
+		this.connectedListener = sdk.onStreamData('connected', this.handleReconnection);
 		this.disconnectedListener = sdk.onStreamData('close', this.handleConnection);
 		this.notifyRoomListener = sdk.onStreamData('stream-notify-room', this.handleNotifyRoomReceived);
 		this.messageReceivedListener = sdk.onStreamData('stream-room-messages', this.handleMessageReceived);
@@ -107,6 +107,11 @@ export default class RoomSubscription {
 		} catch (e) {
 			log(e);
 		}
+	};
+
+	handleReconnection = async () => {
+		await this.handleConnection();
+		emitter.emit('roomReconnected', this.rid);
 	};
 
 	handleNotifyRoomReceived = protectedFunction(async (ddpMessage: IDDPMessage) => {

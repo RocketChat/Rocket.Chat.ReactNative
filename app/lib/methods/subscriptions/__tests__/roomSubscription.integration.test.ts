@@ -197,6 +197,19 @@ describe('RoomSubscription over the real SDK', () => {
 		expect(onUpdate.mock.calls).toEqual([['call-1']]);
 	});
 
+	it('announces the room on reconnect so its call cards can refresh', async () => {
+		await connectDriver();
+		await subscribeToRoom('room-rid');
+		const onReconnected = jest.fn();
+		emitter.on('roomReconnected', onReconnected);
+
+		receiveFrame(mockConnections[0], { msg: 'connected', session: 'session-id' });
+		await flushMicrotasksAndTimers();
+		emitter.off('roomReconnected', onReconnected);
+
+		expect(onReconnected.mock.calls).toEqual([['room-rid']]);
+	});
+
 	it('stops its listeners and unsubscribes all six subscriptions', async () => {
 		await connectDriver();
 		const room = await subscribeToRoom('room-rid');
