@@ -8,7 +8,7 @@ import styles from './styles';
 import WaveformBar from './WaveformBar';
 import { useWaveformBars } from './hooks/useWaveformBars';
 
-const BarsMask = MaskedView as unknown as ComponentType<ViewProps & { maskElement: ReactElement }>;
+const BarsMask = MaskedView as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
 interface IWaveform {
 	peaks?: number[];
