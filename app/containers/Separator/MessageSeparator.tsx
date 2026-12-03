@@ -19,6 +19,7 @@ const styles = StyleSheet.create({
 	unreadText: {
 		fontSize: 12,
 		lineHeight: 16,
+		flexShrink: 1,
 		marginLeft: 8,
 		...sharedStyles.textRegular
 	}
