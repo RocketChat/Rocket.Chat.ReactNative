@@ -5,13 +5,15 @@ import { BehaviorSubject } from 'rxjs';
 import RoomItemContainer from '..';
 import { type TActionSheetOptions } from '../../ActionSheet/Provider';
 import MoveToCategorySheet from '../../MoveToCategorySheet';
+import { mockedStore } from '~/reducers/mockedStore';
+import { initStore } from '~/lib/store/auxStore';
 
 const mockShowActionSheet = jest.fn<void, [TActionSheetOptions]>();
-let mockRoomItemProps: { onLongPress: () => Promise<void> };
+let mockTouchableProps: { onLongPress: () => Promise<void> };
 let mockIsCustomCategoriesAvailable = true;
 
-jest.mock('../RoomItem', () => (props: { onLongPress: () => Promise<void> }) => {
-	mockRoomItemProps = props;
+jest.mock('../Touchable', () => (props: { onLongPress: () => Promise<void> }) => {
+	mockTouchableProps = props;
 	return null;
 });
 jest.mock('../../ActionSheet/Provider', () => ({
@@ -21,11 +23,12 @@ jest.mock('../../MoveToCategorySheet', () => {
 	const MockMoveToCategorySheet = () => null;
 	return MockMoveToCategorySheet;
 });
-jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: () => '8.9.0' }));
 jest.mock('~/views/RoomsListView/hooks/useSidebarCategories', () => ({
 	useIsCustomCategoriesAvailable: () => mockIsCustomCategoriesAvailable
 }));
 jest.mock('~/lib/methods/toggleFav', () => ({ toggleFav: jest.fn() }));
+
+initStore(mockedStore);
 
 const createRecord = (t: string) => {
 	const record = {
@@ -61,7 +64,7 @@ const longPressRow = async (t = 'c') => {
 			swipeEnabled
 		/>
 	);
-	await act(() => mockRoomItemProps.onLongPress());
+	await act(() => mockTouchableProps.onLongPress());
 	return mockShowActionSheet.mock.calls[0][0];
 };
 

@@ -8,6 +8,7 @@ import {
 import { longText } from '~/.rnstorybook/utils';
 import { DisplayMode } from '~/lib/constants/constantDisplayMode';
 import RoomItemComponent from './RoomItem';
+import Touchable from './Touchable';
 
 const { width } = Dimensions.get('window');
 const _theme = 'light';
@@ -31,21 +32,36 @@ const responsiveLayoutProviderValue = {
 	height: 800
 };
 
-const RoomItem = (props: any) => (
-	<ResponsiveLayoutContext.Provider value={responsiveLayoutProviderValue}>
-		<RoomItemComponent
-			type='d'
-			name='rocket.cat'
-			avatar='rocket.cat'
-			width={width}
-			theme={_theme}
-			showAvatar
-			displayMode={DisplayMode.Expanded}
-			{...updatedAt}
-			{...props}
-		/>
-	</ResponsiveLayoutContext.Provider>
-);
+const RoomItem = ({ onPress, onLongPress, favorite, isRead, ...props }: any) => {
+	const type = props.type ?? 'd';
+	const displayMode = props.displayMode ?? DisplayMode.Expanded;
+	return (
+		<ResponsiveLayoutContext.Provider value={responsiveLayoutProviderValue}>
+			<Touchable
+				onPress={onPress}
+				onLongPress={onLongPress}
+				width={width}
+				favorite={favorite}
+				isRead={isRead}
+				rid={props.rid}
+				type={type}
+				isFocused={false}
+				swipeEnabled
+				displayMode={displayMode}>
+				<RoomItemComponent
+					name='rocket.cat'
+					avatar='rocket.cat'
+					theme={_theme}
+					showAvatar
+					{...updatedAt}
+					{...props}
+					type={type}
+					displayMode={displayMode}
+				/>
+			</Touchable>
+		</ResponsiveLayoutContext.Provider>
+	);
+};
 
 export default {
 	title: 'RoomItem'

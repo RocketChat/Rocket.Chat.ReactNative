@@ -8,7 +8,6 @@ import TypeIcon from './TypeIcon';
 import LastMessage from './LastMessage';
 import Title from './Title';
 import UpdatedAt from './UpdatedAt';
-import Touchable from './Touchable';
 import Tag from './Tag';
 import I18n from '~/i18n';
 import { DisplayMode } from '~/lib/constants/constantDisplayMode';
@@ -26,16 +25,12 @@ const RoomItem = ({
 	prid,
 	name,
 	avatar,
-	width,
 	username,
 	showLastMessage,
 	status = 'offline',
 	useRealName,
-	isFocused,
 	isGroupChat,
-	isRead,
 	date,
-	favorite,
 	lastMessage,
 	alert,
 	hideUnreadStatus,
@@ -46,11 +41,6 @@ const RoomItem = ({
 	tunreadUser,
 	tunreadGroup,
 	testID,
-	swipeEnabled = true,
-	navigationSwipeEdgeWidth,
-	onPress,
-	onLongPress,
-	onMoveToCategoryPress,
 	teamMain,
 	autoJoin,
 	showAvatar,
@@ -80,56 +70,93 @@ const RoomItem = ({
 	const accessibilityLabel = `${name}. ${statusAccessibilityLabel}. ${accessibilityDate}. ${memoizedMessage}`;
 
 	return (
-		<Touchable
-			onPress={onPress}
-			onLongPress={onLongPress}
-			onMoveToCategoryPress={onMoveToCategoryPress}
-			width={width}
-			favorite={favorite}
-			isRead={isRead}
-			rid={rid}
+		<Wrapper
+			testID={testID}
+			accessibilityLabel={accessibilityLabel}
+			accessibilityHint={I18n.t('Long_press_for_more_actions')}
+			avatar={avatar}
 			type={type}
-			isFocused={!!isFocused}
-			swipeEnabled={swipeEnabled}
-			navigationSwipeEdgeWidth={navigationSwipeEdgeWidth}
-			displayMode={displayMode}>
-			<Wrapper
-				testID={testID}
-				accessibilityLabel={accessibilityLabel}
-				accessibilityHint={I18n.t('Long_press_for_more_actions')}
-				avatar={avatar}
-				type={type}
-				rid={rid}
-				displayMode={displayMode}
-				showAvatar={showAvatar}
-				showLastMessage={!!showLastMessage}>
-				{showLastMessage && displayMode === DisplayMode.Expanded ? (
-					<>
-						<View style={styles.titleContainer}>
-							<TypeIcon
-								userId={userId}
-								type={type}
-								prid={prid}
-								status={status}
-								isGroupChat={isGroupChat}
-								teamMain={teamMain}
-								sourceType={sourceType}
-								abacAttributes={abacAttributes}
-								isUnread={isUnread}
+			rid={rid}
+			displayMode={displayMode}
+			showAvatar={showAvatar}
+			showLastMessage={!!showLastMessage}>
+			{showLastMessage && displayMode === DisplayMode.Expanded ? (
+				<>
+					<View style={styles.titleContainer}>
+						<TypeIcon
+							userId={userId}
+							type={type}
+							prid={prid}
+							status={status}
+							isGroupChat={isGroupChat}
+							teamMain={teamMain}
+							sourceType={sourceType}
+							abacAttributes={abacAttributes}
+							isUnread={isUnread}
+						/>
+						<Title name={name} isUnread={isUnread} />
+						{autoJoin ? <Tag testID='auto-join-tag' name={I18n.t('Auto-join')} /> : null}
+						{isLargeFontScale ? null : <UpdatedAt date={date} isUnread={isUnread} />}
+					</View>
+					<View style={styles.row} testID='room-item-last-message-container'>
+						<LastMessage
+							lastMessage={lastMessage}
+							type={type}
+							showLastMessage={showLastMessage}
+							username={username || ''}
+							useRealName={useRealName}
+							isUnread={isUnread}
+						/>
+						<UnreadBadge
+							unread={unread}
+							userMentions={userMentions}
+							groupMentions={groupMentions}
+							tunread={tunread}
+							tunreadUser={tunreadUser}
+							tunreadGroup={tunreadGroup}
+							hideMentionStatus={hideMentionStatus}
+							hideUnreadStatus={hideUnreadStatus}
+						/>
+						{isInvited ? (
+							<CustomIcon
+								size={24}
+								name='mail'
+								role='status'
+								accessibilityLabel={I18n.t('Invited')}
+								color={colors.badgeBackgroundLevel2}
 							/>
-							<Title name={name} isUnread={isUnread} />
-							{autoJoin ? <Tag testID='auto-join-tag' name={I18n.t('Auto-join')} /> : null}
+						) : null}
+					</View>
+					{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
+				</>
+			) : (
+				<>
+					<View style={[styles.titleContainer, styles.flex]}>
+						<TypeIcon
+							userId={userId}
+							type={type}
+							prid={prid}
+							status={status}
+							isGroupChat={isGroupChat}
+							teamMain={teamMain}
+							sourceType={sourceType}
+							abacAttributes={abacAttributes}
+							isUnread={isUnread}
+						/>
+						<Title name={name} isUnread={isUnread} />
+						{autoJoin ? <Tag name={I18n.t('Auto-join')} /> : null}
+						{isInvited ? (
+							<CustomIcon
+								size={24}
+								name='mail'
+								role='status'
+								accessibilityLabel={I18n.t('Invited')}
+								color={colors.badgeBackgroundLevel2}
+							/>
+						) : null}
+
+						<View style={styles.wrapUpdatedAndBadge}>
 							{isLargeFontScale ? null : <UpdatedAt date={date} isUnread={isUnread} />}
-						</View>
-						<View style={styles.row} testID='room-item-last-message-container'>
-							<LastMessage
-								lastMessage={lastMessage}
-								type={type}
-								showLastMessage={showLastMessage}
-								username={username || ''}
-								useRealName={useRealName}
-								isUnread={isUnread}
-							/>
 							<UnreadBadge
 								unread={unread}
 								userMentions={userMentions}
@@ -140,63 +167,12 @@ const RoomItem = ({
 								hideMentionStatus={hideMentionStatus}
 								hideUnreadStatus={hideUnreadStatus}
 							/>
-							{isInvited ? (
-								<CustomIcon
-									size={24}
-									name='mail'
-									role='status'
-									accessibilityLabel={I18n.t('Invited')}
-									color={colors.badgeBackgroundLevel2}
-								/>
-							) : null}
 						</View>
-						{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
-					</>
-				) : (
-					<>
-						<View style={[styles.titleContainer, styles.flex]}>
-							<TypeIcon
-								userId={userId}
-								type={type}
-								prid={prid}
-								status={status}
-								isGroupChat={isGroupChat}
-								teamMain={teamMain}
-								sourceType={sourceType}
-								abacAttributes={abacAttributes}
-								isUnread={isUnread}
-							/>
-							<Title name={name} isUnread={isUnread} />
-							{autoJoin ? <Tag name={I18n.t('Auto-join')} /> : null}
-							{isInvited ? (
-								<CustomIcon
-									size={24}
-									name='mail'
-									role='status'
-									accessibilityLabel={I18n.t('Invited')}
-									color={colors.badgeBackgroundLevel2}
-								/>
-							) : null}
-
-							<View style={styles.wrapUpdatedAndBadge}>
-								{isLargeFontScale ? null : <UpdatedAt date={date} isUnread={isUnread} />}
-								<UnreadBadge
-									unread={unread}
-									userMentions={userMentions}
-									groupMentions={groupMentions}
-									tunread={tunread}
-									tunreadUser={tunreadUser}
-									tunreadGroup={tunreadGroup}
-									hideMentionStatus={hideMentionStatus}
-									hideUnreadStatus={hideUnreadStatus}
-								/>
-							</View>
-						</View>
-						{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
-					</>
-				)}
-			</Wrapper>
-		</Touchable>
+					</View>
+					{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
+				</>
+			)}
+		</Wrapper>
 	);
 };
 

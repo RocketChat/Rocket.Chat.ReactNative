@@ -4,16 +4,23 @@ import { BehaviorSubject } from 'rxjs';
 import RoomItemContainer from '..';
 import { isRead } from '~/lib/methods/helpers/isRead';
 
+jest.mock('../Touchable', () => {
+	const { Text: MockText, View: MockView } = jest.requireActual('react-native');
+	return ({ isRead: read, children }: { isRead: boolean; children: unknown }) => (
+		<MockView>
+			<MockText>{read ? 'read' : 'unread'}</MockText>
+			{children}
+		</MockView>
+	);
+});
 jest.mock('../RoomItem', () => {
 	const { Text: MockText } = jest.requireActual('react-native');
-	return ({ name, isRead: read, unread }: { name: string; isRead: boolean; unread: number }) => (
-		<MockText>{`${name}:${read ? 'read' : 'unread'}:${unread}`}</MockText>
-	);
+	return ({ name, unread }: { name: string; unread: number }) => <MockText>{`${name}:${unread}`}</MockText>;
 });
 jest.mock('../../ActionSheet/Provider', () => ({
 	useActionSheet: () => ({ showActionSheet: jest.fn() })
 }));
-jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: () => '7.0.0' }));
+jest.mock('~/views/RoomsListView/hooks/useSidebarCategories', () => ({ useIsCustomCategoriesAvailable: () => false }));
 
 const createRecord = () => {
 	const changes = new BehaviorSubject<void>(undefined);
@@ -55,14 +62,16 @@ describe('RoomItemContainer', () => {
 	it('reflects in-place record updates after the record emits', () => {
 		const { record, changes } = createRecord();
 		const { getByText } = renderRow(record);
-		expect(getByText('general:unread:3')).toBeTruthy();
+		expect(getByText('general:3')).toBeTruthy();
+		expect(getByText('unread')).toBeTruthy();
 
 		record.alert = false;
 		record.unread = 0;
 		record.fname = 'renamed';
 		act(() => changes.next());
 
-		expect(getByText('renamed:read:0')).toBeTruthy();
+		expect(getByText('renamed:0')).toBeTruthy();
+		expect(getByText('read')).toBeTruthy();
 	});
 
 	it('reflects an unread count change while the row stays unread', () => {
@@ -72,7 +81,8 @@ describe('RoomItemContainer', () => {
 		record.unread = 4;
 		act(() => changes.next());
 
-		expect(getByText('general:unread:4')).toBeTruthy();
+		expect(getByText('general:4')).toBeTruthy();
+		expect(getByText('unread')).toBeTruthy();
 	});
 
 	it('unsubscribes from the record on unmount', () => {

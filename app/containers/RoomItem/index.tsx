@@ -2,17 +2,20 @@ import { memo } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import { useActionSheet } from '../ActionSheet/Provider';
-import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { isGroupChat } from '~/lib/methods/helpers/isGroupChat';
-import { formatDate, formatDateAccessibility } from '~/lib/methods/helpers/room';
 import { type IRoomItemContainerProps } from './interfaces';
-import RoomItem from './RoomItem';
+import RoomItemContent from './RoomItemContent';
+import Touchable from './Touchable';
 import { getRoomActionsOptions } from './getRoomActionsOptions';
-import { isInviteSubscription } from '~/lib/methods/isInviteSubscription';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
-import { useRoomSnapshot } from './hooks/useRoomSnapshot';
+import { takeRoomSnapshot } from './hooks/useRoomSnapshot';
+import { useRoomSwipeState } from './hooks/useRoomSwipeState';
 import MoveToCategorySheet from '../MoveToCategorySheet';
 import { useIsCustomCategoriesAvailable } from '~/views/RoomsListView/hooks/useSidebarCategories';
+import { store as reduxStore } from '~/lib/store/auxStore';
+
+const getDefaultRoomTitle = () => 'title';
+const getDefaultRoomAvatar = () => '';
+const getDefaultIsRead = () => false;
 
 const RoomItemContainer = memo(
 	({
@@ -28,35 +31,24 @@ const RoomItemContainer = memo(
 		autoJoin,
 		showAvatar,
 		displayMode,
-		getRoomTitle = () => 'title',
-		getRoomAvatar = () => '',
-		getIsRead = () => false,
+		getRoomTitle = getDefaultRoomTitle,
+		getRoomAvatar = getDefaultRoomAvatar,
+		getIsRead = getDefaultIsRead,
 		swipeEnabled = true,
 		navigationSwipeEdgeWidth
 	}: IRoomItemContainerProps) => {
-		const room = useRoomSnapshot(item);
+		const { rid, type, favorite, isRead } = useRoomSwipeState(item, getIsRead);
 		const { showActionSheet } = useActionSheet();
-		const serverVersion = useAppSelector(state => state.server.version);
 		const isCustomCategoriesAvailable = useIsCustomCategoriesAvailable();
-		const name = getRoomTitle(room);
-		const testID = `rooms-list-view-item-${name}`;
-		const avatar = getRoomAvatar(room);
-		const isRead = getIsRead(room);
-		const isInvited = isInviteSubscription(room);
-		const date = room.roomUpdatedAt && formatDate(room.roomUpdatedAt);
-		const alert = room.alert || room.tunread?.length;
-		const userId = room.t === 'd' && id && !isGroupChat(room) ? id : null;
-		const accessibilityDate = formatDateAccessibility(room.roomUpdatedAt);
+		const canMoveToCategory = isCustomCategoriesAvailable && type !== 'l';
 
 		const handleOnPress = () => onPress(item);
 
 		const showMoveToCategory = () =>
 			showActionSheet({
-				children: <MoveToCategorySheet room={room} />,
+				children: <MoveToCategorySheet room={takeRoomSnapshot(item)} />,
 				fullContainer: true
 			});
-		const canMoveToCategory = isCustomCategoriesAvailable && room.t !== 'l';
-		const onMoveToCategoryPress = canMoveToCategory ? showMoveToCategory : undefined;
 
 		const handleOnLongPress = async () => {
 			if (onLongPress) {
@@ -75,11 +67,11 @@ const RoomItemContainer = memo(
 			};
 			showActionSheet({
 				options: getRoomActionsOptions({
-					rid: room.rid,
-					type: room.t,
+					rid,
+					type,
 					isRead,
-					favorite: !!room.f,
-					serverVersion,
+					favorite,
+					serverVersion: reduxStore.getState().server.version,
 					onMoveToCategoryPress: canMoveToCategory ? pickMoveToCategory : undefined
 				}),
 				onClose: () => {
@@ -91,48 +83,32 @@ const RoomItemContainer = memo(
 		};
 
 		return (
-			<RoomItem
-				name={name}
-				avatar={avatar}
-				isGroupChat={isGroupChat(room)}
-				isInvited={isInvited}
-				isRead={isRead}
+			<Touchable
 				onPress={handleOnPress}
 				onLongPress={handleOnLongPress}
-				onMoveToCategoryPress={onMoveToCategoryPress}
-				date={date}
-				accessibilityDate={accessibilityDate}
+				onMoveToCategoryPress={canMoveToCategory ? showMoveToCategory : undefined}
 				width={width}
-				favorite={room.f}
-				rid={room.rid}
-				userId={userId}
-				testID={testID}
-				type={room.t}
-				isFocused={isFocused}
-				prid={room.prid}
-				hideUnreadStatus={room.hideUnreadStatus}
-				hideMentionStatus={room.hideMentionStatus}
-				alert={alert}
-				lastMessage={room.lastMessage}
-				showLastMessage={showLastMessage}
-				username={username}
-				useRealName={useRealName}
-				unread={room.unread}
-				userMentions={room.userMentions}
-				groupMentions={room.groupMentions}
-				tunread={room.tunread}
-				tunreadUser={room.tunreadUser}
-				tunreadGroup={room.tunreadGroup}
+				favorite={favorite}
+				isRead={isRead}
+				rid={rid}
+				type={type}
+				isFocused={!!isFocused}
 				swipeEnabled={swipeEnabled}
 				navigationSwipeEdgeWidth={navigationSwipeEdgeWidth}
-				teamMain={room.teamMain}
-				autoJoin={autoJoin}
-				showAvatar={showAvatar}
-				displayMode={displayMode}
-				status={room.t === 'l' ? room?.visitor?.status : null}
-				sourceType={room.t === 'l' ? room.source : null}
-				abacAttributes={room.abacAttributes}
-			/>
+				displayMode={displayMode}>
+				<RoomItemContent
+					item={item}
+					id={id}
+					showLastMessage={showLastMessage}
+					username={username}
+					useRealName={useRealName}
+					autoJoin={autoJoin}
+					showAvatar={showAvatar}
+					displayMode={displayMode}
+					getRoomTitle={getRoomTitle}
+					getRoomAvatar={getRoomAvatar}
+				/>
+			</Touchable>
 		);
 	}
 );
