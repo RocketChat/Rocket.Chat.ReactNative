@@ -16,6 +16,7 @@ import EventEmitter from '~/lib/methods/helpers/events';
 import { useTheme } from '~/theme';
 import { CONTENT_SPACING, ROW_MARGIN_HORIZONTAL, ROW_PADDING_HORIZONTAL, ROW_RADIUS } from './constants';
 import { useNativeListRowHeight } from './hooks/useNativeListRowHeight';
+import { rowStyles } from './styles';
 
 const TRAILING_ACTION_HIT_SLOP = 12;
 const SPACER_MIN_LENGTH = 8;
@@ -33,11 +34,6 @@ const styles = StyleSheet.create({
 	lastCard: {
 		borderBottomLeftRadius: ROW_RADIUS,
 		borderBottomRightRadius: ROW_RADIUS
-	},
-	row: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: CONTENT_SPACING
 	},
 	content: {
 		flex: 1,
@@ -65,11 +61,6 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 4
-	},
-	title: {
-		flexShrink: 1,
-		fontSize: 17,
-		fontWeight: '500'
 	},
 	subtitle: {
 		fontSize: 15
@@ -145,7 +136,7 @@ export const NativeListRowContent = ({
 		disabled && disabledReason ? () => EventEmitter.emit(LISTENER, { message: disabledReason }) : undefined;
 
 	return (
-		<View style={[styles.row, style]}>
+		<View style={[rowStyles.row, style]}>
 			<Pressable
 				onPress={showDisabledReason ?? onPress}
 				onLongPress={showDisabledReason ? undefined : onLongPress}
@@ -164,7 +155,7 @@ export const NativeListRowContent = ({
 						{typeof title === 'string' ? (
 							<Text
 								numberOfLines={titleNumberOfLines}
-								style={[styles.title, { color: titleColor ?? colors.fontDefault }, titleStyle]}>
+								style={[rowStyles.title, { color: titleColor ?? colors.fontDefault }, titleStyle]}>
 								{title}
 							</Text>
 						) : (
