@@ -1,4 +1,5 @@
 const getAliasConfig = require('./config/import-aliases');
+const preset = require('./jest.preset');
 
 module.exports = {
 	maxWorkers: 2,
@@ -12,9 +13,12 @@ module.exports = {
 		'/__tests__/mockedWatermelonDB\\.tsx$'
 	],
 	transformIgnorePatterns: [
-		'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|@rocket.chat/ui-kit|@rocket.chat/sdk|@rocket.chat/message-parser|tiny-events)'
+		'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|@rocket.chat/ui-kit|@rocket.chat/sdk|@rocket.chat/message-parser|tiny-events|@tamagui/.*)'
 	],
 	preset: './jest.preset.js',
+	transform: {
+		'\\.mjs$': preset.transform['\\.[jt]sx?$']
+	},
 	cacheDirectory: '<rootDir>/.jest-cache',
 	coverageDirectory: './coverage/',
 	collectCoverage: false,

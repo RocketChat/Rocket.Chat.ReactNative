@@ -26,13 +26,13 @@ exports[`Story Snapshots: Default should match snapshot 1`] = `
     }
   >
     <A11yOrderView
-      orderKey="_r_a_"
+      orderKey="_r_m_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_a_"
+        orderKey="_r_m_"
       >
         <View
           style={
@@ -1406,13 +1406,13 @@ exports[`Story Snapshots: TabletLandscape should match snapshot 1`] = `
       }
     >
       <A11yOrderView
-        orderKey="_r_b_"
+        orderKey="_r_p_"
       >
         <A11yIndexView
           importantForAccessibility="yes"
           orderFocusType={0}
           orderIndex={1}
-          orderKey="_r_b_"
+          orderKey="_r_p_"
         >
           <View
             style={
@@ -2787,13 +2787,13 @@ exports[`Story Snapshots: TabletLandscapeWithValue should match snapshot 1`] = `
       }
     >
       <A11yOrderView
-        orderKey="_r_c_"
+        orderKey="_r_s_"
       >
         <A11yIndexView
           importantForAccessibility="yes"
           orderFocusType={0}
           orderIndex={1}
-          orderKey="_r_c_"
+          orderKey="_r_s_"
         >
           <View
             style={
@@ -4161,13 +4161,13 @@ exports[`Story Snapshots: WithValue should match snapshot 1`] = `
     }
   >
     <A11yOrderView
-      orderKey="_r_d_"
+      orderKey="_r_v_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_d_"
+        orderKey="_r_v_"
       >
         <View
           style={
