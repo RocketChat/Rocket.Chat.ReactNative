@@ -11,11 +11,13 @@ import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { goRoom } from '~/lib/methods/helpers/goRoom';
 import log from '~/lib/methods/helpers/log';
+import openLink from '~/lib/methods/helpers/openLink';
 import { usePexipCallStore } from '~/lib/services/videoConf/usePexipCallStore';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import { PexipCallTopBar } from './PexipCallTopBar';
+import { isPexipCallNavigation } from './isPexipCallNavigation';
 import { isTlsError } from './pexipLoopbackProxy';
 import { usePexipLoopbackUrl } from './usePexipLoopbackUrl';
 import { usePexipPresenceLease } from './usePexipPresenceLease';
@@ -24,7 +26,7 @@ import { usePexipSplitLayout } from './usePexipSplitLayout';
 const KEEP_AWAKE_TAG = 'pexip-call';
 
 const PexipCall = () => {
-	const { colors } = useTheme();
+	const { colors, theme } = useTheme();
 	const insets = useSafeAreaInsets();
 	const { width, height } = useWindowDimensions();
 	const isMasterDetail = useMasterDetail();
@@ -110,6 +112,11 @@ const PexipCall = () => {
 				) : (
 					<WebView
 						source={{ uri: loopback.url ?? call.url }}
+						onShouldStartLoadWithRequest={({ url: target, isTopFrame }) => {
+							if (isTopFrame === false || isPexipCallNavigation(target, [call.url, loopback.url])) return true;
+							openLink(target, theme);
+							return false;
+						}}
 						style={styles.webview}
 						userAgent={userAgent}
 						javaScriptEnabled
