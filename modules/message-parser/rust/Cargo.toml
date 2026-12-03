@@ -10,7 +10,7 @@ name = "rocketchat_message_parser_ffi"
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
-message-parser = { package = "rocketchat-message-parser", git = "https://github.com/diegolmello/rocket.chat-message-parser-rs", rev = "01a0519033861f6dde820a6a7bfc0555d11375a0" }
+message-parser = { package = "rocketchat-message-parser", git = "https://github.com/diegolmello/rocket.chat-message-parser-rs", tag = "v0.1.0" }
 serde_json = "1"
 
 [profile.release]

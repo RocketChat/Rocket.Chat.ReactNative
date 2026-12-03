@@ -326,7 +326,7 @@ dependencies = [
 [[package]]
 name = "rocketchat-message-parser"
 version = "0.1.0"
-source = "git+https://github.com/diegolmello/rocket.chat-message-parser-rs?rev=01a0519033861f6dde820a6a7bfc0555d11375a0#01a0519033861f6dde820a6a7bfc0555d11375a0"
+source = "git+https://github.com/diegolmello/rocket.chat-message-parser-rs?tag=v0.1.0#52588a16cdaf1ced75b63a3b93fb54796aa429a5"
 dependencies = [
  "chrono",
  "rustc-hash",
