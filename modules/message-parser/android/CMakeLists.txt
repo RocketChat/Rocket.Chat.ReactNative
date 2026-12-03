@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.9.0)
+cmake_minimum_required(VERSION 3.18)
 project(RocketChatMessageParser)
 
 set(PACKAGE_NAME RocketChatMessageParser)
@@ -19,7 +19,7 @@ if(NOT RUST_TARGET)
   message(FATAL_ERROR "No Rust target for Android ABI ${ANDROID_ABI}")
 endif()
 
-find_program(CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin" REQUIRED)
+find_program(CARGO cargo HINTS "$ENV{CARGO_HOME}/bin" "$ENV{HOME}/.cargo/bin" /opt/homebrew/opt/rustup/bin /usr/local/opt/rustup/bin REQUIRED)
 get_filename_component(RUST_DIR ${CMAKE_SOURCE_DIR}/../rust ABSOLUTE)
 set(RUST_LIBRARY ${RUST_DIR}/target/${RUST_TARGET}/release/librocketchat_message_parser_ffi.a)
 

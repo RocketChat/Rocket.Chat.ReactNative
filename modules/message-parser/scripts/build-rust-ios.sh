@@ -6,7 +6,7 @@ rust_dir="$module_dir/rust"
 output_dir="$rust_dir/target/apple/$PLATFORM_NAME"
 library_name="librocketchat_message_parser_ffi.a"
 
-export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:/opt/homebrew/opt/rustup/bin:/usr/local/opt/rustup/bin:$PATH"
 unset SDKROOT
 
 linker_platform_for() {
@@ -40,16 +40,21 @@ done
 
 linker_platform="$(linker_platform_for)"
 
+target_flags=()
+for arch in $ARCHS; do
+	target_flags+=(--target "$(rust_target_for "$arch")")
+done
+cd "$rust_dir"
+cargo build --release --locked --target-dir "$rust_dir/target" "${target_flags[@]}"
+
 mkdir -p "$output_dir"
-libraries=()
+prelinked_objects=()
 for arch in $ARCHS; do
 	rust_target="$(rust_target_for "$arch")"
-	(cd "$rust_dir" && cargo build --release --locked --target "$rust_target" --target-dir "$rust_dir/target")
 	prelinked_object="$output_dir/rocketchat_message_parser_ffi-$arch.o"
 	xcrun ld -r -arch "$arch" -platform_version "$linker_platform" "$IPHONEOS_DEPLOYMENT_TARGET" "$SDK_VERSION" \
 		"${linker_symbol_flags[@]}" "$rust_dir/target/$rust_target/release/$library_name" -o "$prelinked_object"
-	xcrun libtool -static -o "$output_dir/$arch-$library_name" "$prelinked_object"
-	libraries+=("$output_dir/$arch-$library_name")
+	prelinked_objects+=("$prelinked_object")
 done
 
-lipo -create "${libraries[@]}" -output "$output_dir/$library_name"
+xcrun libtool -static -o "$output_dir/$library_name" "${prelinked_objects[@]}"

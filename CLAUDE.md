@@ -12,6 +12,7 @@ Read CONTEXT.md.
 
 ```bash
 corepack enable            # First-time per machine: activates the pinned pnpm version
+rustup toolchain install   # First-time per machine, run in modules/message-parser/rust after installing rustup: native builds compile the message parser with this pinned toolchain
 bundle install             # First-time per worktree: gems vendor into vendor/bundle; pod-install fails with Bundler::GemNotFound without it
 pnpm pod-install           # Required before any iOS build
 ```
