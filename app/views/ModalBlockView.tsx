@@ -1,5 +1,7 @@
-import { Component, Fragment } from 'react';
+import { Component, Fragment, type ReactElement } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type RouteProp } from '@react-navigation/native';
 import { connect } from 'react-redux';
@@ -9,11 +11,12 @@ import EventEmitter from '../lib/methods/helpers/events';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
-import { textParser } from '../containers/UIKit/utils';
+import { getInitialValue, textParser } from '../containers/UIKit/utils';
 import { type MasterDetailInsideStackParamList } from '../stacks/MasterDetailStack/types';
 import { ContainerTypes, ModalActions, type TModalAction } from '../containers/UIKit/interfaces';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
-import { type IApplicationState, type TAnyMessageModel } from '../definitions';
+import { type IApplicationState } from '../definitions/redux';
+import { type TAnyMessageModel } from '../definitions/IMessage';
 import KeyboardView from '../containers/KeyboardView';
 import { MessageRoomProvider } from '../containers/message/stores/MessageRoomStore';
 import { A11yGateProvider } from '../containers/message/stores/A11yGate';
@@ -64,7 +67,7 @@ const groupStateByBlockIdMap = (obj: any, [key, { blockId, value }]: TElementToS
 };
 const groupStateByBlockId = (obj: { [key: string]: any }) => Object.entries(obj).reduce(groupStateByBlockIdMap, {});
 const filterInputFields = ({ element, elements = [] }: { element: any; elements?: any[] }) => {
-	if (element && element.initialValue) {
+	if (element && getInitialValue(element) !== undefined) {
 		return true;
 	}
 	if (elements.length && elements.map(e => ({ element: e })).filter(filterInputFields).length) {
@@ -79,10 +82,21 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 			.filter(filterInputFields)
 			.map(mapElementToState);
 	}
-	return [element.actionId, { value: element.initialValue, blockId }];
+	return [element.actionId, { value: getInitialValue(element), blockId }];
 };
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
+
+const InsetScrollView = ({ children }: { children: ReactElement }) => {
+	const { bottom } = useSafeAreaInsets();
+	const isKeyboardVisible = useKeyboardState(state => state.isVisible);
+	return (
+		<ScrollView
+			contentContainerStyle={[styles.content, { paddingBottom: styles.content.padding + (isKeyboardVisible ? 0 : bottom) }]}>
+			{children}
+		</ScrollView>
+	);
+};
 
 const LoadingIndicator = ({ loading }: { loading: boolean }) => {
 	if (loading) {
@@ -279,7 +293,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			.join('-')}`;
 		return (
 			<KeyboardView>
-				<ScrollView style={styles.content}>
+				<InsetScrollView>
 					<Fragment key={modalKey}>
 						<A11yGateProvider>
 							<MessageRoomProvider>
@@ -297,7 +311,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 							</MessageRoomProvider>
 						</A11yGateProvider>
 					</Fragment>
-				</ScrollView>
+				</InsetScrollView>
 				<LoadingIndicator loading={loading} />
 			</KeyboardView>
 		);

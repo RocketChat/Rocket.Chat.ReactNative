@@ -8,7 +8,7 @@ import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { useCanReturnQueue } from '~/ee/omnichannel/hooks/useCanReturnQueue';
 import { useSetting } from '~/lib/hooks/useSetting';
 import { useVideoConf } from '~/lib/hooks/useVideoConf';
-import { hasNativeHeaderBar, showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers';
+import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { type IHeaderAction, type IHeaderMenuItem } from '~/lib/methods/helpers/navigation/headerActions';
 import { toggleFollowThread } from '~/lib/methods/toggleFollowThread';
@@ -22,11 +22,6 @@ import { closeLivechat } from '../services/closeLivechat';
 import { placeLivechatOnHold } from '../services/placeLivechatOnHold';
 import { navigateToScreen, type TRoomStackNavigation } from '../services/navigateToScreen';
 import { getRoomHeaderMode, type TRoomHeaderMode } from '../helpers/getRoomHeaderMode';
-import {
-	ROOM_HEADER_ACTION_DISPLAY_ORDER,
-	splitRoomHeaderActions,
-	type TRoomHeaderActionKey
-} from '../helpers/roomHeaderActions';
 import { useCanPlaceLivechatOnHold } from './useCanPlaceLivechatOnHold';
 import { useThreadFollowing } from './useThreadFollowing';
 import { useRoomActionsState } from './useRoomActionsState';
@@ -136,89 +131,88 @@ export const useRoomActions = (rid: string, roomStore: RoomStore): IHeaderAction
 	const { callPresent, isCallDisabled, onPressCall } = useHeaderCallPress(rid);
 	const { showInitCallActionSheet, callEnabled, disabledTooltip } = useVideoConf(rid);
 
-	const present: Partial<Record<TRoomHeaderActionKey, boolean>> = {
-		threads: threadsEnabled,
-		call: !isSelfDm && isDirect && callPresent,
-		videoCall: !isSelfDm && callEnabled,
-		encryption: hasE2EEWarning,
-		notifications: issuesWithNotifications || disableNotifications
-	};
-
-	const actions: Record<TRoomHeaderActionKey, IHeaderAction> = {
-		threads: {
-			label: threadsAccessibilityLabel,
-			icon: 'threads',
-			testID: 'room-view-header-threads',
-			disabled: hasE2EEWarning,
-			badge: tunread.length
-				? {
-						value: tunread.length,
-						color: getUnreadStyle({ tunread, tunreadUser, tunreadGroup, theme }).backgroundColor as string
-					}
-				: undefined,
-			onPress: goThreadsView
-		},
-		call: {
-			label: callAccessibilityLabel,
-			icon: 'phone',
-			testID: 'room-view-header-call',
-			disabled: hasE2EEWarning || isCallDisabled,
-			onPress: onPressCall
-		},
-		videoCall: {
-			label: i18n.t('Video_call'),
-			icon: 'video',
-			testID: 'room-view-header-video-call',
-			disabled: hasE2EEWarning || disabledTooltip || isCallDisabled,
-			onPress: showInitCallActionSheet
-		},
-		encryption: {
-			label: i18n.t('Encrypted'),
-			icon: 'encrypted',
-			testID: 'room-view-header-encryption',
-			disabled: !canToggleEncryption,
-			onPress: goE2EEToggleRoomView
-		},
-		notifications: {
-			label: i18n.t(issuesWithNotifications ? 'Troubleshooting' : 'Notification_Preferences'),
-			icon: 'notification-disabled',
-			testID: 'room-view-push-troubleshoot',
-			tintColor: issuesWithNotifications ? colors.fontDanger : undefined,
-			disabled: hasE2EEWarning,
-			onPress: navigateToNotificationOrPushTroubleshoot
-		}
-	};
-
-	const searchAction: IHeaderAction = {
-		label: i18n.t('Search_Messages'),
-		icon: 'search',
-		testID: 'room-view-search',
+	const threadsAction: IHeaderAction = {
+		label: threadsAccessibilityLabel,
+		icon: 'threads',
+		testID: 'room-view-header-threads',
 		disabled: hasE2EEWarning,
-		onPress: goSearchView
+		badge: tunread.length
+			? {
+					value: tunread.length,
+					color: getUnreadStyle({ tunread, tunreadUser, tunreadGroup, theme }).backgroundColor as string
+				}
+			: undefined,
+		onPress: goThreadsView
 	};
 
-	if (!hasNativeHeaderBar) {
-		return [...ROOM_HEADER_ACTION_DISPLAY_ORDER.filter(key => present[key]).map(key => actions[key]), searchAction];
-	}
+	const showCall = !isSelfDm && isDirect && callPresent;
+	const showVideoCall = !isSelfDm && callEnabled;
+	const showNotifications = issuesWithNotifications || disableNotifications;
 
-	const { visibleKeys, overflowKeys } = splitRoomHeaderActions(present);
-	const toMenuItem = ({ label, icon, disabled, testID, tintColor, onPress }: IHeaderAction): IHeaderMenuItem => ({
-		label,
-		icon,
-		disabled,
-		testID,
-		destructive: !!tintColor,
-		onPress: onPress ?? (() => {})
-	});
-
-	return [
-		...visibleKeys.map(key => actions[key]),
+	const menu: IHeaderMenuItem[] = [
+		...(showCall
+			? [
+					{
+						label: callAccessibilityLabel,
+						icon: 'phone' as const,
+						testID: 'room-view-header-call',
+						disabled: hasE2EEWarning || isCallDisabled,
+						onPress: onPressCall
+					}
+				]
+			: []),
+		...(showVideoCall
+			? [
+					{
+						label: i18n.t('Video_call'),
+						icon: 'video' as const,
+						testID: 'room-view-header-video-call',
+						disabled: hasE2EEWarning || disabledTooltip || isCallDisabled,
+						onPress: showInitCallActionSheet
+					}
+				]
+			: []),
+		...(hasE2EEWarning
+			? [
+					{
+						label: i18n.t('Encrypted'),
+						icon: 'encrypted' as const,
+						testID: 'room-view-header-encryption',
+						disabled: !canToggleEncryption,
+						onPress: goE2EEToggleRoomView
+					}
+				]
+			: []),
+		...(showNotifications
+			? [
+					{
+						label: i18n.t(issuesWithNotifications ? 'Troubleshooting' : 'Notification_Preferences'),
+						icon: 'notification-disabled' as const,
+						testID: 'room-view-push-troubleshoot',
+						destructive: issuesWithNotifications,
+						disabled: hasE2EEWarning,
+						onPress: navigateToNotificationOrPushTroubleshoot
+					}
+				]
+			: []),
 		{
-			label: i18n.t('More'),
-			icon: 'kebab',
-			menu: [...overflowKeys.map(key => toMenuItem(actions[key])), toMenuItem(searchAction)]
+			label: i18n.t('Search_Messages'),
+			icon: 'search',
+			testID: 'room-view-search',
+			disabled: hasE2EEWarning,
+			onPress: goSearchView
 		}
 	];
+
+	const moreAction: IHeaderAction = {
+		label: i18n.t(showNotifications ? 'More_notifications_need_attention' : 'More'),
+		icon: 'kebab',
+		testID: 'room-view-header-kebab',
+		badge: showNotifications ? { color: colors.buttonBackgroundDangerDefault } : undefined,
+		menu
+	};
+
+	return threadsEnabled ? [threadsAction, moreAction] : [moreAction];
 };
 
 export const useRoomHeaderMode = (tmid: string | undefined, roomStore: RoomStore): TRoomHeaderMode => {

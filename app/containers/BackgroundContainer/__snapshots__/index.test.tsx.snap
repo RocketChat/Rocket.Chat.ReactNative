@@ -8,8 +8,13 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_light",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -17,31 +22,7 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_light",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -63,8 +44,13 @@ exports[`Story Snapshots: BlackThemeLoading should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_black",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -72,31 +58,7 @@ exports[`Story Snapshots: BlackThemeLoading should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_black",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -107,7 +69,7 @@ exports[`Story Snapshots: BlackThemeLoading should match snapshot 1`] = `
   >
     <View>
       <ActivityIndicator
-        color="#949393"
+        color="#9EA2A8"
         style={
           {
             "backgroundColor": "transparent",
@@ -139,8 +101,13 @@ exports[`Story Snapshots: BlackThemeText should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_black",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -148,31 +115,7 @@ exports[`Story Snapshots: BlackThemeText should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_black",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -201,7 +144,7 @@ exports[`Story Snapshots: BlackThemeText should match snapshot 1`] = `
               "top": 60,
             },
             {
-              "color": "#949393",
+              "color": "#9EA2A8",
             },
           ]
         }
@@ -221,8 +164,13 @@ exports[`Story Snapshots: DarkThemeLoading should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_dark",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -230,31 +178,7 @@ exports[`Story Snapshots: DarkThemeLoading should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_dark",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -297,8 +221,13 @@ exports[`Story Snapshots: DarkThemeText should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_dark",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -306,31 +235,7 @@ exports[`Story Snapshots: DarkThemeText should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_dark",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -379,8 +284,13 @@ exports[`Story Snapshots: Loading should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_light",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -388,31 +298,7 @@ exports[`Story Snapshots: Loading should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_light",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -455,8 +341,13 @@ exports[`Story Snapshots: LongText should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_light",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -464,31 +355,7 @@ exports[`Story Snapshots: LongText should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_light",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {
@@ -537,8 +404,13 @@ exports[`Story Snapshots: Text should match snapshot 1`] = `
     }
   }
 >
-  <View
+  <Image
     accessibilityIgnoresInvertColors={true}
+    source={
+      {
+        "uri": "message_empty_light",
+      }
+    }
     style={
       {
         "height": "100%",
@@ -546,31 +418,7 @@ exports[`Story Snapshots: Text should match snapshot 1`] = `
         "width": "100%",
       }
     }
-  >
-    <Image
-      source={
-        {
-          "uri": "message_empty_light",
-        }
-      }
-      style={
-        [
-          {
-            "bottom": 0,
-            "left": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          },
-          {
-            "height": "100%",
-            "width": "100%",
-          },
-          undefined,
-        ]
-      }
-    />
-  </View>
+  />
   <RCTScrollView
     contentContainerStyle={
       {

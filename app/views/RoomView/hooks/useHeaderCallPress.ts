@@ -1,44 +1,11 @@
-import { useEffect, useRef } from 'react';
-
-import { useNewMediaCall } from '~/lib/hooks/useNewMediaCall';
-
-const DOUBLE_TAP_WINDOW_MS = 300;
+import { useNewMediaCall } from '~/lib/hooks/useNewMediaCall/useNewMediaCall';
 
 export const useHeaderCallPress = (rid: string) => {
-	const { openNewMediaCall, startCallImmediate, hasMediaCallPermission, isInActiveCall } = useNewMediaCall(rid);
-
-	const lastTapRef = useRef(0);
-	const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-	useEffect(
-		() => () => {
-			if (pendingTimerRef.current) {
-				clearTimeout(pendingTimerRef.current);
-				pendingTimerRef.current = null;
-			}
-		},
-		[]
-	);
-
-	const onPressMediaCall = () => {
-		const now = Date.now();
-		if (pendingTimerRef.current && now - lastTapRef.current < DOUBLE_TAP_WINDOW_MS) {
-			clearTimeout(pendingTimerRef.current);
-			pendingTimerRef.current = null;
-			lastTapRef.current = 0;
-			startCallImmediate();
-			return;
-		}
-		lastTapRef.current = now;
-		pendingTimerRef.current = setTimeout(() => {
-			pendingTimerRef.current = null;
-			openNewMediaCall();
-		}, DOUBLE_TAP_WINDOW_MS);
-	};
+	const { openNewMediaCall, hasMediaCallPermission, isInActiveCall } = useNewMediaCall(rid);
 
 	return {
 		callPresent: hasMediaCallPermission,
 		isCallDisabled: isInActiveCall,
-		onPressCall: onPressMediaCall
+		onPressCall: openNewMediaCall
 	};
 };

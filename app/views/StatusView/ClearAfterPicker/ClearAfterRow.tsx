@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
 
-import { useActionSheet } from '~/containers/ActionSheet';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import * as List from '~/containers/List';
 import I18n from '~/i18n';
 import DatePickerSheetContent from './DatePickerSheetContent';
@@ -21,8 +21,7 @@ const ClearAfterRow = ({ value, customDate, customDateLabel, onChange, children 
 
 	const options = CLEAR_AFTER_OPTIONS.map(option => ({
 		label: option.value === 'custom' && customDateLabel ? customDateLabel : I18n.t(option.labelKey),
-		value: option.value,
-		testID: `status-clear-after-${option.value || 'never'}`
+		value: option.value
 	}));
 
 	const handleSelectionChange = (selected: string) => {

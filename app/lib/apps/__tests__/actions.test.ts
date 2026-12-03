@@ -4,6 +4,7 @@ import {
 	clearTriggers,
 	handlePayloadUserInteraction,
 	triggerAppActionButton,
+	triggerUserDropdownAction,
 	triggerBlockAction,
 	triggerSubmitView,
 	withTriggerId
@@ -13,7 +14,7 @@ import fetch from '~/lib/methods/helpers/fetch';
 import Navigation from '~/lib/navigation/appNavigation';
 import { showToast } from '~/lib/methods/helpers/showToast';
 
-jest.mock('~/lib/methods/helpers', () => ({
+jest.mock('~/lib/methods/helpers/random', () => ({
 	random: jest.fn(() => 'trigger-fixed-id')
 }));
 
@@ -300,6 +301,31 @@ describe('actions', () => {
 			mockedFetch.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
 
 			await triggerAppActionButton({ button: { ...button, context: 'roomAction' }, rid: 'room-id' });
+
+			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
+		});
+	});
+
+	describe('triggerUserDropdownAction', () => {
+		const button = { appId: 'app-id', actionId: 'action-id', labelI18n: 'label', context: 'userDropdownAction' as const };
+
+		it('posts a user dropdown action button without a room', async () => {
+			mockedFetch.mockResolvedValueOnce(reply());
+
+			await triggerUserDropdownAction(button);
+
+			expect(JSON.parse(mockedFetch.mock.calls[0][1]?.body as string)).toEqual({
+				type: 'actionButton',
+				actionId: 'action-id',
+				triggerId,
+				payload: { context: 'userDropdownAction' }
+			});
+		});
+
+		it('shows an error toast when the app action fails', async () => {
+			mockedFetch.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+
+			await triggerUserDropdownAction(button);
 
 			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
 		});
