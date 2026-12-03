@@ -1,0 +1,126 @@
+---
+name: verify-rooms-list-search
+description: Model-checks the Rooms list search (useSearch in app/views/RoomsListView/hooks/useSearch.ts with its reducer, the 500 ms debounced search, startSearch, resetSearch, stopSearch, the searchId stale guard and the server-change stop; what RoomsListView/index.tsx renders from searchEnabled, searching and searchResults; the native and JS header callers; searchLocal and searchRemote in app/lib/methods/search.ts) over every order of opening search, typing, the debounce firing, searchLocal and searchRemote settling or failing, Cancel, close and server changes. Use before merging a change to those files, or when the rooms list search shows a spinner with nothing typed, flashes "No rooms found" before results, shows results for older text, keeps a spinner forever, or shows another server's rooms after switching servers.
+metadata:
+  covers:
+    - app/views/RoomsListView/hooks/useSearch.ts
+    - app/views/RoomsListView/index.tsx
+    - app/views/RoomsListView/hooks/useNativeRoomsListHeader.tsx
+    - app/views/RoomsListView/hooks/useJsRoomsListHeader.tsx
+    - app/views/RoomsListView/components/Header.tsx
+    - app/views/RoomsListView/contexts/RoomsSearchProvider.tsx
+    - app/lib/methods/search.ts
+    - app/lib/methods/helpers/debounce.ts
+  check: $SKILL_DIR/check.sh
+  check-model: $SKILL_DIR/check.sh --model
+  sync: 044a5baa950211195c9f7b101df29b54d2a2f5fb
+---
+
+# Verify the Rooms list search
+
+One tla-ts model, `model/roomsListSearch.ts`, checked by TLC over every order of its events. It mirrors the `useSearch` hook (state, reducer, debounced `search`, `searchId`), what `RoomsListView` renders from it, and the outcomes of `searchLocal` and `searchRemote`. `model/roomsListSearch.view.ts` labels states and steps for `/statechart`.
+
+## The model
+
+State mirrored from the code: `searchEnabled`, `searching`, `searchResults` (`'empty'` for `[]`, `'rooms'` for a non-empty array, `'null'` only for the fix sketch), `searchId` (`searchId.current`), `pendingDebounce` (the trailing call the `use-debounce` timer holds, or `'none'`), and the search bar text `barText`. Each search the debounce starts takes a slot (`s1`..`s4`) that remembers its `currentSearchId`, its text and its phase: awaiting `searchLocal`, awaiting `searchRemote`, or settled.
+
+Text values: `''`, `' '` (trims to empty), `'a'`, `'b'`. `query()` is `text.trim()`.
+
+Events (exported actions):
+
+- `startSearch`: the native search bar's `onFocus` (only set while search is off) or the JS header's search button (only shown while search is off). Dispatches `START_SEARCH`, then calls `search('')`.
+- `typeText(text)`: the native bar's `onChangeText` or the JS `SearchHeader`'s `onSearchChangeText`, both `search`. Only while search is on. `search()` replaces the debounce's pending call (trailing edge, latest arguments).
+- `debounceFires`: the 500 ms timer runs the latest `useSearch` callback. If `state.searchEnabled` is false it returns; otherwise it bumps `searchId` and dispatches `SET_SEARCHING`. `use-debounce` calls the callback from the latest render (`funcRef`), so it reads the committed `searchEnabled`.
+- `searchLocalSettles(slot, empty | rooms | rejects)`: `searchLocal` resolves or rejects (WatermelonDB). Empty text returns every subscription, so `''` resolves `rooms` or, with no subscriptions at all, `empty`. A stale search (`currentSearchId !== searchId.current`) returns without dispatching. Otherwise `SEARCH_LOCAL`, or `SEARCH_FAILURE` on a rejection. For trimmed-empty text, `searchRemote` returns `localData` without awaiting the network, so `SEARCH_SUCCESS` lands in the same step: no event can run between those microtasks.
+- `searchRemoteSettles(slot, localData | spotlightAddsRooms)`: only for non-empty trimmed text. `searchRemote` never rejects: a spotlight failure, and a newer `searchRemote` cancelling it through the module-level `debounce('cancel')`, both resolve with `localData`. Stale → nothing; else `SEARCH_SUCCESS`.
+- `stopSearch(searchBarCancel | closeButton | serverChange)`: the native bar's `onCancel` (`resetSearch`), the tablet Cancel action or the JS close button (`stopSearch`), and the `useEffect(() => stopSearch, [server, stopSearch])` cleanup when the server changes (also while search is off). All dispatch `STOP_SEARCH`; none touches `searchId` or the pending debounce. The bar text goes back to `''`.
+
+`screen()` mirrors `RoomsListView`'s render: search on with `searchResults.length === 0` shows the full-screen `ActivityIndicator` while `searching`, else the "No rooms found" `BackgroundContainer`; otherwise the list (search results or subscriptions) with an `ActivityIndicator` footer while `searching`, also on the subscriptions list.
+
+Bookkeeping that is not code (the rules read it): `latestSearch` (the last search started since the last stop), `startedBeforeStop` (a search in flight when search stopped), `debounceArmedBeforeStop` (a debounce call pending when search stopped and not replaced since), `resultsFrom` (which search wrote the results on screen), `landedAfterStop`, `olderOverwroteNewer`.
+
+Constants: `CODE` (`'develop'` is the code at the sync commit; `'fixSketch'` is the intended fix as described below), `MAX_SEARCH_CALLS = 3` (calls to `search()` plus, in the sketch, opens), `MAX_STOPS = 2`, `SEARCH_LOCAL_CAN_REJECT` (set `false` in a copy to see paths that need no database failure).
+
+The fix sketch (`CODE = 'fixSketch'`): opening search dispatches `START_SEARCH` without `searching` and with results `null`, and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` sets results back to `null`; a stop bumps `searchId` and cancels the pending debounce. With results `null`, the screen shows neither spinner nor "No rooms found". This is a stand-in until the real fix lands; replace it with the real code then.
+
+## Rules
+
+| Rule                                  | Plain sentence                                                                                                              | Harm when broken                                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `loadingOnlyWhileTypedSearchInFlight` | `searching` (full-screen or footer spinner) is true only while the latest search, for non-empty trimmed text, is in flight. | Opening search, or clearing the text, shows a spinner though nothing is being searched.                           |
+| `noRoomsFoundOnlyAfterEmptyResult`    | "No rooms found" shows only when the empty results on screen were written by a search started since search was last opened. | "No rooms found" flashes as a placeholder before any result, or after a failed search, or from a pre-stop search. |
+| `noRoomsFoundMatchesCurrentText`      | Stricter: "No rooms found" shows only when the empty results came from a search for the text now in the bar.                | "No rooms found" for text the user has already changed, until the next search lands.                              |
+| `nothingLandsAfterStop`               | After a stop (Cancel, close, server change), no search that was in flight or waiting on the debounce dispatches anything.   | Old results, or another server's rooms, appear when search reopens; the spinner turns off for the wrong search.   |
+| `resultsFromLatestSearch`             | Only the latest started search writes results: an older, slower search never overwrites a newer one.                        | Results for text the user already replaced.                                                                       |
+
+`NoDeadlock` passes through `idle` (`@terminating`): no pending debounce and no search in flight.
+
+## When to run it
+
+When a diff touches a file in `metadata.covers`, adds a caller of `startSearch`, `search`, `resetSearch` or `stopSearch`, or changes `searchLocal`/`searchRemote` signatures or cancellation. Look functions up by name; lines move.
+
+## Run
+
+```sh
+.claude/skills/verify-rooms-list-search/check.sh            # the gate: anchors + one TLC run, about 5 s
+.claude/skills/verify-rooms-list-search/check.sh --model    # also bounds +1, the fix sketch and every mutant, about 100 s
+.claude/skills/verify-rooms-list-search/check.sh --rev <commit>   # read the anchors from a commit instead of the working tree
+```
+
+It runs `pnpm dlx tla-ts@0.0.10 roomsListSearch.ts -workers auto -continue` on a copy of the model in a fresh `mktemp -d` (printed first), so one run reports every broken rule. Output lines:
+
+- `DRIFT <file> ...`: a code line the model mirrors changed. The model may no longer describe the code: re-read the change and update the model.
+- `KNOWN <label>: breaks <rules>`: the broken rules match the recorded ones (`RECORDED_DEVELOP`, `RECORDED_FIX_SKETCH` in `check.sh`). `PASS` means none broke and none were recorded.
+- `FAIL <label>`: the broken rules differ from the recorded ones.
+- `CAUGHT`/`MISSED`/`STALE`/`DEADLOCK` (`--model`): each mutant in `check.sh` breaks one guard of the fix sketch and must break its rule. `STALE` means the mutated text is gone from the model.
+
+Exit 0 only when nothing drifted and every result matches; 1 on drift or a different result; 2 on a tool error.
+
+At the sync commit the gate exits 0 with `KNOWN current code: breaks loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop`. Those are findings in the code, recorded so the gate passes until they change.
+
+## Reading a result
+
+Read every result with `/statechart` on a copy of `model/roomsListSearch.ts` and `model/roomsListSearch.view.ts` in a `mktemp -d` (or under `.scratch/`): it gives each broken rule's shortest path as numbered steps such as "you open search", "the 500 ms debounce fires", "searchLocal settles by rejecting", "search stops: the server changes". The `tlc.out` from `check.sh` uses several workers and `-continue`, so its traces are not the shortest; use `/statechart` for paths.
+
+Then replay the path against the real hook in `app/views/RoomsListView/hooks/__tests__/useSearch.test.tsx` (`renderHook` with `searchLocal`/`searchRemote` mocked to deferred promises, fake timers for the 500 ms debounce, `act` around each step; run with `pnpm test -c ~/.config/jest/rocketchat.config.js app/views/RoomsListView/hooks/__tests__/useSearch.test.tsx`). If the path replays, the bug is in the code. If a step cannot happen in the code (a guard the model misses, or two steps the code runs in one microtask chain), the model is wrong: fix it and rerun. Never weaken a rule to make it pass.
+
+## Changing the verification
+
+When covered code changes on purpose:
+
+1. Mirror it in the model. Each model function is named after the code it mirrors: `dispatchStartSearch`, `dispatchSetSearching`, `dispatchSearchLocal`, `dispatchSearchSuccess`, `dispatchSearchFailure`, `dispatchStopSearch` are the reducer cases; `search`, `runSearch` (the debounced callback body up to the first await), `startSearch`, `stopSearch` (also `resetSearch` and the server effect), `isStale`, `searchLocalSettles`, `searchRemoteSettles` are the hook; `screen()` is `RoomsListView`'s render. Change only the `CODE === 'develop'` branches (or, when the real fix matches, delete the `develop` branches and keep the code under the sketch's branches, then set `CODE` accordingly).
+2. Update `ANCHORS` and `BLOCKS` in `check.sh` to the new lines.
+3. Rerun `check.sh --model`, read each changed result with `/statechart`, and update `RECORDED_DEVELOP` to what the new code breaks only after you have replayed or explained each rule. Retarget any `STALE` mutant at the new text of the same guard.
+4. Move the sync commit forward.
+
+When the intended fix lands, expect `noRoomsFoundMatchesCurrentText` to keep breaking unless the fix also hides stale empty results while a newer text waits on the debounce: the sketch breaks it with "you open search, you type 'a', the '' searchLocal settles with zero rooms" ("No rooms found" for 'a' before 'a' was searched). Whether that 500 ms window is acceptable is a product decision; record it either way.
+
+## Coverage
+
+Sync commit: `044a5baa950211195c9f7b101df29b54d2a2f5fb` (also `metadata.sync`). To list changes since:
+
+```sh
+git diff 044a5baa950211195c9f7b101df29b54d2a2f5fb -- app/views/RoomsListView/hooks/useSearch.ts app/views/RoomsListView/index.tsx app/views/RoomsListView/hooks/useNativeRoomsListHeader.tsx app/views/RoomsListView/hooks/useJsRoomsListHeader.tsx app/views/RoomsListView/components/Header.tsx app/views/RoomsListView/contexts/RoomsSearchProvider.tsx app/lib/methods/search.ts app/lib/methods/helpers/debounce.ts
+```
+
+| Code                                                                                                                                                      | Model                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `useSearch.ts` `searchReducer`, `initialState`                                                                                                            | `dispatch*` helpers, initial `searchEnabled`/`searching`/`searchResults`                       |
+| `useSearch.ts` debounced `search` (500 ms, `state.searchEnabled` check, `searchId`, `isStale`)                                                            | `search`, `debounceFires`, `runSearch`, `isStale`, `searchLocalSettles`, `searchRemoteSettles` |
+| `useSearch.ts` `startSearch`, `resetSearch`, `stopSearch`, server `useEffect`                                                                             | `startSearch`, `stopSearch(caller)`                                                            |
+| `index.tsx` `RoomsListView` render from `searchEnabled`, `searching`, `searchResults`                                                                     | `screen()`                                                                                     |
+| `useNativeRoomsListHeader.tsx` `onFocus`, `onChangeText`, `onCancel`, `cancelSearchAction`                                                                | guards of `startSearch`, `typeText`, `stopSearch('searchBarCancel' / 'closeButton')`           |
+| `useJsRoomsListHeader.tsx` search `onPress`, close button; `Header.tsx` `SearchHeader`                                                                    | `startSearch`, `stopSearch('closeButton')`, `typeText`                                         |
+| `search.ts` `localSearchSubscription` (trim, empty text matches all), `searchRemote` (spotlight only for trimmed text, cancel, catch returns `localData`) | outcomes of `searchLocalSettles` and `searchRemoteSettles`, the one-step `''` search           |
+| `debounce.ts` `useDebounce` → `useDebouncedCallback` (trailing, latest callback)                                                                          | `pendingDebounce`                                                                              |
+
+Move the sync commit, here and in `metadata.sync`, only to a pushed commit, after you have read the covered code there and confirmed the model describes it (or updated it and rerun).
+
+## Not covered
+
+- Bounds: 3 calls to `search()` (opens plus typed changes), 2 stops, 4 texts. `--model` reruns with 4 calls (and 3 stops for the sketch) and must give the same broken rules.
+- `use-debounce` timing beyond "the pending call fires some time later"; `maxWait` and leading edge are unused. Unmount cancelling the timer is not modelled.
+- React rendering details: each step is one committed state; batching inside a step is assumed.
+- What results contain beyond empty or not; `announceSearchResultsForAccessibility`; scrolling, `keyExtractor` and `SectionRevealFooter`.
+- Native search bar quirks (an `onChangeText('')` fired by `cancelSearch()`, focus without typing on Android).
+- Which server's database a search reads: a server change is a stop; the rule `nothingLandsAfterStop` stands for "another server's rooms land".
