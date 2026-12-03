@@ -47,6 +47,7 @@ describe('videoConfJoin', () => {
 				onlyAudio: false,
 				videoConf: true
 			});
+			expect(openLink).not.toHaveBeenCalled();
 		});
 
 		test('opens any other provider as a link', async () => {
@@ -105,6 +106,16 @@ describe('videoConfJoin', () => {
 			expect(showErrorAlert).not.toHaveBeenCalled();
 		});
 
+		test('does nothing when the server refuses the join', async () => {
+			mockedJoin.mockResolvedValue({ success: false });
+
+			await videoConfJoin('call1', true, true);
+
+			expect(showErrorAlert).not.toHaveBeenCalled();
+			expect(openLink).not.toHaveBeenCalled();
+			expect(navigation.navigate).not.toHaveBeenCalled();
+		});
+
 		test('still opens jitsi when permission requesting fails', async () => {
 			(requestVoipCallPermissions as jest.Mock).mockRejectedValueOnce(new Error('denied'));
 
@@ -125,6 +136,35 @@ describe('videoConfJoin', () => {
 
 		afterEach(() => {
 			usePexipCallStore.getState().leave();
+		});
+
+		test.each(['pexip', 'Pexip', 'PEXIP', 'pexip-infinity'])('opens the %s provider in the in-app call', async providerName => {
+			mockedJoin.mockResolvedValue({ success: true, url: PEXIP_URL, providerName });
+
+			await videoConfJoin('call1', true, true, { rid: 'GENERAL' });
+
+			expect(usePexipCallStore.getState()).toMatchObject({
+				call: { callId: 'call1', url: PEXIP_URL, rid: 'GENERAL', server: 'https://open.rocket.chat' },
+				layout: 'full'
+			});
+			expect(openLink).not.toHaveBeenCalled();
+			expect(navigation.navigate).not.toHaveBeenCalled();
+		});
+
+		test('brings the active call back to full screen without joining again', async () => {
+			await videoConfJoin('call1', true, true, { rid: 'GENERAL' });
+			const startedAt = usePexipCallStore.getState().call?.startedAt ?? 0;
+			usePexipCallStore.getState().split();
+			jest.clearAllMocks();
+			const now = jest.spyOn(Date, 'now').mockReturnValue(startedAt + 60_000);
+
+			await videoConfJoin('call1', true, true, { rid: 'GENERAL' });
+
+			expect(mockedCapabilities).not.toHaveBeenCalled();
+			expect(mockedJoin).not.toHaveBeenCalled();
+			expect(usePexipCallStore.getState().layout).toBe('full');
+			expect(usePexipCallStore.getState().call?.startedAt).toBe(startedAt);
+			now.mockRestore();
 		});
 
 		test('requests voip permissions before opening the call', async () => {
