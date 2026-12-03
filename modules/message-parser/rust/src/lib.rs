@@ -9,8 +9,7 @@ const PARSE_THREAD_STACK_BYTES: usize = 8 * 1024 * 1024;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MessageParserStatus {
     Ok = 0,
-    InvalidOptions = 1,
-    Failed = 2,
+    Failed = 1,
 }
 
 #[repr(C)]
@@ -21,7 +20,11 @@ pub struct MessageParserOutput {
 }
 
 impl MessageParserOutput {
-    fn new(status: MessageParserStatus, text: String) -> Self {
+    fn new(result: Result<String, String>) -> Self {
+        let (status, text) = match result {
+            Ok(json) => (MessageParserStatus::Ok, json),
+            Err(message) => (MessageParserStatus::Failed, message),
+        };
         let bytes = Box::into_raw(text.into_bytes().into_boxed_slice());
         MessageParserOutput {
             status,
@@ -31,11 +34,9 @@ impl MessageParserOutput {
     }
 }
 
-fn parse_to_json(input: &[u8], options_json: &[u8]) -> (MessageParserStatus, String) {
-    let options: Options = match serde_json::from_slice(options_json) {
-        Ok(options) => options,
-        Err(error) => return (MessageParserStatus::InvalidOptions, error.to_string()),
-    };
+fn parse_to_json(input: &[u8], options_json: &[u8]) -> Result<String, String> {
+    let options: Options = serde_json::from_slice(options_json)
+        .map_err(|error| format!("Invalid message parser options: {error}"))?;
     let text = String::from_utf8_lossy(input).into_owned();
 
     let parse_thread = thread::Builder::new()
@@ -43,12 +44,13 @@ fn parse_to_json(input: &[u8], options_json: &[u8]) -> (MessageParserStatus, Str
         .stack_size(PARSE_THREAD_STACK_BYTES)
         .spawn(move || serde_json::to_string(&parse(&text, &options)));
 
-    match parse_thread.map(|handle| handle.join()) {
-        Ok(Ok(Ok(json))) => (MessageParserStatus::Ok, json),
-        Ok(Ok(Err(error))) => (MessageParserStatus::Failed, error.to_string()),
-        Ok(Err(panic)) => (MessageParserStatus::Failed, panic_message(panic.as_ref())),
-        Err(error) => (MessageParserStatus::Failed, error.to_string()),
-    }
+    let failure = match parse_thread.map(|handle| handle.join()) {
+        Ok(Ok(Ok(json))) => return Ok(json),
+        Ok(Ok(Err(error))) => error.to_string(),
+        Ok(Err(panic)) => panic_message(panic.as_ref()),
+        Err(error) => error.to_string(),
+    };
+    Err(format!("Message parser failed: {failure}"))
 }
 
 fn panic_message(panic: &(dyn Any + Send)) -> String {
@@ -77,11 +79,10 @@ pub unsafe extern "C" fn rocketchat_message_parser_parse(
     options_json: *const u8,
     options_json_length: usize,
 ) -> MessageParserOutput {
-    let (status, text) = parse_to_json(
+    MessageParserOutput::new(parse_to_json(
         borrowed_bytes(input, input_length),
         borrowed_bytes(options_json, options_json_length),
-    );
-    MessageParserOutput::new(status, text)
+    ))
 }
 
 /// # Safety
@@ -89,12 +90,10 @@ pub unsafe extern "C" fn rocketchat_message_parser_parse(
 /// `output` must come from `rocketchat_message_parser_parse` and be freed once.
 #[no_mangle]
 pub unsafe extern "C" fn rocketchat_message_parser_free(output: MessageParserOutput) {
-    if !output.bytes.is_null() {
-        drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(
-            output.bytes,
-            output.length,
-        )));
-    }
+    drop(Box::from_raw(std::ptr::slice_from_raw_parts_mut(
+        output.bytes,
+        output.length,
+    )));
 }
 
 #[cfg(test)]
@@ -102,8 +101,7 @@ mod tests {
     use super::*;
 
     fn parse_json(input: &str, options_json: &str) -> serde_json::Value {
-        let (status, json) = parse_to_json(input.as_bytes(), options_json.as_bytes());
-        assert_eq!(status, MessageParserStatus::Ok, "{json}");
+        let json = parse_to_json(input.as_bytes(), options_json.as_bytes()).unwrap();
         serde_json::from_str(&json).unwrap()
     }
 
@@ -128,8 +126,7 @@ mod tests {
 
     #[test]
     fn replaces_invalid_utf8_instead_of_failing() {
-        let (status, json) = parse_to_json(b"a\xED\xA0\x80b", b"{}");
-        assert_eq!(status, MessageParserStatus::Ok);
+        let json = parse_to_json(b"a\xED\xA0\x80b", b"{}").unwrap();
         assert!(json.contains("a\u{FFFD}\u{FFFD}\u{FFFD}b"));
     }
 

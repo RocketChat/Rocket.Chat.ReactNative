@@ -87,7 +87,11 @@ fn every_input_returns_owned_utf8_that_frees_cleanly() {
         let (status, text) = parse_through_c_abi(&input, invalid_options.as_bytes());
         assert_eq!(
             status,
-            MessageParserStatus::InvalidOptions,
+            MessageParserStatus::Failed,
+            "{invalid_options}: {text}"
+        );
+        assert!(
+            text.starts_with("Invalid message parser options: "),
             "{invalid_options}: {text}"
         );
     }
