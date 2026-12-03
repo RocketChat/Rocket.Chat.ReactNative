@@ -41,8 +41,8 @@ ANCHORS=(
 	"$USE_SEARCH|const runSearch = useCallback(async (text: string) => {"
 	"$USE_SEARCH|searchId.current += 1;"
 	"$USE_SEARCH|const isStale = () => currentSearchId !== searchId.current;"
-	"$USE_SEARCH|const searchesRemote = text.trim().length > 0;"
-	"$USE_SEARCH|dispatch({ type: 'SET_SEARCHING', payload: searchesRemote });"
+	"$USE_SEARCH|const hasQuery = text.trim().length > 0;"
+	"$USE_SEARCH|dispatch({ type: 'SET_SEARCHING', payload: hasQuery });"
 	"$USE_SEARCH|const localData = await searchLocal({ text });"
 	"$USE_SEARCH|dispatch({ type: 'SEARCH_LOCAL', payload: localData as IRoomItem[] });"
 	"$USE_SEARCH|const result = await searchRemote({ text, localData });"
@@ -74,8 +74,10 @@ ANCHORS=(
 
 BLOCKS=(
 	"$USE_SEARCH|case 'START_SEARCH':|4|searchEnabled: true|START_SEARCH no longer only sets searchEnabled: true"
-	"$USE_SEARCH|const startSearch = useCallback(() => {|3|search.cancel();|startSearch no longer cancels the pending debounce before the immediate empty-text search"
+	"$USE_SEARCH|const startSearch = useCallback(() => {|2|runSearch('');|startSearch no longer runs the empty-text search at once"
 	"$USE_SEARCH|const resetSearch = useCallback(() => {|1|searchId.current += 1;|resetSearch no longer bumps searchId"
+	"$USE_SEARCH|const resetSearch = useCallback(() => {|2|search.cancel();|resetSearch no longer cancels the pending debounce"
+	"$USE_SEARCH|case 'SEARCH_FAILURE':|5|searchResults: state.searchResults ?? []|SEARCH_FAILURE no longer turns not-loaded results into []"
 	"$USE_SEARCH|const localData = await searchLocal({ text });|1|if (isStale()) return;|the stale guard right after searchLocal is gone"
 	"$USE_SEARCH|const result = await searchRemote({ text, localData });|1|if (isStale()) return;|the stale guard right after searchRemote is gone"
 	"$USE_SEARCH|} catch (e) {|1|if (isStale()) return;|the stale guard before SEARCH_FAILURE is gone"
@@ -198,19 +200,15 @@ if $CHECK_MODEL; then
 		"	if (stale) return;
 	dispatchSearchSuccess(slot, payload);" "	dispatchSearchSuccess(slot, payload);"
 	mutant "stop-keeps-searchId" nothingLandsAfterStop \
-		"	if (CODE !== 'develop') {
-		searchId += 1;
-	}" ""
-	mutant "start-keeps-pending-debounce" nothingLandsAfterStop \
-		"		pendingDebounce = 'none';
-		searchCalls += 1;" "		searchCalls += 1;"
+		"		searchId += 1;
+		pendingDebounce = 'none';" "		pendingDebounce = 'none';"
 	mutant "empty-text-search-keeps-searching" loadingOnlyWhileTypedSearchInFlight \
 		"dispatchSetSearching(slot, query(text) !== '');" "if (query(text) !== '') dispatchSetSearching(slot, true);"
 	mutant "searching-for-empty-text" loadingOnlyWhileTypedSearchInFlight \
 		"dispatchSetSearching(slot, query(text) !== '');" "dispatchSetSearching(slot, true);"
-	mutant "debounce-ignores-searchEnabled" nothingLandsAfterStop \
-		"	pendingDebounce = 'none';
-	if (!searchEnabled) return;" "	pendingDebounce = 'none';"
+	mutant "stop-keeps-pending-debounce" nothingLandsAfterStop \
+		"		searchId += 1;
+		pendingDebounce = 'none';" "		searchId += 1;"
 	mutant "empty-array-placeholder" noRoomsFoundOnlyAfterEmptyResult \
 		"let searchResults: Results = CODE === 'develop' ? 'empty' : 'null';" "let searchResults: Results = 'empty';" \
 		"	searchResults = CODE === 'develop' ? 'empty' : 'null';

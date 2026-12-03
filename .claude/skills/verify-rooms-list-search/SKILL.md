@@ -13,7 +13,7 @@ metadata:
     - app/lib/methods/helpers/debounce.ts
   check: $SKILL_DIR/check.sh
   check-model: $SKILL_DIR/check.sh --model
-  sync: 0c1d53c2aae5017d39094691014fd9fefe116f7b
+  sync: 906a22792c8a1dba4e9c65b184598be2427416b4
 ---
 
 # Verify the Rooms list search
@@ -30,10 +30,11 @@ Events (exported actions):
 
 - `startSearch`: the native search bar's `onFocus` (only set while search is off) or the JS header's search button (only shown while search is off). Dispatches `START_SEARCH`, cancels the pending debounce (`search.cancel()`), then calls `runSearch('')` at once. `runSearch` has no `searchEnabled` check.
 - `typeText(text)`: the native bar's `onChangeText` or the JS `SearchHeader`'s `onSearchChangeText`, both `search`. Only while search is on. `search()` replaces the debounce's pending call (trailing edge, latest arguments).
-- `debounceFires`: the 500 ms timer runs the debounced wrapper, which returns if `state.searchEnabled` is false and otherwise calls `runSearch(text)`: bump `searchId`, dispatch `SET_SEARCHING` with `text.trim().length > 0`. The wrapper closes over its render's `state.searchEnabled`; `use-debounce` 9 stores the latest wrapper in a ref from a `useEffect`, so the timer reads the `searchEnabled` of the last committed render. The model assumes no timer runs between a `STOP_SEARCH` dispatch and that render's effects (see Not covered).
+- `debounceFires`: the 500 ms timer runs the debounced wrapper, which returns if `state.searchEnabled` is false and otherwise calls `runSearch(text)`: bump `searchId`, dispatch `SET_SEARCHING` with `text.trim().length > 0`. The wrapper closes over its render's `state.searchEnabled`; `use-debounce` stores the latest wrapper in a ref from an effect, so the timer reads the `searchEnabled` of the last committed render. `debounceSeesOpenSearch` models that gap: a server-change stop (dispatched from an effect cleanup, not a discrete event) leaves it true until `rerender` runs, and while it is true the wrapper still sees search open.
+- `rerender`: the render after a server-change stop commits and `use-debounce` picks up the wrapper that sees search closed.
 - `searchLocalSettles(slot, empty | rooms | rejects)`: `searchLocal` resolves or rejects (WatermelonDB). Empty text returns every subscription, so `''` resolves `rooms` or, with no subscriptions at all, `empty`. A stale search (`currentSearchId !== searchId.current`) returns without dispatching. Otherwise `SEARCH_LOCAL`, or `SEARCH_FAILURE` on a rejection. For trimmed-empty text, `searchRemote` returns `localData` without awaiting the network, so `SEARCH_SUCCESS` lands in the same step: no event can run between those microtasks.
 - `searchRemoteSettles(slot, localData | spotlightAddsRooms)`: only for non-empty trimmed text. `searchRemote` never rejects: a spotlight failure, and a newer `searchRemote` cancelling it through the module-level `debounce('cancel')`, both resolve with `localData`. Stale → nothing; else `SEARCH_SUCCESS`.
-- `stopSearch(searchBarCancel | closeButton | serverChange)`: the native bar's `onCancel` (`resetSearch`), the tablet Cancel action or the JS close button (`stopSearch`), and the `useEffect(() => stopSearch, [server, stopSearch])` cleanup when the server changes (also while search is off). All go through `resetSearch`, which bumps `searchId` and dispatches `STOP_SEARCH` (back to `initialState`); none touches the pending debounce. The bar text goes back to `''`.
+- `stopSearch(searchBarCancel | closeButton | serverChange)`: the native bar's `onCancel` (`resetSearch`), the tablet Cancel action or the JS close button (`stopSearch`), and the `useEffect(() => stopSearch, [server, stopSearch])` cleanup when the server changes (also while search is off). All go through `resetSearch`, which bumps `searchId`, cancels the pending debounce and dispatches `STOP_SEARCH` (back to `initialState`). The bar text goes back to `''`.
 
 `screen()` mirrors `RoomsListView`'s render: search on with `searchResults?.length === 0` (an empty array, not `undefined`) shows the full-screen `ActivityIndicator` while `searching`, else the "No rooms found" `BackgroundContainer`; otherwise the list (search results, possibly `undefined` and so empty, or subscriptions) with an `ActivityIndicator` footer while `searching`, also on the subscriptions list.
 
@@ -41,7 +42,7 @@ Bookkeeping that is not code (the rules read it): `latestSearch` (the last searc
 
 Constants: `CODE` (`'current'` is the code at the sync commit; `'develop'` is the code before the open-search fix, at 044a5baa95, kept to show what the fix changed), `MAX_SEARCH_CALLS = 3` (calls to `search()` plus opens), `MAX_STOPS = 2`, `SEARCH_LOCAL_CAN_REJECT` (set `false` in a copy to see paths that need no database failure).
 
-The current code (`CODE = 'current'`): opening search dispatches `START_SEARCH`, which only sets `searchEnabled`, cancels the pending debounce and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` resets to the initial state (results `undefined`); `resetSearch` bumps `searchId`. A debounced call still pending after a stop returns at `if (!state.searchEnabled) return;`, or is cancelled when search reopens. With results `undefined`, the screen shows neither spinner nor "No rooms found".
+The current code (`CODE = 'current'`): opening search dispatches `START_SEARCH`, which only sets `searchEnabled`, and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` resets to the initial state (results `undefined`); `SEARCH_FAILURE` turns results not loaded yet into `[]`, so a failed first search shows "No rooms found" instead of a blank list. `resetSearch` bumps `searchId` and cancels the pending debounce; the cancel is what stops a search typed just before a server change, whose timer can still see search open. With that cancel, the wrapper's `state.searchEnabled` check is a second guard no reachable order needs, so no mutant targets it (removing it is not caught). With results `undefined`, the screen shows neither spinner nor "No rooms found".
 
 ## Rules
 
@@ -120,7 +121,7 @@ Move the sync commit, here and in `metadata.sync`, only to a pushed commit, afte
 
 - Bounds: 3 calls to `search()` (opens plus typed changes), 2 stops, 4 texts. `--model` reruns with 4 calls and 3 stops and must give the same broken rules.
 - `use-debounce` timing beyond "the pending call fires some time later"; `maxWait` and leading edge are unused. Unmount cancelling the timer is not modelled.
-- React rendering details: each step is one committed state; batching inside a step is assumed. In particular a debounce timer that fires after a `STOP_SEARCH` dispatch but before that render's effects update `use-debounce`'s callback ref would read `searchEnabled: true`, call `runSearch` after `resetSearch`'s `searchId` bump, and land results after the stop. The model assumes that window is closed: discrete events (Cancel, close) render and flush effects synchronously, and the server-change cleanup's update is flushed by the scheduler before timers.
+- React rendering details: each step is one committed state; batching inside a step is assumed. The one render gap modelled is the stale debounce wrapper after a server-change stop (`debounceSeesOpenSearch`); Cancel and close are discrete events whose render and effects flush synchronously.
 - What results contain beyond empty or not; `announceSearchResultsForAccessibility`; scrolling, `keyExtractor` and `SectionRevealFooter`.
 - Native search bar quirks (an `onChangeText('')` fired by `cancelSearch()`, focus without typing on Android).
 - Which server's database a search reads: a server change is a stop; the rule `nothingLandsAfterStop` stands for "another server's rooms land".

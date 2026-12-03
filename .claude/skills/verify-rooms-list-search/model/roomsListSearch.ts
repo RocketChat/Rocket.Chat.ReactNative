@@ -28,6 +28,7 @@ let searchResults: Results = CODE === 'develop' ? 'empty' : 'null';
 let searchId = 0;
 let pendingDebounce: Text | 'none' = 'none';
 let barText: Text = 'empty';
+let debounceSeesOpenSearch = false;
 
 let searchCalls = 0;
 let stops = 0;
@@ -92,6 +93,10 @@ const dispatchSearchSuccess = (slot: Slot, payload: Results) => {
 const dispatchSearchFailure = (slot: Slot) => {
 	noteDispatchFrom(slot);
 	searching = false;
+	if (CODE !== 'develop' && searchResults === 'null') {
+		noteResultsFrom(slot);
+		searchResults = 'empty';
+	}
 };
 
 const dispatchStopSearch = () => {
@@ -129,7 +134,6 @@ export const startSearch = () => {
 	if (CODE === 'develop') {
 		search('empty');
 	} else {
-		pendingDebounce = 'none';
 		searchCalls += 1;
 		runSearch('empty');
 	}
@@ -141,11 +145,16 @@ export const typeText = (text: Text) => {
 	search(text);
 };
 
+export const rerender = () => {
+	if (!debounceSeesOpenSearch) return;
+	debounceSeesOpenSearch = false;
+};
+
 export const debounceFires = () => {
 	if (pendingDebounce === 'none') return;
 	const text = pendingDebounce;
 	pendingDebounce = 'none';
-	if (!searchEnabled) return;
+	if (!searchEnabled && !debounceSeesOpenSearch) return;
 	landedAfterStop = landedAfterStop || debounceArmedBeforeStop;
 	runSearch(text);
 };
@@ -196,9 +205,11 @@ export const stopSearch = (caller: StopCaller) => {
 	};
 	debounceArmedBeforeStop = pendingDebounce !== 'none';
 	latestSearch = 'none';
+	debounceSeesOpenSearch = caller === 'serverChange' && searchEnabled;
 	dispatchStopSearch();
 	if (CODE !== 'develop') {
 		searchId += 1;
+		pendingDebounce = 'none';
 	}
 };
 
@@ -223,7 +234,7 @@ const shownResultsResolvedThisOpen = () => resultsFrom !== 'none' && !startedBef
 /** Opening search never shows a loading indicator while the text is empty: `searching` is true only while the latest search, for non-empty trimmed text, is in flight. */
 export const loadingOnlyWhileTypedSearchInFlight = () => !searching || latestSearchInFlightForTypedText();
 
-/** "No rooms found" is shown only after a search started since search was opened has resolved with zero results, never as a placeholder. */
+/** "No rooms found" is shown only after a search started since search was opened has resolved with zero results, or failed before any results were shown; never as a placeholder. */
 export const noRoomsFoundOnlyAfterEmptyResult = () =>
 	screen() !== 'noRoomsFound' || (shownResultsResolvedThisOpen() && searchResults === 'empty');
 
