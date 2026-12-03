@@ -11,7 +11,9 @@ const screenLabel = (vars: Vars) => {
 };
 
 const searchesLabel = (vars: Vars) => {
-	const inFlight = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'].filter(slot => vars.phase[slot] === 'local' || vars.phase[slot] === 'remote');
+	const inFlight = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'].filter(
+		slot => vars.phase[slot] === 'local' || vars.phase[slot] === 'remote'
+	);
 	if (!inFlight.length) return 'no search in flight';
 	return inFlight
 		.map(
