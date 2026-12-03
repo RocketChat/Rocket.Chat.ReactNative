@@ -38,7 +38,7 @@ export const FormContainerInner = ({
 
 const FormContainer = ({ children, testID, showAppVersion = true, ...props }: IFormContainer): ReactElement => {
 	const { colors } = useTheme();
-	const { minHeight, bottomPadding, onLayout } = useNativeHeaderContentFill();
+	const { minHeight, bottomPadding, onLayout } = useNativeHeaderContentFill(24);
 	const backgroundColor = screenBackgroundColor(colors, 'surfaceRoom');
 
 	return (

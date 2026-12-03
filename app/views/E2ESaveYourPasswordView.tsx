@@ -4,7 +4,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { StackActions, useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { encryptionSetBanner } from '../actions/encryption';
 import Button from '../containers/Button';
@@ -21,8 +20,9 @@ import UserPreferences from '../lib/methods/userPreferences';
 import { type E2ESaveYourPasswordStackParamList } from '../stacks/types';
 import { useTheme } from '../theme';
 import sharedStyles from './Styles';
-import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
 import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { useNativeHeaderContentFill } from '~/lib/hooks/useNativeHeaderContentFill';
 
 const styles = StyleSheet.create({
 	container: {
@@ -67,7 +67,7 @@ const E2ESaveYourPasswordView = () => {
 	const dispatch = useDispatch();
 	const [password, setPassword] = useState('');
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const { minHeight, bottomPadding, onLayout } = useNativeHeaderContentFill(0);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
@@ -109,8 +109,13 @@ const E2ESaveYourPasswordView = () => {
 			<ScrollView
 				{...scrollPersistTaps}
 				style={sharedStyles.container}
-				contentContainerStyle={[sharedStyles.containerScrollView, { flexGrow: 1, paddingBottom: bottom }]}>
-				<NativeHeaderSpacer />
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				onLayout={onLayout}
+				contentContainerStyle={[
+					sharedStyles.containerScrollView,
+					minHeight ? { minHeight } : { flexGrow: 1 },
+					{ paddingBottom: bottomPadding }
+				]}>
 				<View style={styles.container}>
 					<View style={{ flex: 1, gap: 64 }}>
 						<Text style={[styles.warning, { color: colors.fontDanger }]}>{I18n.t('Save_Your_Encryption_Password_warning')}</Text>
