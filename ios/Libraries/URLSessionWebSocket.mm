@@ -8,7 +8,7 @@
 @end
 
 static const NSTimeInterval kClosePongTimeout = 5;
-static const NSInteger kInvalidStateErrorCode = 2134;
+static const NSInteger kBadResponseErrorCode = 2132;
 
 @implementation URLSessionWebSocket {
   NSURLRequest *_request;
@@ -101,21 +101,9 @@ static const NSInteger kInvalidStateErrorCode = 2134;
   }];
 }
 
-- (BOOL)isOpenForCall:(NSString *)call error:(NSError **)error
-{
-  if (_state == SR_OPEN) {
-    return YES;
-  }
-  if (error) {
-    NSString *description = [NSString stringWithFormat:@"Invalid State: Cannot call `%@` until connection is open.", call];
-    *error = [NSError errorWithDomain:SRWebSocketErrorDomain code:kInvalidStateErrorCode userInfo:@{ NSLocalizedDescriptionKey: description }];
-  }
-  return NO;
-}
-
 - (BOOL)sendMessage:(NSURLSessionWebSocketMessage *)message error:(NSError **)error
 {
-  if (![self isOpenForCall:@"send" error:error]) {
+  if (_state != SR_OPEN) {
     return NO;
   }
   [_task sendMessage:message completionHandler:^(NSError *sendError) {}];
@@ -139,7 +127,7 @@ static const NSInteger kInvalidStateErrorCode = 2134;
 
 - (BOOL)sendPing:(NSData *)data error:(NSError **)error
 {
-  if (![self isOpenForCall:@"sendPing" error:error]) {
+  if (_state != SR_OPEN) {
     return NO;
   }
   [_task sendPingWithPongReceiveHandler:^(NSError *pingError) {}];
@@ -166,7 +154,6 @@ static const NSInteger kInvalidStateErrorCode = 2134;
   }
   // Cancelling the task can drop messages that are still being written, and a send's completion handler
   // fires before they are. Frames are read in order, so a pong means the server has everything sent before it.
-  // Until the pong arrives, any close is reported as not clean.
   _deliveryUnconfirmed = YES;
   __weak __typeof(self) weakSelf = self;
   [_task sendPingWithPongReceiveHandler:^(NSError *pingError) {
@@ -258,7 +245,24 @@ static const NSInteger kInvalidStateErrorCode = 2134;
     [self didCloseWithCode:SRStatusCodeAbnormal reason:nil wasClean:NO];
     return;
   }
+  if (_state == SR_CONNECTING) {
+    error = [URLSessionWebSocket upgradeFailureForTask:task underlyingError:error];
+  }
   [self didFailWithError:error];
+}
+
++ (NSError *)upgradeFailureForTask:(NSURLSessionTask *)task underlyingError:(NSError *)error
+{
+  if (![task.response isKindOfClass:[NSHTTPURLResponse class]]) {
+    return error;
+  }
+  NSInteger statusCode = ((NSHTTPURLResponse *)task.response).statusCode;
+  NSString *description = [NSString stringWithFormat:@"Received bad response code from server: %ld.", (long)statusCode];
+  return [NSError errorWithDomain:SRWebSocketErrorDomain code:kBadResponseErrorCode userInfo:@{
+    NSLocalizedDescriptionKey: description,
+    SRHTTPResponseErrorKey: @(statusCode),
+    NSUnderlyingErrorKey: error
+  }];
 }
 
 - (void)URLSession:(NSURLSession *)session
