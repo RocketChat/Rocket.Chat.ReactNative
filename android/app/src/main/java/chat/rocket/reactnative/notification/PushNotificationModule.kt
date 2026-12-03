@@ -86,7 +86,7 @@ class PushNotificationModule(reactContext: ReactApplicationContext) : NativePush
         try {
             val manager = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.activeNotifications
-                .filter { VoipNotification.incomingCallPayload(it) == null }
+                .filter { VoipNotification.incomingCallPayload(it)?.isExpired() != false }
                 .forEach { manager.cancel(it.tag, it.id) }
             promise.resolve(null)
         } catch (e: Exception) {
