@@ -108,12 +108,7 @@
   if (![challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodClientCertificate]) {
     return nil;
   }
-  return [self clientCertificateCredentialForHost:challenge.protectionSpace.host];
-}
-
-+ (nullable NSURLCredential *)clientCertificateCredentialForHost:(NSString *)host
-{
-  NSString *clientSSL = [[self getMMKVInstance] stringForKey:host];
+  NSString *clientSSL = [[self getMMKVInstance] stringForKey:challenge.protectionSpace.host];
   if (!clientSSL) {
     return nil;
   }

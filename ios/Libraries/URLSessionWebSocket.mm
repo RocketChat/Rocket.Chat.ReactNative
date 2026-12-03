@@ -267,11 +267,7 @@ static const NSInteger kInvalidStateErrorCode = 2134;
       completionHandler:(void (^)(NSURLSessionAuthChallengeDisposition disposition, NSURLCredential *credential))completionHandler
 {
   NSURLCredential *credential = [Challenge clientCertificateCredential:challenge];
-  if (credential) {
-    completionHandler(NSURLSessionAuthChallengeUseCredential, credential);
-    return;
-  }
-  completionHandler(NSURLSessionAuthChallengePerformDefaultHandling, nil);
+  completionHandler(credential ? NSURLSessionAuthChallengeUseCredential : NSURLSessionAuthChallengePerformDefaultHandling, credential);
 }
 
 @end
