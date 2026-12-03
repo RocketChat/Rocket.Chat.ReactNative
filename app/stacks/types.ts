@@ -292,6 +292,17 @@ export type E2EEnterYourPasswordStackParamList = {
 	E2EEncryptionSecurityView: undefined;
 };
 
+export type JitsiMeetViewParams = {
+	rid?: string;
+	url: string;
+	onlyAudio?: boolean;
+	videoConf?: boolean;
+};
+
+export type VideoConfWebViewParams = {
+	url: string;
+};
+
 export type InsideStackParamList = {
 	DrawerNavigator: NavigatorScreenParams<DrawerParamList>;
 	NewMessageStackNavigator: NavigatorScreenParams<NewMessageStackParamList>;
@@ -314,15 +325,8 @@ export type InsideStackParamList = {
 		data: any;
 	};
 	CallView: undefined;
-	JitsiMeetView: {
-		rid: string;
-		url: string;
-		onlyAudio?: boolean;
-		videoConf?: boolean;
-	};
-	VideoConfWebView: {
-		url: string;
-	};
+	JitsiMeetView: JitsiMeetViewParams;
+	VideoConfWebView: VideoConfWebViewParams;
 	ConferenceView: undefined;
 };
 

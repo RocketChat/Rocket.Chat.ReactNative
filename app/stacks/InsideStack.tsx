@@ -133,7 +133,6 @@ const CreateChannelViewScreen = CreateChannelView as any;
 const AddChannelTeamViewScreen = AddChannelTeamView as any;
 const AddExistingChannelViewScreen = AddExistingChannelView as any;
 const CannedResponseDetailScreen = CannedResponseDetail as any;
-const JitsiMeetViewScreen = JitsiMeetView as any;
 const ConferenceViewScreen = ConferenceView as any;
 const ChangeAvatarViewScreen = ChangeAvatarView as any;
 const UserNotificationPrefViewScreen: ComponentType<StaticScreenProps<undefined>> = UserNotificationPrefView as any;
@@ -396,7 +395,7 @@ const InsideStack = createNativeStackNavigator({
 			options: { headerShown: false }
 		}),
 		JitsiMeetView: createNativeStackScreen({
-			screen: JitsiMeetViewScreen,
+			screen: JitsiMeetView,
 			options: { headerShown: false, animation: isIOS ? 'default' : 'none' }
 		}),
 		VideoConfWebView: createNativeStackScreen({

@@ -15,6 +15,7 @@ import { type CreateCategoryViewParams } from '~/views/CreateCategoryView';
 import { type NewMessageViewParams } from '~/views/NewMessageView';
 import { type CategoryRoomsViewParams } from '~/views/CreateCategoryView/CategoryRoomsView';
 import { type ConfirmCategoryViewParams } from '~/views/CreateCategoryView/ConfirmCategoryView';
+import { type JitsiMeetViewParams, type VideoConfWebViewParams } from '~/stacks/types';
 
 export type MasterDetailChatsStackParamList = {
 	RoomView: {
@@ -231,14 +232,8 @@ export type MasterDetailInsideStackParamList = {
 	ModalBlockView: {
 		data: any; // TODO: Change
 	};
-	JitsiMeetView: {
-		rid: string;
-		url: string;
-		onlyAudio?: boolean;
-	};
-	VideoConfWebView: {
-		url: string;
-	};
+	JitsiMeetView: JitsiMeetViewParams;
+	VideoConfWebView: VideoConfWebViewParams;
 	ConferenceView: undefined;
 	ShareView: {
 		attachments: IAttachment[];
