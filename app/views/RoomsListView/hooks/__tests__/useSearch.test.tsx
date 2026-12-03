@@ -114,17 +114,18 @@ describe('RoomsListView useSearch', () => {
 		expect(result.current.searchResults).toBeUndefined();
 	});
 
-	it('drops a typed search still waiting on the debounce when search stops', async () => {
+	it('runs one empty search when search reopens right after the native bar clears its text on cancel', async () => {
 		const { result } = renderSearch();
 
 		act(() => result.current.startSearch());
 		await waitFor(() => expect(result.current.searchResults).toEqual([]));
 		mockedSearchLocal.mockClear();
-		act(() => result.current.search('gen'));
 		act(() => result.current.resetSearch());
+		act(() => result.current.search(''));
+		act(() => result.current.startSearch());
 		await flushDebounce();
 
-		expect(mockedSearchLocal).not.toHaveBeenCalled();
+		expect(mockedSearchLocal).toHaveBeenCalledTimes(1);
 	});
 
 	it('cancels the system search bar and leaves search mode when search stops', () => {

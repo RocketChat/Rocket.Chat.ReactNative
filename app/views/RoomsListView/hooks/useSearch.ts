@@ -49,7 +49,6 @@ const searchReducer = (state: SearchState, action: SearchAction): SearchState =>
 		case 'STOP_SEARCH':
 			return initialState;
 		case 'SEARCH_FAILURE':
-			// Clear the loading state but keep whatever results we already painted
 			return {
 				...state,
 				searching: false,
@@ -67,7 +66,6 @@ const searchReducer = (state: SearchState, action: SearchAction): SearchState =>
 
 export const useSearch = () => {
 	const [state, dispatch] = useReducer(searchReducer, initialState);
-	// Guards against an older (slower) search overwriting the results of a newer one
 	const searchId = useRef(0);
 	const searchBarRef = useRef<SearchBarCommands>(null);
 
@@ -101,8 +99,9 @@ export const useSearch = () => {
 
 	const startSearch = useCallback(() => {
 		dispatch({ type: 'START_SEARCH' });
+		search.cancel();
 		runSearch('');
-	}, [runSearch]);
+	}, [search, runSearch]);
 
 	const resetSearch = useCallback(() => {
 		searchId.current += 1;
