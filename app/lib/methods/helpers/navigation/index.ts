@@ -54,20 +54,12 @@ export const stackedSearchBarOptions = ({
 	onCancelButtonPress: onCancel ?? (() => onChangeText(''))
 });
 
-const translucentHeaderAlpha = 'F2';
-
-export const translucentHeaderStyle = (pageColor: string): NativeStackNavigationOptions['headerStyle'] => ({
-	backgroundColor: `${pageColor}${translucentHeaderAlpha}`
-});
-
 export const themedHeader = (theme: TSupportedThemes): NativeStackNavigationOptions => ({
 	headerTintColor: themes[theme].fontDefault,
 	...(hasNativeHeaderBar
 		? {
 				headerTransparent: true,
 				headerShadowVisible: false,
-				headerStyle: translucentHeaderStyle(themes[theme].surfaceTint),
-				headerBlurEffect: 'systemUltraThinMaterial',
 				headerTitleStyle: { color: themes[theme].fontTitlesLabels },
 				headerSubtitleColor: themes[theme].fontSecondaryInfo
 			}
