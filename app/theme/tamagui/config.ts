@@ -37,10 +37,10 @@ const tokens = createTokens({
 });
 
 const androidFaces = {
-	400: { normal: 'Inter-Regular' },
-	500: { normal: 'Inter-Medium' },
-	600: { normal: 'Inter-SemiBold' },
-	700: { normal: 'Inter-Bold' }
+	400: { normal: 'Inter-Regular', italic: 'Inter-Regular_italic' },
+	500: { normal: 'Inter-Medium', italic: 'Inter-Medium_italic' },
+	600: { normal: 'Inter-SemiBold', italic: 'Inter-SemiBold_italic' },
+	700: { normal: 'Inter-Bold', italic: 'Inter-Bold_italic' }
 };
 
 const inter = createFont({
