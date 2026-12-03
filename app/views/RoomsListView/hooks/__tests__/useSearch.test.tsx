@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { selectServerRequest } from '~/actions/server';
 import { createMockedStore } from '~/reducers/mockedStore';
+import { type IRoomItem } from '~/containers/RoomItem/interfaces';
 import { searchLocal, searchRemote } from '~/lib/methods/search';
 import { useSearch } from '../useSearch';
 
@@ -23,24 +24,38 @@ const renderSearch = () => {
 
 const mockedSearchLocal = jest.mocked(searchLocal);
 const mockedSearchRemote = jest.mocked(searchRemote);
-const room = { rid: 'GENERAL', name: 'general' };
+const room = { rid: 'GENERAL', name: 'general' } as IRoomItem;
+const DEBOUNCE_MS = 500;
 
 const deferred = <T,>() => {
 	let resolve: (value: T) => void = () => undefined;
-	const promise = new Promise<T>(promiseResolve => {
+	let reject: (reason: Error) => void = () => undefined;
+	const promise = new Promise<T>((promiseResolve, promiseReject) => {
 		resolve = promiseResolve;
+		reject = promiseReject;
 	});
-	return { promise, resolve };
+	return { promise, resolve, reject };
 };
+
+const flushDebounce = () =>
+	act(async () => {
+		jest.advanceTimersByTime(DEBOUNCE_MS);
+		await Promise.resolve();
+	});
 
 describe('RoomsListView useSearch', () => {
 	beforeEach(() => {
+		jest.useFakeTimers();
 		mockedSearchLocal.mockImplementation(() => Promise.resolve([]));
 		mockedSearchRemote.mockImplementation(({ localData = [] }) => Promise.resolve(localData));
 	});
 
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	it('opens search without a loading state and lists local rooms without waiting for the debounce', async () => {
-		mockedSearchLocal.mockImplementation(() => Promise.resolve([room] as any));
+		mockedSearchLocal.mockImplementation(() => Promise.resolve([room]));
 		const { result } = renderSearch();
 
 		act(() => result.current.startSearch());
@@ -53,21 +68,38 @@ describe('RoomsListView useSearch', () => {
 	});
 
 	it('shows the loading state only while a typed query is in flight', async () => {
-		const pendingRemote = deferred<any>();
-		mockedSearchRemote.mockImplementation(({ text }) => (text ? pendingRemote.promise : Promise.resolve([room] as any)));
+		const pendingRemote = deferred<IRoomItem[]>();
+		mockedSearchRemote.mockImplementation(({ text }) => (text ? pendingRemote.promise : Promise.resolve([room])));
 		const { result } = renderSearch();
 
 		act(() => result.current.startSearch());
 		act(() => result.current.search('gen'));
-		await waitFor(() => expect(result.current.searching).toBe(true));
+		await flushDebounce();
+		expect(result.current.searching).toBe(true);
 
 		act(() => result.current.search(''));
-		await waitFor(() => expect(result.current.searching).toBe(false));
+		await flushDebounce();
+		expect(result.current.searching).toBe(false);
 		await waitFor(() => expect(result.current.searchResults).toEqual([room]));
 	});
 
+	it('shows no results instead of a blank list when the first search fails', async () => {
+		const pendingLocal = deferred<IRoomItem[]>();
+		mockedSearchLocal.mockImplementation(() => pendingLocal.promise);
+		const { result } = renderSearch();
+
+		act(() => result.current.startSearch());
+		await act(async () => {
+			pendingLocal.reject(new Error('database unavailable'));
+			await pendingLocal.promise.catch(() => undefined);
+		});
+
+		expect(result.current.searching).toBe(false);
+		expect(result.current.searchResults).toEqual([]);
+	});
+
 	it('drops results of a search still in flight when search stops', async () => {
-		const pendingLocal = deferred<any>();
+		const pendingLocal = deferred<IRoomItem[]>();
 		mockedSearchLocal.mockImplementation(() => pendingLocal.promise);
 		const { result } = renderSearch();
 
@@ -80,6 +112,19 @@ describe('RoomsListView useSearch', () => {
 
 		expect(result.current.searchEnabled).toBe(false);
 		expect(result.current.searchResults).toBeUndefined();
+	});
+
+	it('drops a typed search still waiting on the debounce when search stops', async () => {
+		const { result } = renderSearch();
+
+		act(() => result.current.startSearch());
+		await waitFor(() => expect(result.current.searchResults).toEqual([]));
+		mockedSearchLocal.mockClear();
+		act(() => result.current.search('gen'));
+		act(() => result.current.resetSearch());
+		await flushDebounce();
+
+		expect(mockedSearchLocal).not.toHaveBeenCalled();
 	});
 
 	it('cancels the system search bar and leaves search mode when search stops', () => {

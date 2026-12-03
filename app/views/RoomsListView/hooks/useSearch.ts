@@ -52,7 +52,8 @@ const searchReducer = (state: SearchState, action: SearchAction): SearchState =>
 			// Clear the loading state but keep whatever results we already painted
 			return {
 				...state,
-				searching: false
+				searching: false,
+				searchResults: state.searchResults ?? []
 			};
 		case 'SET_SEARCHING':
 			return {
@@ -74,9 +75,9 @@ export const useSearch = () => {
 		searchId.current += 1;
 		const currentSearchId = searchId.current;
 		const isStale = () => currentSearchId !== searchId.current;
-		const searchesRemote = text.trim().length > 0;
+		const hasQuery = text.trim().length > 0;
 
-		dispatch({ type: 'SET_SEARCHING', payload: searchesRemote });
+		dispatch({ type: 'SET_SEARCHING', payload: hasQuery });
 
 		try {
 			const localData = await searchLocal({ text });
@@ -100,14 +101,14 @@ export const useSearch = () => {
 
 	const startSearch = useCallback(() => {
 		dispatch({ type: 'START_SEARCH' });
-		search.cancel();
 		runSearch('');
-	}, [search, runSearch]);
+	}, [runSearch]);
 
 	const resetSearch = useCallback(() => {
 		searchId.current += 1;
+		search.cancel();
 		dispatch({ type: 'STOP_SEARCH' });
-	}, []);
+	}, [search]);
 
 	const stopSearch = useCallback(() => {
 		searchBarRef.current?.cancelSearch();

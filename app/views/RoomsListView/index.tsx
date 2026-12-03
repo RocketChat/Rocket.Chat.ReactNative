@@ -47,6 +47,8 @@ import styles from './styles';
 
 const INITIAL_NUM_TO_RENDER = isTablet ? 20 : 12;
 
+const listKey = (searchEnabled: boolean) => (searchEnabled ? 'search-results' : 'rooms');
+
 const RoomsListView = memo(function RoomsListView() {
 	useHeader();
 	useWarmUpMessageBlocks();
@@ -176,8 +178,9 @@ const RoomsListView = memo(function RoomsListView() {
 	return (
 		<>
 			<Animated.FlatList
+				key={listKey(searchEnabled)}
 				data={searchEnabled ? searchResults : subscriptions}
-				keyExtractor={item => `${item.rid}-${searchEnabled}`}
+				keyExtractor={item => item.rid}
 				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
 				contentContainerStyle={{
 					paddingBottom:
