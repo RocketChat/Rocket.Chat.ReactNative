@@ -3,364 +3,369 @@
 exports[`Story Snapshots: ActionButton should match snapshot 1`] = `
 [
   <View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Approve"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#156FF5",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#156FF5",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#FFFFFF",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#FFFFFF",
+            },
           ]
         }
       >
         Approve
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Deny"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#E4E7EA",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#E4E7EA",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#2F343D",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#2F343D",
+            },
           ]
         }
       >
         Deny
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Deny"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#E4E7EA",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#E4E7EA",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#2F343D",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#2F343D",
+            },
           ]
         }
       >
         Deny
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Deny"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#E4E7EA",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#E4E7EA",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#2F343D",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#2F343D",
+            },
           ]
         }
       >
         Deny
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Deny"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#E4E7EA",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#E4E7EA",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#2F343D",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#2F343D",
+            },
           ]
         }
       >
         Deny
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View
     style={
@@ -370,76 +375,77 @@ exports[`Story Snapshots: ActionButton should match snapshot 1`] = `
       }
     }
   >
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Deny"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#E4E7EA",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#E4E7EA",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#2F343D",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#2F343D",
+            },
           ]
         }
       >
         Deny
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View
     style={
@@ -449,127 +455,132 @@ exports[`Story Snapshots: ActionButton should match snapshot 1`] = `
       }
     }
   >
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="Deny"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#E4E7EA",
             "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 16,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "backgroundColor": "#E4E7EA",
           },
+          {
+            "marginBottom": 16,
+          },
+          false,
         ]
       }
-      underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
             {
-              "color": "#2F343D",
-              "fontSize": 16,
-            },
-            {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
-            undefined,
+            {
+              "color": "#2F343D",
+            },
           ]
         }
       >
         Deny
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
-  <RNGestureHandlerButton
+  <View
     accessibilityLabel="Show more"
     accessibilityRole="button"
-    activeOpacity={0.105}
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": undefined,
+        "expanded": undefined,
+        "selected": undefined,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    activeUnderlayOpacity={0.105}
+    animationDuration={0}
     collapsable={false}
-    delayLongPress={600}
-    enabled={true}
-    handlerTag={-1}
-    handlerType="NativeViewGestureHandler"
-    innerRef={null}
-    onActiveStateChange={[Function]}
-    onGestureHandlerEvent={[Function]}
-    onGestureHandlerStateChange={[Function]}
-    onPress={[Function]}
+    focusable={true}
+    onBlur={[Function]}
+    onClick={[Function]}
+    onFocus={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
     style={
       [
         {
-          "backgroundColor": "#156FF5",
-          "borderRadius": 4,
           "justifyContent": "center",
-          "marginBottom": 12,
           "paddingHorizontal": 16,
           "paddingVertical": 14,
         },
         {
-          "cursor": undefined,
+          "borderRadius": 4,
+          "marginBottom": 12,
         },
+        {
+          "backgroundColor": "#156FF5",
+        },
+        {},
+        undefined,
       ]
     }
     underlayColor="black"
   >
-    <View
-      collapsable={false}
-      style={
-        {
-          "backgroundColor": "black",
-          "borderBottomLeftRadius": undefined,
-          "borderBottomRightRadius": undefined,
-          "borderRadius": 4,
-          "borderTopLeftRadius": undefined,
-          "borderTopRightRadius": undefined,
-          "bottom": 0,
-          "left": 0,
-          "opacity": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        }
-      }
-    />
     <Text
       style={
         [
@@ -580,6 +591,9 @@ exports[`Story Snapshots: ActionButton should match snapshot 1`] = `
           {
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "500",
             "textAlign": "center",
           },
@@ -589,7 +603,7 @@ exports[`Story Snapshots: ActionButton should match snapshot 1`] = `
     >
       Show more
     </Text>
-  </RNGestureHandlerButton>,
+  </View>,
 ]
 `;
 
@@ -664,6 +678,9 @@ exports[`Story Snapshots: ActionSelect should match snapshot 1`] = `
                 "color": "#6C727A",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -753,6 +770,9 @@ exports[`Story Snapshots: Fields should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -790,6 +810,9 @@ exports[`Story Snapshots: Fields should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -827,6 +850,9 @@ exports[`Story Snapshots: Fields should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -864,6 +890,9 @@ exports[`Story Snapshots: Fields should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -901,6 +930,9 @@ exports[`Story Snapshots: Fields should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -1041,6 +1073,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1057,6 +1092,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1067,33 +1105,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call ended"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#2F343D",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call ended
+                        <Text
+                          accessibilityLabel="Voice call ended"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#2F343D",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call ended
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -1147,6 +1206,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1163,6 +1225,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1173,33 +1238,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="00:06"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#2F343D",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        00:06
+                        <Text
+                          accessibilityLabel="00:06"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#2F343D",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          00:06
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -1320,6 +1406,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1336,6 +1425,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1346,33 +1438,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call transferred"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#2F343D",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call transferred
+                        <Text
+                          accessibilityLabel="Voice call transferred"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#2F343D",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call transferred
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -1426,6 +1539,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1442,6 +1558,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1452,33 +1571,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="00:06"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#2F343D",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        00:06
+                        <Text
+                          accessibilityLabel="00:06"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#2F343D",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          00:06
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -1556,7 +1696,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#8E6300",
+                        "color": "#895F00",
                         "fontSize": 20,
                       },
                       [
@@ -1599,6 +1739,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1615,6 +1758,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1625,33 +1771,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call not answered"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#2F343D",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call not answered
+                        <Text
+                          accessibilityLabel="Voice call not answered"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#2F343D",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call not answered
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -1772,6 +1939,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1788,6 +1958,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1798,33 +1971,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call failed"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#2F343D",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call failed
+                        <Text
+                          accessibilityLabel="Voice call failed"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#2F343D",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call failed
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -1854,7 +2048,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -1955,6 +2149,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1971,6 +2168,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -1981,33 +2181,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call ended"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#C1C7D0",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call ended
+                        <Text
+                          accessibilityLabel="Voice call ended"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call ended
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2061,6 +2282,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -2077,6 +2301,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -2087,33 +2314,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="00:06"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#C1C7D0",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        00:06
+                        <Text
+                          accessibilityLabel="00:06"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          00:06
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2133,7 +2381,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2234,6 +2482,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -2250,6 +2501,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -2260,33 +2514,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call transferred"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#C1C7D0",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call transferred
+                        <Text
+                          accessibilityLabel="Voice call transferred"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call transferred
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2340,6 +2615,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -2356,6 +2634,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -2366,33 +2647,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="00:06"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#C1C7D0",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        00:06
+                        <Text
+                          accessibilityLabel="00:06"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          00:06
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2412,7 +2714,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2470,7 +2772,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#C7AA66",
+                        "color": "#CFB26C",
                         "fontSize": 20,
                       },
                       [
@@ -2513,6 +2815,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -2529,6 +2834,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -2539,33 +2847,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call not answered"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#C1C7D0",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call not answered
+                        <Text
+                          accessibilityLabel="Voice call not answered"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call not answered
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2585,7 +2914,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2686,6 +3015,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -2702,6 +3034,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -2712,33 +3047,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call failed"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#C1C7D0",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call failed
+                        <Text
+                          accessibilityLabel="Voice call failed"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call failed
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2752,7 +3108,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
     <View
       style={
         {
-          "backgroundColor": "#16181a",
+          "backgroundColor": "#000000",
           "gap": 10,
           "padding": 10,
         }
@@ -2767,8 +3123,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#16181a",
-              "borderColor": "#2F343D",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2782,7 +3138,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#0d0d0d",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -2815,7 +3171,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#16181a",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -2869,12 +3225,15 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E7EA",
+                        "color": "#C1C7D0",
                       },
                     ]
                   }
@@ -2885,6 +3244,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -2895,33 +3257,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call ended"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#E4E7EA",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call ended
+                        <Text
+                          accessibilityLabel="Voice call ended"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call ended
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -2975,12 +3358,15 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E7EA",
+                        "color": "#C1C7D0",
                       },
                     ]
                   }
@@ -2991,6 +3377,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -3001,33 +3390,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="00:06"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#E4E7EA",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        00:06
+                        <Text
+                          accessibilityLabel="00:06"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          00:06
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -3046,8 +3456,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#16181a",
-              "borderColor": "#2F343D",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -3061,7 +3471,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#0d0d0d",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -3094,7 +3504,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#16181a",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -3148,12 +3558,15 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E7EA",
+                        "color": "#C1C7D0",
                       },
                     ]
                   }
@@ -3164,6 +3577,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -3174,33 +3590,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call transferred"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#E4E7EA",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call transferred
+                        <Text
+                          accessibilityLabel="Voice call transferred"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call transferred
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -3254,12 +3691,15 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E7EA",
+                        "color": "#C1C7D0",
                       },
                     ]
                   }
@@ -3270,6 +3710,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -3280,33 +3723,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="00:06"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#E4E7EA",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        00:06
+                        <Text
+                          accessibilityLabel="00:06"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          00:06
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -3325,8 +3789,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#16181a",
-              "borderColor": "#2F343D",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -3340,7 +3804,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#0d0d0d",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -3373,7 +3837,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#16181a",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -3384,7 +3848,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#C7AA66",
+                        "color": "#CFB26C",
                         "fontSize": 20,
                       },
                       [
@@ -3427,12 +3891,15 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E7EA",
+                        "color": "#C1C7D0",
                       },
                     ]
                   }
@@ -3443,6 +3910,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -3453,33 +3923,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call not answered"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#E4E7EA",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call not answered
+                        <Text
+                          accessibilityLabel="Voice call not answered"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call not answered
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -3498,8 +3989,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#16181a",
-              "borderColor": "#2F343D",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -3513,7 +4004,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#0d0d0d",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -3546,7 +4037,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#16181a",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -3600,12 +4091,15 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "fontFamily": "Inter",
                         "fontSize": 16,
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "lineHeight": 22,
                         "textAlign": "left",
                       },
                       {
-                        "color": "#E4E7EA",
+                        "color": "#C1C7D0",
                       },
                     ]
                   }
@@ -3616,6 +4110,9 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         "backgroundColor": "transparent",
                         "flexShrink": 1,
                         "fontFamily": "Inter",
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
                         "fontWeight": "400",
                         "textAlign": "left",
                       }
@@ -3626,33 +4123,54 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                         {
                           "backgroundColor": "transparent",
                           "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
                           "fontWeight": "700",
                           "textAlign": "left",
                         }
                       }
                     >
                       <Text
-                        accessibilityLabel="Voice call failed"
                         style={
-                          [
-                            {
-                              "flexShrink": 1,
-                              "fontSize": 16,
-                              "lineHeight": 22,
-                            },
-                            {
-                              "color": "#E4E7EA",
-                            },
-                            {
-                              "backgroundColor": "transparent",
-                              "fontFamily": "Inter",
-                              "fontWeight": "700",
-                              "textAlign": "left",
-                            },
-                          ]
+                          {
+                            "backgroundColor": "transparent",
+                            "flexShrink": 1,
+                            "fontFamily": "Inter",
+                            "fontVariant": [
+                              "tabular-nums",
+                            ],
+                            "fontWeight": "400",
+                            "textAlign": "left",
+                          }
                         }
                       >
-                        Voice call failed
+                        <Text
+                          accessibilityLabel="Voice call failed"
+                          style={
+                            [
+                              {
+                                "flexShrink": 1,
+                                "fontSize": 16,
+                                "lineHeight": 22,
+                              },
+                              {
+                                "color": "#C1C7D0",
+                              },
+                              {
+                                "backgroundColor": "transparent",
+                                "fontFamily": "Inter",
+                                "fontVariant": [
+                                  "tabular-nums",
+                                ],
+                                "fontWeight": "700",
+                                "textAlign": "left",
+                              },
+                            ]
+                          }
+                        >
+                          Voice call failed
+                        </Text>
                       </Text>
                     </Text>
                   </Text>
@@ -3728,6 +4246,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 22,
                   "textAlign": "left",
@@ -3744,6 +4265,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "flexShrink": 1,
                   "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "textAlign": "left",
                 }
@@ -3754,33 +4278,54 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   {
                     "backgroundColor": "transparent",
                     "fontFamily": "Inter",
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
                     "fontWeight": "700",
                     "textAlign": "left",
                   }
                 }
               >
                 <Text
-                  accessibilityLabel="Voice call ended"
                   style={
-                    [
-                      {
-                        "flexShrink": 1,
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      },
-                      {
-                        "color": "#2F343D",
-                      },
-                      {
-                        "backgroundColor": "transparent",
-                        "fontFamily": "Inter",
-                        "fontWeight": "700",
-                        "textAlign": "left",
-                      },
-                    ]
+                    {
+                      "backgroundColor": "transparent",
+                      "flexShrink": 1,
+                      "fontFamily": "Inter",
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    }
                   }
                 >
-                  Voice call ended
+                  <Text
+                    accessibilityLabel="Voice call ended"
+                    style={
+                      [
+                        {
+                          "flexShrink": 1,
+                          "fontSize": 16,
+                          "lineHeight": 22,
+                        },
+                        {
+                          "color": "#2F343D",
+                        },
+                        {
+                          "backgroundColor": "transparent",
+                          "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
+                          "fontWeight": "700",
+                          "textAlign": "left",
+                        },
+                      ]
+                    }
+                  >
+                    Voice call ended
+                  </Text>
                 </Text>
               </Text>
             </Text>
@@ -3834,6 +4379,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 22,
                   "textAlign": "left",
@@ -3850,6 +4398,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "flexShrink": 1,
                   "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "textAlign": "left",
                 }
@@ -3860,33 +4411,54 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   {
                     "backgroundColor": "transparent",
                     "fontFamily": "Inter",
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
                     "fontWeight": "700",
                     "textAlign": "left",
                   }
                 }
               >
                 <Text
-                  accessibilityLabel="Voice call failed"
                   style={
-                    [
-                      {
-                        "flexShrink": 1,
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      },
-                      {
-                        "color": "#2F343D",
-                      },
-                      {
-                        "backgroundColor": "transparent",
-                        "fontFamily": "Inter",
-                        "fontWeight": "700",
-                        "textAlign": "left",
-                      },
-                    ]
+                    {
+                      "backgroundColor": "transparent",
+                      "flexShrink": 1,
+                      "fontFamily": "Inter",
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    }
                   }
                 >
-                  Voice call failed
+                  <Text
+                    accessibilityLabel="Voice call failed"
+                    style={
+                      [
+                        {
+                          "flexShrink": 1,
+                          "fontSize": 16,
+                          "lineHeight": 22,
+                        },
+                        {
+                          "color": "#2F343D",
+                        },
+                        {
+                          "backgroundColor": "transparent",
+                          "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
+                          "fontWeight": "700",
+                          "textAlign": "left",
+                        },
+                      ]
+                    }
+                  >
+                    Voice call failed
+                  </Text>
                 </Text>
               </Text>
             </Text>
@@ -3940,6 +4512,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 22,
                   "textAlign": "left",
@@ -3956,6 +4531,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "flexShrink": 1,
                   "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "textAlign": "left",
                 }
@@ -3966,33 +4544,54 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   {
                     "backgroundColor": "transparent",
                     "fontFamily": "Inter",
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
                     "fontWeight": "700",
                     "textAlign": "left",
                   }
                 }
               >
                 <Text
-                  accessibilityLabel="Voice call not answered"
                   style={
-                    [
-                      {
-                        "flexShrink": 1,
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      },
-                      {
-                        "color": "#2F343D",
-                      },
-                      {
-                        "backgroundColor": "transparent",
-                        "fontFamily": "Inter",
-                        "fontWeight": "700",
-                        "textAlign": "left",
-                      },
-                    ]
+                    {
+                      "backgroundColor": "transparent",
+                      "flexShrink": 1,
+                      "fontFamily": "Inter",
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    }
                   }
                 >
-                  Voice call not answered
+                  <Text
+                    accessibilityLabel="Voice call not answered"
+                    style={
+                      [
+                        {
+                          "flexShrink": 1,
+                          "fontSize": 16,
+                          "lineHeight": 22,
+                        },
+                        {
+                          "color": "#2F343D",
+                        },
+                        {
+                          "backgroundColor": "transparent",
+                          "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
+                          "fontWeight": "700",
+                          "textAlign": "left",
+                        },
+                      ]
+                    }
+                  >
+                    Voice call not answered
+                  </Text>
                 </Text>
               </Text>
             </Text>
@@ -4046,6 +4645,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 22,
                   "textAlign": "left",
@@ -4062,6 +4664,9 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "flexShrink": 1,
                   "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "textAlign": "left",
                 }
@@ -4072,33 +4677,54 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
                   {
                     "backgroundColor": "transparent",
                     "fontFamily": "Inter",
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
                     "fontWeight": "700",
                     "textAlign": "left",
                   }
                 }
               >
                 <Text
-                  accessibilityLabel="Voice call transferred"
                   style={
-                    [
-                      {
-                        "flexShrink": 1,
-                        "fontSize": 16,
-                        "lineHeight": 22,
-                      },
-                      {
-                        "color": "#2F343D",
-                      },
-                      {
-                        "backgroundColor": "transparent",
-                        "fontFamily": "Inter",
-                        "fontWeight": "700",
-                        "textAlign": "left",
-                      },
-                    ]
+                    {
+                      "backgroundColor": "transparent",
+                      "flexShrink": 1,
+                      "fontFamily": "Inter",
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "400",
+                      "textAlign": "left",
+                    }
                   }
                 >
-                  Voice call transferred
+                  <Text
+                    accessibilityLabel="Voice call transferred"
+                    style={
+                      [
+                        {
+                          "flexShrink": 1,
+                          "fontSize": 16,
+                          "lineHeight": 22,
+                        },
+                        {
+                          "color": "#2F343D",
+                        },
+                        {
+                          "backgroundColor": "transparent",
+                          "fontFamily": "Inter",
+                          "fontVariant": [
+                            "tabular-nums",
+                          ],
+                          "fontWeight": "700",
+                          "textAlign": "left",
+                        },
+                      ]
+                    }
+                  >
+                    Voice call transferred
+                  </Text>
                 </Text>
               </Text>
             </Text>
@@ -4164,6 +4790,9 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -4258,7 +4887,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
             style={
               [
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                   "fontSize": 20,
                 },
                 [
@@ -4309,7 +4938,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
             style={
               [
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                   "fontSize": 20,
                 },
                 [
@@ -4422,6 +5051,9 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -4483,7 +5115,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
           style={
             [
               {
-                "color": "#8E6300",
+                "color": "#895F00",
                 "fontSize": 20,
               },
               [
@@ -4517,7 +5149,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
           style={
             [
               {
-                "color": "#8E6300",
+                "color": "#895F00",
                 "fontSize": 20,
               },
               [
@@ -4664,7 +5296,7 @@ exports[`Story Snapshots: InfoCardLongText should match snapshot 1`] = `
           style={
             [
               {
-                "color": "#8E6300",
+                "color": "#895F00",
                 "fontSize": 20,
               },
               [
@@ -4699,6 +5331,9 @@ exports[`Story Snapshots: InfoCardLongText should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -4753,6 +5388,9 @@ exports[`Story Snapshots: InfoCardLongText should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -4768,6 +5406,866 @@ exports[`Story Snapshots: InfoCardLongText should match snapshot 1`] = `
         </Text>
       </View>
     </View>
+  </View>
+</View>
+`;
+
+exports[`Story Snapshots: MarkdownBlock should match snapshot 1`] = `
+<View
+  style={
+    {
+      "gap": 2,
+    }
+  }
+>
+  <Text
+    style={
+      [
+        {
+          "backgroundColor": "transparent",
+          "fontFamily": "Inter",
+          "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": "400",
+          "lineHeight": 22,
+          "textAlign": "left",
+        },
+        {
+          "color": "#2F343D",
+        },
+      ]
+    }
+  >
+    <Text
+      style={
+        {
+          "backgroundColor": "transparent",
+          "flexShrink": 1,
+          "fontFamily": "Inter",
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": "400",
+          "textAlign": "left",
+        }
+      }
+    >
+      <Text
+        style={
+          {
+            "backgroundColor": "transparent",
+            "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": "700",
+            "textAlign": "left",
+          }
+        }
+      >
+        <Text
+          style={
+            {
+              "backgroundColor": "transparent",
+              "flexShrink": 1,
+              "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "textAlign": "left",
+            }
+          }
+        >
+          <Text
+            accessibilityLabel="Bold"
+            style={
+              [
+                {
+                  "flexShrink": 1,
+                  "fontSize": 16,
+                  "lineHeight": 22,
+                },
+                {
+                  "color": "#2F343D",
+                },
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "700",
+                  "textAlign": "left",
+                },
+              ]
+            }
+          >
+            Bold
+          </Text>
+        </Text>
+      </Text>
+      <Text
+        accessibilityLabel=" text with a "
+        style={
+          [
+            {
+              "flexShrink": 1,
+              "fontSize": 16,
+              "lineHeight": 22,
+            },
+            {
+              "color": "#2F343D",
+            },
+          ]
+        }
+      >
+         text with a 
+      </Text>
+      <Text
+        onLongPress={[Function]}
+        onPress={[Function]}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+      >
+        <Text
+          style={
+            {
+              "backgroundColor": "transparent",
+              "flexShrink": 1,
+              "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "textAlign": "left",
+            }
+          }
+        >
+          <Text
+            accessibilityLabel="link"
+            style={
+              [
+                {
+                  "flexShrink": 1,
+                  "fontSize": 16,
+                  "lineHeight": 22,
+                },
+                {
+                  "color": "#2F343D",
+                },
+                {
+                  "color": "#095AD2",
+                },
+              ]
+            }
+          >
+            link
+          </Text>
+        </Text>
+      </Text>
+    </Text>
+  </Text>
+  <Text
+    style={
+      [
+        {
+          "backgroundColor": "transparent",
+          "fontFamily": "Inter",
+          "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": "400",
+          "lineHeight": 22,
+          "textAlign": "left",
+        },
+        {
+          "color": "#2F343D",
+        },
+      ]
+    }
+  >
+    <Text
+      style={
+        {
+          "backgroundColor": "transparent",
+          "flexShrink": 1,
+          "fontFamily": "Inter",
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": "400",
+          "textAlign": "left",
+        }
+      }
+    >
+      <Text
+        accessibilityLabel="and a second line"
+        style={
+          [
+            {
+              "flexShrink": 1,
+              "fontSize": 16,
+              "lineHeight": 22,
+            },
+            {
+              "color": "#2F343D",
+            },
+          ]
+        }
+      >
+        and a second line
+      </Text>
+    </Text>
+  </Text>
+</View>
+`;
+
+exports[`Story Snapshots: PreviewTextOnly should match snapshot 1`] = `
+<View
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={false}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "marginBottom": 8,
+        "overflow": "hidden",
+      },
+      {
+        "backgroundColor": "#F7F8FA",
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 12,
+        "padding": 12,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        numberOfLines={2}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "500",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+      >
+        Preview without image or link
+      </Text>
+      <Text
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "lineHeight": 22,
+              "textAlign": "left",
+              "textAlignVertical": "center",
+            },
+            {
+              "color": "#2F343D",
+            },
+          ]
+        }
+      >
+        Description
+      </Text>
+    </View>
+  </View>
+</View>
+`;
+
+exports[`Story Snapshots: PreviewWithImage should match snapshot 1`] = `
+<View
+  accessibilityRole="link"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": false,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "marginBottom": 8,
+        "overflow": "hidden",
+      },
+      {
+        "backgroundColor": "#F7F8FA",
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      [
+        {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "overflow": "hidden",
+        },
+        undefined,
+      ]
+    }
+  >
+    <ViewManagerAdapter_ExpoImage
+      aspectRatio={2}
+      containerViewRef={{"current":"Object"}}
+      contentFit="contain"
+      contentPosition={
+        {
+          "left": "50%",
+          "top": "50%",
+        }
+      }
+      maxWidth={1200}
+      nativeViewRef={{"current":"NativeComponent"}}
+      onError={[Function]}
+      onLoad={[Function]}
+      onLoadStart={[Function]}
+      onProgress={[Function]}
+      placeholder={[]}
+      sfEffect={null}
+      source={
+        [
+          {
+            "uri": "https://picsum.photos/1200/600",
+          },
+        ]
+      }
+      style={
+        {
+          "aspectRatio": 2,
+          "maxWidth": 1200,
+          "width": "100%",
+        }
+      }
+      svgVariables={null}
+      symbolSize={null}
+      symbolWeight={null}
+      transition={null}
+      width="100%"
+    />
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 12,
+        "padding": 12,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        numberOfLines={2}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "500",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+      >
+        #7940 chore: bump react-native-reanimated to 4.8.0 and worklets to 0.14.0
+      </Text>
+      <View
+        style={
+          {
+            "gap": 2,
+          }
+        }
+      >
+        <Text
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "lineHeight": 22,
+                "textAlign": "left",
+              },
+              {
+                "color": "#2F343D",
+              },
+            ]
+          }
+        >
+          <Text
+            style={
+              {
+                "backgroundColor": "transparent",
+                "flexShrink": 1,
+                "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "textAlign": "left",
+              }
+            }
+          >
+            <Text
+              accessibilityLabel="🟡 CI running · 19/26 done"
+              style={
+                [
+                  {
+                    "flexShrink": 1,
+                    "fontSize": 16,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#2F343D",
+                  },
+                ]
+              }
+            >
+              🟡 CI running · 19/26 done
+            </Text>
+          </Text>
+        </Text>
+        <Text
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "lineHeight": 22,
+                "textAlign": "left",
+              },
+              {
+                "color": "#2F343D",
+              },
+            ]
+          }
+        >
+          <Text
+            style={
+              {
+                "backgroundColor": "transparent",
+                "flexShrink": 1,
+                "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "textAlign": "left",
+              }
+            }
+          >
+            <Text
+              style={
+                [
+                  {
+                    "color": "#2F343D",
+                  },
+                  {
+                    "backgroundColor": "transparent",
+                    "fontFamily": "Inter",
+                    "fontSize": 16,
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
+                    "fontWeight": "400",
+                    "lineHeight": 22,
+                    "textAlign": "left",
+                  },
+                ]
+              }
+            >
+              ➖
+            </Text>
+            <Text
+              accessibilityLabel=" No reviews"
+              style={
+                [
+                  {
+                    "flexShrink": 1,
+                    "fontSize": 16,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#2F343D",
+                  },
+                ]
+              }
+            >
+               No reviews
+            </Text>
+          </Text>
+        </Text>
+      </View>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "minHeight": 36,
+          }
+        }
+      >
+        <Text
+          accessibilityLabel="diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+          numberOfLines={0}
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "lineHeight": 22,
+                "textAlign": "left",
+              },
+              {
+                "color": "#2F343D",
+                "lineHeight": undefined,
+              },
+            ]
+          }
+          testID="markdown-preview-diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+        >
+          diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134
+        </Text>
+      </View>
+    </View>
+  </View>
+</View>
+`;
+
+exports[`Story Snapshots: PreviewWithThumb should match snapshot 1`] = `
+<View
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={false}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "marginBottom": 8,
+        "overflow": "hidden",
+      },
+      {
+        "backgroundColor": "#F7F8FA",
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 12,
+        "padding": 12,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        accessibilityLabel="Rocket.Chat release notes"
+        numberOfLines={2}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "lineHeight": 22,
+              "textAlign": "left",
+            },
+            {
+              "color": "#2F343D",
+              "lineHeight": undefined,
+            },
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "500",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+        testID="markdown-preview-Rocket.Chat release notes"
+      >
+        Rocket.Chat release notes
+      </Text>
+      <Text
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "lineHeight": 22,
+              "textAlign": "left",
+              "textAlignVertical": "center",
+            },
+            {
+              "color": "#2F343D",
+            },
+          ]
+        }
+      >
+        Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries
+      </Text>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "minHeight": 36,
+          }
+        }
+      >
+        <Text
+          accessibilityLabel="diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+          numberOfLines={0}
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "lineHeight": 22,
+                "textAlign": "left",
+              },
+              {
+                "color": "#2F343D",
+                "lineHeight": undefined,
+              },
+            ]
+          }
+          testID="markdown-preview-diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+        >
+          diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134
+        </Text>
+      </View>
+    </View>
+    <ViewManagerAdapter_ExpoImage
+      borderRadius={2}
+      containerViewRef={{"current":"Object"}}
+      contentFit="cover"
+      contentPosition={
+        {
+          "left": "50%",
+          "top": "50%",
+        }
+      }
+      height={88}
+      nativeViewRef={{"current":"NativeComponent"}}
+      onError={[Function]}
+      onLoad={[Function]}
+      onLoadStart={[Function]}
+      onProgress={[Function]}
+      placeholder={[]}
+      sfEffect={null}
+      source={
+        [
+          {
+            "uri": "https://picsum.photos/200",
+          },
+        ]
+      }
+      style={
+        {
+          "borderRadius": 2,
+          "height": 88,
+          "width": 88,
+        }
+      }
+      svgVariables={null}
+      symbolSize={null}
+      symbolWeight={null}
+      transition={null}
+      width={88}
+    />
   </View>
 </View>
 `;
@@ -4807,6 +6305,9 @@ exports[`Story Snapshots: Section should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "lineHeight": 22,
               "textAlign": "left",
@@ -4823,6 +6324,9 @@ exports[`Story Snapshots: Section should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "flexShrink": 1,
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }
@@ -4887,6 +6391,9 @@ exports[`Story Snapshots: SectionButton should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "lineHeight": 22,
               "textAlign": "left",
@@ -4903,6 +6410,9 @@ exports[`Story Snapshots: SectionButton should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "flexShrink": 1,
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }
@@ -4929,76 +6439,77 @@ exports[`Story Snapshots: SectionButton should match snapshot 1`] = `
       </Text>
     </View>
   </View>
-  <RNGestureHandlerButton
+  <View
     accessibilityLabel="button"
     accessibilityRole="button"
-    activeOpacity={0.105}
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": false,
+        "expanded": undefined,
+        "selected": undefined,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
     collapsable={false}
-    delayLongPress={600}
-    enabled={true}
-    handlerTag={-1}
-    handlerType="NativeViewGestureHandler"
-    innerRef={null}
-    onActiveStateChange={[Function]}
-    onGestureHandlerEvent={[Function]}
-    onGestureHandlerStateChange={[Function]}
-    onPress={[Function]}
+    focusable={true}
+    onBlur={[Function]}
+    onClick={[Function]}
+    onFocus={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
     style={
       [
         {
-          "backgroundColor": "#156FF5",
           "borderRadius": 4,
           "justifyContent": "center",
-          "marginBottom": 16,
           "paddingHorizontal": 16,
           "paddingVertical": 14,
         },
         {
-          "cursor": undefined,
+          "backgroundColor": "#156FF5",
         },
+        {
+          "marginBottom": 16,
+        },
+        false,
       ]
     }
-    underlayColor="black"
   >
-    <View
-      collapsable={false}
-      style={
-        {
-          "backgroundColor": "black",
-          "borderBottomLeftRadius": undefined,
-          "borderBottomRightRadius": undefined,
-          "borderRadius": 4,
-          "borderTopLeftRadius": undefined,
-          "borderTopRightRadius": undefined,
-          "bottom": 0,
-          "left": 0,
-          "opacity": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        }
-      }
-    />
     <Text
       style={
         [
           {
-            "color": "#FFFFFF",
-            "fontSize": 16,
-          },
-          {
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "500",
             "textAlign": "center",
           },
-          undefined,
+          {
+            "color": "#FFFFFF",
+          },
         ]
       }
     >
       button
     </Text>
-  </RNGestureHandlerButton>
+  </View>
 </View>
 `;
 
@@ -5037,6 +6548,9 @@ exports[`Story Snapshots: SectionDatePicker should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "lineHeight": 22,
               "textAlign": "left",
@@ -5053,6 +6567,9 @@ exports[`Story Snapshots: SectionDatePicker should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "flexShrink": 1,
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }
@@ -5079,56 +6596,60 @@ exports[`Story Snapshots: SectionDatePicker should match snapshot 1`] = `
       </Text>
     </View>
   </View>
-  <RNGestureHandlerButton
+  <View
     accessibilityLabel="Select a date"
     accessibilityRole="button"
-    activeOpacity={0.105}
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": false,
+        "expanded": undefined,
+        "selected": undefined,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    activeUnderlayOpacity={0.105}
+    animationDuration={0}
     collapsable={false}
-    delayLongPress={600}
-    enabled={true}
-    handlerTag={-1}
-    handlerType="NativeViewGestureHandler"
-    innerRef={null}
-    onActiveStateChange={[Function]}
-    onGestureHandlerEvent={[Function]}
-    onGestureHandlerStateChange={[Function]}
-    onPress={[Function]}
+    focusable={true}
+    onBlur={[Function]}
+    onClick={[Function]}
+    onFocus={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
     style={
       [
         {
-          "backgroundColor": "#156FF5",
-          "borderRadius": 4,
           "justifyContent": "center",
-          "marginBottom": 12,
           "paddingHorizontal": 16,
           "paddingVertical": 14,
         },
         {
-          "cursor": undefined,
+          "borderRadius": 4,
+          "marginBottom": 12,
         },
+        {
+          "backgroundColor": "#156FF5",
+        },
+        {},
+        undefined,
       ]
     }
     underlayColor="black"
   >
-    <View
-      collapsable={false}
-      style={
-        {
-          "backgroundColor": "black",
-          "borderBottomLeftRadius": undefined,
-          "borderBottomRightRadius": undefined,
-          "borderRadius": 4,
-          "borderTopLeftRadius": undefined,
-          "borderTopRightRadius": undefined,
-          "bottom": 0,
-          "left": 0,
-          "opacity": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        }
-      }
-    />
     <Text
       style={
         [
@@ -5139,6 +6660,9 @@ exports[`Story Snapshots: SectionDatePicker should match snapshot 1`] = `
           {
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "500",
             "textAlign": "center",
           },
@@ -5148,7 +6672,7 @@ exports[`Story Snapshots: SectionDatePicker should match snapshot 1`] = `
     >
       Select a date
     </Text>
-  </RNGestureHandlerButton>
+  </View>
 </View>
 `;
 
@@ -5168,6 +6692,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -5184,6 +6711,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "flexShrink": 1,
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "textAlign": "left",
           }
@@ -5243,6 +6773,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -5259,6 +6792,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -5300,6 +6836,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -5316,6 +6855,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "flexShrink": 1,
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "textAlign": "left",
           }
@@ -5347,6 +6889,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -5363,6 +6908,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "flexShrink": 1,
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "textAlign": "left",
           }
@@ -5394,6 +6942,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               },
@@ -5403,7 +6954,41 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             ]
           }
         >
-          https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2
+          <Text
+            style={
+              {
+                "backgroundColor": "transparent",
+                "flexShrink": 1,
+                "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "textAlign": "left",
+              }
+            }
+          >
+            <Text
+              accessibilityLabel="https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2"
+              style={
+                [
+                  {
+                    "flexShrink": 1,
+                    "fontSize": 16,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#2F343D",
+                  },
+                  {
+                    "color": "#095AD2",
+                  },
+                ]
+              }
+            >
+              https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2
+            </Text>
+          </Text>
         </Text>
       </Text>
     </Text>
@@ -5414,6 +6999,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -5430,6 +7018,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "flexShrink": 1,
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "textAlign": "left",
           }
@@ -5489,6 +7080,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -5505,6 +7099,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -5536,6 +7133,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -5552,6 +7152,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -5583,6 +7186,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                     "backgroundColor": "transparent",
                     "fontFamily": "Inter",
                     "fontSize": 16,
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
                     "fontWeight": "400",
                     "textAlign": "left",
                   },
@@ -5592,7 +7198,41 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 ]
               }
             >
-              https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2
+              <Text
+                style={
+                  {
+                    "backgroundColor": "transparent",
+                    "flexShrink": 1,
+                    "fontFamily": "Inter",
+                    "fontVariant": [
+                      "tabular-nums",
+                    ],
+                    "fontWeight": "400",
+                    "textAlign": "left",
+                  }
+                }
+              >
+                <Text
+                  accessibilityLabel="https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2"
+                  style={
+                    [
+                      {
+                        "flexShrink": 1,
+                        "fontSize": 16,
+                        "lineHeight": 22,
+                      },
+                      {
+                        "color": "#2F343D",
+                      },
+                      {
+                        "color": "#095AD2",
+                      },
+                    ]
+                  }
+                >
+                  https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2
+                </Text>
+              </Text>
             </Text>
           </Text>
         </Text>
@@ -5603,6 +7243,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -5619,6 +7262,9 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -5684,6 +7330,9 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "lineHeight": 22,
               "textAlign": "left",
@@ -5700,6 +7349,9 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "flexShrink": 1,
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }
@@ -5710,33 +7362,54 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
               {
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "textAlign": "left",
               }
             }
           >
             <Text
-              accessibilityLabel="List"
               style={
-                [
-                  {
-                    "flexShrink": 1,
-                    "fontSize": 16,
-                    "lineHeight": 22,
-                  },
-                  {
-                    "color": "#2F343D",
-                  },
-                  {
-                    "backgroundColor": "transparent",
-                    "fontFamily": "Inter",
-                    "fontWeight": "700",
-                    "textAlign": "left",
-                  },
-                ]
+                {
+                  "backgroundColor": "transparent",
+                  "flexShrink": 1,
+                  "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "textAlign": "left",
+                }
               }
             >
-              List
+              <Text
+                accessibilityLabel="List"
+                style={
+                  [
+                    {
+                      "flexShrink": 1,
+                      "fontSize": 16,
+                      "lineHeight": 22,
+                    },
+                    {
+                      "color": "#2F343D",
+                    },
+                    {
+                      "backgroundColor": "transparent",
+                      "fontFamily": "Inter",
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "700",
+                      "textAlign": "left",
+                    },
+                  ]
+                }
+              >
+                List
+              </Text>
             </Text>
           </Text>
           <Text
@@ -5773,6 +7446,9 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 22,
                   "textAlign": "left",
@@ -5798,6 +7474,9 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 22,
                   "textAlign": "left",
@@ -5806,6 +7485,9 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "flexShrink": 1,
                   "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "textAlign": "left",
                 },
@@ -5821,6 +7503,9 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "flexShrink": 1,
                   "fontFamily": "Inter",
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "textAlign": "left",
                 }
@@ -5888,6 +7573,9 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -5904,6 +7592,9 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -5930,56 +7621,60 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
         </Text>
       </View>
     </View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="2 selecteds"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      activeUnderlayOpacity={0.105}
+      animationDuration={0}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#156FF5",
-            "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 12,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "borderRadius": 4,
+            "marginBottom": 12,
           },
+          {
+            "backgroundColor": "#156FF5",
+          },
+          {},
+          undefined,
         ]
       }
       underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
@@ -5990,6 +7685,9 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
             {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
@@ -5999,7 +7697,7 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
       >
         2 selecteds
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
   <View
     style={
@@ -6035,6 +7733,9 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -6051,6 +7752,9 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -6077,56 +7781,60 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
         </Text>
       </View>
     </View>
-    <RNGestureHandlerButton
+    <View
       accessibilityLabel="0 selecteds"
       accessibilityRole="button"
-      activeOpacity={0.105}
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": false,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      activeUnderlayOpacity={0.105}
+      animationDuration={0}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
+      focusable={true}
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
           {
-            "backgroundColor": "#156FF5",
-            "borderRadius": 4,
             "justifyContent": "center",
-            "marginBottom": 12,
             "paddingHorizontal": 16,
             "paddingVertical": 14,
           },
           {
-            "cursor": undefined,
+            "borderRadius": 4,
+            "marginBottom": 12,
           },
+          {
+            "backgroundColor": "#156FF5",
+          },
+          {},
+          undefined,
         ]
       }
       underlayColor="black"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "black",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": 4,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <Text
         style={
           [
@@ -6137,6 +7845,9 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
             {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "500",
               "textAlign": "center",
             },
@@ -6146,7 +7857,7 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
       >
         0 selecteds
       </Text>
-    </RNGestureHandlerButton>
+    </View>
   </View>,
 ]
 `;
@@ -6186,6 +7897,9 @@ exports[`Story Snapshots: SectionOverflow should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "lineHeight": 22,
               "textAlign": "left",
@@ -6202,6 +7916,9 @@ exports[`Story Snapshots: SectionOverflow should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "flexShrink": 1,
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }
@@ -6250,13 +7967,29 @@ exports[`Story Snapshots: SectionOverflow should match snapshot 1`] = `
       ]
     }
   >
-    <RNGestureHandlerButton
-      activeOpacity={1}
+    <View
+      accessibilityState={
+        {
+          "busy": undefined,
+          "checked": undefined,
+          "disabled": undefined,
+          "expanded": undefined,
+          "selected": undefined,
+        }
+      }
+      accessibilityValue={
+        {
+          "max": undefined,
+          "min": undefined,
+          "now": undefined,
+          "text": undefined,
+        }
+      }
+      accessible={true}
+      activeUnderlayOpacity={1}
+      animationDuration={0}
       collapsable={false}
-      delayLongPress={600}
-      enabled={true}
-      handlerTag={-1}
-      handlerType="NativeViewGestureHandler"
+      focusable={true}
       hitSlop={
         {
           "bottom": 4,
@@ -6265,53 +7998,40 @@ exports[`Story Snapshots: SectionOverflow should match snapshot 1`] = `
           "top": 4,
         }
       }
-      innerRef={null}
-      onActiveStateChange={[Function]}
-      onGestureHandlerEvent={[Function]}
-      onGestureHandlerStateChange={[Function]}
-      onPress={[Function]}
-      rippleColor="#E4E7EA"
+      onBlur={[Function]}
+      onClick={[Function]}
+      onFocus={[Function]}
+      onResponderGrant={[Function]}
+      onResponderMove={[Function]}
+      onResponderRelease={[Function]}
+      onResponderTerminate={[Function]}
+      onResponderTerminationRequest={[Function]}
+      onStartShouldSetResponder={[Function]}
       style={
         [
-          {
-            "backgroundColor": undefined,
-            "borderRadius": undefined,
-            "margin": undefined,
-            "marginBottom": undefined,
-            "marginEnd": undefined,
-            "marginHorizontal": undefined,
-            "marginLeft": undefined,
-            "marginRight": undefined,
-            "marginStart": undefined,
-            "marginTop": undefined,
-            "marginVertical": undefined,
-          },
-          {
-            "cursor": undefined,
-          },
+          [
+            undefined,
+            {
+              "margin": undefined,
+              "marginBottom": undefined,
+              "marginEnd": undefined,
+              "marginHorizontal": undefined,
+              "marginLeft": undefined,
+              "marginRight": undefined,
+              "marginStart": undefined,
+              "marginTop": undefined,
+              "marginVertical": undefined,
+            },
+            {
+              "backgroundColor": undefined,
+              "borderRadius": undefined,
+            },
+          ],
+          undefined,
         ]
       }
       underlayColor="#E4E7EA"
     >
-      <View
-        collapsable={false}
-        style={
-          {
-            "backgroundColor": "#E4E7EA",
-            "borderBottomLeftRadius": undefined,
-            "borderBottomRightRadius": undefined,
-            "borderRadius": undefined,
-            "borderTopLeftRadius": undefined,
-            "borderTopRightRadius": undefined,
-            "bottom": 0,
-            "left": 0,
-            "opacity": 0,
-            "position": "absolute",
-            "right": 0,
-            "top": 0,
-          }
-        }
-      />
       <View
         style={
           {
@@ -6346,7 +8066,7 @@ exports[`Story Snapshots: SectionOverflow should match snapshot 1`] = `
           
         </Text>
       </View>
-    </RNGestureHandlerButton>
+    </View>
   </ExternalKeyboardView>
 </View>
 `;
@@ -6386,6 +8106,9 @@ exports[`Story Snapshots: SectionSelect should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "lineHeight": 22,
               "textAlign": "left",
@@ -6402,6 +8125,9 @@ exports[`Story Snapshots: SectionSelect should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "flexShrink": 1,
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }
@@ -6493,6 +8219,9 @@ exports[`Story Snapshots: SectionSelect should match snapshot 1`] = `
               "color": "#6C727A",
               "fontFamily": "Inter",
               "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "400",
               "textAlign": "left",
             }

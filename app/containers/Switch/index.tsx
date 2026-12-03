@@ -1,12 +1,18 @@
 import { AccessibilityInfo, Switch as RNSwitch, type SwitchProps } from 'react-native';
 import { type ReactElement } from 'react';
 
-import { useTheme } from '../../theme';
-import { isIOS } from '../../lib/methods/helpers';
-import I18n from '../../i18n';
+import { useTheme } from '~/theme';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import I18n from '~/i18n';
+import { useIsNativeList } from '~/containers/List/native/context';
 
 const Switch = (props: SwitchProps): ReactElement => {
 	const { colors } = useTheme();
+	const isNativeList = useIsNativeList();
+
+	if (isNativeList) {
+		return <RNSwitch {...props} trackColor={{ true: colors.buttonBackgroundPrimaryDefault }} />;
+	}
 
 	const trackColor = {
 		false: colors.strokeDark,

@@ -1,6 +1,6 @@
 import mitt from 'mitt';
 
-import { type TMarkdownStyle } from '../../../containers/MessageComposer/interfaces';
+import { type TMarkdownStyle } from '~/containers/MessageComposer/interfaces';
 
 type TDynamicMediaDownloadEvents = {
 	[key: `downloadMedia${string}`]: string;
@@ -15,7 +15,6 @@ export type TEmitterEvents = TDynamicMediaDownloadEvents & {
 	setKeyboardHeightThread: number;
 	setComposerHeight: number;
 	setComposerHeightThread: number;
-	audioFocused: string;
 	navigationReady: undefined;
 };
 

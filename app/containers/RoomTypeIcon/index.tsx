@@ -1,13 +1,15 @@
 import { memo } from 'react';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { type ImageStyle } from 'expo-image';
 
 import { OmnichannelRoomIcon } from './OmnichannelRoomIcon';
-import { CustomIcon, type TIconsName } from '../CustomIcon';
-import { themes } from '../../lib/constants/colors';
+import { CustomIcon } from '../CustomIcon';
+import { getRoomTypeIconName } from './roomTypeIconName';
 import Status from '../Status';
-import { useTheme } from '../../theme';
-import { type TUserStatus, type IOmnichannelSource, type ISubscription } from '../../definitions';
+import { useTheme } from '~/theme';
+import { type TUserStatus } from '~/definitions/TUserStatus';
+import { type IOmnichannelSource } from '~/definitions/IRoom';
+import { type ISubscription } from '~/definitions/ISubscription';
 
 const styles = StyleSheet.create({
 	icon: {
@@ -25,11 +27,12 @@ interface IRoomTypeIcon {
 	style?: ViewStyle;
 	sourceType?: IOmnichannelSource;
 	abacAttributes?: ISubscription['abacAttributes'];
+	color?: string;
 }
 
 const RoomTypeIcon = memo(
-	({ userId, type, isGroupChat, status, style, teamMain, size = 16, sourceType, abacAttributes }: IRoomTypeIcon) => {
-		const { theme } = useTheme();
+	({ userId, type, isGroupChat, status, style, teamMain, size = 16, sourceType, abacAttributes, color }: IRoomTypeIcon) => {
+		const { colors } = useTheme();
 
 		if (!type) {
 			return null;
@@ -44,26 +47,19 @@ const RoomTypeIcon = memo(
 
 		if (type === 'l') {
 			return (
-				<OmnichannelRoomIcon style={iconStyle as ImageStyle} size={size} type={type} status={status} sourceType={sourceType} />
+				<OmnichannelRoomIcon
+					style={iconStyle as StyleProp<ImageStyle>}
+					size={size}
+					type={type}
+					status={status}
+					sourceType={sourceType}
+				/>
 			);
 		}
 
-		// TODO: move this to a separate function
-		let icon: TIconsName = 'channel-private';
-		if (abacAttributes?.length) {
-			icon = teamMain ? 'team-shield' : 'hash-shield';
-		} else if (teamMain) {
-			icon = `teams${type === 'p' ? '-private' : ''}`;
-		} else if (type === 'discussion') {
-			icon = 'discussions';
-		} else if (type === 'c') {
-			icon = 'channel-public';
-		} else if (type === 'd' && isGroupChat) {
-			icon = 'message';
-		}
+		const icon = getRoomTypeIconName({ type, teamMain, isDiscussion: type === 'discussion', isGroupChat, abacAttributes });
 
-		// @ts-ignore
-		return <CustomIcon name={icon} size={size} color={themes[theme].fontTitlesLabels} style={iconStyle} />;
+		return <CustomIcon name={icon} size={size} color={color ?? colors.fontTitlesLabels} style={iconStyle} />;
 	}
 );
 

@@ -1,21 +1,21 @@
 import { Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
-import { addSettings, clearSettings } from '../../actions/settings';
+import { addSettings, clearSettings } from '~/actions/settings';
 import { defaultSettings } from '../constants/defaultSettings';
 import { DEFAULT_AUTO_LOCK } from '../constants/localAuthentication';
-import { type IPreparedSettings, type ISettingsIcon } from '../../definitions';
-import fetch from './helpers/fetch';
+import { type IPreparedSettings, type ISettingsIcon } from '~/definitions/ISettings';
 import log from './helpers/log';
+import { fetchForWorkspace } from './serverBasicAuth';
 import { store as reduxStore } from '../store/auxStore';
 import database from '../database';
 import sdk from '../services/sdk';
 import protectedFunction from './helpers/protectedFunction';
 import { parseSettings, _prepareSettings } from './parseSettings';
 import { setPresenceCap } from './getUsersPresence';
-import { compareServerVersion } from './helpers';
+import { compareServerVersion } from './helpers/compareServerVersion';
 
-const serverInfoKeys = [
+const serverInfoKeys = new Set([
 	'Site_Name',
 	'UI_Use_Real_Name',
 	'FileUpload_MediaTypeWhiteList',
@@ -25,7 +25,7 @@ const serverInfoKeys = [
 	'uniqueID',
 	'E2E_Enable',
 	'E2E_Enabled_Default_PrivateRooms'
-];
+]);
 
 // these settings are used only on onboarding process
 const loginSettings = [
@@ -110,20 +110,31 @@ const serverInfoUpdate = async (serverInfo: IPreparedSettings[], iconSetting: IS
 	});
 };
 
-export async function getLoginSettings({ server, serverVersion }: { server: string; serverVersion: string }): Promise<void> {
+export async function getLoginSettings({
+	server,
+	serverVersion,
+	signal
+}: {
+	server: string;
+	serverVersion: string;
+	signal?: AbortSignal;
+}): Promise<void> {
 	const settingsParams = JSON.stringify(loginSettings);
 
 	const url = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')
 		? `${server}/api/v1/settings.public?_id=${loginSettings.join(',')}`
 		: `${server}/api/v1/settings.public?query={"_id":{"$in":${settingsParams}}}`;
 	try {
-		const result = await fetch(url).then(response => response.json());
+		const result = await fetchForWorkspace(server, url, { signal }).then(response => response.json());
 
 		if (result.success && result.settings.length) {
 			reduxStore.dispatch(clearSettings());
 			reduxStore.dispatch(addSettings(parseSettings(_prepareSettings(result.settings))));
 		}
 	} catch (e) {
+		if (signal?.aborted) {
+			return;
+		}
 		log(e);
 	}
 }
@@ -143,42 +154,45 @@ export async function setSettings(): Promise<void> {
 	reduxStore.dispatch(addSettings(parseSettings(parsed.slice(0, parsed.length))));
 }
 
-export function subscribeSettings(): void {
-	return sdk.subscribe('stream-notify-all', 'public-settings-changed');
+export async function subscribeSettings(): Promise<void> {
+	await sdk.subscribe('stream-notify-all', 'public-settings-changed');
 }
 
 type IData = ISettingsIcon | IPreparedSettings;
 
-export async function getSettings(): Promise<void> {
+interface ISettingsPage {
+	success: boolean;
+	settings: IData[];
+	total: number;
+}
+
+export async function getSettings(server: string): Promise<void> {
 	try {
 		const db = database.active;
-		const settingsParams = Object.keys(defaultSettings).filter(key => !loginSettings.includes(key));
-		// RC 0.60.0
-		let offset = 0;
-		let remaining;
-		let settings: IData[] = [];
+		const loginSettingKeys = new Set(loginSettings);
+		const settingsParams = Object.keys(defaultSettings).filter(key => !loginSettingKeys.has(key));
 		const serverVersion = reduxStore.getState().server.version;
 		const url = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')
-			? `${sdk.current.client.host}/api/v1/settings.public?_id=${settingsParams.join(',')}`
-			: `${sdk.current.client.host}/api/v1/settings.public?query={"_id":{"$in":${JSON.stringify(settingsParams)}}}`;
-		// Iterate over paginated results to retrieve all settings
-		do {
-			// TODO: why is no-await-in-loop enforced in the first place?
-			/* eslint-disable no-await-in-loop */
-			const response = await fetch(`${url}&offset=${offset}`);
+			? `${server}/api/v1/settings.public?_id=${settingsParams.join(',')}`
+			: `${server}/api/v1/settings.public?query={"_id":{"$in":${JSON.stringify(settingsParams)}}}`;
+		const fetchSettingsPage = async (offset: number): Promise<ISettingsPage> => {
+			const response = await fetchForWorkspace(server, `${url}&offset=${offset}`);
+			return response.json();
+		};
 
-			const result = await response.json();
-			if (!result.success) {
-				return;
-			}
-
-			offset += result.settings.length;
-			settings = [...settings, ...result.settings];
-			remaining = result.total - settings.length;
-			/* eslint-enable no-await-in-loop */
-		} while (remaining > 0);
-
-		const data: IData[] = settings;
+		const firstPage = await fetchSettingsPage(0);
+		if (!firstPage.success) {
+			return;
+		}
+		const pageSize = firstPage.settings.length;
+		const pageCount = pageSize ? Math.ceil(firstPage.total / pageSize) : 1;
+		const remainingPages = await Promise.all(
+			Array.from({ length: pageCount - 1 }, (_, index) => fetchSettingsPage((index + 1) * pageSize))
+		);
+		if (remainingPages.some(page => !page.success)) {
+			return;
+		}
+		const data = [firstPage, ...remainingPages].flatMap(page => page.settings);
 		const filteredSettings: IPreparedSettings[] = _prepareSettings(data);
 		const filteredSettingsIds = filteredSettings.map(s => s._id);
 		const parsedSettings = parseSettings(filteredSettings);
@@ -188,7 +202,7 @@ export async function getSettings(): Promise<void> {
 		setPresenceCap(parsedSettings.Presence_broadcast_disabled);
 
 		// filter server info
-		const serverInfo = filteredSettings.filter(i1 => serverInfoKeys.includes(i1._id));
+		const serverInfo = filteredSettings.filter(setting => serverInfoKeys.has(setting._id));
 		const iconSetting = data.find(icon => icon._id === 'Assets_favicon_512');
 		try {
 			await serverInfoUpdate(serverInfo, iconSetting as ISettingsIcon);

@@ -58,7 +58,7 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
           "paddingVertical": 8,
         },
         {
-          "backgroundColor": "#1D74F5",
+          "backgroundColor": "#156FF5",
         },
       ]
     }
@@ -106,6 +106,9 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 12,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "600",
               "lineHeight": 16,
               "textAlign": "left",
@@ -183,7 +186,7 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
           "paddingVertical": 8,
         },
         {
-          "backgroundColor": "#1D74F5",
+          "backgroundColor": "#156FF5",
         },
       ]
     }
@@ -230,6 +233,9 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 12,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "600",
               "lineHeight": 16,
               "textAlign": "left",
@@ -266,6 +272,9 @@ exports[`Story Snapshots: Content should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 22,
             "textAlign": "left",
@@ -282,6 +291,9 @@ exports[`Story Snapshots: Content should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "flexShrink": 1,
             "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "textAlign": "left",
           }
@@ -436,6 +448,9 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
           "fontFamily": "Inter",
           "fontSize": 16,
           "fontStyle": "italic",
+          "fontVariant": [
+            "tabular-nums",
+          ],
           "fontWeight": "400",
           "lineHeight": 20,
           "textAlign": "left",
@@ -455,6 +470,9 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
           "backgroundColor": "transparent",
           "fontFamily": "Inter",
           "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
           "fontWeight": "400",
           "lineHeight": 20,
           "textAlign": "left",
@@ -529,7 +547,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
             "paddingVertical": 8,
           },
           {
-            "backgroundColor": "#1D74F5",
+            "backgroundColor": "#156FF5",
           },
         ]
       }
@@ -576,6 +594,9 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 12,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "600",
                 "lineHeight": 16,
                 "textAlign": "left",
@@ -597,6 +618,9 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 13,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 18,
             "textAlign": "left",
@@ -682,6 +706,7 @@ exports[`Story Snapshots: EmojiCustom should match snapshot 1`] = `
   onLoadStart={[Function]}
   onProgress={[Function]}
   placeholder={[]}
+  sfEffect={null}
   source={
     [
       {
@@ -695,6 +720,9 @@ exports[`Story Snapshots: EmojiCustom should match snapshot 1`] = `
       "width": 30,
     }
   }
+  svgVariables={null}
+  symbolSize={null}
+  symbolWeight={null}
   transition={null}
   width={30}
 />
@@ -902,6 +930,9 @@ exports[`Story Snapshots: GIF should match snapshot 1`] = `
             {
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "700",
               "textAlign": "left",
             },
@@ -1016,6 +1047,9 @@ exports[`Story Snapshots: Item should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "500",
                   "textAlign": "left",
                 },
@@ -1230,60 +1264,63 @@ exports[`Story Snapshots: MessageAvatar should match snapshot 1`] = `
         ]
       }
     >
-      <RNGestureHandlerButton
-        activeOpacity={1}
+      <View
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        activeUnderlayOpacity={1}
+        animationDuration={0}
         collapsable={false}
-        delayLongPress={600}
-        enabled={true}
-        handlerTag={-1}
-        handlerType="NativeViewGestureHandler"
-        innerRef={null}
-        onActiveStateChange={[Function]}
-        onGestureHandlerEvent={[Function]}
-        onGestureHandlerStateChange={[Function]}
-        onPress={[Function]}
-        rippleColor="#E4E7EA"
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
         style={
           [
-            {
-              "backgroundColor": undefined,
-              "borderRadius": undefined,
-              "margin": undefined,
-              "marginBottom": undefined,
-              "marginEnd": undefined,
-              "marginHorizontal": undefined,
-              "marginLeft": undefined,
-              "marginRight": undefined,
-              "marginStart": undefined,
-              "marginTop": undefined,
-              "marginVertical": undefined,
-            },
-            {
-              "cursor": undefined,
-            },
+            [
+              undefined,
+              {
+                "margin": undefined,
+                "marginBottom": undefined,
+                "marginEnd": undefined,
+                "marginHorizontal": undefined,
+                "marginLeft": undefined,
+                "marginRight": undefined,
+                "marginStart": undefined,
+                "marginTop": undefined,
+                "marginVertical": undefined,
+              },
+              {
+                "backgroundColor": undefined,
+                "borderRadius": undefined,
+              },
+            ],
+            undefined,
           ]
         }
         underlayColor="#E4E7EA"
       >
-        <View
-          collapsable={false}
-          style={
-            {
-              "backgroundColor": "#E4E7EA",
-              "borderBottomLeftRadius": undefined,
-              "borderBottomRightRadius": undefined,
-              "borderRadius": undefined,
-              "borderTopLeftRadius": undefined,
-              "borderTopRightRadius": undefined,
-              "bottom": 0,
-              "left": 0,
-              "opacity": 0,
-              "position": "absolute",
-              "right": 0,
-              "top": 0,
-            }
-          }
-        />
         <View
           accessibilityLabel="rocket.cat's avatar"
           accessible={true}
@@ -1307,6 +1344,7 @@ exports[`Story Snapshots: MessageAvatar should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -1324,11 +1362,14 @@ exports[`Story Snapshots: MessageAvatar should match snapshot 1`] = `
                 "width": 36,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={36}
           />
         </View>
-      </RNGestureHandlerButton>
+      </View>
     </ExternalKeyboardView>
   </View>
 </View>
@@ -1378,6 +1419,7 @@ exports[`Story Snapshots: MessageError should match snapshot 1`] = `
       "paddingLeft": 5,
     }
   }
+  testID="message-error-Message that failed to send"
 >
   <Text
     allowFontScaling={false}
@@ -1651,6 +1693,9 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 14,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 20,
                 "textAlign": "left",
@@ -1890,6 +1935,9 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 14,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 20,
                 "textAlign": "left",
@@ -2129,6 +2177,9 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 14,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 20,
                 "textAlign": "left",
@@ -2368,6 +2419,9 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 14,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 20,
                 "textAlign": "left",
@@ -2607,6 +2661,9 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 14,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 20,
                 "textAlign": "left",
@@ -2662,6 +2719,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -2678,6 +2738,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -2886,6 +2949,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -2902,6 +2968,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -3110,6 +3179,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -3126,6 +3198,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -3334,6 +3409,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -3350,6 +3428,9 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -3651,7 +3732,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
             "paddingHorizontal": 4,
           },
           {
-            "borderColor": "#1D74F5",
+            "borderColor": "#156FF5",
             "height": 28,
           },
         ]
@@ -3674,12 +3755,15 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 14,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "600",
               "lineHeight": 18,
               "textAlign": "left",
             },
             {
-              "color": "#1D74F5",
+              "color": "#156FF5",
             },
           ]
         }
@@ -3777,12 +3861,15 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
               "backgroundColor": "transparent",
               "fontFamily": "Inter",
               "fontSize": 14,
+              "fontVariant": [
+                "tabular-nums",
+              ],
               "fontWeight": "600",
               "lineHeight": 18,
               "textAlign": "left",
             },
             {
-              "color": "#1D74F5",
+              "color": "#156FF5",
             },
           ]
         }
@@ -3869,7 +3956,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
         style={
           [
             {
-              "color": "#1D74F5",
+              "color": "#156FF5",
               "fontSize": 20,
             },
             [
@@ -4017,6 +4104,9 @@ exports[`Story Snapshots: RepliedThread should match snapshot 1`] = `
           "backgroundColor": "transparent",
           "fontFamily": "Inter",
           "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
           "fontWeight": "400",
           "lineHeight": 22,
           "textAlign": "left",
@@ -4030,6 +4120,9 @@ exports[`Story Snapshots: RepliedThread should match snapshot 1`] = `
           "flex": 1,
           "fontFamily": "Inter",
           "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
           "fontWeight": "400",
           "textAlign": "left",
         },
@@ -4323,6 +4416,9 @@ exports[`Story Snapshots: SingleImageNewServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 14,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 20,
                 "textAlign": "left",
@@ -4559,6 +4655,9 @@ exports[`Story Snapshots: SingleImageOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "lineHeight": 22,
                 "textAlign": "left",
@@ -4575,6 +4674,9 @@ exports[`Story Snapshots: SingleImageOldServer should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "flexShrink": 1,
                 "fontFamily": "Inter",
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "400",
                 "textAlign": "left",
               }
@@ -4831,6 +4933,9 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 12,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "600",
             "lineHeight": 16,
             "textAlign": "left",
@@ -4910,6 +5015,9 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 10,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "600",
                 "marginLeft": 2,
                 "textAlign": "left",
@@ -4967,6 +5075,9 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 10,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "600",
                 "marginLeft": 2,
                 "textAlign": "left",
@@ -5011,60 +5122,63 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
           ]
         }
       >
-        <RNGestureHandlerButton
-          activeOpacity={1}
+        <View
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          activeUnderlayOpacity={1}
+          animationDuration={0}
           collapsable={false}
-          delayLongPress={600}
-          enabled={true}
-          handlerTag={-1}
-          handlerType="NativeViewGestureHandler"
-          innerRef={null}
-          onActiveStateChange={[Function]}
-          onGestureHandlerEvent={[Function]}
-          onGestureHandlerStateChange={[Function]}
-          onPress={[Function]}
-          rippleColor="#E4E7EA"
+          focusable={true}
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
           style={
             [
-              {
-                "backgroundColor": undefined,
-                "borderRadius": undefined,
-                "margin": undefined,
-                "marginBottom": undefined,
-                "marginEnd": undefined,
-                "marginHorizontal": undefined,
-                "marginLeft": undefined,
-                "marginRight": undefined,
-                "marginStart": undefined,
-                "marginTop": undefined,
-                "marginVertical": undefined,
-              },
-              {
-                "cursor": undefined,
-              },
+              [
+                undefined,
+                {
+                  "margin": undefined,
+                  "marginBottom": undefined,
+                  "marginEnd": undefined,
+                  "marginHorizontal": undefined,
+                  "marginLeft": undefined,
+                  "marginRight": undefined,
+                  "marginStart": undefined,
+                  "marginTop": undefined,
+                  "marginVertical": undefined,
+                },
+                {
+                  "backgroundColor": undefined,
+                  "borderRadius": undefined,
+                },
+              ],
+              undefined,
             ]
           }
           underlayColor="#E4E7EA"
         >
-          <View
-            collapsable={false}
-            style={
-              {
-                "backgroundColor": "#E4E7EA",
-                "borderBottomLeftRadius": undefined,
-                "borderBottomRightRadius": undefined,
-                "borderRadius": undefined,
-                "borderTopLeftRadius": undefined,
-                "borderTopRightRadius": undefined,
-                "bottom": 0,
-                "left": 0,
-                "opacity": 0,
-                "position": "absolute",
-                "right": 0,
-                "top": 0,
-              }
-            }
-          />
           <View
             accessibilityLabel="Follow thread"
             style={{}}
@@ -5096,7 +5210,7 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
               
             </Text>
           </View>
-        </RNGestureHandlerButton>
+        </View>
       </ExternalKeyboardView>
     </View>
   </View>
@@ -5111,6 +5225,9 @@ exports[`Story Snapshots: Time should match snapshot 1`] = `
         "backgroundColor": "transparent",
         "fontFamily": "Inter",
         "fontSize": 13,
+        "fontVariant": [
+          "tabular-nums",
+        ],
         "fontWeight": "400",
         "lineHeight": 18,
         "textAlign": "left",
@@ -5231,6 +5348,9 @@ exports[`Story Snapshots: Urls should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "500",
             "textAlign": "left",
           },
@@ -5250,6 +5370,9 @@ exports[`Story Snapshots: Urls should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "textAlign": "left",
           },
@@ -5325,6 +5448,9 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
             "flexShrink": 1,
             "fontFamily": "Inter",
             "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "600",
             "lineHeight": 22,
             "textAlign": "left",
@@ -5344,6 +5470,9 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
             "backgroundColor": "transparent",
             "fontFamily": "Inter",
             "fontSize": 13,
+            "fontVariant": [
+              "tabular-nums",
+            ],
             "fontWeight": "400",
             "lineHeight": 18,
             "textAlign": "left",

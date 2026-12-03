@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { View, type ViewProps, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTheme } from '../../../../theme';
+import { useTheme } from '~/theme';
 
 interface IHeaderContainer extends ViewProps {
 	addExtraNotchPadding?: boolean;
@@ -28,7 +28,7 @@ const HeaderContainer = memo(({ isMasterDetail = false, customRightIcon, customL
 				paddingRight: paddingRight + insets.right,
 				paddingLeft: insets.left + (customLeftIcon ? 10 : 4),
 				gap: isMasterDetail ? 4 : 12,
-				backgroundColor: colors.surfaceNeutral,
+				backgroundColor: colors.surfaceHeader,
 				borderBottomWidth: StyleSheet.hairlineWidth,
 				borderBottomColor: colors.strokeLight
 			}}>

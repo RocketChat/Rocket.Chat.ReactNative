@@ -1,5 +1,6 @@
-import { type ICredentials } from '../../../definitions';
-import { type IEmitUserInteraction } from '../../../containers/UIKit/interfaces';
+import { type BiometricInvalidationReason } from '~/definitions/IBiometricTrustStore';
+import { type ILoginCredentials } from '~/definitions/ILoginCredentials';
+import { type IEmitUserInteraction } from '~/containers/UIKit/interfaces';
 import log from './log';
 
 type TEventEmitterEmmitArgs =
@@ -9,11 +10,13 @@ type TEventEmitterEmmitArgs =
 	| { method: string }
 	| { invalid: boolean }
 	| { force: boolean }
+	| { canClose: boolean }
 	| { hasBiometry: boolean }
+	| { reason: BiometricInvalidationReason }
 	| { visible: boolean; onCancel?: null | Function }
 	| { cancel: () => void }
 	| { submit: (param: string) => void }
-	| { params: ICredentials }
+	| { params: ILoginCredentials }
 	| IEmitUserInteraction;
 
 class EventEmitter {

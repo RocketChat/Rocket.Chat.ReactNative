@@ -84,6 +84,9 @@ exports[`Story Snapshots: Disabled should match snapshot 1`] = `
           "backgroundColor": "transparent",
           "fontFamily": "Inter",
           "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
           "fontWeight": "500",
           "lineHeight": 24,
           "textAlign": "left",
@@ -144,7 +147,7 @@ exports[`Story Snapshots: Enabled should match snapshot 1`] = `
         "marginTop": 32,
       },
       {
-        "backgroundColor": "#158D65",
+        "backgroundColor": "#148660",
       },
     ]
   }
@@ -183,6 +186,9 @@ exports[`Story Snapshots: Enabled should match snapshot 1`] = `
           "backgroundColor": "transparent",
           "fontFamily": "Inter",
           "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
           "fontWeight": "500",
           "lineHeight": 24,
           "textAlign": "left",

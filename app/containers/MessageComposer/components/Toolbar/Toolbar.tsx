@@ -1,14 +1,14 @@
 import { type ReactElement } from 'react';
 
-import { useFocused, useShowMarkdownToolbar } from '../../context';
+import { useFocused, useShowMarkdownToolbar } from '~/containers/MessageComposer/context';
 import { Markdown } from './Markdown';
 import { Default } from './Default';
 import { EmojiKeyboard } from './EmojiKeyboard';
 import { Container } from './Container';
-import { MicOrSendButton } from '../Buttons';
+import { MicOrSendButton } from '../Buttons/MicOrSendButton';
 import { EmptySpace } from './EmptySpace';
 import { CancelEdit } from '../CancelEdit';
-import { useEmojiKeyboard } from '../../hooks/useEmojiKeyboard';
+import { useEmojiKeyboard } from '~/containers/MessageComposer/hooks/useEmojiKeyboard';
 
 export const Toolbar = (): ReactElement | null => {
 	const focused = useFocused();

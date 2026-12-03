@@ -1,7 +1,6 @@
-const jestRN = 'react-native';
 const jestExpo = require('jest-expo/jest-preset.js');
 
 module.exports = {
-	...jestRN,
-	...jestExpo
+	...jestExpo,
+	testEnvironment: require.resolve('@react-native/jest-preset/jest/react-native-env.js')
 };

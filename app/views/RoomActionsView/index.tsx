@@ -8,49 +8,45 @@ import { type Observable, type Subscription } from 'rxjs';
 import { type CompositeNavigationProp } from '@react-navigation/native';
 import { Component } from 'react';
 
-import { leaveRoom } from '../../actions/room';
-import Avatar from '../../containers/Avatar';
-import * as HeaderButton from '../../containers/Header/components/HeaderButton';
-import * as List from '../../containers/List';
-import { MarkdownPreview } from '../../containers/markdown';
-import RoomTypeIcon from '../../containers/RoomTypeIcon';
-import SafeAreaView from '../../containers/SafeAreaView';
-import StatusRows from '../../containers/Status/StatusRows';
-import {
-	type IApplicationState,
-	type IBaseScreen,
-	type ISubscription,
-	type IUser,
-	SubscriptionType,
-	type TSubscriptionModel
-} from '../../definitions';
-import { type IActiveUser } from '../../reducers/activeUsers';
-import { withDimensions } from '../../lib/hooks/withDimensions';
-import { withMasterDetail } from '../../lib/hooks/useMasterDetail';
-import I18n from '../../i18n';
-import database from '../../lib/database';
-import protectedFunction from '../../lib/methods/helpers/protectedFunction';
-import { getUserSelector } from '../../selectors/login';
-import { type ChatsStackParamList } from '../../stacks/types';
-import { withTheme } from '../../theme';
-import { showConfirmationAlert, showErrorAlert } from '../../lib/methods/helpers/info';
-import log, { events, logEvent } from '../../lib/methods/helpers/log';
-import Touch from '../../containers/Touch';
+import { leaveRoom } from '~/actions/room';
+import Avatar from '~/containers/Avatar';
+import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
+import * as List from '~/containers/List';
+import Disclosure from '~/containers/NativeListRow/components/Disclosure';
+import { MarkdownPreview } from '~/containers/markdown';
+import RoomTypeIcon from '~/containers/RoomTypeIcon';
+import SafeAreaView from '~/containers/SafeAreaView';
+import StatusRows from '~/containers/Status/StatusRows';
+import { type IApplicationState } from '~/definitions/redux';
+import { type IBaseScreen } from '~/definitions';
+import { type ISubscription, SubscriptionType, type TSubscriptionModel } from '~/definitions/ISubscription';
+import { type IUser } from '~/definitions/IUser';
+import { type IActiveUser } from '~/reducers/activeUsers';
+import { withDimensions } from '~/lib/hooks/withDimensions';
+import { withMasterDetail } from '~/lib/hooks/useMasterDetail';
+import I18n from '~/i18n';
+import database from '~/lib/database';
+import protectedFunction from '~/lib/methods/helpers/protectedFunction';
+import { getUserSelector } from '~/selectors/login';
+import { type ChatsStackParamList } from '~/stacks/types';
+import { withTheme } from '~/theme';
+import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
+import log, { events, logEvent } from '~/lib/methods/helpers/log';
+import Touch from '~/containers/Touch';
 import styles from './styles';
-import { ERoomType } from '../../definitions/ERoomType';
-import { E2E_ROOM_TYPES } from '../../lib/constants/keys';
-import { themes } from '../../lib/constants/colors';
-import { getPermalinkChannel } from '../../lib/methods/getPermalinks';
-import {
-	canAutoTranslate as canAutoTranslateMethod,
-	getRoomAvatar,
-	getRoomTitle,
-	getUidDirectMessage,
-	hasPermission,
-	isGroupChat,
-	compareServerVersion,
-	isTeamRoom
-} from '../../lib/methods/helpers';
+import { ERoomType } from '~/definitions/ERoomType';
+import { E2E_ROOM_TYPES } from '~/lib/constants/keys';
+import { themes } from '~/lib/constants/colors';
+import { getPermalinkChannel } from '~/lib/methods/getPermalinks';
+import { canAutoTranslate as canAutoTranslateMethod } from '~/lib/methods/helpers/canAutoTranslate';
+import { getRoomAvatar } from '~/lib/methods/helpers/getRoomAvatar';
+import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
+import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
+import { hasPermission } from '~/lib/methods/helpers/hasPermission';
+import { isGroupChat } from '~/lib/methods/helpers/isGroupChat';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { isTeamRoom } from '~/lib/methods/helpers/room';
 import {
 	getUserInfo,
 	toggleBlockUser,
@@ -64,17 +60,18 @@ import {
 	convertChannelToTeam,
 	onHoldLivechat,
 	returnLivechat
-} from '../../lib/services/restApi';
-import { getSubscriptionByRoomId } from '../../lib/database/services/Subscription';
-import { type IActionSheetProvider, withActionSheet } from '../../containers/ActionSheet';
-import { type MasterDetailInsideStackParamList } from '../../stacks/MasterDetailStack/types';
-import { closeLivechat } from '../../lib/methods/helpers/closeLivechat';
-import { type ILivechatDepartment } from '../../definitions/ILivechatDepartment';
-import { type ILivechatTag } from '../../definitions/ILivechatTag';
+} from '~/lib/services/restApi';
+import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
+import { type IActionSheetProvider, withActionSheet } from '~/containers/ActionSheet/Provider';
+import { type MasterDetailInsideStackParamList } from '~/stacks/MasterDetailStack/types';
+import { closeLivechat } from '~/lib/methods/helpers/closeLivechat';
+import { type ILivechatDepartment } from '~/definitions/ILivechatDepartment';
+import { type ILivechatTag } from '~/definitions/ILivechatTag';
 import CallSection from './components/CallSection';
-import { type TNavigation } from '../../stacks/stackType';
-import * as EncryptionUtils from '../../lib/encryption/utils';
-import Navigation from '../../lib/navigation/appNavigation';
+import CategorySection from './components/CategorySection';
+import { type TNavigation } from '~/stacks/stackType';
+import * as EncryptionUtils from '~/lib/encryption/utils';
+import Navigation from '~/lib/navigation/appNavigation';
 
 type StackType = ChatsStackParamList & TNavigation;
 
@@ -150,7 +147,7 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 			title: I18n.t('Actions')
 		};
 		if (isMasterDetail) {
-			options.headerLeft = () => <HeaderButton.CloseModal navigation={navigation} testID='room-actions-view-close' />;
+			Object.assign(options, headerLeftCloseModal(navigation, 'room-actions-view-close'));
 		}
 		return options;
 	};
@@ -218,66 +215,91 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 	async componentDidMount() {
 		this.mounted = true;
 		const { room, member } = this.state;
-		const { encryptionEnabled } = this.props;
 		if (room.rid) {
 			if (!room.id) {
 				if (room.t === SubscriptionType.OMNICHANNEL) {
 					if (!this.isOmnichannelPreview) {
-						const result = await getSubscriptionByRoomId(room.rid);
-						if (result) {
-							this.setState({ room: result });
-						}
+						await this.loadOmnichannelRoom(room.rid);
 					}
 				} else {
-					try {
-						const result = await getChannelInfo(room.rid);
-						if (result.success) {
-							// @ts-ignore
-							this.setState({ room: { ...result.channel, rid: result.channel._id } });
-						}
-					} catch (e) {
-						log(e);
-					}
+					await this.loadChannelRoom(room.rid);
 				}
 			}
 
-			if (room && (await this.canViewMembers())) {
-				try {
-					const counters = await getRoomCounters(room.rid, room.t as any);
-					if (counters.success) {
-						await this.updateUsersCount(counters.members);
-						this.setState({ joined: counters.joined, membersCount: counters.members });
-					}
-				} catch (e) {
-					log(e);
-				}
-			} else if (room.t === 'd' && isEmpty(member)) {
-				this.updateRoomMember();
-			}
-
-			const canAutoTranslate = canAutoTranslateMethod();
-			const canEdit = await this.canEdit();
-			const canToggleEncryption = await this.canToggleEncryption();
 			const canViewMembers = await this.canViewMembers();
-			const canCreateTeam = await this.canCreateTeam();
-			const canAddChannelToTeam = await this.hasMoveToTeamPermission(room.rid);
-			const canConvertTeam = await this.canConvertTeam();
-			const hasE2EEWarning = EncryptionUtils.hasE2EEWarning({
-				encryptionEnabled,
-				E2EKey: room.E2EKey,
-				roomEncrypted: room.encrypted
-			});
+			await Promise.all([this.loadMembers(room, member, canViewMembers), this.loadActionFlags(room, canViewMembers)]);
+		}
+	}
 
-			this.setState({
-				canAutoTranslate,
-				canEdit,
-				canToggleEncryption,
-				canViewMembers,
-				canCreateTeam,
-				canAddChannelToTeam,
-				canConvertTeam,
-				hasE2EEWarning
-			});
+	private async loadMembers(room: TSubscriptionModel, member: Partial<IUser>, canViewMembers: boolean) {
+		if (canViewMembers) {
+			try {
+				const counters = await getRoomCounters(room.rid, room.t as any);
+				if (counters.success) {
+					await this.updateUsersCount(counters.members);
+					this.setState({ joined: counters.joined, membersCount: counters.members });
+				}
+			} catch (e) {
+				log(e);
+			}
+		} else if (room.t === 'd' && isEmpty(member)) {
+			this.updateRoomMember();
+		}
+	}
+
+	private async loadActionFlags(room: TSubscriptionModel, canViewMembers: boolean) {
+		const canAutoTranslate = canAutoTranslateMethod();
+		const {
+			encryptionEnabled,
+			editRoomPermission,
+			toggleRoomE2EEncryptionPermission,
+			createTeamPermission,
+			convertTeamPermission
+		} = this.props;
+		const [canEdit, canToggleEncryption, canCreateTeam, canAddChannelToTeam, canConvertTeam] = await hasPermission(
+			[
+				editRoomPermission,
+				toggleRoomE2EEncryptionPermission,
+				createTeamPermission,
+				this.getMoveToTeamPermission(),
+				convertTeamPermission
+			],
+			room.rid
+		);
+		const hasE2EEWarning = EncryptionUtils.hasE2EEWarning({
+			encryptionEnabled,
+			E2EKey: room.E2EKey,
+			roomEncrypted: room.encrypted
+		});
+
+		this.setState({
+			canAutoTranslate,
+			canEdit,
+			canToggleEncryption,
+			canViewMembers,
+			canCreateTeam,
+			canAddChannelToTeam,
+			canConvertTeam,
+			hasE2EEWarning
+		});
+	}
+
+	private async loadOmnichannelRoom(rid: string) {
+		const subscription = await getSubscriptionByRoomId(rid);
+		if (subscription) {
+			this.setState({ room: subscription });
+		}
+	}
+
+	private async loadChannelRoom(rid: string) {
+		try {
+			const channelInfo = await getChannelInfo(rid);
+			if (channelInfo.success) {
+				// @ts-ignore
+				this.setState({ room: { ...channelInfo.channel, rid: channelInfo.channel._id } });
+			}
+		} catch (e) {
+			log(e);
 		}
 	}
 
@@ -331,54 +353,16 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		}
 	};
 
-	canEdit = async () => {
-		const { room } = this.state;
-		const { editRoomPermission } = this.props;
-		const { rid } = room;
-		const permissions = await hasPermission([editRoomPermission], rid);
-
-		const canEdit = permissions[0];
-		return canEdit;
-	};
-
-	canCreateTeam = async () => {
-		const { room } = this.state;
-		const { createTeamPermission } = this.props;
-		const { rid } = room;
-		const permissions = await hasPermission([createTeamPermission], rid);
-
-		const canCreateTeam = permissions[0];
-		return canCreateTeam;
+	getMoveToTeamPermission = () => {
+		const { addTeamChannelPermission, moveRoomToTeamPermission, serverVersion } = this.props;
+		return compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')
+			? moveRoomToTeamPermission
+			: addTeamChannelPermission;
 	};
 
 	hasMoveToTeamPermission = async (rid: string) => {
-		const { addTeamChannelPermission, moveRoomToTeamPermission, serverVersion } = this.props;
-		if (compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')) {
-			const result = await hasPermission([moveRoomToTeamPermission], rid);
-			return result[0];
-		}
-		const result = await hasPermission([addTeamChannelPermission], rid);
-		return result[0];
-	};
-
-	canConvertTeam = async () => {
-		const { room } = this.state;
-		const { convertTeamPermission } = this.props;
-		const { rid } = room;
-		const permissions = await hasPermission([convertTeamPermission], rid);
-
-		const canConvertTeam = permissions[0];
-		return canConvertTeam;
-	};
-
-	canToggleEncryption = async () => {
-		const { room } = this.state;
-		const { toggleRoomE2EEncryptionPermission } = this.props;
-		const { rid } = room;
-		const permissions = await hasPermission([toggleRoomE2EEncryptionPermission], rid);
-
-		const canToggleEncryption = permissions[0];
-		return canToggleEncryption;
+		const [canMoveToTeam] = await hasPermission([this.getMoveToTeamPermission()], rid);
+		return canMoveToTeam;
 	};
 
 	canViewMembers = async () => {
@@ -779,9 +763,9 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 							}
 						})
 					}
-					style={{ backgroundColor: themes[theme].surfaceRoom }}
+					style={{ backgroundColor: isIOS ? 'transparent' : themes[theme].surfaceLight }}
 					accessibilityLabel={I18n.t('Room_Info')}
-					enabled={!isGroupChatHandler}
+					disabled={isGroupChatHandler}
 					testID='room-actions-info'>
 					<View style={styles.roomInfoContainer}>
 						<Avatar text={avatar} style={styles.avatar} size={50 * fontScale} type={t} rid={rid} />
@@ -824,7 +808,7 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 								/>
 							)}
 						</View>
-						{isGroupChatHandler ? null : <List.Icon name='chevron-right' style={styles.actionIndicator} />}
+						{isGroupChatHandler ? null : <Disclosure />}
 					</View>
 				</Touch>
 				<List.Separator />
@@ -1102,6 +1086,7 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 				<List.Container testID='room-actions-scrollview'>
 					{this.renderRoomInfo()}
 					<CallSection room={room} disabled={hasE2EEWarning} itsMe={itsMe} />
+					<CategorySection room={room} joined={joined} />
 					{this.renderE2EEncryption()}
 					<List.Section>
 						<List.Separator />

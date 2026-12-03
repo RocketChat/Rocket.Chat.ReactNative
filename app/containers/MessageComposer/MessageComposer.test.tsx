@@ -1,36 +1,50 @@
-import { useEffect, type ReactElement } from 'react';
-import { act, render, screen, fireEvent, waitFor, userEvent } from '@testing-library/react-native';
+import { useEffect, type ReactElement, type RefObject } from 'react';
+import { act, render, renderHook, screen, fireEvent, waitFor, userEvent } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
+import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync, useAudioRecorder, PermissionStatus } from 'expo-audio';
 
 import { MessageComposerContainer } from './MessageComposerContainer';
 import { ComposerAttachments } from './components/Attachments/ComposerAttachments';
-import { setPermissions } from '../../actions/permissions';
-import { addSettings } from '../../actions/settings';
-import { selectServerRequest } from '../../actions/server';
-import { setUser } from '../../actions/login';
-import { mockedStore } from '../../reducers/mockedStore';
-import { type IPermissionsState } from '../../reducers/permissions';
-import { type IMessage, type IShareAttachment, type TMessageActionState } from '../../definitions';
-import { colors } from '../../lib/constants/colors';
-import { type IRoomContext, RoomContext } from '../../views/RoomView/context';
+import { setPermissions } from '~/actions/permissions';
+import { addSettings } from '~/actions/settings';
+import { selectServerRequest } from '~/actions/server';
+import { setUser } from '~/actions/login';
+import { mockedStore } from '~/reducers/mockedStore';
+import { type IPermissionsState } from '~/reducers/permissions';
+import { type IMessage, type TMessageActionState } from '~/definitions/IMessage';
+import { type IShareAttachment } from '~/definitions/IAttachment';
+import { colors } from '~/lib/constants/colors';
+import { type ComposerState } from './ComposerStore';
+import { ComposerProvider } from './ComposerStore';
 import { MessageActionProvider } from '../message/stores/MessageActionStore';
 import * as EmojiKeyboardHook from './hooks/useEmojiKeyboard';
-import { initStore } from '../../lib/store/auxStore';
-import { searchRemote } from '../../lib/methods/search';
-import database from '../../lib/database';
+import { initStore } from '~/lib/store/auxStore';
+import { searchRemote } from '~/lib/methods/search';
+import database from '~/lib/database';
 import { useMessageComposerApi } from './context';
-import { sendFileMessage } from '../../lib/methods/sendFileMessage';
-import { runSlashCommand } from '../../lib/services/restApi';
+import { type IMessageComposerRef } from './interfaces';
+import { sendFileMessage } from '~/lib/methods/sendFileMessage';
+import { runSlashCommand } from '~/lib/services/restApi';
+import log from '~/lib/methods/helpers/log';
+import { RECORDING_SETTINGS } from '~/lib/constants/audio';
+import { useBackHandler } from '@react-native-community/hooks';
+
+jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+
+jest.mock('@react-native-community/hooks', () => ({
+	...jest.requireActual('@react-native-community/hooks'),
+	useBackHandler: jest.fn()
+}));
 
 jest.useFakeTimers();
 
 // Ensure search returns at least one item so autocomplete renders
-jest.mock('../../lib/methods/search', () => ({
+jest.mock('~/lib/methods/search', () => ({
 	searchLocal: jest.fn(() => []),
 	searchRemote: jest.fn(() => [{ _id: 'u1', username: 'john', name: 'John' }])
 }));
 
-jest.mock('../../lib/services/restApi', () => ({
+jest.mock('~/lib/services/restApi', () => ({
 	getListCannedResponse: jest.fn(() => ({
 		success: true,
 		cannedResponses: [{ _id: '1', shortcut: 'brb', text: 'Be right back' }]
@@ -38,7 +52,7 @@ jest.mock('../../lib/services/restApi', () => ({
 	runSlashCommand: jest.fn(() => Promise.resolve())
 }));
 
-jest.mock('../../lib/methods/sendFileMessage', () => ({
+jest.mock('~/lib/methods/sendFileMessage', () => ({
 	sendFileMessage: jest.fn(() => Promise.resolve())
 }));
 
@@ -81,8 +95,8 @@ const initialStoreState = () => {
 };
 initialStoreState();
 
-jest.mock('../../lib/database/services/Message', () => ({
-	getMessageById: (messageId: any) => ({
+jest.mock('~/lib/database/services/Message', () => {
+	const getMessage = (messageId: any) => ({
 		id: messageId,
 		rid: 'rid',
 		msg: messageId !== 'image' ? `Message ${messageId}` : undefined,
@@ -94,22 +108,15 @@ jest.mock('../../lib/database/services/Message', () => ({
 						}
 					]
 				: []
-	})
-}));
+	});
+	return { getMessageById: getMessage, getMessageOrThreadMessageById: getMessage };
+});
 
 const initialContext = {
 	rid: 'rid',
+	t: 'd',
 	tmid: undefined,
-	room: {
-		rid: 'rid',
-		t: 'd',
-		tmid: undefined,
-		name: 'Rocket Chat',
-		fname: 'Rocket Chat',
-		usernames: ['user1', 'user2'],
-		prid: undefined,
-		federated: false
-	},
+	roomTitle: 'Rocket Chat',
 	sharing: false,
 	editCancel: jest.fn(),
 	editRequest: jest.fn(),
@@ -120,22 +127,24 @@ const initialContext = {
 const Render = ({
 	context,
 	action,
-	children
+	children,
+	forwardedRef
 }: {
-	context?: Partial<IRoomContext>;
+	context?: Partial<ComposerState>;
 	action?: TMessageActionState;
 	children?: ReactElement;
+	forwardedRef?: RefObject<IMessageComposerRef | null>;
 }) => (
 	<Provider store={mockedStore}>
 		<MessageActionProvider initialAction={action}>
-			<RoomContext.Provider value={{ ...initialContext, ...context }}>
-				<MessageComposerContainer>
+			<ComposerProvider {...initialContext} {...context}>
+				<MessageComposerContainer ref={forwardedRef}>
 					<>
 						<ComposerAttachments />
 						{children}
 					</>
 				</MessageComposerContainer>
-			</RoomContext.Provider>
+			</ComposerProvider>
 		</MessageActionProvider>
 	</Provider>
 );
@@ -183,35 +192,83 @@ const keyboardHeightSharedValue = {
 	modify: jest.fn()
 };
 
-let showEmojiKeyboard = false;
-let showEmojiSearchbar = false;
+const mockEmojiKeyboard = (overrides: Partial<ReturnType<typeof EmojiKeyboardHook.useEmojiKeyboard>> = {}) =>
+	jest.spyOn(EmojiKeyboardHook, 'useEmojiKeyboard').mockReturnValue({
+		showEmojiPickerSharedValue: sharedValue,
+		showEmojiKeyboard: false,
+		openEmojiKeyboard: jest.fn(),
+		closeEmojiKeyboard: jest.fn(),
+		showEmojiSearchbarSharedValue: sharedValueSearchbar,
+		showEmojiSearchbar: false,
+		openEmojiSearchbar: jest.fn(),
+		backToEmojiPicker: jest.fn(),
+		resetKeyboard: jest.fn(),
+		keyboardHeight: keyboardHeightSharedValue,
+		...overrides
+	});
 
 beforeEach(() => {
-	showEmojiKeyboard = false;
-	showEmojiSearchbar = false;
 	(runSlashCommand as jest.Mock).mockClear();
 	// Default DB mocks used by autocomplete
 	(database.active.get as unknown as jest.Mock).mockImplementation(() => ({
 		query: jest.fn(() => ({ fetch: jest.fn(() => Promise.resolve([])) }))
 	}));
-	jest.spyOn(EmojiKeyboardHook, 'useEmojiKeyboard').mockReturnValue({
-		showEmojiPickerSharedValue: sharedValue,
-		showEmojiKeyboard,
-		openEmojiKeyboard: jest.fn(),
-		closeEmojiKeyboard: jest.fn(),
-		showEmojiSearchbarSharedValue: sharedValueSearchbar,
-		showEmojiSearchbar,
-		openEmojiSearchbar: jest.fn(),
-		closeEmojiSearchbar: jest.fn(),
-		resetKeyboard: jest.fn(),
-		keyboardHeight: keyboardHeightSharedValue
-	});
+	mockEmojiKeyboard();
 	sharedValue.value = false; // reset before each test
 	sharedValueSearchbar.value = false;
 	keyboardHeightSharedValue.value = 0;
 });
 
 describe('MessageComposer', () => {
+	describe('Android back button', () => {
+		const pressBack = () => jest.mocked(useBackHandler).mock.lastCall?.[0]();
+		let isFocusedSpy: jest.SpyInstance | undefined;
+		const mockIsFocused = (isFocused: boolean) => {
+			isFocusedSpy = jest.spyOn(jest.requireMock('@react-navigation/native'), 'useIsFocused').mockReturnValue(isFocused);
+		};
+
+		afterEach(() => {
+			isFocusedSpy?.mockRestore();
+			isFocusedSpy = undefined;
+		});
+
+		const renderWithEmojiKeyboard = (state: { showEmojiKeyboard: boolean; showEmojiSearchbar: boolean }) => {
+			const resetKeyboard = jest.fn();
+			mockEmojiKeyboard({ resetKeyboard, ...state });
+			render(<Render />);
+			return { resetKeyboard };
+		};
+
+		test('closes the emoji picker instead of leaving the room', () => {
+			const { resetKeyboard } = renderWithEmojiKeyboard({ showEmojiKeyboard: true, showEmojiSearchbar: false });
+
+			expect(pressBack()).toBe(true);
+			expect(resetKeyboard).toHaveBeenCalledTimes(1);
+		});
+
+		test('closes the emoji search', () => {
+			const { resetKeyboard } = renderWithEmojiKeyboard({ showEmojiKeyboard: false, showEmojiSearchbar: true });
+
+			expect(pressBack()).toBe(true);
+			expect(resetKeyboard).toHaveBeenCalledTimes(1);
+		});
+
+		test('leaves back to the screen on top when the room is not focused', () => {
+			mockIsFocused(false);
+			const { resetKeyboard } = renderWithEmojiKeyboard({ showEmojiKeyboard: true, showEmojiSearchbar: false });
+
+			expect(pressBack()).toBe(false);
+			expect(resetKeyboard).not.toHaveBeenCalled();
+		});
+
+		test('leaves the room when no emoji keyboard is open', () => {
+			const { resetKeyboard } = renderWithEmojiKeyboard({ showEmojiKeyboard: false, showEmojiSearchbar: false });
+
+			expect(pressBack()).toBe(false);
+			expect(resetKeyboard).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('Toolbar', () => {
 		test('tap actions', async () => {
 			render(<Render />);
@@ -229,19 +286,7 @@ describe('MessageComposer', () => {
 
 			// Simulate the state change that would happen when emoji button is pressed
 			sharedValue.value = true;
-			showEmojiKeyboard = true;
-			jest.spyOn(EmojiKeyboardHook, 'useEmojiKeyboard').mockReturnValue({
-				showEmojiPickerSharedValue: sharedValue,
-				showEmojiKeyboard,
-				openEmojiKeyboard: jest.fn(),
-				closeEmojiKeyboard: jest.fn(),
-				showEmojiSearchbarSharedValue: sharedValueSearchbar,
-				showEmojiSearchbar,
-				openEmojiSearchbar: jest.fn(),
-				closeEmojiSearchbar: jest.fn(),
-				resetKeyboard: jest.fn(),
-				keyboardHeight: keyboardHeightSharedValue
-			});
+			mockEmojiKeyboard({ showEmojiKeyboard: true });
 
 			rerender(<Render />);
 
@@ -572,6 +617,35 @@ describe('MessageComposer', () => {
 			expect(onSendMessage).toHaveBeenCalledWith('#general', false);
 		});
 
+		test('typing # after a slash command opens channel autocomplete', async () => {
+			const onSendMessage = jest.fn();
+			(searchRemote as unknown as jest.Mock).mockImplementationOnce(() => [{ rid: 'r1', name: 'general', t: 'c' }]);
+			render(<Render context={{ onSendMessage }} />);
+
+			await fireEvent(screen.getByTestId('message-composer-input'), 'focus');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), '/hello #');
+			await fireEvent(screen.getByTestId('message-composer-input'), 'selectionChange', {
+				nativeEvent: { selection: { start: 8, end: 8 } }
+			});
+			await advanceComposerTimers();
+
+			await waitFor(() => expect(screen.getByTestId('autocomplete-item-general')).toBeOnTheScreen());
+		});
+
+		test('typing @ after a slash command opens user autocomplete', async () => {
+			const onSendMessage = jest.fn();
+			render(<Render context={{ onSendMessage }} />);
+
+			await fireEvent(screen.getByTestId('message-composer-input'), 'focus');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), '/hello @');
+			await fireEvent(screen.getByTestId('message-composer-input'), 'selectionChange', {
+				nativeEvent: { selection: { start: 8, end: 8 } }
+			});
+			await advanceComposerTimers();
+
+			await waitFor(() => expect(screen.getByTestId('autocomplete-item-John')).toBeOnTheScreen());
+		});
+
 		test('select : emoji inserts emoji and sends, autocomplete hides', async () => {
 			const onSendMessage = jest.fn();
 			render(<Render context={{ onSendMessage }} />);
@@ -622,7 +696,7 @@ describe('MessageComposer', () => {
 
 		test('select ! canned response inserts text and sends, autocomplete hides', async () => {
 			const onSendMessage = jest.fn();
-			render(<Render context={{ onSendMessage, room: { ...initialContext.room, t: 'l' } }} />);
+			render(<Render context={{ onSendMessage, t: 'l' }} />);
 
 			await fireEvent(screen.getByTestId('message-composer-input'), 'focus');
 			await fireEvent.changeText(screen.getByTestId('message-composer-input'), '!');
@@ -704,7 +778,7 @@ describe('MessageComposer', () => {
 		}
 	}));
 
-	jest.mock('../../lib/store/auxStore', () => ({
+	jest.mock('~/lib/store/auxStore', () => ({
 		store: {
 			getState: () => mockedStore.getState()
 		}
@@ -738,6 +812,33 @@ describe('MessageComposer', () => {
 	});
 
 	describe('Audio', () => {
+		test('requests undetermined microphone permission before recording', async () => {
+			jest.mocked(getRecordingPermissionsAsync).mockResolvedValueOnce({
+				status: PermissionStatus.UNDETERMINED,
+				granted: false,
+				canAskAgain: true,
+				expires: 'never'
+			});
+			jest.mocked(requestRecordingPermissionsAsync).mockClear();
+			render(<Render />);
+			await user.press(screen.getByTestId('message-composer-send-audio'));
+			expect(requestRecordingPermissionsAsync).toHaveBeenCalled();
+			expect(screen.queryByTestId('message-composer-send-audio')).not.toBeOnTheScreen();
+		});
+
+		test('exits recording when recorder preparation fails', async () => {
+			const error = new Error('Failed to prepare recorder');
+			const { result } = renderHook(() => useAudioRecorder(RECORDING_SETTINGS));
+			const recorder = result.current;
+			jest.mocked(recorder.prepareToRecordAsync).mockRejectedValueOnce(error);
+			jest.mocked(useAudioRecorder).mockReturnValueOnce(recorder);
+			render(<Render />);
+			await user.press(screen.getByTestId('message-composer-send-audio'));
+			await waitFor(() => expect(log).toHaveBeenCalledWith(error));
+			expect(screen.getByTestId('message-composer-send-audio')).toBeOnTheScreen();
+			expect(recorder.record).not.toHaveBeenCalled();
+		});
+
 		test('tap record', async () => {
 			render(<Render />);
 			expect(screen.getByTestId('message-composer-send-audio')).toBeOnTheScreen();
@@ -805,6 +906,91 @@ describe('MessageComposer', () => {
 			);
 			expect(onSendMessage).not.toHaveBeenCalled();
 			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+		});
+
+		test('clears input after a delayed successful upload, including text typed while uploading', async () => {
+			let resolveUpload!: () => void;
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			(sendFileMessage as jest.Mock).mockImplementationOnce(() => new Promise<void>(resolve => (resolveUpload = resolve)));
+			render(
+				<Render forwardedRef={composerRef} action={{ kind: 'quote', messageIds: ['abc'] }}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await screen.findByTestId('composer-quote-abc');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'typed while uploading');
+			await act(() => {
+				resolveUpload();
+				return Promise.resolve();
+			});
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe(''));
+			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
+			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+		});
+
+		describe('paste', () => {
+			const pastedImage = {
+				nativeEvent: {
+					files: [{ uri: 'file:///tmp/PastedMedia/pasted.png', type: 'image/png', fileName: 'pasted.png', fileSize: 2048 }]
+				}
+			};
+
+			beforeEach(() => {
+				mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '8.4.0'));
+			});
+
+			afterEach(() => {
+				mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '6.4.0'));
+				mockedStore.dispatch(setPermissions({ 'mobile-upload-file': ['user'] }));
+			});
+
+			test('adds a pasted image as a composer attachment', async () => {
+				render(<Render />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				await screen.findByTestId('message-composer-attachment-0');
+				expect(screen.getByTestId('message-composer-send')).toBeOnTheScreen();
+			});
+
+			test('ignores a pasted image while editing a message', async () => {
+				await renderAndFlush(<Render action={{ kind: 'edit', messageId: 'messageId' }} />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+			});
+
+			test('ignores a pasted image without upload permission', async () => {
+				mockedStore.dispatch(setPermissions({ 'mobile-upload-file': ['admin'] }));
+				await renderAndFlush(<Render />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+			});
+		});
+
+		test('restores input and keeps attachments after a failed upload', async () => {
+			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new Error('upload failed'));
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			render(
+				<Render forwardedRef={composerRef} action={{ kind: 'quote', messageIds: ['abc'] }}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
+			expect(screen.getByTestId('message-composer-attachments')).toBeOnTheScreen();
+			expect(screen.getByTestId('composer-quote-abc')).toBeOnTheScreen();
 		});
 	});
 });

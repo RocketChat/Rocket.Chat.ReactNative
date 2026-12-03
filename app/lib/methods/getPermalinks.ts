@@ -1,7 +1,8 @@
 import log from './helpers/log';
-import { type TMessageModel, type TSubscriptionModel, type SubscriptionType } from '../../definitions';
+import { type TAnyMessageModel } from '~/definitions/IMessage';
+import { type TSubscriptionModel, type SubscriptionType } from '~/definitions/ISubscription';
 import { store } from '../store/auxStore';
-import { isGroupChat } from './helpers';
+import { isGroupChat } from './helpers/isGroupChat';
 import { getRoom } from './getRoom';
 
 type TRoomType = 'p' | 'c' | 'd';
@@ -18,7 +19,7 @@ const roomTypes = {
 	d: 'direct'
 };
 
-export async function getPermalinkMessage(message: TMessageModel): Promise<string | null> {
+export async function getPermalinkMessage(message: TAnyMessageModel): Promise<string | null> {
 	if (!message.subscription) return null;
 	let room: TSubscriptionModel;
 	try {

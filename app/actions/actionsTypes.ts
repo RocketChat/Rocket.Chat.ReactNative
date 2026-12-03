@@ -19,6 +19,7 @@ export const ROOM = createRequestTypes('ROOM', [
 	'LEAVE',
 	'DELETE',
 	'REMOVED',
+	'REMOVAL_FINISHED',
 	'FORWARD',
 	'USER_TYPING',
 	'HISTORY_REQUEST',
@@ -34,6 +35,7 @@ export const INQUIRY = createRequestTypes('INQUIRY', [
 	'QUEUE_UPDATE',
 	'QUEUE_REMOVE'
 ]);
+export const ROUTING_CONFIG = createRequestTypes('ROUTING_CONFIG');
 export const APP = createRequestTypes('APP', [
 	'START',
 	'READY',

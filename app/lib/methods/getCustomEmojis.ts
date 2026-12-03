@@ -4,10 +4,10 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { store as reduxStore } from '../store/auxStore';
 import database from '../database';
 import log from './helpers/log';
-import { setCustomEmojis as setCustomEmojisAction } from '../../actions/customEmojis';
-import { type ICustomEmojiModel, type TCustomEmojiModel, type ICustomEmojis } from '../../definitions';
+import { setCustomEmojis as setCustomEmojisAction } from '~/actions/customEmojis';
+import { type ICustomEmojiModel, type TCustomEmojiModel, type ICustomEmojis } from '~/definitions/IEmoji';
 import sdk from '../services/sdk';
-import { compareServerVersion } from './helpers';
+import { compareServerVersion } from './helpers/compareServerVersion';
 
 interface IUpdateEmojis {
 	update: TCustomEmojiModel[];

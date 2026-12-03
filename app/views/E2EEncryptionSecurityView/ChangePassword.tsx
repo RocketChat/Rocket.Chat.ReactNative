@@ -1,21 +1,23 @@
 import { useRef, useState } from 'react';
-import { Text, type TextInput, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 
-import { useTheme } from '../../theme';
-import I18n from '../../i18n';
-import log, { events, logEvent } from '../../lib/methods/helpers/log';
-import { FormTextInput } from '../../containers/TextInput';
-import Button from '../../containers/Button';
-import { Encryption } from '../../lib/encryption';
-import { showConfirmationAlert, showErrorAlert } from '../../lib/methods/helpers/info';
-import EventEmitter from '../../lib/methods/helpers/events';
-import { LISTENER } from '../../containers/Toast';
-import { useAppSelector } from '../../lib/hooks/useAppSelector';
+import { useTheme } from '~/theme';
+import I18n from '~/i18n';
+import log, { events, logEvent } from '~/lib/methods/helpers/log';
+import { FormTextInput } from '~/containers/TextInput/FormTextInput';
+import { type TextInputInstance } from '~/containers/TextInput/TextInput';
+import Button from '~/containers/Button';
+import { Encryption } from '~/lib/encryption';
+import { isTwoFactorCancelled } from '~/lib/services/twoFactor/twoFactorCancelled';
+import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
+import EventEmitter from '~/lib/methods/helpers/events';
+import { LISTENER } from '~/containers/Toast';
+import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { styles } from './styles';
-import { generatePassphrase } from '../../lib/encryption/utils';
-import * as List from '../../containers/List';
-import PasswordPolicies from '../../containers/PasswordPolicies';
+import { generatePassphrase } from '~/lib/encryption/utils';
+import * as List from '~/containers/List';
+import PasswordPolicies from '~/containers/PasswordPolicies';
 import { E2E_PASSWORD_POLICIES, validateE2EPassword } from './utils';
 
 const ChangePassword = () => {
@@ -26,7 +28,7 @@ const ChangePassword = () => {
 		encryptionEnabled: state.encryption.enabled,
 		server: state.server.server
 	}));
-	const newPasswordInputRef = useRef<TextInput | null>(null);
+	const newPasswordInputRef = useRef<TextInputInstance | null>(null);
 
 	const onChangePasswordText = (text: string) => setNewPassword(text);
 
@@ -48,6 +50,9 @@ const ChangePassword = () => {
 					newPasswordInputRef?.current?.clear();
 					newPasswordInputRef?.current?.blur();
 				} catch (e) {
+					if (isTwoFactorCancelled(e)) {
+						return;
+					}
 					log(e);
 					showErrorAlert(I18n.t('E2E_encryption_change_password_error'));
 				}

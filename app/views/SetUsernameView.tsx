@@ -10,16 +10,17 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { loginRequest } from '../actions/login';
 import Button from '../containers/Button';
 import SafeAreaView from '../containers/SafeAreaView';
-import { ControlledFormTextInput } from '../containers/TextInput';
+import { ControlledFormTextInput } from '../containers/TextInput/ControlledFormTextInput';
 import { type SetUsernameStackParamList } from '../definitions/navigationTypes';
 import I18n from '../i18n';
 import KeyboardView from '../containers/KeyboardView';
 import { getUserSelector } from '../selectors/login';
 import { useTheme } from '../theme';
-import { showErrorAlert } from '../lib/methods/helpers';
+import { showErrorAlert } from '../lib/methods/helpers/info';
 import scrollPersistTaps from '../lib/methods/helpers/scrollPersistTaps';
 import sharedStyles from './Styles';
 import { getUsernameSuggestion, saveUserProfile } from '../lib/services/restApi';
+import { isTwoFactorCancelled } from '../lib/services/twoFactor/twoFactorCancelled';
 import { useAppSelector } from '../lib/hooks/useAppSelector';
 
 const styles = StyleSheet.create({
@@ -85,7 +86,9 @@ const SetUsernameView = () => {
 			await saveUserProfile({ username, name });
 			dispatch(loginRequest({ resume: user.token }));
 		} catch (e: any) {
-			showErrorAlert(e.message, I18n.t('Oops'));
+			if (!isTwoFactorCancelled(e)) {
+				showErrorAlert(e.message, I18n.t('Oops'));
+			}
 		}
 		setLoading(false);
 	};
@@ -106,7 +109,7 @@ const SetUsernameView = () => {
 						autoFocus
 						placeholder={I18n.t('Username')}
 						returnKeyType='send'
-						onSubmitEditing={handleSubmit(submit)}
+						onSubmitEditing={() => handleSubmit(submit)()}
 						testID='set-username-view-input'
 						clearButtonMode='while-editing'
 						containerStyle={sharedStyles.inputLastChild}
@@ -126,7 +129,7 @@ const SetUsernameView = () => {
 						autoFocus
 						placeholder={I18n.t('Name')}
 						returnKeyType='send'
-						onSubmitEditing={handleSubmit(submit)}
+						onSubmitEditing={() => handleSubmit(submit)()}
 						testID='set-name-view-input'
 						clearButtonMode='while-editing'
 						containerStyle={sharedStyles.inputLastChild}

@@ -122,6 +122,7 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -139,6 +140,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -164,6 +168,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -309,6 +316,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -416,6 +426,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -523,6 +536,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -641,6 +657,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -748,6 +767,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -855,6 +877,9 @@ exports[`Story Snapshots: ConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -996,6 +1021,7 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -1013,6 +1039,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -1038,6 +1067,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -1183,6 +1215,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -1292,6 +1327,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -1401,6 +1439,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -1519,6 +1560,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -1626,6 +1670,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -1735,6 +1782,9 @@ exports[`Story Snapshots: ConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -1876,6 +1926,7 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -1893,6 +1944,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -1918,6 +1972,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -2063,6 +2120,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -2170,6 +2230,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -2277,6 +2340,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -2395,6 +2461,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -2502,6 +2571,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -2609,6 +2681,9 @@ exports[`Story Snapshots: MutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -2750,6 +2825,7 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -2767,6 +2843,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -2792,6 +2871,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -2937,6 +3019,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3044,6 +3129,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3151,6 +3239,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3269,6 +3360,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3376,6 +3470,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3483,6 +3580,9 @@ exports[`Story Snapshots: MutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3624,6 +3724,7 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -3641,6 +3742,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -3666,6 +3770,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -3811,6 +3918,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -3918,6 +4028,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4025,6 +4138,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4143,6 +4259,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4250,6 +4369,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4357,6 +4479,9 @@ exports[`Story Snapshots: OnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4498,6 +4623,7 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -4515,6 +4641,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -4540,6 +4669,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -4685,6 +4817,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4792,6 +4927,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -4899,6 +5037,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5017,6 +5158,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5124,6 +5268,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5231,6 +5378,9 @@ exports[`Story Snapshots: SpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5355,6 +5505,7 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -5372,6 +5523,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -5397,6 +5551,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -5542,6 +5699,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5649,6 +5809,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5756,6 +5919,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5863,6 +6029,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -5970,6 +6139,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6077,6 +6249,9 @@ exports[`Story Snapshots: TabletConnectedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6201,6 +6376,7 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -6218,6 +6394,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -6243,6 +6422,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -6388,6 +6570,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6497,6 +6682,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6606,6 +6794,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6713,6 +6904,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6820,6 +7014,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -6929,6 +7126,9 @@ exports[`Story Snapshots: TabletConnectingCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7053,6 +7253,7 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -7070,6 +7271,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -7095,6 +7299,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -7240,6 +7447,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7347,6 +7557,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7454,6 +7667,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7561,6 +7777,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7668,6 +7887,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7775,6 +7997,9 @@ exports[`Story Snapshots: TabletMutedAndOnHold should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -7899,6 +8124,7 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -7916,6 +8142,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -7941,6 +8170,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -8086,6 +8318,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -8193,6 +8428,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -8300,6 +8538,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -8407,6 +8648,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -8514,6 +8758,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -8621,6 +8868,9 @@ exports[`Story Snapshots: TabletMutedCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -8745,6 +8995,7 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -8762,6 +9013,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -8787,6 +9041,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -8932,6 +9189,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9039,6 +9299,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9146,6 +9409,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9253,6 +9519,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9360,6 +9629,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9467,6 +9739,9 @@ exports[`Story Snapshots: TabletOnHoldCall should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9591,6 +9866,7 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -9608,6 +9884,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -9633,6 +9912,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -9778,6 +10060,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9885,6 +10170,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -9992,6 +10280,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10099,6 +10390,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10206,6 +10500,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10313,6 +10610,9 @@ exports[`Story Snapshots: TabletSpeakerOn should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10437,6 +10737,7 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -10454,6 +10755,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -10479,6 +10783,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -10624,6 +10931,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10731,6 +11041,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10838,6 +11151,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -10945,6 +11261,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11052,6 +11371,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11159,6 +11481,9 @@ exports[`Story Snapshots: TabletWithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11300,6 +11625,7 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
             onProgress={[Function]}
             placeholder={[]}
             priority="high"
+            sfEffect={null}
             source={
               [
                 {
@@ -11317,6 +11643,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                 "width": 120,
               }
             }
+            svgVariables={null}
+            symbolSize={null}
+            symbolWeight={null}
             transition={null}
             width={120}
           />
@@ -11342,6 +11671,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                 "backgroundColor": "transparent",
                 "fontFamily": "Inter",
                 "fontSize": 24,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
                 "fontWeight": "700",
                 "lineHeight": 32,
                 "marginBottom": 4,
@@ -11487,6 +11819,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11594,6 +11929,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11701,6 +12039,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11819,6 +12160,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -11926,6 +12270,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",
@@ -12033,6 +12380,9 @@ exports[`Story Snapshots: WithDialpad should match snapshot 1`] = `
                   "backgroundColor": "transparent",
                   "fontFamily": "Inter",
                   "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
                   "fontWeight": "400",
                   "lineHeight": 20,
                   "textAlign": "left",

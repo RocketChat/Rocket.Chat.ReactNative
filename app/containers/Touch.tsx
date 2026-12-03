@@ -1,30 +1,32 @@
 import { forwardRef, type ReactNode } from 'react';
-import { RectButton, type RectButtonProps } from 'react-native-gesture-handler';
+import { Touchable, type TouchableProps } from 'react-native-gesture-handler';
 import {
 	View,
 	StyleSheet,
 	type ViewStyle,
 	type StyleProp,
 	type AccessibilityActionEvent,
-	type AccessibilityActionInfo
+	type AccessibilityProps
 } from 'react-native';
 import { withKeyboardFocus } from 'react-native-external-keyboard';
 
 import { useTheme } from '../theme';
+import { isAndroid } from '../lib/methods/helpers/deviceInfo';
 
-export interface ITouchProps extends RectButtonProps {
+export interface ITouchProps extends TouchableProps {
+	rippleColor?: string;
 	children: ReactNode;
 	accessible?: boolean;
 	accessibilityLabel?: string;
 	accessibilityHint?: string;
-	accessibilityActions?: AccessibilityActionInfo[];
+	accessibilityActions?: AccessibilityProps['accessibilityActions'];
 	onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
 	testID?: string;
 	rectButtonStyle?: StyleProp<ViewStyle>;
 	disabled?: boolean;
 }
 
-const KeyboardRectButton = withKeyboardFocus(RectButton);
+const KeyboardTouchable = withKeyboardFocus(Touchable);
 
 const Touch = forwardRef<any, ITouchProps>(
 	(
@@ -32,11 +34,13 @@ const Touch = forwardRef<any, ITouchProps>(
 			children,
 			onPress,
 			underlayColor,
+			rippleColor,
 			accessible,
 			accessibilityLabel,
 			accessibilityHint,
 			accessibilityActions,
 			onAccessibilityAction,
+			testID,
 			style,
 			rectButtonStyle,
 			disabled,
@@ -76,18 +80,20 @@ const Touch = forwardRef<any, ITouchProps>(
 			marginTop
 		};
 		return (
-			<KeyboardRectButton
+			<KeyboardTouchable
 				ref={ref}
 				onPress={onPress}
-				activeOpacity={1}
-				underlayColor={underlayColor || colors.surfaceNeutral}
-				rippleColor={colors.surfaceNeutral}
+				androidRipple={isAndroid ? { color: rippleColor ?? colors.surfaceNeutral } : undefined}
+				underlayColor={isAndroid ? undefined : underlayColor || colors.surfaceNeutral}
+				activeUnderlayOpacity={isAndroid ? undefined : 1}
+				animationDuration={isAndroid ? undefined : 0}
 				focusable={!disabled}
 				canBeFocused={!disabled}
 				style={[rectButtonStyle, marginStyles, { backgroundColor, borderRadius }]}
 				{...props}
-				enabled={!disabled}>
+				disabled={disabled}>
 				<View
+					testID={testID}
 					accessible={accessible}
 					accessibilityRole={props.accessibilityRole}
 					accessibilityLabel={accessibilityLabel}
@@ -97,7 +103,7 @@ const Touch = forwardRef<any, ITouchProps>(
 					style={viewStyle}>
 					{children}
 				</View>
-			</KeyboardRectButton>
+			</KeyboardTouchable>
 		);
 	}
 );

@@ -5,8 +5,8 @@ import database from '../database';
 import { getRoleById } from '../database/services/Role';
 import log from './helpers/log';
 import { store as reduxStore } from '../store/auxStore';
-import { removeRoles, setRoles as setRolesAction, updateRoles } from '../../actions/roles';
-import { type TRoleModel } from '../../definitions';
+import { removeRoles, setRoles as setRolesAction, updateRoles } from '~/actions/roles';
+import { type TRoleModel } from '~/definitions/IRole';
 import sdk from '../services/sdk';
 import protectedFunction from './helpers/protectedFunction';
 
@@ -14,7 +14,7 @@ export async function setRoles(): Promise<void> {
 	const db = database.active;
 	const rolesCollection = db.get('roles');
 	const allRoles = await rolesCollection.query().fetch();
-	const parsed = allRoles.reduce((acc, item) => ({ ...acc, [item.id]: item.description || item.name || item.id }), {});
+	const parsed = Object.fromEntries(allRoles.map(item => [item.id, item.description || item.name || item.id]));
 	reduxStore.dispatch(setRolesAction(parsed));
 }
 
@@ -23,13 +23,14 @@ interface IRolesChanged {
 		args: {
 			type: string;
 			_id: string;
+			name?: string;
 			description: string;
 		}[];
 	};
 }
 
 export async function onRolesChanged(ddpMessage: IRolesChanged): Promise<void> {
-	const { type, _id, description } = ddpMessage.fields.args[0];
+	const { type, _id, name, description } = ddpMessage.fields.args[0];
 	if (/changed/.test(type)) {
 		const db = database.active;
 		const rolesCollection = db.get('roles');
@@ -39,12 +40,15 @@ export async function onRolesChanged(ddpMessage: IRolesChanged): Promise<void> {
 				await db.write(async () => {
 					await roleRecord.update(u => {
 						u.description = description;
+						if (name) {
+							u.name = name;
+						}
 					});
 				});
 			} else {
 				await db.write(async () => {
 					await rolesCollection.create(post => {
-						post._raw = sanitizedRaw({ id: _id, description }, rolesCollection.schema);
+						post._raw = sanitizedRaw({ id: _id, name, description }, rolesCollection.schema);
 					});
 				});
 			}
@@ -121,8 +125,8 @@ export function getRoles(): Promise<void> {
 					setRoles();
 					return allRecords.length;
 				});
-				return resolve();
 			}
+			return resolve();
 		} catch (e) {
 			log(e);
 			return resolve();

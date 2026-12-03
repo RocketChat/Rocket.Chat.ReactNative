@@ -1,5 +1,6 @@
-import { type IOmnichannelRoom, type TApplicationActions } from '../../../definitions';
-import { INQUIRY } from '../../../actions/actionsTypes';
+import { type IOmnichannelRoom } from '~/definitions/IRoom';
+import { type TApplicationActions } from '~/definitions/redux';
+import { INQUIRY } from '~/actions/actionsTypes';
 
 export interface IInquiry {
 	enabled: boolean;

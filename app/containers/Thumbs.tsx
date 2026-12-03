@@ -1,11 +1,11 @@
 import { memo } from 'react';
 import { FlatList, Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { RectButton } from 'react-native-gesture-handler';
 
+import { RectButton } from '~/containers/GestureButtons';
 import { BUTTON_HIT_SLOP } from './message/utils';
 import { CustomIcon } from './CustomIcon';
 import { useTheme } from '../theme';
-import { type IShareAttachment } from '../definitions';
+import { type IShareAttachment } from '../definitions/IAttachment';
 import Touch from './Touch';
 
 export const THUMBS_HEIGHT = 74;

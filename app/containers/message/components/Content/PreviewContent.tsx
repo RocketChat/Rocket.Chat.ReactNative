@@ -1,16 +1,9 @@
-import { MarkdownPreview } from '../../../markdown';
-import { getPreviewMessageFromAttachment } from '../../utils';
-import { useAttachments, useMessageText } from '../../stores/MessageStore';
-import { useAutoTranslate } from '../../stores/MessageRoomStore';
+import { MarkdownPreview } from '~/containers/markdown';
 import ContentWrapper from './ContentWrapper';
+import { usePreviewMessage } from './useContentVariant';
 
 const PreviewContent = () => {
-	const { messageText } = useMessageText();
-	const attachments = useAttachments();
-	const { autoTranslateLanguage } = useAutoTranslate();
-
-	const previewMsg =
-		messageText || (attachments?.length ? getPreviewMessageFromAttachment(attachments[0], autoTranslateLanguage) : undefined);
+	const previewMsg = usePreviewMessage();
 
 	if (!previewMsg) {
 		return null;

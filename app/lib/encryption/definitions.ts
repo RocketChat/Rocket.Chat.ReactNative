@@ -1,4 +1,5 @@
-import { type TAttachmentEncryption, type TSendFileMessageFileInfo } from '../../definitions';
+import { type TAttachmentEncryption } from '~/definitions/IAttachment';
+import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 
 export type TGetContentResult = {
 	algorithm: 'rc.v1.aes-sha2' | 'rc.v2.aes-sha2';
@@ -26,4 +27,10 @@ export interface IDecryptionFileQueue {
 	params: Parameters<TDecryptFile>;
 	resolve: (value: string | null | PromiseLike<string | null>) => void;
 	reject: (reason?: any) => void;
+}
+
+export interface IEncryption {
+	privateKey: string | null;
+	publicKey: string | null;
+	deleteRoomInstance: (rid: string) => void;
 }

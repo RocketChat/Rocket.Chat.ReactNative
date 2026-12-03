@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import { InteractionManager, View } from 'react-native';
-import { type AVPlaybackStatus } from 'expo-av';
+import { View } from 'react-native';
 import { activateKeepAwake, deactivateKeepAwake } from 'expo-keep-awake';
-import { useSharedValue } from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
+import type { AudioStatus } from 'expo-audio';
 
-import { useTheme } from '../../theme';
+import { useTheme } from '~/theme';
 import styles from './styles';
 import Seek from './Seek';
 import PlaybackSpeed from './PlaybackSpeed';
 import PlayButton from './PlayButton';
-import AudioManager from '../../lib/methods/AudioManager';
+import AudioManager from '~/lib/methods/AudioManager';
 import { AUDIO_PLAYBACK_SPEED, AVAILABLE_SPEEDS } from './constants';
-import { type TDownloadState } from '../../lib/methods/handleMediaDownload';
-import { emitter } from '../../lib/methods/helpers/emitter';
+import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { type TAudioState } from './types';
-import { useUserPreferences } from '../../lib/methods/userPreferences';
+import { useUserPreferences } from '~/lib/methods/userPreferences';
+import log from '~/lib/methods/helpers/log';
+import { usePlaybackClock } from './hooks/usePlaybackClock';
+import { useAudioWaveform } from './hooks/useAudioWaveform';
 
 interface IAudioPlayerProps {
 	fileUri: string;
@@ -40,58 +41,46 @@ const AudioPlayer = ({
 
 	const [playbackSpeed] = useUserPreferences<number>(AUDIO_PLAYBACK_SPEED, AVAILABLE_SPEEDS[1]);
 	const [paused, setPaused] = useState(true);
-	const [focused, setFocused] = useState(false);
-	const duration = useSharedValue(0);
-	const currentTime = useSharedValue(0);
+	const playbackClock = usePlaybackClock(playbackSpeed ?? AVAILABLE_SPEEDS[1]);
+	const waveform = useAudioWaveform(fileUri, isDownloaded);
 	const { colors } = useTheme();
 	const audioUri = useRef<string>('');
 	const navigation = useNavigation();
 
-	const onPlaybackStatusUpdate = (status: AVPlaybackStatus) => {
+	const onPlaybackStatusUpdate = (status: AudioStatus): void => {
 		if (status) {
 			onPlaying(status);
-			handlePlaybackStatusUpdate(status);
+			playbackClock.onStatus(status);
 			onEnd(status);
 		}
 	};
 
-	const onPlaying = (data: AVPlaybackStatus) => {
-		if (data.isLoaded && data.isPlaying) {
+	const onPlaying = (data: AudioStatus): void => {
+		if (data.isLoaded && data.playing) {
 			setPaused(false);
 		} else {
 			setPaused(true);
 		}
 	};
 
-	const handlePlaybackStatusUpdate = (data: AVPlaybackStatus) => {
-		if (data.isLoaded && data.durationMillis) {
-			const durationSeconds = data.durationMillis / 1000;
-			duration.value = durationSeconds > 0 ? durationSeconds : 0;
-			const currentSecond = data.positionMillis / 1000;
-			if (currentSecond <= durationSeconds) {
-				currentTime.value = currentSecond;
-			}
-		}
-	};
-
-	const onEnd = (data: AVPlaybackStatus) => {
+	const onEnd = (data: AudioStatus) => {
 		if (data.isLoaded && data.didJustFinish) {
 			try {
 				setPaused(true);
-				currentTime.value = 0;
-			} catch {
-				// do nothing
+				AudioManager.setPositionAsync(audioUri.current, 0).catch(log);
+			} catch (error) {
+				log(error);
 			}
 		}
 	};
 
-	const setPosition = async (time: number) => {
-		await AudioManager.setPositionAsync(audioUri.current, time);
-	};
+	const setPosition = (time: number) =>
+		playbackClock.seek(time, seconds => AudioManager.setPositionAsync(audioUri.current, seconds));
 
 	const togglePlayPause = async () => {
 		try {
 			if (!paused) {
+				playbackClock.pause();
 				await AudioManager.pauseAudio();
 			} else {
 				await AudioManager.playAudio(audioUri.current);
@@ -102,7 +91,7 @@ const AudioPlayer = ({
 	};
 
 	useEffect(() => {
-		AudioManager.setRateAsync(audioUri.current, playbackSpeed);
+		AudioManager.setRate(audioUri.current, playbackSpeed);
 	}, [playbackSpeed]);
 
 	const onPress = () => {
@@ -117,16 +106,16 @@ const AudioPlayer = ({
 
 	useEffect(() => {
 		if (fileUri && isDownloaded) {
-			const task = InteractionManager.runAfterInteractions(async () => {
+			const immediate = setImmediate(async () => {
 				try {
 					audioUri.current = await AudioManager.loadAudio({ msgId, rid, uri: fileUri });
 					AudioManager.setOnPlaybackStatusUpdate(audioUri.current, onPlaybackStatusUpdate);
-					AudioManager.setRateAsync(audioUri.current, playbackSpeed);
+					AudioManager.setRate(audioUri.current, playbackSpeed);
 				} catch {
 					// do nothing
 				}
 			});
-			return () => task.cancel();
+			return () => clearImmediate(immediate);
 		}
 	}, [fileUri, isDownloaded]);
 
@@ -153,16 +142,6 @@ const AudioPlayer = ({
 		};
 	}, [navigation]);
 
-	useEffect(() => {
-		const audioFocusedEventHandler = (audioFocused: string) => {
-			setFocused(!!audioFocused && audioFocused === audioUri.current);
-		};
-		emitter.on('audioFocused', audioFocusedEventHandler);
-		return () => {
-			emitter.off('audioFocused', audioFocusedEventHandler);
-		};
-	}, []);
-
 	let audioState: TAudioState = 'to-download';
 	if (isLoading) {
 		audioState = 'loading';
@@ -175,10 +154,16 @@ const AudioPlayer = ({
 	}
 
 	return (
-		<View style={[styles.audioContainer, { backgroundColor: colors.surfaceLight, borderColor: colors.strokeExtraLight }]}>
+		<View style={[styles.audioContainer, { backgroundColor: colors.surfaceTint, borderColor: colors.strokeExtraLight }]}>
 			<PlayButton disabled={disabled} audioState={audioState} onPress={onPress} />
-			<Seek currentTime={currentTime} duration={duration} loaded={!disabled && isDownloaded} onChangeTime={setPosition} />
-			{audioState === 'playing' || focused ? <PlaybackSpeed /> : null}
+			<Seek
+				currentTime={playbackClock.position}
+				duration={playbackClock.duration}
+				loaded={!disabled && isDownloaded}
+				peaks={waveform}
+				onChangeTime={setPosition}
+			/>
+			<PlaybackSpeed />
 		</View>
 	);
 };

@@ -1,3 +1,9 @@
 module.exports = {
-	dependencies: {}
+	dependencies: {
+		'@react-native-menu/menu': {
+			platforms: {
+				android: null
+			}
+		}
+	}
 };

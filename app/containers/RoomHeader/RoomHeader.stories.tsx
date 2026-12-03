@@ -1,8 +1,8 @@
 import { Dimensions, View } from 'react-native';
 
-import { longText } from '../../../.rnstorybook/utils';
-import { ThemeContext, type TSupportedThemes } from '../../theme';
-import { colors, themes } from '../../lib/constants/colors';
+import { longText } from '~/.rnstorybook/utils';
+import { ThemeContext, type TSupportedThemes } from '~/theme';
+import { colors, themes } from '~/lib/constants/colors';
 import RoomHeaderComponent from './RoomHeader';
 
 const { width, height } = Dimensions.get('window');
@@ -13,7 +13,7 @@ export default {
 
 const HeaderExample = ({ title, theme = 'light' }: { title: Function; theme?: TSupportedThemes }) => (
 	// Using View directly instead of Header from react-navigation because it's easier to test.
-	<View style={{ flex: 1, maxHeight: 48, backgroundColor: themes[theme].surfaceNeutral }}>{title()}</View>
+	<View style={{ flex: 1, maxHeight: 48, backgroundColor: themes[theme].surfaceHeader }}>{title()}</View>
 );
 
 const RoomHeader = ({ ...props }) => (
