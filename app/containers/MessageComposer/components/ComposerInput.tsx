@@ -37,6 +37,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import useIOSBackSwipeHandler from '../hooks/useIOSBackSwipeHandler';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { PasteMediaInput } from './PasteMediaInput';
 
 const defaultSelection: IInputSelection = { start: 0, end: 0 };
 
@@ -390,28 +391,32 @@ export const ComposerInput = memo(
 			focus
 		}));
 
+		const textInput = (
+			<TextInput
+				style={[styles.textInput, { color: colors.fontDefault }]}
+				accessibilityLabel={placeholder}
+				ref={component => {
+					inputRef.current = component;
+				}}
+				blurOnSubmit={false}
+				onChangeText={onChangeText}
+				onTouchStart={onTouchStart}
+				onSelectionChange={onSelectionChange}
+				onFocus={onFocus}
+				onBlur={onBlur}
+				underlineColorAndroid='transparent'
+				defaultValue=''
+				multiline
+				{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
+				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
+				// eslint-disable-next-line no-nested-ternary
+				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
+			/>
+		);
+
 		return (
 			<View style={styles.container}>
-				<TextInput
-					style={[styles.textInput, { color: colors.fontDefault }]}
-					accessibilityLabel={placeholder}
-					ref={component => {
-						inputRef.current = component;
-					}}
-					blurOnSubmit={false}
-					onChangeText={onChangeText}
-					onTouchStart={onTouchStart}
-					onSelectionChange={onSelectionChange}
-					onFocus={onFocus}
-					onBlur={onBlur}
-					underlineColorAndroid='transparent'
-					defaultValue=''
-					multiline
-					{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
-					keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
-					// eslint-disable-next-line no-nested-ternary
-					testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
-				/>
+				{sharing ? textInput : <PasteMediaInput>{textInput}</PasteMediaInput>}
 				{isEmpty ? (
 					<Text
 						style={[styles.placeholder, { color: colors.fontAnnotation }]}

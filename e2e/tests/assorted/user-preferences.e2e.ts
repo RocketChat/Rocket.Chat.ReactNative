@@ -4,6 +4,7 @@ import { expect } from 'e2e';
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
 import { openScreen } from '~e2e/support/appduct';
 import {
+	closeMenuOnSelectedOption,
 	expectAllVisible,
 	loginToApp,
 	searchRoom,
@@ -24,11 +25,18 @@ const convertAsciiToEmojiSwitch = ({ screen, platform }: Fixtures) =>
 
 const ASCII_EMOJI_ROOM = 'maestro-ascii-emoji-test';
 
-const checkPreferenceOptions = async (fixtures: Fixtures, rowTestId: string, optionTestIds: readonly string[]) => {
+const DEFAULT_NOTIFICATION_LABEL = 'Default';
+const DEFAULT_EMAIL_NOTIFICATION_LABEL = 'Every mention/DM';
+
+const checkPreferenceOptions = async (
+	fixtures: Fixtures,
+	rowTestId: string,
+	optionTestIds: readonly string[],
+	selectedLabel: string
+) => {
 	await fixtures.screen.getByTestId(rowTestId).tap();
 	if (fixtures.platform === 'ios') {
-		await expect(fixtures.screen.getByTestId('checkmark')).toBeVisible({ timeout: LONG_TIMEOUT });
-		await fixtures.screen.getByTestId('checkmark').tap();
+		await closeMenuOnSelectedOption(fixtures, selectedLabel);
 		return;
 	}
 	await expectAllVisible(fixtures, optionTestIds);
@@ -65,13 +73,15 @@ test('shows notification preferences', { tags: ['test-2'] }, async ({ fixtures }
 	await checkPreferenceOptions(
 		fixtures,
 		'user-notification-preference-view-alert',
-		notificationOptions('desktopNotifications', ['default', 'all', 'mentions', 'nothing'])
+		notificationOptions('desktopNotifications', ['default', 'all', 'mentions', 'nothing']),
+		DEFAULT_NOTIFICATION_LABEL
 	);
 	await expect(screen.getByTestId('user-notification-preference-view-in-app-vibration')).toBeVisible();
 	await checkPreferenceOptions(
 		fixtures,
 		'user-notification-preference-view-push-notification',
-		notificationOptions('pushNotifications', ['default', 'all', 'mentions', 'nothing'])
+		notificationOptions('pushNotifications', ['default', 'all', 'mentions', 'nothing']),
+		DEFAULT_NOTIFICATION_LABEL
 	);
 
 	await screen.getByTestId('user-notification-preference-view-troubleshooting').tap();
@@ -85,7 +95,8 @@ test('shows notification preferences', { tags: ['test-2'] }, async ({ fixtures }
 	await checkPreferenceOptions(
 		fixtures,
 		'user-notification-preference-view-email-alert',
-		notificationOptions('emailNotificationMode', ['mentions', 'nothing'])
+		notificationOptions('emailNotificationMode', ['mentions', 'nothing']),
+		DEFAULT_EMAIL_NOTIFICATION_LABEL
 	);
 	await goBack(fixtures);
 
