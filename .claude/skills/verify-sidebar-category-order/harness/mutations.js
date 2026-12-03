@@ -49,6 +49,11 @@ module.exports = {
 		from: 'groupRooms(remainingSubscriptions, {\n\t\t\tgroupOrder,',
 		to: 'groupRooms(remainingSubscriptions, {\n\t\t\tgroupOrder: [...groupOrder].sort(),'
 	},
+	'rooms-list-drops-favorites': {
+		file: 'app/views/RoomsListView/utils/groupRooms.ts',
+		from: 'const rooms = groups.get(key) ?? [];',
+		to: 'const rooms = key === FAVORITES_GROUP ? [] : (groups.get(key) ?? []);'
+	},
 	'rooms-list-chats-header-renamed': {
 		file: 'app/views/RoomsListView/utils/groupRooms.ts',
 		from: 'export const headerOfGroup = (key: string) => HEADER_BY_CATEGORY_ID[key] ?? key;',

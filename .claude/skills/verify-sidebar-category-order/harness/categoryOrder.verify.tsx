@@ -335,7 +335,7 @@ it('checks every world', async () => {
 						}
 
 						const { sections, headers } = roomsListSections(saved, sectionsOrder, visibility, visibleGroups);
-						const expectedSections = savedVisible.filter(id => sections.includes(id));
+						const expectedSections = savedVisible.filter(id => visibility.groupByType || !savedCustomNames.has(id));
 						const chatsHeaderWrong =
 							sections.includes(CONVERSATIONS_GROUP) && headers.length > 0 && !headers.includes(CHATS_HEADER);
 						if (!sameList(sections, expectedSections) || chatsHeaderWrong) {
