@@ -43,8 +43,7 @@ const expectThreadOpened = async (fixtures: Fixtures) => {
 	await expectBackInRoom(fixtures);
 };
 
-const inlineTarget = ({ screen, platform }: Fixtures, messageTestId: string, name: string) =>
-	platform === 'android' ? screen.getByLabel(new RegExp(`^${escapeRegExp(name)}$`)) : screen.getByTestId(messageTestId);
+const inlineTarget = ({ screen }: Fixtures, name: string) => screen.getByLabel(new RegExp(`^${escapeRegExp(name)}$`));
 
 test('opens markdown mentions, links and threads', { tags: ['test-2'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
@@ -56,18 +55,18 @@ test('opens markdown mentions, links and threads', { tags: ['test-2'] }, async (
 	}
 	await expect(screen.getByTestId(threadButton)).toBeVisible();
 
-	await inlineTarget(fixtures, channelMentionMessage, 'detox-public').tap();
+	await inlineTarget(fixtures, 'detox-public').tap();
 	await expectVisible(fixtures, 'room-info-view');
 	await expect(screen.getByText('detox-public', { exact: false }).first()).toBeVisible();
 	await goBack(fixtures);
 	await expectBackInRoom(fixtures);
 
-	await inlineTarget(fixtures, linkMessage, LINK).tap();
+	await inlineTarget(fixtures, LINK).tap();
 	await expectLinkAlert(fixtures, 'Link Pressed');
-	await inlineTarget(fixtures, linkMessage, LINK).longPress();
+	await inlineTarget(fixtures, LINK).longPress();
 	await expectLinkAlert(fixtures, 'Link Long Pressed');
 
-	await inlineTarget(fixtures, userMentionMessage, 'e2e_admin').tap();
+	await inlineTarget(fixtures, 'e2e_admin').tap();
 	await expect(screen.getByText('User info', { exact: false }).first()).toBeVisible({ timeout: LONG_TIMEOUT });
 	await expect(screen.getByText('e2e_admin', { exact: false }).first()).toBeVisible();
 	await goBack(fixtures);
