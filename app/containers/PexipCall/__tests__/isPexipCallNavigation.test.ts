@@ -49,6 +49,22 @@ describe('isPexipCallNavigation', () => {
 		expect(isPexipCallNavigation(target, [CALL_URL])).toBe(true);
 	});
 
+	it('rejects a call origin that is not at the start of the url', () => {
+		expect(isPexipCallNavigation('javascript:alert(1)//https://pexip.example.com/', [CALL_URL])).toBe(false);
+	});
+
+	it('rejects an about: that is not the scheme', () => {
+		expect(isPexipCallNavigation('https://evil.example.com/?x=about:', [CALL_URL])).toBe(false);
+	});
+
+	it('rejects a target without origin even when a call url has none', () => {
+		expect(isPexipCallNavigation('tel:1', ['not-a-url'])).toBe(false);
+	});
+
+	it.each(['https://pexip.example.com?x=1', 'https://pexip.example.com#frag'])('allows %s on the call origin', target => {
+		expect(isPexipCallNavigation(target, [CALL_URL])).toBe(true);
+	});
+
 	it('rejects other schemes', () => {
 		expect(isPexipCallNavigation('tel:123', [CALL_URL])).toBe(false);
 	});
