@@ -25,8 +25,8 @@ Harm if broken: a message with the wrong bytes crashes the app or corrupts its h
 
 `check.sh`, from the repo root, about 70 seconds:
 
-1. **Miri** (`cargo +nightly-2026-11-20 miri test`, isolation disabled because the parser reads the real-time clock) over the crate's unit tests in `rust/src/lib.rs` and the property test `rust/tests/c_abi.rs`. The property test sends `C_ABI_CASES` (default 40) seeded random inputs built from markdown fragments and invalid UTF-8 through `rocketchat_message_parser_parse`, once with one of four valid option strings and once with one of three invalid ones, and frees each result with `rocketchat_message_parser_free`. Miri reports any undefined behaviour (wrong-size free, out-of-bounds read, use after free) and any leaked allocation.
-2. **AddressSanitizer + UBSan** on `cpp/MessageParserFfi.cpp` linked against the host build of the static library, driven by `ffi_harness.cpp`: 200 rounds of valid text, empty input, invalid UTF-8, an embedded NUL, unknown options and empty options, plus the 2,000-deep `||:)` chain. Catches double free and reads past the end in `OwnedOutput`.
+1. **Miri** (`cargo +nightly-2026-11-20 miri test`, isolation disabled because the parser reads the real-time clock) over the crate's unit tests in `rust/src/lib.rs` and the property test `rust/tests/c_abi.rs`. The property test sends `C_ABI_CASES` (default 16) seeded random inputs built from markdown fragments and invalid UTF-8 through `rocketchat_message_parser_parse`, once with one of four valid option strings and once with one of three invalid ones, and frees each result with `rocketchat_message_parser_free`. Miri reports any undefined behaviour (wrong-size free, out-of-bounds read, use after free) and any leaked allocation.
+2. **AddressSanitizer + UBSan** on `cpp/MessageParserFfi.cpp` linked against the host build of the static library, driven by `ffi_harness.cpp`: one round of valid text, empty input, invalid UTF-8, an embedded NUL, unknown options and empty options, plus the 2,000-deep `||:)` chain. Catches double free and reads past the end in `OwnedOutput`.
 3. **macOS `leaks --atExit`** on the same harness built without sanitizers. Catches an `OwnedOutput` that never frees. (LeakSanitizer does not run on macOS arm64, so this replaces it.)
 
 Run it with `verify-gate run verify-message-parser-ffi`, or `sh .claude/skills/verify-message-parser-ffi/check.sh` with `SKILL_DIR` set.
@@ -58,13 +58,13 @@ Tool setup, once per machine: `rustup toolchain install nightly-2026-11-20 --pro
 
 | Code                                                                                                                                                  | Verified by                                                 |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `rust/src/lib.rs`: `parse_to_json`, `MessageParserOutput::new`, `borrowed_bytes`, `rocketchat_message_parser_parse`, `rocketchat_message_parser_free` | Miri (steps 1)                                              |
+| `rust/src/lib.rs`: `parse_to_json`, `MessageParserOutput::new`, `borrowed_bytes`, `rocketchat_message_parser_parse`, `rocketchat_message_parser_free` | Miri (step 1)                                               |
 | `cpp/MessageParserFfi.cpp`: `OwnedOutput`, `parseToJson`                                                                                              | AddressSanitizer, UBSan, leaks (steps 2, 3)                 |
 | `cpp/rocketchat_message_parser_ffi.h`                                                                                                                 | Compiled into steps 2 and 3 against the real static library |
 
 Bounds and assumptions:
 
-- Miri checks the inputs the property test generates (40 by default, up to 23 fragments each), not every input. The C++ harness checks fixed inputs.
+- Miri checks the inputs the property test generates (16 by default, up to 23 fragments each), not every input. The C++ harness checks fixed inputs.
 - Miri runs the Rust code on the host interpreter, not on iOS or Android. The C++ checks run on macOS arm64 against the host static library, not the device builds.
 - The upstream parser crate `rocketchat-message-parser` is exercised but not the subject: a bug inside it shows up only if it reaches the boundary.
 
@@ -72,6 +72,6 @@ Not covered: `cpp/HybridMessageParser.cpp` (copies the two strings into a Nitro 
 
 ## Sync
 
-Last confirmed to describe the code at commit: `9fb0a539c8` (refactor: return message parser errors as one failed status with the message from Rust).
+Last confirmed to describe the code at commit: `78507b9df1` (chore: run message parser Rust checks in their own job and add a nitrogen script). The covered files are unchanged since `9fb0a539c8`.
 
 When covered files change after that commit, run /maintain-formal-verification-skill: re-read the covered functions, update `c_abi.rs`, `ffi_harness.cpp` or the mutants to match intended changes, run `check.sh` and `mutants.sh`, and only then move the sync commit to the commit that holds the code you checked.
