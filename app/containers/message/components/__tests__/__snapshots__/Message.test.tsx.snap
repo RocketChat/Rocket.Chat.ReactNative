@@ -23703,11 +23703,16 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
     </ExternalKeyboardView>
     <View
       style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "margin": 12,
-        }
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "margin": 12,
+          },
+          {
+            "gap": 12,
+          },
+        ]
       }
     >
       <View
@@ -26001,11 +26006,16 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
     </ExternalKeyboardView>
     <View
       style={
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-          "margin": 12,
-        }
+        [
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "margin": 12,
+          },
+          {
+            "gap": 12,
+          },
+        ]
       }
     >
       <View

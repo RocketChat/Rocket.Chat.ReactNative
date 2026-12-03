@@ -4,11 +4,11 @@ import { StyleSheet, Text, View } from 'react-native';
 import I18n from '~/i18n';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
-import DateSeparator, { DateSeparatorLabel } from './DateSeparator';
+import { DateSeparatorLabel } from './DateSeparator';
 import { separatorStyles } from './styles';
 
 const styles = StyleSheet.create({
-	dateContainer: {
+	container: {
 		gap: 12
 	},
 	unreadBar: {
@@ -43,21 +43,17 @@ const MessageSeparator = ({ ts, unread }: { ts?: Date | string | null; unread?: 
 		return null;
 	}
 
-	if (ts && unread) {
-		return (
-			<View style={[separatorStyles.container, styles.dateContainer]}>
-				<View style={[separatorStyles.line, { backgroundColor: colors.strokeError }]} />
-				<DateSeparatorLabel ts={ts} />
-				<UnreadBar />
-			</View>
-		);
-	}
-	if (ts) {
-		return <DateSeparator ts={ts} />;
-	}
+	const lineStyle = [separatorStyles.line, { backgroundColor: unread ? colors.strokeError : colors.strokeExtraLight }];
+
 	return (
-		<View style={separatorStyles.container}>
-			<UnreadBar />
+		<View style={[separatorStyles.container, styles.container]}>
+			{ts ? (
+				<>
+					<View style={lineStyle} />
+					<DateSeparatorLabel ts={ts} />
+				</>
+			) : null}
+			{unread ? <UnreadBar /> : <View style={lineStyle} />}
 		</View>
 	);
 };
