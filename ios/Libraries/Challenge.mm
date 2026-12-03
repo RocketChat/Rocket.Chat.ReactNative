@@ -4,7 +4,7 @@
 //
 //  Extracted from SSLPinning.mm so the `Challenge` class can be compiled into the
 //  NotificationService app extension (which must not pull in the
-//  RCTHTTPRequestHandler/EXSessionTaskDispatcher categories and the SRWebSocket subclass).
+//  RCTHTTPRequestHandler/EXSessionTaskDispatcher categories).
 //
 
 #import "Challenge.h"
