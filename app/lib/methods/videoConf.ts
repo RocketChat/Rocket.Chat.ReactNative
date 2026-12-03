@@ -14,13 +14,15 @@ const openJoinedCall = async ({
 	url,
 	providerName,
 	cam,
-	rid
+	rid,
+	server
 }: {
 	callId: string;
 	url: string;
-	providerName: string;
+	providerName?: string;
 	cam?: boolean;
 	rid?: string;
+	server: string;
 }) => {
 	if (providerName === 'jitsi') {
 		// Legacy Jitsi path is a WebView too, so BT headset audio needs the same grant. A denial
@@ -29,8 +31,9 @@ const openJoinedCall = async ({
 		navigation.navigate('JitsiMeetView', { url, onlyAudio: !cam, videoConf: true });
 		return;
 	}
-	if (providerName.toLowerCase().includes('pexip')) {
-		usePexipCallStore.getState().open({ callId, url, rid, server: store.getState().server.server });
+	if (providerName?.toLowerCase().includes('pexip')) {
+		await requestVoipCallPermissions().catch(log);
+		usePexipCallStore.getState().open({ callId, url, rid, server });
 		return;
 	}
 	openLink(url);
@@ -43,6 +46,7 @@ export const videoConfJoin = async (
 	{ fromPush, rid }: { fromPush?: boolean; rid?: string } = {}
 ): Promise<void> => {
 	if (focusActivePexipCall(callId)) return;
+	const { server } = store.getState().server;
 	const errorMessage = i18n.t(fromPush ? 'Missed_call' : 'error-init-video-conf');
 	try {
 		// Read-only: checking here doesn't post a join, which the embedded page does itself once it loads.
@@ -56,7 +60,7 @@ export const videoConfJoin = async (
 		const result = await videoConferenceJoin(callId, cam, mic);
 		if (!result.success) return;
 		if (result.url) {
-			await openJoinedCall({ callId, url: result.url, providerName: result.providerName, cam, rid });
+			await openJoinedCall({ callId, url: result.url, providerName: result.providerName, cam, rid, server });
 		} else {
 			showErrorAlert(errorMessage);
 		}

@@ -4,6 +4,7 @@ import i18n from '~/i18n';
 import { mockedStore } from '~/reducers/mockedStore';
 import navigation from '../navigation/appNavigation';
 import { videoConferenceGetCapabilities, videoConferenceJoin } from '../services/restApi';
+import { usePexipCallStore } from '../services/videoConf/usePexipCallStore';
 import { initStore } from '../store/auxStore';
 import { showErrorAlert } from './helpers/info';
 import openLink from './helpers/openLink';
@@ -95,12 +96,68 @@ describe('videoConfJoin', () => {
 			expect(navigation.navigate).toHaveBeenCalledWith('JitsiMeetView', expect.anything());
 		});
 
+		test('opens a link when the server omits the provider name', async () => {
+			mockedJoin.mockResolvedValue({ success: true, url: 'https://bbb.example.com/x' });
+
+			await videoConfJoin('call1', true, true);
+
+			expect(openLink).toHaveBeenCalledWith('https://bbb.example.com/x');
+			expect(showErrorAlert).not.toHaveBeenCalled();
+		});
+
 		test('still opens jitsi when permission requesting fails', async () => {
 			(requestVoipCallPermissions as jest.Mock).mockRejectedValueOnce(new Error('denied'));
 
 			await videoConfJoin('call1', true, true);
 
 			expect(navigation.navigate).toHaveBeenCalledWith('JitsiMeetView', expect.anything());
+		});
+	});
+
+	describe('with the pexip provider', () => {
+		const PEXIP_URL = 'https://pexip.example.com/webapp/m/room';
+
+		beforeEach(() => {
+			usePexipCallStore.getState().leave();
+			mockedCapabilities.mockResolvedValue({ success: true, providerName: 'pexip' });
+			mockedJoin.mockResolvedValue({ success: true, url: PEXIP_URL, providerName: 'pexip' });
+		});
+
+		afterEach(() => {
+			usePexipCallStore.getState().leave();
+		});
+
+		test('requests voip permissions before opening the call', async () => {
+			(requestVoipCallPermissions as jest.Mock).mockImplementationOnce(() => {
+				expect(usePexipCallStore.getState().call).toBeNull();
+				return Promise.resolve(true);
+			});
+
+			await videoConfJoin('call1', true, true, { rid: 'GENERAL' });
+
+			expect(requestVoipCallPermissions).toHaveBeenCalled();
+			expect(usePexipCallStore.getState().call).toMatchObject({ callId: 'call1', url: PEXIP_URL, rid: 'GENERAL' });
+		});
+
+		test('still opens the call when permission requesting fails', async () => {
+			(requestVoipCallPermissions as jest.Mock).mockRejectedValueOnce(new Error('denied'));
+
+			await videoConfJoin('call1', true, true);
+
+			expect(usePexipCallStore.getState().call).toMatchObject({ callId: 'call1' });
+		});
+
+		test('tags the call with the workspace it was joined from', async () => {
+			let resolveJoin: (value: unknown) => void = () => {};
+			mockedJoin.mockReturnValue(new Promise(resolve => (resolveJoin = resolve)));
+
+			const joining = videoConfJoin('call1', true, true);
+			await new Promise(setImmediate);
+			mockedStore.dispatch(selectServerRequest('https://other.rocket.chat', '8.0.0'));
+			resolveJoin({ success: true, url: PEXIP_URL, providerName: 'pexip' });
+			await joining;
+
+			expect(usePexipCallStore.getState().call?.server).toBe('https://open.rocket.chat');
 		});
 	});
 
