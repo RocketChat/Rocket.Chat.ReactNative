@@ -19,7 +19,7 @@ static const NSInteger kInvalidStateErrorCode = 2134;
   NSInteger _closeCode;
   NSString *_closeReason;
   BOOL _closeSent;
-  BOOL _awaitingPong;
+  BOOL _deliveryUnconfirmed;
 }
 
 + (void)load
@@ -34,9 +34,6 @@ static const NSInteger kInvalidStateErrorCode = 2134;
   self = [super initWithURLRequest:request protocols:protocols securityPolicy:securityPolicy];
   if (self) {
     NSMutableURLRequest *mutableRequest = [request mutableCopy];
-    if (protocols.count > 0) {
-      [mutableRequest setValue:[protocols componentsJoinedByString:@", "] forHTTPHeaderField:@"Sec-WebSocket-Protocol"];
-    }
     // SocketRocket always sends Origin, and some servers and proxies check it
     if (![mutableRequest valueForHTTPHeaderField:@"Origin"]) {
       [mutableRequest setValue:[URLSessionWebSocket originForURL:request.URL] forHTTPHeaderField:@"Origin"];
@@ -170,7 +167,7 @@ static const NSInteger kInvalidStateErrorCode = 2134;
   // Cancelling the task can drop messages that are still being written, and a send's completion handler
   // fires before they are. Frames are read in order, so a pong means the server has everything sent before it.
   // Until the pong arrives, any close is reported as not clean.
-  _awaitingPong = YES;
+  _deliveryUnconfirmed = YES;
   __weak __typeof(self) weakSelf = self;
   [_task sendPingWithPongReceiveHandler:^(NSError *pingError) {
     [weakSelf didReceivePongWithError:pingError];
@@ -183,7 +180,7 @@ static const NSInteger kInvalidStateErrorCode = 2134;
 - (void)didReceivePongWithError:(NSError *)error
 {
   if (!error && !_closeSent) {
-    _awaitingPong = NO;
+    _deliveryUnconfirmed = NO;
   }
   [self sendClose];
 }
@@ -248,14 +245,13 @@ static const NSInteger kInvalidStateErrorCode = 2134;
 - (void)URLSession:(NSURLSession *)session webSocketTask:(NSURLSessionWebSocketTask *)webSocketTask didCloseWithCode:(NSURLSessionWebSocketCloseCode)closeCode reason:(NSData *)reason
 {
   NSString *reasonString = reason ? [[NSString alloc] initWithData:reason encoding:NSUTF8StringEncoding] : nil;
-  [self didCloseWithCode:closeCode reason:reasonString wasClean:!_awaitingPong];
+  [self didCloseWithCode:closeCode reason:reasonString wasClean:!_deliveryUnconfirmed];
 }
 
 - (void)URLSession:(NSURLSession *)session task:(NSURLSessionTask *)task didCompleteWithError:(NSError *)error
 {
   if (_state == SR_CLOSING) {
-    // We asked for the close and no close frame came back, so report the code that was requested
-    [self didCloseWithCode:_closeCode reason:_closeReason wasClean:error == nil && !_awaitingPong];
+    [self didCloseWithCode:_closeCode reason:_closeReason wasClean:error == nil && !_deliveryUnconfirmed];
     return;
   }
   if (!error) {
