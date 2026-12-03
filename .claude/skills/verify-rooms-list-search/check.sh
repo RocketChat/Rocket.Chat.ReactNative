@@ -2,6 +2,7 @@
 set -uo pipefail
 
 TLA_TS="tla-ts@0.0.10"
+TRACE_MESSAGES="2121,2216,2217,2218,2219"
 SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 WORK="$(mktemp -d)"
@@ -127,7 +128,7 @@ for find, replace in zip(edits[0::2], edits[1::2]):
     text = text.replace(find, replace, 1)
 open(target, "w").write(text)
 PY
-	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers auto -continue >tlc.out 2>&1)
+	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers auto -continue -suppressMessages "$TRACE_MESSAGES" >tlc.out 2>&1)
 	local code=$?
 	if grep -q "Deadlock reached" "$dir/tlc.out"; then
 		echo "deadlock"
@@ -135,6 +136,10 @@ PY
 	fi
 	if ! grep -q "states generated" "$dir/tlc.out" || grep -q "TlaTypeScriptError\|error TS" "$dir/tlc.out"; then
 		echo "ERROR $run: the model did not check (exit $code, see $dir/tlc.out)" >&2
+		return 2
+	fi
+	if grep -q "TLC threw an unexpected exception" "$dir/tlc.out" || ! grep -q " 0 states left on queue\." "$dir/tlc.out"; then
+		echo "ERROR $run: TLC stopped before exploring every state (see $dir/tlc.out)" >&2
 		return 2
 	fi
 	sed -n 's/^Error: Invariant \([A-Za-z]*\) is violated\.$/\1/p' "$dir/tlc.out" | sort -u | tr '\n' ' ' | sed 's/ $//'

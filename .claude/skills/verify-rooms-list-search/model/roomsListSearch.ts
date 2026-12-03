@@ -1,6 +1,6 @@
 type Text = 'empty' | 'blank' | 'a' | 'b';
 type Query = '' | 'a' | 'b';
-type Slot = 's1' | 's2' | 's3' | 's4';
+type Slot = 's1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's7';
 type Phase = 'idle' | 'local' | 'remote' | 'settled';
 type Results = 'null' | 'empty' | 'rooms';
 type LocalOutcome = 'empty' | 'rooms' | 'rejects';
@@ -21,7 +21,7 @@ const MAX_SEARCH_CALLS = 3;
 const MAX_STOPS = 2;
 const SEARCH_LOCAL_CAN_REJECT: boolean = true;
 const NATIVE_BAR_EMITS_EMPTY_TEXT: boolean = true;
-const SLOTS: Slot[] = ['s1', 's2', 's3', 's4'];
+const SLOTS: Slot[] = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'];
 
 let searchEnabled = false;
 let searching = false;
@@ -36,13 +36,21 @@ let pendingFromNativeBar = false;
 let searchCalls = 0;
 let stops = 0;
 let firedSearches = 0;
-let phase: Record<Slot, Phase> = { s1: 'idle', s2: 'idle', s3: 'idle', s4: 'idle' };
-let slotSearchId: Record<Slot, number> = { s1: 0, s2: 0, s3: 0, s4: 0 };
-let slotText: Record<Slot, Text> = { s1: 'empty', s2: 'empty', s3: 'empty', s4: 'empty' };
-let localData: Record<Slot, Results> = { s1: 'null', s2: 'null', s3: 'null', s4: 'null' };
+let phase: Record<Slot, Phase> = { s1: 'idle', s2: 'idle', s3: 'idle', s4: 'idle', s5: 'idle', s6: 'idle', s7: 'idle' };
+let slotSearchId: Record<Slot, number> = { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0, s6: 0, s7: 0 };
+let slotText: Record<Slot, Text> = { s1: 'empty', s2: 'empty', s3: 'empty', s4: 'empty', s5: 'empty', s6: 'empty', s7: 'empty' };
+let localData: Record<Slot, Results> = { s1: 'null', s2: 'null', s3: 'null', s4: 'null', s5: 'null', s6: 'null', s7: 'null' };
 
 let latestSearch: Slot | 'none' = 'none';
-let startedBeforeStop: Record<Slot, boolean> = { s1: false, s2: false, s3: false, s4: false };
+let startedBeforeStop: Record<Slot, boolean> = {
+	s1: false,
+	s2: false,
+	s3: false,
+	s4: false,
+	s5: false,
+	s6: false,
+	s7: false
+};
 let resultsFrom: Slot | 'none' = 'none';
 let debounceArmedBeforeStop = false;
 let landedAfterStop = false;
@@ -217,7 +225,10 @@ export const stopSearch = (caller: StopCaller) => {
 		s1: startedBeforeStop.s1 || inFlight('s1'),
 		s2: startedBeforeStop.s2 || inFlight('s2'),
 		s3: startedBeforeStop.s3 || inFlight('s3'),
-		s4: startedBeforeStop.s4 || inFlight('s4')
+		s4: startedBeforeStop.s4 || inFlight('s4'),
+		s5: startedBeforeStop.s5 || inFlight('s5'),
+		s6: startedBeforeStop.s6 || inFlight('s6'),
+		s7: startedBeforeStop.s7 || inFlight('s7')
 	};
 	debounceArmedBeforeStop = pendingDebounce !== 'none';
 	latestSearch = 'none';
