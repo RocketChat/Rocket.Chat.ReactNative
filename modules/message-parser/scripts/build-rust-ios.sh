@@ -9,17 +9,6 @@ library_name="librocketchat_message_parser_ffi.a"
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:/opt/homebrew/opt/rustup/bin:/usr/local/opt/rustup/bin:$PATH"
 unset SDKROOT
 
-linker_platform_for() {
-	case "$PLATFORM_NAME" in
-		iphoneos) echo ios ;;
-		iphonesimulator) echo ios-simulator ;;
-		*)
-			echo "error: no linker platform for $PLATFORM_NAME" >&2
-			exit 1
-			;;
-	esac
-}
-
 rust_target_for() {
 	case "$PLATFORM_NAME/$1" in
 		iphoneos/arm64) echo aarch64-apple-ios ;;
@@ -38,7 +27,14 @@ for symbol in "${exported_symbols[@]}"; do
 	linker_symbol_flags+=(-u "$symbol" -exported_symbol "$symbol")
 done
 
-linker_platform="$(linker_platform_for)"
+case "$PLATFORM_NAME" in
+	iphoneos) linker_platform=ios ;;
+	iphonesimulator) linker_platform=ios-simulator ;;
+	*)
+		echo "error: no linker platform for $PLATFORM_NAME" >&2
+		exit 1
+		;;
+esac
 
 target_flags=()
 for arch in $ARCHS; do
