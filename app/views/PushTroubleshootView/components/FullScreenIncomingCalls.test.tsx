@@ -27,7 +27,7 @@ jest.mock('~/lib/hooks/useMediaCallPermission/useMediaCallPermission', () => ({
 }));
 
 jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
-	...jest.requireActual('~/lib/methods/helpers/deviceInfo'),
+	__esModule: true,
 	get isAndroid() {
 		return mockIsAndroid;
 	}
