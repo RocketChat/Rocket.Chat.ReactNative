@@ -4,6 +4,7 @@ import { videoConferenceGetCapabilities, videoConferenceJoin } from '../services
 import { showErrorAlert } from './helpers/info';
 import log from './helpers/log';
 import openLink from './helpers/openLink';
+import { isInAnyCall } from '../services/isInAnyCall';
 import { focusActivePexipCall, usePexipCallStore } from '../services/videoConf/usePexipCallStore';
 import { store } from '../store/auxStore';
 import { openConferenceCall } from './openConferenceCall';
@@ -33,6 +34,7 @@ const openJoinedCall = async ({
 	}
 	if (providerName?.toLowerCase().includes('pexip')) {
 		await requestVoipCallPermissions().catch(log);
+		if (isInAnyCall() || store.getState().server.server !== server) return;
 		usePexipCallStore.getState().open({ callId, url, rid, server });
 		return;
 	}

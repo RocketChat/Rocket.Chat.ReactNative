@@ -5,6 +5,7 @@ import { mockedStore } from '~/reducers/mockedStore';
 import navigation from '../navigation/appNavigation';
 import { videoConferenceGetCapabilities, videoConferenceJoin } from '../services/restApi';
 import { usePexipCallStore } from '../services/videoConf/usePexipCallStore';
+import { isInActiveVoipCall } from '../services/voip/isInActiveVoipCall';
 import { initStore } from '../store/auxStore';
 import { showErrorAlert } from './helpers/info';
 import openLink from './helpers/openLink';
@@ -21,6 +22,7 @@ jest.mock('../services/restApi', () => ({
 	videoConferenceGetCapabilities: jest.fn()
 }));
 jest.mock('./helpers/info', () => ({ showErrorAlert: jest.fn() }));
+jest.mock('../services/voip/isInActiveVoipCall', () => ({ isInActiveVoipCall: jest.fn(() => false) }));
 
 const mockedJoin = videoConferenceJoin as jest.Mock;
 const mockedCapabilities = videoConferenceGetCapabilities as jest.Mock;
@@ -48,6 +50,12 @@ describe('videoConfJoin', () => {
 				videoConf: true
 			});
 			expect(openLink).not.toHaveBeenCalled();
+		});
+
+		test('opens an audio-only jitsi call without the camera', async () => {
+			await videoConfJoin('call1', false, true);
+
+			expect(navigation.navigate).toHaveBeenCalledWith('JitsiMeetView', expect.objectContaining({ onlyAudio: true }));
 		});
 
 		test('opens any other provider as a link', async () => {
@@ -167,6 +175,12 @@ describe('videoConfJoin', () => {
 			now.mockRestore();
 		});
 
+		test('tags the call with the workspace it was joined from', async () => {
+			await videoConfJoin('call1', true, true);
+
+			expect(usePexipCallStore.getState().call?.server).toBe('https://open.rocket.chat');
+		});
+
 		test('requests voip permissions before opening the call', async () => {
 			let callWhenAsked: unknown;
 			(requestVoipCallPermissions as jest.Mock).mockImplementationOnce(() => {
@@ -190,7 +204,30 @@ describe('videoConfJoin', () => {
 			expect(usePexipCallStore.getState().call).toMatchObject({ callId: 'call1' });
 		});
 
-		test('tags the call with the workspace it was joined from', async () => {
+		test('does not open the call when a voip call was answered meanwhile', async () => {
+			(requestVoipCallPermissions as jest.Mock).mockImplementationOnce(() => {
+				(isInActiveVoipCall as jest.Mock).mockReturnValue(true);
+				return Promise.resolve(true);
+			});
+
+			await videoConfJoin('call1', true, true);
+
+			expect(usePexipCallStore.getState().call).toBeNull();
+			(isInActiveVoipCall as jest.Mock).mockReturnValue(false);
+		});
+
+		test('does not open the call when the workspace changed meanwhile', async () => {
+			(requestVoipCallPermissions as jest.Mock).mockImplementationOnce(() => {
+				mockedStore.dispatch(selectServerRequest('https://other.rocket.chat', '8.0.0'));
+				return Promise.resolve(true);
+			});
+
+			await videoConfJoin('call1', true, true);
+
+			expect(usePexipCallStore.getState().call).toBeNull();
+		});
+
+		test('does not open a call whose join answered after a workspace switch', async () => {
 			let resolveJoin: (value: unknown) => void = () => {};
 			mockedJoin.mockReturnValue(new Promise(resolve => (resolveJoin = resolve)));
 
@@ -200,7 +237,7 @@ describe('videoConfJoin', () => {
 			resolveJoin({ success: true, url: PEXIP_URL, providerName: 'pexip' });
 			await joining;
 
-			expect(usePexipCallStore.getState().call?.server).toBe('https://open.rocket.chat');
+			expect(usePexipCallStore.getState().call).toBeNull();
 		});
 	});
 
