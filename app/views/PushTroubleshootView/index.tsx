@@ -11,6 +11,7 @@ import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { type SettingsStackParamList } from '~/stacks/types';
 // import CommunityEditionPushQuota from './components/CommunityEditionPushQuota';
 import DeviceNotificationSettings from './components/DeviceNotificationSettings';
+import FullScreenIncomingCalls from './components/FullScreenIncomingCalls';
 import NotificationDelay from './components/NotificationDelay';
 import PushGatewayConnection from './components/PushGatewayConnection';
 
@@ -37,6 +38,7 @@ const PushTroubleshootView = ({ navigation }: IPushTroubleshootViewProps) => {
 		<SafeAreaView testID='push-troubleshoot-view' style={isIOS ? { paddingTop: 16 } : undefined}>
 			<List.Container testID='push-troubleshoot-view-list'>
 				<DeviceNotificationSettings />
+				<FullScreenIncomingCalls />
 				{/* <CommunityEditionPushQuota /> */}
 				<PushGatewayConnection />
 				<NotificationDelay />
