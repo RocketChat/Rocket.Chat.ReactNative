@@ -72,6 +72,6 @@ Not covered: `cpp/HybridMessageParser.cpp` (copies the two strings into a Nitro 
 
 ## Sync
 
-Last confirmed to describe the code at commit: `f6deabffac` (fix: keep the iOS Rust archive untouched when its contents don't change, so Xcode doesn't relink).
+Last confirmed to describe the code at commit: `4904165d88` (build: pin the Rust message parser to its v0.1.0 tag on main).
 
 When covered files change after that commit, run /maintain-formal-verification-skill: re-read the covered functions, update `c_abi.rs`, `ffi_harness.cpp` or the mutants to match intended changes, run `check.sh` and `mutants.sh`, and only then move the sync commit to the commit that holds the code you checked.
