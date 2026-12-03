@@ -60,6 +60,8 @@ export const step = (action: string) => {
 			return `searchLocal settles ${outcomeLabel[second]}`;
 		case 'searchRemoteSettles':
 			return `searchRemote settles ${outcomeLabel[second]}`;
+		case 'nativeBarEmitsEmptyText':
+			return "the native search bar sends onChangeText('')";
 		case 'stopSearch':
 			return `search stops: ${outcomeLabel[first]}`;
 		default:

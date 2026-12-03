@@ -20,6 +20,7 @@ const CODE: string = 'current';
 const MAX_SEARCH_CALLS = 3;
 const MAX_STOPS = 2;
 const SEARCH_LOCAL_CAN_REJECT: boolean = true;
+const NATIVE_BAR_EMITS_EMPTY_TEXT: boolean = true;
 const SLOTS: Slot[] = ['s1', 's2', 's3', 's4'];
 
 let searchEnabled = false;
@@ -29,6 +30,8 @@ let searchId = 0;
 let pendingDebounce: Text | 'none' = 'none';
 let barText: Text = 'empty';
 let debounceSeesOpenSearch = false;
+let emptyChangeTextQueued = false;
+let pendingFromNativeBar = false;
 
 let searchCalls = 0;
 let stops = 0;
@@ -44,6 +47,7 @@ let resultsFrom: Slot | 'none' = 'none';
 let debounceArmedBeforeStop = false;
 let landedAfterStop = false;
 let olderOverwroteNewer = false;
+let openSearchSuperseded = false;
 
 const query = (text: Text): Query => (text === 'a' ? 'a' : text === 'b' ? 'b' : '');
 
@@ -123,12 +127,13 @@ const runSearch = (text: Text) => {
 
 const search = (text: Text) => {
 	debounceArmedBeforeStop = false;
+	pendingFromNativeBar = false;
 	pendingDebounce = text;
 	searchCalls += 1;
 };
 
 export const startSearch = () => {
-	if (searchEnabled || searchCalls >= MAX_SEARCH_CALLS) return;
+	if (searchEnabled || emptyChangeTextQueued || searchCalls >= MAX_SEARCH_CALLS) return;
 	barText = 'empty';
 	dispatchStartSearch();
 	if (CODE === 'develop') {
@@ -140,9 +145,17 @@ export const startSearch = () => {
 };
 
 export const typeText = (text: Text) => {
-	if (!searchEnabled || text === barText || searchCalls >= MAX_SEARCH_CALLS) return;
+	if (!searchEnabled || emptyChangeTextQueued || text === barText || searchCalls >= MAX_SEARCH_CALLS) return;
 	barText = text;
 	search(text);
+};
+
+export const nativeBarEmitsEmptyText = () => {
+	if (!emptyChangeTextQueued) return;
+	emptyChangeTextQueued = false;
+	debounceArmedBeforeStop = false;
+	pendingDebounce = 'empty';
+	pendingFromNativeBar = true;
 };
 
 export const rerender = () => {
@@ -156,6 +169,8 @@ export const debounceFires = () => {
 	pendingDebounce = 'none';
 	if (!searchEnabled && !debounceSeesOpenSearch) return;
 	landedAfterStop = landedAfterStop || debounceArmedBeforeStop;
+	openSearchSuperseded = openSearchSuperseded || (pendingFromNativeBar && searchEnabled);
+	pendingFromNativeBar = false;
 	runSearch(text);
 };
 
@@ -206,10 +221,12 @@ export const stopSearch = (caller: StopCaller) => {
 	debounceArmedBeforeStop = pendingDebounce !== 'none';
 	latestSearch = 'none';
 	debounceSeesOpenSearch = caller === 'serverChange' && searchEnabled;
+	emptyChangeTextQueued = NATIVE_BAR_EMITS_EMPTY_TEXT;
 	dispatchStopSearch();
 	if (CODE !== 'develop') {
 		searchId += 1;
 		pendingDebounce = 'none';
+		pendingFromNativeBar = false;
 	}
 };
 
@@ -248,6 +265,13 @@ export const nothingLandsAfterStop = () => !landedAfterStop;
 
 /** Results shown always come from the latest started search: an older, slower search never overwrites a newer one. */
 export const resultsFromLatestSearch = () => !olderOverwroteNewer;
+
+/** An open search shows a blank list (results not loaded yet) only while a search is in flight or waiting on the debounce: a failed or dropped search never leaves it blank. */
+export const blankOnlyWhileSearchPending = () =>
+	screen() !== 'nothing' || pendingDebounce !== 'none' || SLOTS.some(slot => inFlight(slot));
+
+/** Opening search runs one '' search: an onChangeText('') the native bar sent while search was off never fires after the open and replaces it. */
+export const openRunsOneEmptySearch = () => !openSearchSuperseded;
 
 /** @terminating */
 export const idle = () => pendingDebounce === 'none' && SLOTS.every(slot => !inFlight(slot));

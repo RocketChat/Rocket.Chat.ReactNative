@@ -19,7 +19,8 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
-RECORDED_CURRENT="noRoomsFoundMatchesCurrentText"
+RECORDED_CURRENT="noRoomsFoundMatchesCurrentText openRunsOneEmptySearch"
+RECORDED_START_CANCELS="noRoomsFoundMatchesCurrentText"
 RECORDED_DEVELOP="loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop"
 
 echo "Tool output: $WORK"
@@ -188,6 +189,11 @@ if $CHECK_MODEL; then
 		"const MAX_SEARCH_CALLS = 3;" "const MAX_SEARCH_CALLS = 4;" \
 		"const MAX_STOPS = 2;" "const MAX_STOPS = 3;"
 	expect "pre-fix develop 044a5baa95 (3 search calls)" "$RECORDED_DEVELOP" develop "${DEVELOP[@]}"
+	expect "startSearch cancels the pending debounce (as at 0c1d53c2aa)" "$RECORDED_START_CANCELS" start-cancels \
+		"		searchCalls += 1;
+		runSearch('empty');" "		searchCalls += 1;
+		pendingDebounce = 'none';
+		runSearch('empty');"
 	mutant "no-stale-guard-after-searchLocal" resultsFromLatestSearch \
 		"	if (isStale(slot)) {
 		settle(slot);
@@ -209,6 +215,8 @@ if $CHECK_MODEL; then
 	mutant "stop-keeps-pending-debounce" nothingLandsAfterStop \
 		"		searchId += 1;
 		pendingDebounce = 'none';" "		searchId += 1;"
+	mutant "failure-keeps-results-not-loaded" blankOnlyWhileSearchPending \
+		"	if (CODE !== 'develop' && searchResults === 'null') {" "	if (CODE === 'never' && searchResults === 'null') {"
 	mutant "empty-array-placeholder" noRoomsFoundOnlyAfterEmptyResult \
 		"let searchResults: Results = CODE === 'develop' ? 'empty' : 'null';" "let searchResults: Results = 'empty';" \
 		"	searchResults = CODE === 'develop' ? 'empty' : 'null';
