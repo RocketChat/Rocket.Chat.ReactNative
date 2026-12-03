@@ -396,7 +396,7 @@ const InsideStack = createNativeStackNavigator({
 		}),
 		JitsiMeetView: createNativeStackScreen({
 			screen: JitsiMeetView,
-			options: { headerShown: false, animation: isIOS ? 'default' : 'none' }
+			options: { headerShown: false, presentation: 'card', animation: isIOS ? 'default' : 'none' }
 		}),
 		VideoConfWebView: createNativeStackScreen({
 			screen: VideoConfWebView,
