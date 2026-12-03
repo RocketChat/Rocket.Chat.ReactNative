@@ -10,7 +10,7 @@ export const useWaveformBars = (peaks: number[] | undefined) => {
 	const [width, setWidth] = useState<number>();
 	const source = peaks?.length ? peaks : FLAT_PEAKS;
 	const count = width ? countBars(width, source.length) : source.length;
-	const bars = fitPeaks(source, count).map((peak, index) => ({ peak, position: (index + 0.5) / count }));
+	const bars = fitPeaks(source, count);
 	const onLayout = (event: LayoutChangeEvent) => setWidth(Math.floor(event.nativeEvent.layout.width));
 	return { bars, onLayout };
 };
