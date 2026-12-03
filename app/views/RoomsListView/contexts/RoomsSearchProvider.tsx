@@ -7,7 +7,7 @@ import { useSearch } from '../hooks/useSearch';
 export const RoomsSearchContext = createContext<{
 	searching: boolean;
 	searchEnabled: boolean;
-	searchResults: IRoomItem[];
+	searchResults: IRoomItem[] | undefined;
 	startSearch: () => void;
 	stopSearch: () => void;
 	resetSearch: () => void;
@@ -16,7 +16,7 @@ export const RoomsSearchContext = createContext<{
 }>({
 	searching: false,
 	searchEnabled: false,
-	searchResults: [],
+	searchResults: undefined,
 	startSearch: () => {},
 	stopSearch: () => {},
 	resetSearch: () => {},

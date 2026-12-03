@@ -1,9 +1,10 @@
 import { type ReactNode } from 'react';
 import { Provider } from 'react-redux';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { selectServerRequest } from '~/actions/server';
 import { createMockedStore } from '~/reducers/mockedStore';
+import { searchLocal, searchRemote } from '~/lib/methods/search';
 import { useSearch } from '../useSearch';
 
 jest.mock('~/lib/methods/search', () => ({
@@ -20,7 +21,67 @@ const renderSearch = () => {
 	return { result, store, cancelSearch };
 };
 
+const mockedSearchLocal = jest.mocked(searchLocal);
+const mockedSearchRemote = jest.mocked(searchRemote);
+const room = { rid: 'GENERAL', name: 'general' };
+
+const deferred = <T,>() => {
+	let resolve: (value: T) => void = () => undefined;
+	const promise = new Promise<T>(promiseResolve => {
+		resolve = promiseResolve;
+	});
+	return { promise, resolve };
+};
+
 describe('RoomsListView useSearch', () => {
+	beforeEach(() => {
+		mockedSearchLocal.mockImplementation(() => Promise.resolve([]));
+		mockedSearchRemote.mockImplementation(({ localData = [] }) => Promise.resolve(localData));
+	});
+
+	it('opens search without a loading state and lists local rooms without waiting for the debounce', async () => {
+		mockedSearchLocal.mockImplementation(() => Promise.resolve([room] as any));
+		const { result } = renderSearch();
+
+		act(() => result.current.startSearch());
+
+		expect(result.current.searching).toBe(false);
+		expect(result.current.searchResults).toBeUndefined();
+		await waitFor(() => expect(result.current.searchResults).toEqual([room]));
+		expect(result.current.searching).toBe(false);
+		expect(mockedSearchLocal).toHaveBeenCalledWith({ text: '' });
+	});
+
+	it('shows the loading state only while a typed query is in flight', async () => {
+		const pendingRemote = deferred<any>();
+		mockedSearchRemote.mockImplementation(({ text }) => (text ? pendingRemote.promise : Promise.resolve([room] as any)));
+		const { result } = renderSearch();
+
+		act(() => result.current.startSearch());
+		act(() => result.current.search('gen'));
+		await waitFor(() => expect(result.current.searching).toBe(true));
+
+		act(() => result.current.search(''));
+		await waitFor(() => expect(result.current.searching).toBe(false));
+		await waitFor(() => expect(result.current.searchResults).toEqual([room]));
+	});
+
+	it('drops results of a search still in flight when search stops', async () => {
+		const pendingLocal = deferred<any>();
+		mockedSearchLocal.mockImplementation(() => pendingLocal.promise);
+		const { result } = renderSearch();
+
+		act(() => result.current.startSearch());
+		act(() => result.current.resetSearch());
+		await act(async () => {
+			pendingLocal.resolve([room]);
+			await pendingLocal.promise;
+		});
+
+		expect(result.current.searchEnabled).toBe(false);
+		expect(result.current.searchResults).toBeUndefined();
+	});
+
 	it('cancels the system search bar and leaves search mode when search stops', () => {
 		const { result, cancelSearch } = renderSearch();
 

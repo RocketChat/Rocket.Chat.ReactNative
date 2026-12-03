@@ -10,7 +10,7 @@ import { announceSearchResultsForAccessibility } from '~/lib/methods/helpers/ann
 interface SearchState {
 	searchEnabled: boolean;
 	searching: boolean;
-	searchResults: IRoomItem[];
+	searchResults: IRoomItem[] | undefined;
 }
 
 type SearchAction =
@@ -19,12 +19,12 @@ type SearchAction =
 	| { type: 'SEARCH_SUCCESS'; payload: IRoomItem[] }
 	| { type: 'SEARCH_FAILURE' }
 	| { type: 'STOP_SEARCH' }
-	| { type: 'SET_SEARCHING' };
+	| { type: 'SET_SEARCHING'; payload: boolean };
 
 const initialState: SearchState = {
 	searchEnabled: false,
 	searching: false,
-	searchResults: []
+	searchResults: undefined
 };
 
 const searchReducer = (state: SearchState, action: SearchAction): SearchState => {
@@ -32,8 +32,7 @@ const searchReducer = (state: SearchState, action: SearchAction): SearchState =>
 		case 'START_SEARCH':
 			return {
 				...state,
-				searchEnabled: true,
-				searching: true
+				searchEnabled: true
 			};
 		case 'SEARCH_LOCAL':
 			// Paint local results immediately while the backend request is still in flight
@@ -48,12 +47,7 @@ const searchReducer = (state: SearchState, action: SearchAction): SearchState =>
 				searchResults: action.payload
 			};
 		case 'STOP_SEARCH':
-			return {
-				...state,
-				searchEnabled: false,
-				searching: false,
-				searchResults: []
-			};
+			return initialState;
 		case 'SEARCH_FAILURE':
 			// Clear the loading state but keep whatever results we already painted
 			return {
@@ -63,7 +57,7 @@ const searchReducer = (state: SearchState, action: SearchAction): SearchState =>
 		case 'SET_SEARCHING':
 			return {
 				...state,
-				searching: true
+				searching: action.payload
 			};
 		default:
 			return state;
@@ -76,13 +70,13 @@ export const useSearch = () => {
 	const searchId = useRef(0);
 	const searchBarRef = useRef<SearchBarCommands>(null);
 
-	const search = useDebounce(async (text: string) => {
-		if (!state.searchEnabled) return;
+	const runSearch = useCallback(async (text: string) => {
 		searchId.current += 1;
 		const currentSearchId = searchId.current;
 		const isStale = () => currentSearchId !== searchId.current;
+		const searchesRemote = text.trim().length > 0;
 
-		dispatch({ type: 'SET_SEARCHING' });
+		dispatch({ type: 'SET_SEARCHING', payload: searchesRemote });
 
 		try {
 			const localData = await searchLocal({ text });
@@ -97,14 +91,21 @@ export const useSearch = () => {
 			if (isStale()) return;
 			dispatch({ type: 'SEARCH_FAILURE' });
 		}
+	}, []);
+
+	const search = useDebounce((text: string) => {
+		if (!state.searchEnabled) return;
+		runSearch(text);
 	}, 500);
 
 	const startSearch = useCallback(() => {
 		dispatch({ type: 'START_SEARCH' });
-		search('');
-	}, [search]);
+		search.cancel();
+		runSearch('');
+	}, [search, runSearch]);
 
 	const resetSearch = useCallback(() => {
+		searchId.current += 1;
 		dispatch({ type: 'STOP_SEARCH' });
 	}, []);
 

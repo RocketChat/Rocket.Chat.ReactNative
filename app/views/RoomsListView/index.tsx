@@ -166,7 +166,7 @@ const RoomsListView = memo(function RoomsListView() {
 		return <ChangePasswordRequired navigation={navigation} />;
 	}
 
-	if (searchEnabled && searchResults.length === 0) {
+	if (searchEnabled && searchResults?.length === 0) {
 		if (searching) {
 			return <ActivityIndicator />;
 		}
