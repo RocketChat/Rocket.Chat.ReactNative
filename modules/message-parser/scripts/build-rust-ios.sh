@@ -53,4 +53,9 @@ for arch in $ARCHS; do
 	prelinked_objects+=("$prelinked_object")
 done
 
-xcrun libtool -static -o "$output_dir/$library_name" "${prelinked_objects[@]}"
+ZERO_AR_DATE=1 xcrun libtool -static -o "$output_dir/$library_name.new" "${prelinked_objects[@]}"
+if cmp -s "$output_dir/$library_name.new" "$output_dir/$library_name"; then
+	rm "$output_dir/$library_name.new"
+else
+	mv "$output_dir/$library_name.new" "$output_dir/$library_name"
+fi

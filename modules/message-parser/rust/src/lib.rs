@@ -131,6 +131,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(miri, ignore)]
     fn parses_the_deepest_spoiler_emoticon_chain_on_its_own_stack() {
         parse_json(&"||:)".repeat(2_000), r#"{"emoticons":true}"#);
     }
