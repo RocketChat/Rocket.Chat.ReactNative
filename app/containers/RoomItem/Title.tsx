@@ -1,20 +1,18 @@
 import { memo } from 'react';
-import { Text } from 'react-native';
 
-import styles from './styles';
+import { AppText } from '~/theme/tamagui/primitives';
 import { type ITitleProps } from './interfaces';
-import { useTheme } from '~/theme';
 
-const Title = memo(({ name, isUnread }: ITitleProps) => {
-	const { colors } = useTheme();
-	return (
-		<Text
-			style={[styles.title, isUnread ? [styles.alert, { color: colors.fontTitlesLabels }] : { color: colors.fontDefault }]}
-			ellipsizeMode='tail'
-			numberOfLines={1}>
-			{name}
-		</Text>
-	);
-});
+const Title = memo(({ name, isUnread }: ITitleProps) => (
+	<AppText
+		flex={1}
+		textSize='lg'
+		weight={isUnread ? 'bold' : 'regular'}
+		color={isUnread ? 'fontTitlesLabels' : 'fontDefault'}
+		ellipsizeMode='tail'
+		numberOfLines={1}>
+		{name}
+	</AppText>
+));
 
 export default Title;

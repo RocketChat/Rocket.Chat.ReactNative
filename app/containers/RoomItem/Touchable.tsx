@@ -4,13 +4,13 @@ import Animated, { useSharedValue, useAnimatedStyle, useAnimatedReaction } from 
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { runOnUISync, scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
+import { useTheme } from '@tamagui/core';
 
 import Touch from '../Touch';
 import { LeftActions, RightActions } from './Actions';
 import { getFullSwipeThreshold, getSwipeRelease } from './utils/swipeRelease';
 import { unregisterOpenSwipeItem, closeOpenSwipeItem, settleSwipeRow } from './utils/openSwipeItem';
 import { type ITouchableProps } from './interfaces';
-import { useTheme } from '~/theme';
 import { toggleFav } from '~/lib/methods/toggleFav';
 import { toggleRead } from '~/lib/methods/toggleRead';
 import { hideRoom } from '~/lib/methods/hideRoom';
@@ -40,7 +40,7 @@ const Touchable = ({
 	navigationSwipeEdgeWidth = 0,
 	displayMode
 }: ITouchableProps): ReactElement => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 	const serverVersion = useAppSelector(state => state.server.version);
 	const direction = I18nManager.isRTL ? -1 : 1;
 	const rowOffSet = useSharedValue(0);
@@ -173,7 +173,7 @@ const Touchable = ({
 						onPress={handlePress}
 						onLongPress={handleLongPress}
 						style={{
-							backgroundColor: isFocused ? colors.surfaceSelected : colors.surfaceTint
+							backgroundColor: isFocused ? theme.surfaceSelected.val : theme.surfaceTint.val
 						}}>
 						{children}
 					</Touch>

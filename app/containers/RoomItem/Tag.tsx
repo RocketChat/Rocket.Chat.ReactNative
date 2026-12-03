@@ -1,25 +1,19 @@
 import { memo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from '@tamagui/core';
 
-import { themes } from '~/lib/constants/colors';
-import { useTheme } from '~/theme';
-import styles from './styles';
+import { AppText } from '~/theme/tamagui/primitives';
 
 interface ITag {
 	name: string;
 	testID?: string;
 }
 
-const Tag = memo(({ name, testID }: ITag) => {
-	const { theme } = useTheme();
-
-	return (
-		<View style={[styles.tagContainer, { backgroundColor: themes[theme].strokeLight }]}>
-			<Text style={[styles.tagText, { color: themes[theme].fontHint }]} numberOfLines={1} testID={testID}>
-				{name}
-			</Text>
-		</View>
-	);
-});
+const Tag = memo(({ name, testID }: ITag) => (
+	<View alignSelf='center' alignItems='center' borderRadius='x4' marginHorizontal='x4' backgroundColor='strokeLight'>
+		<AppText fontSize='sm' paddingHorizontal='x4' weight='semibold' color='fontHint' numberOfLines={1} testID={testID}>
+			{name}
+		</AppText>
+	</View>
+));
 
 export default Tag;
