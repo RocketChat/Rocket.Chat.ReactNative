@@ -46,7 +46,7 @@ const useHideHeaderInPexipSplit = (rid?: string) => {
 };
 
 export const RoomViewHeader = ({ rid, tmid, name, roomStore }: IRoomViewHeaderProps) => {
-	useHideHeaderInPexipSplit(rid);
+	useHideHeaderInPexipSplit(tmid ? undefined : rid);
 
 	if (!hasNativeHeaderBar) {
 		return <JsRoomHeader rid={rid} tmid={tmid} name={name} roomStore={roomStore} />;

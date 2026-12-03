@@ -9,8 +9,9 @@ import { useNativeRoomHeader } from '~/views/RoomView/hooks/useNativeRoomHeader'
 import { RoomViewHeader } from '../RoomViewHeader';
 
 const mockSetOptions = jest.fn();
+const mockNavigation = { setOptions: mockSetOptions, goBack: jest.fn(), canGoBack: () => true };
 jest.mock('@react-navigation/native', () => ({
-	useNavigation: () => ({ setOptions: mockSetOptions, goBack: jest.fn(), canGoBack: () => true })
+	useNavigation: () => mockNavigation
 }));
 
 let mockHasNativeHeaderBar = true;
@@ -88,6 +89,19 @@ describe('with a split Pexip call', () => {
 		});
 
 		expect(lastOptionsWith('headerShown').headerShown).toBe(false);
+	});
+
+	it('keeps the header on a thread of the docked room', () => {
+		render(<RoomViewHeader rid='rid-1' tmid='tmid-1' roomStore={makeRoomStore()} />);
+
+		act(() => {
+			usePexipCallStore
+				.getState()
+				.open({ callId: 'call-1', url: 'https://pexip.example/call', rid: 'rid-1', server: 'https://open.rocket.chat' });
+			usePexipCallStore.getState().split();
+		});
+
+		expect(optionsWith('headerShown').filter(options => options.headerShown === false)).toHaveLength(0);
 	});
 
 	it('keeps the header when the split call belongs to another room', () => {
