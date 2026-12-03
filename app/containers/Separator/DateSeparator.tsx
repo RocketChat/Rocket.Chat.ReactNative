@@ -11,6 +11,7 @@ const styles = StyleSheet.create({
 		...sharedStyles.textBold
 	},
 	label: {
+		flexShrink: 1,
 		paddingHorizontal: 8,
 		paddingVertical: 2,
 		borderRadius: 16

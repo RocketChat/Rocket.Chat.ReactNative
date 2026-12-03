@@ -23165,6 +23165,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
           [
             {
               "borderRadius": 16,
+              "flexShrink": 1,
               "paddingHorizontal": 8,
               "paddingVertical": 2,
             },
@@ -24464,6 +24465,7 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
           [
             {
               "borderRadius": 16,
+              "flexShrink": 1,
               "paddingHorizontal": 8,
               "paddingVertical": 2,
             },
@@ -25468,6 +25470,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
           [
             {
               "borderRadius": 16,
+              "flexShrink": 1,
               "paddingHorizontal": 8,
               "paddingVertical": 2,
             },
@@ -26767,6 +26770,7 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
           [
             {
               "borderRadius": 16,
+              "flexShrink": 1,
               "paddingHorizontal": 8,
               "paddingVertical": 2,
             },
