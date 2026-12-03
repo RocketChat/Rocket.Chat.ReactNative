@@ -34,7 +34,7 @@ index d508249..e43f7f4 100644
          return;
      }
 diff --git a/node_modules/@nozbe/watermelondb/native/ios/WatermelonDB/objc/WMDatabaseBridge.m b/node_modules/@nozbe/watermelondb/native/ios/WatermelonDB/objc/WMDatabaseBridge.m
-index 8a3ab35..aafd588 100644
+index 8a3ab35..66eb251 100644
 --- a/node_modules/@nozbe/watermelondb/native/ios/WatermelonDB/objc/WMDatabaseBridge.m
 +++ b/node_modules/@nozbe/watermelondb/native/ios/WatermelonDB/objc/WMDatabaseBridge.m
 @@ -196,7 +196,7 @@ BRIDGE_METHOD(getLocal,
@@ -42,7 +42,7 @@ index 8a3ab35..aafd588 100644
  RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(initializeJSI)
  {
 -    __block RCTCxxBridge *bridge = (RCTCxxBridge *) _bridge;
-+    __block RCTBridge *bridge = (RCTBridge *) _bridge;
++    RCTBridge *bridge = _bridge;
      dispatch_sync([self methodQueue], ^{
          installWatermelonJSI(bridge);
      });
