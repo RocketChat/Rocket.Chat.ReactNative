@@ -2,7 +2,6 @@ package chat.rocket.reactnative.notification
 
 import android.app.NotificationManager
 import android.content.Context
-import androidx.core.app.NotificationCompat
 import chat.rocket.reactnative.voip.VoipNotification
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -87,7 +86,7 @@ class PushNotificationModule(reactContext: ReactApplicationContext) : NativePush
         try {
             val manager = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.activeNotifications
-                .filter { NotificationCompat.getChannelId(it.notification) != VoipNotification.CHANNEL_ID }
+                .filter { VoipNotification.incomingCallPayload(it) == null }
                 .forEach { manager.cancel(it.tag, it.id) }
             promise.resolve(null)
         } catch (e: Exception) {

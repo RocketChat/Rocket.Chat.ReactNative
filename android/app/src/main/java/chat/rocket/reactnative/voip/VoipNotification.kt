@@ -18,6 +18,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -105,11 +106,11 @@ class VoipNotification(private val context: Context) {
         fun showRingingCallScreen(activity: Activity) {
             val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             val payload = manager.activeNotifications
-                .filter { NotificationCompat.getChannelId(it.notification) == CHANNEL_ID }
-                .firstNotNullOfOrNull { VoipPayload.fromBundle(it.notification.extras) }
+                .mapNotNull { incomingCallPayload(it) }
+                .firstOrNull { isRinging(it.callId) }
                 ?: return
             val remainingLifetimeMs = payload.getRemainingLifetimeMs()
-            if (!payload.isVoipIncomingCall() || remainingLifetimeMs == null || remainingLifetimeMs <= 0L) {
+            if (remainingLifetimeMs == null || remainingLifetimeMs <= 0L) {
                 return
             }
             activity.startActivity(
@@ -119,6 +120,15 @@ class VoipNotification(private val context: Context) {
                 }
             )
         }
+
+        /** Payload of [notification] when it is an incoming-call notification; channel ids are null below API 26. */
+        @JvmStatic
+        fun incomingCallPayload(notification: StatusBarNotification): VoipPayload? =
+            VoipPayload.fromBundle(notification.notification.extras)?.takeIf { it.isVoipIncomingCall() }
+
+        /** Accept, decline, hang-up and timeout clear the pending timeout synchronously, unlike the notification. */
+        private fun isRinging(callId: String): Boolean =
+            synchronized(timeoutCallbacks) { timeoutCallbacks.containsKey(callId) }
 
         @JvmStatic
         fun scheduleTimeout(context: Context, payload: VoipPayload) {
