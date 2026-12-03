@@ -148,6 +148,14 @@ RCT_EXPORT_MODULE()
     resolve(nil);
 }
 
+// Android-only: full-screen intent access. iOS has no equivalent, so these are no-ops.
+- (NSNumber *)canUseFullScreenIntent {
+    return @YES;
+}
+
+- (void)openFullScreenIntentSettings {
+}
+
 // TurboModule codegen calls these on VoipModule directly. Empty implementations replaced
 // RCTEventEmitter's logic, so startObserving/stopObserving never ran and no events reached JS.
 - (void)addListener:(NSString *)eventName {

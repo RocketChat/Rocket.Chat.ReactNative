@@ -1,13 +1,18 @@
 package chat.rocket.reactnative.voip
 
+import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import chat.rocket.reactnative.BuildConfig
 import chat.rocket.reactnative.R
@@ -428,6 +433,31 @@ class VoipModule(reactContext: ReactApplicationContext) : NativeVoipSpec(reactCo
         } catch (e: Exception) {
             Log.e(TAG, "stopRingback failed", e)
             promise.reject("E_RINGBACK_STOP", e.message, e)
+        }
+    }
+
+    override fun canUseFullScreenIntent(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        return reactApplicationContext.getSystemService(NotificationManager::class.java)?.canUseFullScreenIntent() ?: false
+    }
+
+    override fun openFullScreenIntentSettings() {
+        try {
+            val uri = Uri.parse("package:${reactApplicationContext.packageName}")
+            val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT
+            } else {
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+            }
+            try {
+                reactApplicationContext.startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: ActivityNotFoundException) {
+                reactApplicationContext.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "openFullScreenIntentSettings failed", e)
         }
     }
 

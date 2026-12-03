@@ -82,6 +82,20 @@ export interface Spec extends TurboModule {
 	stopRingback(): Promise<void>;
 
 	/**
+	 * Whether incoming calls may show full-screen over the lock screen.
+	 * Android API 34+: NotificationManager.canUseFullScreenIntent() (false if the manager is unavailable); below 34: true.
+	 * iOS: always true.
+	 */
+	canUseFullScreenIntent(): boolean;
+
+	/**
+	 * Opens the system screen where the user can allow full-screen notifications for the app.
+	 * Android API 34+: ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT; otherwise the app details screen.
+	 * iOS: No-op.
+	 */
+	openFullScreenIntentSettings(): void;
+
+	/**
 	 * Required for NativeEventEmitter in TurboModules.
 	 * Called when JS starts listening to events.
 	 * @platform android
@@ -111,6 +125,8 @@ const NativeVoipModule =
 		stopAudioRouteSync: () => Promise.resolve(),
 		startRingback: () => Promise.resolve(),
 		stopRingback: () => Promise.resolve(),
+		canUseFullScreenIntent: () => true,
+		openFullScreenIntentSettings: () => undefined,
 		addListener: () => undefined,
 		removeListeners: () => undefined
 	} as Spec);
