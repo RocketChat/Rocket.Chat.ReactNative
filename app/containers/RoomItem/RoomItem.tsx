@@ -50,6 +50,7 @@ const RoomItem = ({
 	navigationSwipeEdgeWidth,
 	onPress,
 	onLongPress,
+	onShowActions,
 	onMoveToCategoryPress,
 	teamMain,
 	autoJoin,
@@ -96,7 +97,7 @@ const RoomItem = ({
 			<Wrapper
 				testID={testID}
 				accessibilityLabel={accessibilityLabel}
-				accessibilityHint={I18n.t('Long_press_for_more_actions')}
+				onShowActions={onShowActions}
 				avatar={avatar}
 				type={type}
 				rid={rid}
