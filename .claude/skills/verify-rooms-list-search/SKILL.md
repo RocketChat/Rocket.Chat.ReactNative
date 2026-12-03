@@ -13,7 +13,7 @@ metadata:
     - app/lib/methods/helpers/debounce.ts
   check: $SKILL_DIR/check.sh
   check-model: $SKILL_DIR/check.sh --model
-  sync: 044a5baa950211195c9f7b101df29b54d2a2f5fb
+  sync: 0c1d53c2aae5017d39094691014fd9fefe116f7b
 ---
 
 # Verify the Rooms list search
@@ -22,7 +22,7 @@ One tla-ts model, `model/roomsListSearch.ts`, checked by TLC over every order of
 
 ## The model
 
-State mirrored from the code: `searchEnabled`, `searching`, `searchResults` (`'empty'` for `[]`, `'rooms'` for a non-empty array, `'null'` only for the fix sketch), `searchId` (`searchId.current`), `pendingDebounce` (the trailing call the `use-debounce` timer holds, or `'none'`), and the search bar text `barText`. Each search the debounce starts takes a slot (`s1`..`s4`) that remembers its `currentSearchId`, its text and its phase: awaiting `searchLocal`, awaiting `searchRemote`, or settled.
+State mirrored from the code: `searchEnabled`, `searching`, `searchResults` (`'empty'` for `[]`, `'rooms'` for a non-empty array, `'null'` for `undefined`, results not loaded yet), `searchId` (`searchId.current`), `pendingDebounce` (the trailing call the `use-debounce` timer holds, or `'none'`), and the search bar text `barText`. Each search the debounce starts takes a slot (`s1`..`s4`) that remembers its `currentSearchId`, its text and its phase: awaiting `searchLocal`, awaiting `searchRemote`, or settled.
 
 Text values: `''`, `' '` (trims to empty), `'a'`, `'b'`. `query()` is `text.trim()`.
 
@@ -39,9 +39,9 @@ Events (exported actions):
 
 Bookkeeping that is not code (the rules read it): `latestSearch` (the last search started since the last stop), `startedBeforeStop` (a search in flight when search stopped), `debounceArmedBeforeStop` (a debounce call pending when search stopped and not replaced since), `resultsFrom` (which search wrote the results on screen), `landedAfterStop`, `olderOverwroteNewer`.
 
-Constants: `CODE` (`'develop'` is the code at the sync commit; `'fixSketch'` is the intended fix as described below), `MAX_SEARCH_CALLS = 3` (calls to `search()` plus, in the sketch, opens), `MAX_STOPS = 2`, `SEARCH_LOCAL_CAN_REJECT` (set `false` in a copy to see paths that need no database failure).
+Constants: `CODE` (`'current'` is the code at the sync commit; `'develop'` is the code before the open-search fix, at 044a5baa95, kept to show what the fix changed), `MAX_SEARCH_CALLS = 3` (calls to `search()` plus opens), `MAX_STOPS = 2`, `SEARCH_LOCAL_CAN_REJECT` (set `false` in a copy to see paths that need no database failure).
 
-The fix sketch (`CODE = 'fixSketch'`): opening search dispatches `START_SEARCH` without `searching` and with results `null`, and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` sets results back to `null`; a stop bumps `searchId` and cancels the pending debounce. With results `null`, the screen shows neither spinner nor "No rooms found". This is a stand-in until the real fix lands; replace it with the real code then.
+The current code (`CODE = 'current'`): opening search dispatches `START_SEARCH`, which only sets `searchEnabled`, cancels the pending debounce and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` resets to the initial state (results `undefined`); `resetSearch` bumps `searchId`. A debounced call still pending after a stop returns at `if (!state.searchEnabled) return;`, or is cancelled when search reopens. With results `undefined`, the screen shows neither spinner nor "No rooms found".
 
 ## Rules
 
@@ -63,16 +63,16 @@ When a diff touches a file in `metadata.covers`, adds a caller of `startSearch`,
 
 ```sh
 .claude/skills/verify-rooms-list-search/check.sh            # the gate: anchors + one TLC run, about 5 s
-.claude/skills/verify-rooms-list-search/check.sh --model    # also bounds +1, the fix sketch and every mutant, about 100 s
+.claude/skills/verify-rooms-list-search/check.sh --model    # also bounds +1, the pre-fix develop code and every mutant, about 100 s
 .claude/skills/verify-rooms-list-search/check.sh --rev <commit>   # read the anchors from a commit instead of the working tree
 ```
 
 It runs `pnpm dlx tla-ts@0.0.10 roomsListSearch.ts -workers auto -continue` on a copy of the model in a fresh `mktemp -d` (printed first), so one run reports every broken rule. Output lines:
 
 - `DRIFT <file> ...`: a code line the model mirrors changed. The model may no longer describe the code: re-read the change and update the model.
-- `KNOWN <label>: breaks <rules>`: the broken rules match the recorded ones (`RECORDED_DEVELOP`, `RECORDED_FIX_SKETCH` in `check.sh`). `PASS` means none broke and none were recorded.
+- `KNOWN <label>: breaks <rules>`: the broken rules match the recorded ones (`RECORDED_CURRENT`, `RECORDED_DEVELOP` in `check.sh`). `PASS` means none broke and none were recorded.
 - `FAIL <label>`: the broken rules differ from the recorded ones.
-- `CAUGHT`/`MISSED`/`STALE`/`DEADLOCK` (`--model`): each mutant in `check.sh` breaks one guard of the fix sketch and must break its rule. `STALE` means the mutated text is gone from the model.
+- `CAUGHT`/`MISSED`/`STALE`/`DEADLOCK` (`--model`): each mutant in `check.sh` breaks one guard of the current code and must break its rule. `STALE` means the mutated text is gone from the model.
 
 Exit 0 only when nothing drifted and every result matches; 1 on drift or a different result; 2 on a tool error.
 
@@ -88,12 +88,12 @@ Then replay the path against the real hook in `app/views/RoomsListView/hooks/__t
 
 When covered code changes on purpose:
 
-1. Mirror it in the model. Each model function is named after the code it mirrors: `dispatchStartSearch`, `dispatchSetSearching`, `dispatchSearchLocal`, `dispatchSearchSuccess`, `dispatchSearchFailure`, `dispatchStopSearch` are the reducer cases; `search`, `runSearch` (the debounced callback body up to the first await), `startSearch`, `stopSearch` (also `resetSearch` and the server effect), `isStale`, `searchLocalSettles`, `searchRemoteSettles` are the hook; `screen()` is `RoomsListView`'s render. Change only the `CODE === 'develop'` branches (or, when the real fix matches, delete the `develop` branches and keep the code under the sketch's branches, then set `CODE` accordingly).
+1. Mirror it in the model. Each model function is named after the code it mirrors: `dispatchStartSearch`, `dispatchSetSearching`, `dispatchSearchLocal`, `dispatchSearchSuccess`, `dispatchSearchFailure`, `dispatchStopSearch` are the reducer cases; `search`, `runSearch` (the debounced callback body up to the first await), `startSearch`, `stopSearch` (also `resetSearch` and the server effect), `isStale`, `searchLocalSettles`, `searchRemoteSettles` are the hook; `screen()` is `RoomsListView`'s render. Change the `current` branches (the code outside `CODE === 'develop'`); leave the `develop` branches as the pre-fix reference.
 2. Update `ANCHORS` and `BLOCKS` in `check.sh` to the new lines.
-3. Rerun `check.sh --model`, read each changed result with `/statechart`, and update `RECORDED_DEVELOP` to what the new code breaks only after you have replayed or explained each rule. Retarget any `STALE` mutant at the new text of the same guard.
+3. Rerun `check.sh --model`, read each changed result with `/statechart`, and update `RECORDED_CURRENT` to what the new code breaks only after you have replayed or explained each rule. Retarget any `STALE` mutant at the new text of the same guard.
 4. Move the sync commit forward.
 
-When the intended fix lands, expect `noRoomsFoundMatchesCurrentText` to keep breaking unless the fix also hides stale empty results while a newer text waits on the debounce: the sketch breaks it with "you open search, you type 'a', the '' searchLocal settles with zero rooms" ("No rooms found" for 'a' before 'a' was searched). Whether that 500 ms window is acceptable is a product decision; record it either way.
+`noRoomsFoundMatchesCurrentText` is recorded as breaking on the current code: "you open search, you type 'a', the '' searchLocal settles with zero rooms" shows "No rooms found" for 'a' during the 500 ms before 'a' is searched. Results for older text staying on screen while the debounce waits is the search's design; record it unless that changes.
 
 ## Coverage
 
@@ -118,7 +118,7 @@ Move the sync commit, here and in `metadata.sync`, only to a pushed commit, afte
 
 ## Not covered
 
-- Bounds: 3 calls to `search()` (opens plus typed changes), 2 stops, 4 texts. `--model` reruns with 4 calls (and 3 stops for the sketch) and must give the same broken rules.
+- Bounds: 3 calls to `search()` (opens plus typed changes), 2 stops, 4 texts. `--model` reruns with 4 calls and 3 stops and must give the same broken rules.
 - `use-debounce` timing beyond "the pending call fires some time later"; `maxWait` and leading edge are unused. Unmount cancelling the timer is not modelled.
 - React rendering details: each step is one committed state; batching inside a step is assumed.
 - What results contain beyond empty or not; `announceSearchResultsForAccessibility`; scrolling, `keyExtractor` and `SectionRevealFooter`.

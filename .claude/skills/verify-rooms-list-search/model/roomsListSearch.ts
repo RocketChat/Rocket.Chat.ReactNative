@@ -15,7 +15,7 @@ type Screen =
 	| 'resultsWithFooterSpinner'
 	| 'nothing';
 
-const CODE: string = 'develop';
+const CODE: string = 'current';
 const MAX_SEARCH_CALLS = 3;
 const MAX_STOPS = 2;
 const SEARCH_LOCAL_CAN_REJECT: boolean = true;
@@ -69,9 +69,6 @@ const dispatchStartSearch = () => {
 	searchEnabled = true;
 	if (CODE === 'develop') {
 		searching = true;
-	} else {
-		searching = false;
-		searchResults = 'null';
 	}
 };
 
@@ -131,6 +128,7 @@ export const startSearch = () => {
 	if (CODE === 'develop') {
 		search('empty');
 	} else {
+		pendingDebounce = 'none';
 		searchCalls += 1;
 		runSearch('empty');
 	}
@@ -200,7 +198,6 @@ export const stopSearch = (caller: StopCaller) => {
 	dispatchStopSearch();
 	if (CODE !== 'develop') {
 		searchId += 1;
-		pendingDebounce = 'none';
 	}
 };
 

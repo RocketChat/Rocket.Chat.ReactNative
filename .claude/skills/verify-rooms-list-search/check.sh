@@ -19,8 +19,8 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
+RECORDED_CURRENT="noRoomsFoundMatchesCurrentText"
 RECORDED_DEVELOP="loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop"
-RECORDED_FIX_SKETCH="noRoomsFoundMatchesCurrentText"
 
 echo "Tool output: $WORK"
 
@@ -34,22 +34,26 @@ SEARCH="app/lib/methods/search.ts"
 DEBOUNCE="app/lib/methods/helpers/debounce.ts"
 
 ANCHORS=(
-	"$USE_SEARCH|searchResults: []"
-	"$USE_SEARCH|if (!state.searchEnabled) return;"
+	"$USE_SEARCH|searchResults: IRoomItem[] | undefined;"
+	"$USE_SEARCH|searchResults: undefined"
+	"$USE_SEARCH|return initialState;"
+	"$USE_SEARCH|searching: action.payload"
+	"$USE_SEARCH|const runSearch = useCallback(async (text: string) => {"
 	"$USE_SEARCH|searchId.current += 1;"
 	"$USE_SEARCH|const isStale = () => currentSearchId !== searchId.current;"
-	"$USE_SEARCH|dispatch({ type: 'SET_SEARCHING' });"
+	"$USE_SEARCH|const searchesRemote = text.trim().length > 0;"
+	"$USE_SEARCH|dispatch({ type: 'SET_SEARCHING', payload: searchesRemote });"
 	"$USE_SEARCH|const localData = await searchLocal({ text });"
 	"$USE_SEARCH|dispatch({ type: 'SEARCH_LOCAL', payload: localData as IRoomItem[] });"
 	"$USE_SEARCH|const result = await searchRemote({ text, localData });"
 	"$USE_SEARCH|dispatch({ type: 'SEARCH_SUCCESS', payload: result as IRoomItem[] });"
 	"$USE_SEARCH|dispatch({ type: 'SEARCH_FAILURE' });"
+	"$USE_SEARCH|if (!state.searchEnabled) return;"
 	"$USE_SEARCH|}, 500);"
-	"$USE_SEARCH|dispatch({ type: 'START_SEARCH' });"
-	"$USE_SEARCH|search('');"
+	"$USE_SEARCH|runSearch('');"
 	"$USE_SEARCH|searchBarRef.current?.cancelSearch();"
 	"$USE_SEARCH|useEffect(() => stopSearch, [server, stopSearch]);"
-	"$INDEX|if (searchEnabled && searchResults.length === 0) {"
+	"$INDEX|if (searchEnabled && searchResults?.length === 0) {"
 	"$INDEX|return <BackgroundContainer text={i18n.t('No_rooms_found')} />;"
 	"$INDEX|data={searchEnabled ? searchResults : subscriptions}"
 	"$NATIVE_HEADER|onFocus: searchEnabled ? undefined : startSearch,"
@@ -69,13 +73,13 @@ ANCHORS=(
 )
 
 BLOCKS=(
-	"$USE_SEARCH|case 'START_SEARCH':|4|searching: true|START_SEARCH no longer sets searching: true"
-	"$USE_SEARCH|case 'STOP_SEARCH':|6|searchResults: []|STOP_SEARCH no longer sets searchResults: []"
-	"$USE_SEARCH|const resetSearch = useCallback(() => {|2|}, []);|resetSearch is no longer only a STOP_SEARCH dispatch"
+	"$USE_SEARCH|case 'START_SEARCH':|4|searchEnabled: true|START_SEARCH no longer only sets searchEnabled: true"
+	"$USE_SEARCH|const startSearch = useCallback(() => {|3|search.cancel();|startSearch no longer cancels the pending debounce before the immediate empty-text search"
+	"$USE_SEARCH|const resetSearch = useCallback(() => {|1|searchId.current += 1;|resetSearch no longer bumps searchId"
 	"$USE_SEARCH|const localData = await searchLocal({ text });|1|if (isStale()) return;|the stale guard right after searchLocal is gone"
 	"$USE_SEARCH|const result = await searchRemote({ text, localData });|1|if (isStale()) return;|the stale guard right after searchRemote is gone"
 	"$USE_SEARCH|} catch (e) {|1|if (isStale()) return;|the stale guard before SEARCH_FAILURE is gone"
-	"$INDEX|if (searchEnabled && searchResults.length === 0) {|2|return <ActivityIndicator />;|the empty-results branch no longer shows the full-screen spinner while searching"
+	"$INDEX|if (searchEnabled && searchResults?.length === 0) {|2|return <ActivityIndicator />;|the empty-results branch no longer shows the full-screen spinner while searching"
 	"$INDEX|ListFooterComponent={|2|searching ? (|the list footer no longer shows a spinner while searching"
 )
 
@@ -151,13 +155,14 @@ expect() {
 	fi
 }
 
-FIX_SKETCH=("const CODE: string = 'develop';" "const CODE: string = 'fixSketch';")
+CURRENT=("const CODE: string = 'current';" "const CODE: string = 'current';")
+DEVELOP=("const CODE: string = 'current';" "const CODE: string = 'develop';")
 
 mutant() {
 	local label="$1" rule="$2"
 	shift 2
 	local found
-	found="$(run_model "mutant-$label" "${FIX_SKETCH[@]}" "$@")"
+	found="$(run_model "mutant-$label" "${CURRENT[@]}" "$@")"
 	case $? in
 		0) ;;
 		3) echo "STALE   mutant $label: a mutated text is gone from the model"; STATUS=1; return ;;
@@ -174,15 +179,13 @@ mutant() {
 	fi
 }
 
-expect "current code (3 search calls, 2 stops)" "$RECORDED_DEVELOP" current
+expect "current code (3 search calls, 2 stops)" "$RECORDED_CURRENT" current
 
 if $CHECK_MODEL; then
-	expect "current code (4 search calls)" "$RECORDED_DEVELOP" current-4 \
-		"const MAX_SEARCH_CALLS = 3;" "const MAX_SEARCH_CALLS = 4;"
-	expect "intended fix sketch (3 search calls)" "$RECORDED_FIX_SKETCH" fix-sketch "${FIX_SKETCH[@]}"
-	expect "intended fix sketch (4 search calls, 3 stops)" "$RECORDED_FIX_SKETCH" fix-sketch-4 "${FIX_SKETCH[@]}" \
+	expect "current code (4 search calls, 3 stops)" "$RECORDED_CURRENT" current-4 \
 		"const MAX_SEARCH_CALLS = 3;" "const MAX_SEARCH_CALLS = 4;" \
 		"const MAX_STOPS = 2;" "const MAX_STOPS = 3;"
+	expect "pre-fix develop 044a5baa95 (3 search calls)" "$RECORDED_DEVELOP" develop "${DEVELOP[@]}"
 	mutant "no-stale-guard-after-searchLocal" resultsFromLatestSearch \
 		"	if (isStale(slot)) {
 		settle(slot);
@@ -195,18 +198,18 @@ if $CHECK_MODEL; then
 		"	if (stale) return;
 	dispatchSearchSuccess(slot, payload);" "	dispatchSearchSuccess(slot, payload);"
 	mutant "stop-keeps-searchId" nothingLandsAfterStop \
-		"		searchId += 1;
-		pendingDebounce = 'none';" "		pendingDebounce = 'none';"
-	mutant "stop-keeps-pending-debounce" nothingLandsAfterStop \
-		"		searchId += 1;
-		pendingDebounce = 'none';" "		searchId += 1;"
+		"	if (CODE !== 'develop') {
+		searchId += 1;
+	}" ""
+	mutant "start-keeps-pending-debounce" nothingLandsAfterStop \
+		"		pendingDebounce = 'none';
+		searchCalls += 1;" "		searchCalls += 1;"
 	mutant "empty-text-search-keeps-searching" loadingOnlyWhileTypedSearchInFlight \
 		"dispatchSetSearching(slot, query(text) !== '');" "if (query(text) !== '') dispatchSetSearching(slot, true);"
 	mutant "searching-for-empty-text" loadingOnlyWhileTypedSearchInFlight \
 		"dispatchSetSearching(slot, query(text) !== '');" "dispatchSetSearching(slot, true);"
 	mutant "empty-array-placeholder" noRoomsFoundOnlyAfterEmptyResult \
-		"		searching = false;
-		searchResults = 'null';" "		searching = false;" \
+		"let searchResults: Results = CODE === 'develop' ? 'empty' : 'null';" "let searchResults: Results = 'empty';" \
 		"	searchResults = CODE === 'develop' ? 'empty' : 'null';
 	resultsFrom = 'none';" "	searchResults = 'empty';
 	resultsFrom = 'none';"
