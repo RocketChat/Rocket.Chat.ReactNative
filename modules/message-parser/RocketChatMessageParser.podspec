@@ -14,7 +14,6 @@ Pod::Spec.new do |s|
 
   s.source_files = ["cpp/**/*.{h,hpp,cpp}"]
   s.private_header_files = ["cpp/rocketchat_message_parser_ffi.h", "cpp/MessageParserFfi.hpp"]
-  s.preserve_paths = ["rust/Cargo.toml", "rust/Cargo.lock", "rust/rust-toolchain.toml", "rust/src/**/*", "scripts/build-rust-ios.sh"]
   s.frameworks = "CoreFoundation"
 
   s.script_phase = {
