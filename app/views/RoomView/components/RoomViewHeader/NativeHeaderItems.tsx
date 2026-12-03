@@ -8,6 +8,8 @@ import { useHeaderFields } from '~/views/RoomView/hooks/useHeaderFields';
 import { useNativeBackButton } from '~/views/RoomView/hooks/useNativeBackButton';
 import { useNativeRoomHeader } from '~/views/RoomView/hooks/useNativeRoomHeader';
 import LeftButtons from '../LeftButtons';
+import { translucentHeaderStyle } from '~/lib/methods/helpers/navigation';
+import { useTheme } from '~/theme';
 
 export const NativeRoomTitle = ({
 	tmid,
@@ -40,6 +42,17 @@ export const NativeAvatarItem = ({ rid, roomStore }: { rid: string; roomStore: R
 			]
 		});
 	}, [navigation, rid, roomStore]);
+
+	return null;
+};
+
+export const NativeHeaderBackground = () => {
+	const navigation = useNavigation<IRoomViewProps['navigation']>();
+	const { colors } = useTheme();
+
+	useLayoutEffect(() => {
+		navigation.setOptions({ headerStyle: translucentHeaderStyle(colors.surfaceRoom) });
+	}, [navigation, colors.surfaceRoom]);
 
 	return null;
 };

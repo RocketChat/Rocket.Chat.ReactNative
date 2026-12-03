@@ -2,7 +2,7 @@ import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { type RoomStore } from '~/views/RoomView/definitions';
 import { useJsRoomHeader } from '~/views/RoomView/hooks/useJsRoomHeader';
-import { NativeAvatarItem, NativeBackButton, NativeRoomTitle } from './NativeHeaderItems';
+import { NativeAvatarItem, NativeBackButton, NativeHeaderBackground, NativeRoomTitle } from './NativeHeaderItems';
 import { RoomHeaderActions } from './RoomHeaderActions';
 
 interface IRoomViewHeaderProps {
@@ -17,6 +17,7 @@ const NativeRoomHeader = ({ rid, tmid, name, roomStore }: IRoomViewHeaderProps &
 
 	return (
 		<>
+			<NativeHeaderBackground />
 			<NativeRoomTitle tmid={tmid} threadName={name} roomStore={roomStore} />
 			{showsAvatar ? <NativeAvatarItem rid={rid} roomStore={roomStore} /> : <NativeBackButton rid={rid} />}
 			<RoomHeaderActions rid={rid} tmid={tmid} roomStore={roomStore} />
