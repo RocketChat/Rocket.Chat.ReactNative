@@ -18,11 +18,10 @@ void expect(bool condition, const char* description) {
   }
 }
 
-template <typename Exception>
-std::string messageOf(const std::string& input, const std::string& options) {
+std::string errorMessageOf(const std::string& input, const std::string& options) {
   try {
     parseToJson(input, options);
-  } catch (const Exception& error) {
+  } catch (const std::runtime_error& error) {
     return error.what();
   }
   return "";
@@ -36,9 +35,9 @@ int main() {
   expect(parseToJson(std::string("a\xED\xA0\x80" "b", 5), "{}").find("a\xEF\xBF\xBD") != std::string::npos,
          "replaces invalid UTF-8");
   expect(parseToJson(std::string(1, '\0'), "{}").rfind("[", 0) == 0, "parses an embedded NUL");
-  expect(messageOf<std::runtime_error>("hi", R"({"unknown":true})").rfind("Invalid message parser options: ", 0) == 0,
+  expect(errorMessageOf("hi", R"({"unknown":true})").rfind("Invalid message parser options: ", 0) == 0,
          "rejects unknown options with runtime_error");
-  expect(messageOf<std::runtime_error>("hi", "").rfind("Invalid message parser options: ", 0) == 0,
+  expect(errorMessageOf("hi", "").rfind("Invalid message parser options: ", 0) == 0,
          "rejects empty options with runtime_error");
   std::string deep;
   for (int i = 0; i < 2000; i++) deep += "||:)";

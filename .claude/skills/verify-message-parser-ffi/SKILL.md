@@ -23,7 +23,7 @@ Harm if broken: a message with the wrong bytes crashes the app or corrupts its h
 
 ## What runs
 
-`check.sh`, from the repo root, about 70 seconds:
+`check.sh`, from the repo root, about 40 seconds:
 
 1. **Miri** (`cargo +nightly-2026-11-20 miri test`, isolation disabled because the parser reads the real-time clock) over the crate's unit tests in `rust/src/lib.rs` and the property test `rust/tests/c_abi.rs`. The property test sends `C_ABI_CASES` (default 16) seeded random inputs built from markdown fragments and invalid UTF-8 through `rocketchat_message_parser_parse`, once with one of four valid option strings and once with one of three invalid ones, and frees each result with `rocketchat_message_parser_free`. Miri reports any undefined behaviour (wrong-size free, out-of-bounds read, use after free) and any leaked allocation.
 2. **AddressSanitizer + UBSan** on `cpp/MessageParserFfi.cpp` linked against the host build of the static library, driven by `ffi_harness.cpp`: one round of valid text, empty input, invalid UTF-8, an embedded NUL, unknown options and empty options, plus the 2,000-deep `||:)` chain. Catches double free and reads past the end in `OwnedOutput`.
@@ -35,7 +35,7 @@ Tool setup, once per machine: `rustup toolchain install nightly-2026-11-20 --pro
 
 ## Proof that it can fail
 
-`mutants.sh` copies the module to a temp dir, applies one break at a time, and runs `check.sh` on the copy. Every mutant must be caught; it exits non-zero if any survives. A mutant counts as caught only when its log names one of the verifier findings below; a check that fails for any other reason (missing script, build error) prints `BROKEN` and also exits non-zero.
+`mutants.sh`, run from the repo root with `sh .claude/skills/verify-message-parser-ffi/mutants.sh`, copies the module to a temp dir, applies one break at a time, and runs `check.sh` on the copy. Every mutant must be caught; it exits non-zero if any survives. A mutant counts as caught only when its log names one of the verifier findings below; a check that fails for any other reason (missing script, build error) prints `BROKEN` and also exits non-zero.
 
 | Mutant                                                           | Caught by                              |
 | ---------------------------------------------------------------- | -------------------------------------- |
@@ -72,6 +72,6 @@ Not covered: `cpp/HybridMessageParser.cpp` (copies the two strings into a Nitro 
 
 ## Sync
 
-Last confirmed to describe the code at commit: `78507b9df1` (chore: run message parser Rust checks in their own job and add a nitrogen script). The covered files are unchanged since `9fb0a539c8`.
+Last confirmed to describe the code at commit: `537aea0de0` (refactor: pick the iOS linker platform without a one-use function). The covered files are unchanged since `9fb0a539c8`.
 
 When covered files change after that commit, run /maintain-formal-verification-skill: re-read the covered functions, update `c_abi.rs`, `ffi_harness.cpp` or the mutants to match intended changes, run `check.sh` and `mutants.sh`, and only then move the sync commit to the commit that holds the code you checked.

@@ -6,7 +6,7 @@ REPO_ROOT=$(pwd)
 COPY=$(mktemp -d)
 mkdir -p "$COPY/modules/message-parser"
 rsync -a --exclude target "$REPO_ROOT/modules/message-parser/rust" "$REPO_ROOT/modules/message-parser/cpp" "$COPY/modules/message-parser/"
-mkdir -p "$COPY/modules/message-parser/rust/target"
+mkdir -p "$COPY/modules/message-parser/rust/target" "$REPO_ROOT/modules/message-parser/rust/target/miri"
 ln -s "$REPO_ROOT/modules/message-parser/rust/target/miri" "$COPY/modules/message-parser/rust/target/miri" 2>/dev/null || true
 
 survivors=0
