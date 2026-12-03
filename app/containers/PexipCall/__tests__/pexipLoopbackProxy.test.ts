@@ -136,14 +136,17 @@ describe('pexipLoopbackProxy', () => {
 			let androidProxy:
 				| { startPexipLoopbackProxy: typeof startPexipLoopbackProxy; stopPexipLoopbackProxy: typeof stopPexipLoopbackProxy }
 				| undefined;
+			let androidLog: jest.Mock | undefined;
 			jest.isolateModules(() => {
 				jest.doMock('~/lib/methods/helpers/deviceInfo', () => ({ isIOS: false }));
 				androidProxy = jest.requireActual('../pexipLoopbackProxy');
+				androidLog = jest.requireMock('~/lib/methods/helpers/log');
 			});
 			await expect(androidProxy!.startPexipLoopbackProxy(callUrl)).resolves.toBeNull();
 			androidProxy!.stopPexipLoopbackProxy();
 			expect(start).not.toHaveBeenCalled();
 			expect(stop).not.toHaveBeenCalled();
+			expect(androidLog).not.toHaveBeenCalled();
 		});
 	});
 

@@ -132,6 +132,19 @@ describe('usePexipPresenceLease', () => {
 		expect(remove).toHaveBeenCalledTimes(1);
 	});
 
+	it('stops renewing when persistent chat is turned off', () => {
+		const { rerender } = renderHook(({ active }: { active: boolean }) => usePexipPresenceLease('call-1', active), {
+			initialProps: { active: true }
+		});
+		heartbeat.mockClear();
+
+		rerender({ active: false });
+		jest.advanceTimersByTime(60_000);
+
+		expect(heartbeat).not.toHaveBeenCalled();
+		expect(remove).toHaveBeenCalled();
+	});
+
 	it('renews the new call at once when the call changes', async () => {
 		const { rerender } = renderHook(({ callId }: { callId: string }) => usePexipPresenceLease(callId, true), {
 			initialProps: { callId: 'call-1' }

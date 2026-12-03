@@ -6,8 +6,8 @@ import { type VideoConferenceStatus, type VideoConferenceType } from '~/definiti
 import { mockedStore } from '~/reducers/mockedStore';
 import { usePexipCallStore } from '~/lib/services/videoConf/usePexipCallStore';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
-import { type TCallUsers } from './CallParticipants';
-import VideoConferenceEnded from './VideoConferenceEnded';
+import { type TCallUsers } from '../CallParticipants';
+import VideoConferenceEnded from '../VideoConferenceEnded';
 
 const mockShowInitCallActionSheet = jest.fn();
 jest.mock('~/lib/hooks/useVideoConf', () => ({

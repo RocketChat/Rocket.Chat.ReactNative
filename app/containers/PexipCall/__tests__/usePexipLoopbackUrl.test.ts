@@ -176,6 +176,22 @@ describe('usePexipLoopbackUrl', () => {
 		expect(result.current).toMatchObject({ url: 'http://127.0.0.1:2/webapp?c=new', loading: false });
 	});
 
+	it('does not serve the proxied url of a previous url of the same call', async () => {
+		const second = deferred<string | null>();
+		start.mockResolvedValueOnce(LOOPBACK_A).mockReturnValueOnce(second.promise);
+		const { result, rerender } = renderLoopback(callA);
+		act(() => result.current.onTlsError(-1202));
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(result.current).toMatchObject({ url: LOOPBACK_A, loading: false });
+
+		rerender({ call: { callId: 'A', url: 'https://a.example.com/webapp?c=new' } });
+
+		expect(result.current.loading).toBe(true);
+		expect(result.current.url).not.toBe(LOOPBACK_A);
+	});
+
 	it('stops the proxy when the call ends', async () => {
 		const { result, rerender } = renderLoopback(callA);
 		act(() => result.current.onTlsError(-1202));
