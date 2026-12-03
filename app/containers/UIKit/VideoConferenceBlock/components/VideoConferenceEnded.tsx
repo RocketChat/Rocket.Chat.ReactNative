@@ -2,59 +2,49 @@ import { type ReactElement } from 'react';
 import { Text } from 'react-native';
 
 import { type IUser } from '~/definitions/IUser';
-import { VideoConferenceStatus, type VideoConferenceType } from '~/definitions/IVideoConference';
+import { type VideoConferenceType } from '~/definitions/IVideoConference';
 import i18n from '~/i18n';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useVideoConf } from '~/lib/hooks/useVideoConf';
 import { useIsInActiveVoipCall } from '~/lib/services/voip/isInActiveVoipCall';
 import { CallParticipants, type TCallUsers } from './CallParticipants';
 import useStyle from './styles';
-import { VideoConferenceBaseContainer } from './VideoConferenceBaseContainer';
 import Touch from '~/containers/Touch';
 
 export default function VideoConferenceEnded({
 	users,
 	type,
-	status,
+	notAnswered,
 	createdBy,
-	rid,
-	discussionRid
+	rid
 }: {
 	users: TCallUsers;
 	type: VideoConferenceType;
-	status: VideoConferenceStatus;
+	notAnswered: boolean;
 	createdBy: Pick<IUser, '_id' | 'username' | 'name'>;
 	rid: string;
-	discussionRid?: string;
 }): ReactElement {
 	const style = useStyle();
 	const username = useAppSelector(state => state.login.user.username);
 	const { showInitCallActionSheet } = useVideoConf(rid);
 	const isInActiveVoipCall = useIsInActiveVoipCall();
 
-	const showParticipants = users.some(user => user.username !== createdBy.username);
-	const notAnswered = status === VideoConferenceStatus.EXPIRED || status === VideoConferenceStatus.DECLINED;
+	if (type !== 'direct') {
+		return notAnswered ? (
+			<Text style={style.notAnswered}>{i18n.t('Call_was_not_answered')}</Text>
+		) : (
+			<CallParticipants users={users} />
+		);
+	}
 
 	return (
-		<VideoConferenceBaseContainer variant='ended' discussionRid={discussionRid}>
-			{type === 'direct' ? (
-				<>
-					<Touch style={style.callToActionCallBack} onPress={showInitCallActionSheet} disabled={isInActiveVoipCall}>
-						<Text style={style.callToActionCallBackText}>
-							{createdBy.username === username ? i18n.t('Call_again') : i18n.t('Call_back')}
-						</Text>
-					</Touch>
-					{notAnswered ? <Text style={style.callBack}>{i18n.t('Call_was_not_answered')}</Text> : null}
-				</>
-			) : (
-				<>
-					{showParticipants ? (
-						<CallParticipants users={users} />
-					) : (
-						<Text style={style.notAnswered}>{i18n.t('Call_was_not_answered')}</Text>
-					)}
-				</>
-			)}
-		</VideoConferenceBaseContainer>
+		<>
+			<Touch style={style.callToActionCallBack} onPress={showInitCallActionSheet} disabled={isInActiveVoipCall}>
+				<Text style={style.callToActionCallBackText}>
+					{createdBy.username === username ? i18n.t('Call_again') : i18n.t('Call_back')}
+				</Text>
+			</Touch>
+			{notAnswered ? <Text style={style.callBack}>{i18n.t('Call_was_not_answered')}</Text> : null}
+		</>
 	);
 }

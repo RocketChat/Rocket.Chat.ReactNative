@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react';
 
 import { VideoConferenceStatus } from '~/definitions/IVideoConference';
+import { VideoConferenceBaseContainer } from './components/VideoConferenceBaseContainer';
 import VideoConferenceDirect from './components/VideoConferenceDirect';
 import VideoConferenceEnded from './components/VideoConferenceEnded';
 import VideoConferenceOutgoing from './components/VideoConferenceOutgoing';
@@ -15,22 +16,30 @@ export default function VideoConferenceBlock({ callId, blockId }: { callId: stri
 		const { type, status, createdBy, rid, discussionRid } = result;
 
 		if ('endedAt' in result) {
+			const notAnswered =
+				type === 'direct'
+					? status === VideoConferenceStatus.EXPIRED || status === VideoConferenceStatus.DECLINED
+					: !participants.some(user => user.username !== createdBy.username);
 			return (
-				<VideoConferenceEnded
-					createdBy={createdBy}
-					rid={rid}
-					type={type}
-					status={status}
-					users={participants}
-					discussionRid={discussionRid}
-				/>
+				<VideoConferenceBaseContainer variant='ended' discussionRid={discussionRid}>
+					<VideoConferenceEnded createdBy={createdBy} rid={rid} type={type} notAnswered={notAnswered} users={participants} />
+				</VideoConferenceBaseContainer>
 			);
 		}
 
-		if (type === 'direct' && status === VideoConferenceStatus.CALLING)
-			return <VideoConferenceDirect discussionRid={discussionRid} />;
+		if (type === 'direct' && status === VideoConferenceStatus.CALLING) {
+			return (
+				<VideoConferenceBaseContainer variant='incoming' discussionRid={discussionRid}>
+					<VideoConferenceDirect />
+				</VideoConferenceBaseContainer>
+			);
+		}
 
-		return <VideoConferenceOutgoing blockId={blockId} users={participants} discussionRid={discussionRid} />;
+		return (
+			<VideoConferenceBaseContainer variant='outgoing' discussionRid={discussionRid}>
+				<VideoConferenceOutgoing blockId={blockId} users={participants} />
+			</VideoConferenceBaseContainer>
+		);
 	}
 
 	if (result?.error || error) return <VideoConferenceIssue />;
