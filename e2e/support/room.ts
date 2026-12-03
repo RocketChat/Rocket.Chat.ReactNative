@@ -15,6 +15,7 @@ import {
 	searchAndNavigateRoom,
 	succeeds,
 	tapUntilVisible,
+	tapWhenUncovered,
 	tapWhenVisible,
 	typeUntilListed,
 	headerItem
@@ -100,4 +101,12 @@ export const expectBadgeClearsAfterOpeningRoom = async (fixtures: Fixtures, room
 	await expectRoomTitle(fixtures, roomName);
 	await backToRoomsList(fixtures);
 	await expect(row.getByTestId(badgeTestId)).toBeHidden({ timeout: LONG_TIMEOUT });
+};
+
+export const pasteIntoComposer = async (fixtures: Fixtures) => {
+	const input = fixtures.screen.getByTestId('message-composer-input');
+	const paste = fixtures.screen.getByText('Paste', { visible: true });
+	await tapWhenVisible(fixtures, input);
+	await tapUntilVisible(fixtures, input, paste);
+	await tapWhenUncovered(paste);
 };
