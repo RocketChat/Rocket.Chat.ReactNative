@@ -6,7 +6,7 @@ const screenLabel = (vars: Vars) => {
 	const footer = vars.searching ? ' with footer spinner' : '';
 	if (!vars.searchEnabled) return `rooms list${footer}`;
 	if (vars.searchResults === 'empty') return vars.searching ? 'full-screen spinner' : '"No rooms found"';
-	if (vars.searchResults === 'null') return vars.searching ? 'full-screen spinner' : 'nothing yet';
+	if (vars.searchResults === 'null') return vars.searching ? 'empty list with footer spinner' : 'nothing yet';
 	return `search results${footer}`;
 };
 

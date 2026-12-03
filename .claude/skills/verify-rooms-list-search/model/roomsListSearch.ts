@@ -13,6 +13,7 @@ type Screen =
 	| 'noRoomsFound'
 	| 'results'
 	| 'resultsWithFooterSpinner'
+	| 'emptyListWithFooterSpinner'
 	| 'nothing';
 
 const CODE: string = 'current';
@@ -206,7 +207,7 @@ const screen = (): Screen => {
 		return searching ? 'fullScreenSpinner' : 'noRoomsFound';
 	}
 	if (searchEnabled && searchResults === 'null') {
-		return searching ? 'fullScreenSpinner' : 'nothing';
+		return searching ? 'emptyListWithFooterSpinner' : 'nothing';
 	}
 	if (searchEnabled) {
 		return searching ? 'resultsWithFooterSpinner' : 'results';

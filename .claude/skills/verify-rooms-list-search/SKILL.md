@@ -28,14 +28,14 @@ Text values: `''`, `' '` (trims to empty), `'a'`, `'b'`. `query()` is `text.trim
 
 Events (exported actions):
 
-- `startSearch`: the native search bar's `onFocus` (only set while search is off) or the JS header's search button (only shown while search is off). Dispatches `START_SEARCH`, then calls `search('')`.
+- `startSearch`: the native search bar's `onFocus` (only set while search is off) or the JS header's search button (only shown while search is off). Dispatches `START_SEARCH`, cancels the pending debounce (`search.cancel()`), then calls `runSearch('')` at once. `runSearch` has no `searchEnabled` check.
 - `typeText(text)`: the native bar's `onChangeText` or the JS `SearchHeader`'s `onSearchChangeText`, both `search`. Only while search is on. `search()` replaces the debounce's pending call (trailing edge, latest arguments).
-- `debounceFires`: the 500 ms timer runs the latest `useSearch` callback. If `state.searchEnabled` is false it returns; otherwise it bumps `searchId` and dispatches `SET_SEARCHING`. `use-debounce` calls the callback from the latest render (`funcRef`), so it reads the committed `searchEnabled`.
+- `debounceFires`: the 500 ms timer runs the debounced wrapper, which returns if `state.searchEnabled` is false and otherwise calls `runSearch(text)`: bump `searchId`, dispatch `SET_SEARCHING` with `text.trim().length > 0`. The wrapper closes over its render's `state.searchEnabled`; `use-debounce` 9 stores the latest wrapper in a ref from a `useEffect`, so the timer reads the `searchEnabled` of the last committed render. The model assumes no timer runs between a `STOP_SEARCH` dispatch and that render's effects (see Not covered).
 - `searchLocalSettles(slot, empty | rooms | rejects)`: `searchLocal` resolves or rejects (WatermelonDB). Empty text returns every subscription, so `''` resolves `rooms` or, with no subscriptions at all, `empty`. A stale search (`currentSearchId !== searchId.current`) returns without dispatching. Otherwise `SEARCH_LOCAL`, or `SEARCH_FAILURE` on a rejection. For trimmed-empty text, `searchRemote` returns `localData` without awaiting the network, so `SEARCH_SUCCESS` lands in the same step: no event can run between those microtasks.
 - `searchRemoteSettles(slot, localData | spotlightAddsRooms)`: only for non-empty trimmed text. `searchRemote` never rejects: a spotlight failure, and a newer `searchRemote` cancelling it through the module-level `debounce('cancel')`, both resolve with `localData`. Stale → nothing; else `SEARCH_SUCCESS`.
-- `stopSearch(searchBarCancel | closeButton | serverChange)`: the native bar's `onCancel` (`resetSearch`), the tablet Cancel action or the JS close button (`stopSearch`), and the `useEffect(() => stopSearch, [server, stopSearch])` cleanup when the server changes (also while search is off). All dispatch `STOP_SEARCH`; none touches `searchId` or the pending debounce. The bar text goes back to `''`.
+- `stopSearch(searchBarCancel | closeButton | serverChange)`: the native bar's `onCancel` (`resetSearch`), the tablet Cancel action or the JS close button (`stopSearch`), and the `useEffect(() => stopSearch, [server, stopSearch])` cleanup when the server changes (also while search is off). All go through `resetSearch`, which bumps `searchId` and dispatches `STOP_SEARCH` (back to `initialState`); none touches the pending debounce. The bar text goes back to `''`.
 
-`screen()` mirrors `RoomsListView`'s render: search on with `searchResults.length === 0` shows the full-screen `ActivityIndicator` while `searching`, else the "No rooms found" `BackgroundContainer`; otherwise the list (search results or subscriptions) with an `ActivityIndicator` footer while `searching`, also on the subscriptions list.
+`screen()` mirrors `RoomsListView`'s render: search on with `searchResults?.length === 0` (an empty array, not `undefined`) shows the full-screen `ActivityIndicator` while `searching`, else the "No rooms found" `BackgroundContainer`; otherwise the list (search results, possibly `undefined` and so empty, or subscriptions) with an `ActivityIndicator` footer while `searching`, also on the subscriptions list.
 
 Bookkeeping that is not code (the rules read it): `latestSearch` (the last search started since the last stop), `startedBeforeStop` (a search in flight when search stopped), `debounceArmedBeforeStop` (a debounce call pending when search stopped and not replaced since), `resultsFrom` (which search wrote the results on screen), `landedAfterStop`, `olderOverwroteNewer`.
 
@@ -76,7 +76,7 @@ It runs `pnpm dlx tla-ts@0.0.10 roomsListSearch.ts -workers auto -continue` on a
 
 Exit 0 only when nothing drifted and every result matches; 1 on drift or a different result; 2 on a tool error.
 
-At the sync commit the gate exits 0 with `KNOWN current code: breaks loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop`. Those are findings in the code, recorded so the gate passes until they change.
+At the sync commit the gate exits 0 with `KNOWN current code: breaks noRoomsFoundMatchesCurrentText`, a finding in the code recorded so the gate passes until it changes (see the end of Changing the verification). The pre-fix code (044a5baa95, `--model`) breaks `loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop`.
 
 ## Reading a result
 
@@ -97,10 +97,10 @@ When covered code changes on purpose:
 
 ## Coverage
 
-Sync commit: `044a5baa950211195c9f7b101df29b54d2a2f5fb` (also `metadata.sync`). To list changes since:
+Sync commit: `0c1d53c2aae5017d39094691014fd9fefe116f7b` (also `metadata.sync`). To list changes since:
 
 ```sh
-git diff 044a5baa950211195c9f7b101df29b54d2a2f5fb -- app/views/RoomsListView/hooks/useSearch.ts app/views/RoomsListView/index.tsx app/views/RoomsListView/hooks/useNativeRoomsListHeader.tsx app/views/RoomsListView/hooks/useJsRoomsListHeader.tsx app/views/RoomsListView/components/Header.tsx app/views/RoomsListView/contexts/RoomsSearchProvider.tsx app/lib/methods/search.ts app/lib/methods/helpers/debounce.ts
+git diff 0c1d53c2aae5017d39094691014fd9fefe116f7b -- app/views/RoomsListView/hooks/useSearch.ts app/views/RoomsListView/index.tsx app/views/RoomsListView/hooks/useNativeRoomsListHeader.tsx app/views/RoomsListView/hooks/useJsRoomsListHeader.tsx app/views/RoomsListView/components/Header.tsx app/views/RoomsListView/contexts/RoomsSearchProvider.tsx app/lib/methods/search.ts app/lib/methods/helpers/debounce.ts
 ```
 
 | Code                                                                                                                                                      | Model                                                                                          |
@@ -120,7 +120,7 @@ Move the sync commit, here and in `metadata.sync`, only to a pushed commit, afte
 
 - Bounds: 3 calls to `search()` (opens plus typed changes), 2 stops, 4 texts. `--model` reruns with 4 calls and 3 stops and must give the same broken rules.
 - `use-debounce` timing beyond "the pending call fires some time later"; `maxWait` and leading edge are unused. Unmount cancelling the timer is not modelled.
-- React rendering details: each step is one committed state; batching inside a step is assumed.
+- React rendering details: each step is one committed state; batching inside a step is assumed. In particular a debounce timer that fires after a `STOP_SEARCH` dispatch but before that render's effects update `use-debounce`'s callback ref would read `searchEnabled: true`, call `runSearch` after `resetSearch`'s `searchId` bump, and land results after the stop. The model assumes that window is closed: discrete events (Cancel, close) render and flush effects synchronously, and the server-change cleanup's update is flushed by the scheduler before timers.
 - What results contain beyond empty or not; `announceSearchResultsForAccessibility`; scrolling, `keyExtractor` and `SectionRevealFooter`.
 - Native search bar quirks (an `onChangeText('')` fired by `cancelSearch()`, focus without typing on Android).
 - Which server's database a search reads: a server change is a stop; the rule `nothingLandsAfterStop` stands for "another server's rooms land".

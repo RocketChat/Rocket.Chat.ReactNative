@@ -208,6 +208,9 @@ if $CHECK_MODEL; then
 		"dispatchSetSearching(slot, query(text) !== '');" "if (query(text) !== '') dispatchSetSearching(slot, true);"
 	mutant "searching-for-empty-text" loadingOnlyWhileTypedSearchInFlight \
 		"dispatchSetSearching(slot, query(text) !== '');" "dispatchSetSearching(slot, true);"
+	mutant "debounce-ignores-searchEnabled" nothingLandsAfterStop \
+		"	pendingDebounce = 'none';
+	if (!searchEnabled) return;" "	pendingDebounce = 'none';"
 	mutant "empty-array-placeholder" noRoomsFoundOnlyAfterEmptyResult \
 		"let searchResults: Results = CODE === 'develop' ? 'empty' : 'null';" "let searchResults: Results = 'empty';" \
 		"	searchResults = CODE === 'develop' ? 'empty' : 'null';
