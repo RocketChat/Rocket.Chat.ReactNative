@@ -30,6 +30,15 @@ jobs:
       - name: Validate sniffler test-map freshness
         run: node .github/scripts/validate-test-map.js
 
+  lint-and-test-message-parser:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
       - name: Setup Rust
         uses: ./.github/actions/setup-rust
 
@@ -37,5 +46,5 @@ jobs:
         working-directory: modules/message-parser/rust
         run: |
           cargo fmt --check
-          cargo clippy --locked --release --all-targets -- -D warnings
-          cargo test --locked --release
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked

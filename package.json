@@ -9,6 +9,7 @@
 		"test-update": "TZ=UTC jest --updateSnapshot",
 		"lint": "oxlint && tsc",
 		"format-lint": "oxfmt && pnpm lint",
+		"nitrogen": "cd modules/message-parser && nitrogen",
 		"ios": "react-native run-ios",
 		"pod-install": "bundle exec pod install --project-directory=ios",
 		"android": "react-native run-android --appId=chat.rocket.android",
@@ -118,7 +119,7 @@
 		"react-native-mime-types": "2.3.0",
 		"react-native-mmkv": "^4.3.2",
 		"react-native-modal": "13.0.1",
-		"react-native-nitro-modules": "^0.37.1",
+		"react-native-nitro-modules": "0.37.1",
 		"react-native-notifier": "1.6.1",
 		"react-native-picker-select": "9.0.1",
 		"react-native-popover-view": "5.1.7",
@@ -156,7 +157,7 @@
 			"ua-parser-js": "1.0.2",
 			"jpeg-js": "0.4.4",
 			"typescript": "7.0.2",
-			"react-native-nitro-modules": "^0.37.1"
+			"react-native-nitro-modules": "0.37.1"
 		},
 		"onlyBuiltDependencies": [
 			"@bugsnag/cli",

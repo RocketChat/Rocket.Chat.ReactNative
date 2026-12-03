@@ -9,7 +9,7 @@ overrides:
   ua-parser-js: 1.0.2
   jpeg-js: 0.4.4
   typescript: 7.0.2
-  react-native-nitro-modules: ^0.37.1
+  react-native-nitro-modules: 0.37.1
 
 importers:
 
@@ -286,7 +286,7 @@ importers:
         specifier: 13.0.1
         version: 13.0.1(react-native@0.88.0(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.0.2))(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-nitro-modules:
-        specifier: ^0.37.1
+        specifier: 0.37.1
         version: 0.37.1(react-native@0.88.0(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.0.2))(@react-native/metro-config@0.88.0(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-notifier:
         specifier: 1.6.1
@@ -7828,7 +7828,7 @@ packages:
     peerDependencies:
       react: '*'
       react-native: '*'
-      react-native-nitro-modules: ^0.37.1
+      react-native-nitro-modules: 0.37.1
 
   react-native-modal@13.0.1:
     resolution: {integrity: sha512-UB+mjmUtf+miaG/sDhOikRfBOv0gJdBU2ZE1HtFWp6UixW9jCk/bhGdHUgmZljbPpp0RaO/6YiMmQSSK3kkMaw==}
