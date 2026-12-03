@@ -1,4 +1,5 @@
-export const formatDuration = (seconds: number): string => {
+export const formatDuration = (elapsed: number): string => {
+	const seconds = Number.isFinite(elapsed) ? Math.max(0, Math.floor(elapsed)) : 0;
 	const hours = Math.floor(seconds / 3600);
 	const mins = Math.floor((seconds % 3600) / 60);
 	const secs = seconds % 60;
