@@ -18,6 +18,7 @@
 		"**/ios",
 		"modules/*/nitrogen/generated",
 		"**/.worktrees/",
+		".claude/",
 		".rnstorybook/storybook.requires.ts"
 	],
 	"rules": {

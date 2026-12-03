@@ -50,6 +50,19 @@
 		]
 	},
 	{
+		"test": "e2e/tests/assorted/custom-categories.e2e.ts",
+		"dependsOn": [
+			"app/views/CreateCategoryView/**",
+			"app/views/CategoryView/**",
+			"app/views/CategorySettingsView/**",
+			"app/containers/MoveToCategorySheet/**",
+			"app/views/RoomsListView/**",
+			"app/views/NewMessageView/**",
+			"app/views/RoomActionsView/**",
+			"app/lib/methods/assignRoomToCategory.ts"
+		]
+	},
+	{
 		"test": "e2e/tests/assorted/deeplink.e2e.ts",
 		"dependsOn": [
 			"app/views/NewServerView/**",
@@ -368,6 +381,10 @@
 			"app/lib/methods/sendFileMessage/**",
 			"app/lib/hooks/useAltTextSupported.ts"
 		]
+	},
+	{
+		"test": "e2e/tests/room/paste-media.e2e.ts",
+		"dependsOn": ["app/containers/MessageComposer/**", "modules/paste-input/**", "app/lib/methods/sendFileMessage/**"]
 	},
 	{
 		"test": "e2e/tests/room/reaction-picker-small-screen.e2e.ts",

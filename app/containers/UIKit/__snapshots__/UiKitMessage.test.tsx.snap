@@ -1066,9 +1066,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call ended"
-                >
+                <Text>
                   **Voice call ended**
                 </Text>
               </View>
@@ -1113,9 +1111,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="00:06"
-                >
+                <Text>
                   **00:06**
                 </Text>
               </View>
@@ -1227,9 +1223,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call transferred"
-                >
+                <Text>
                   **Voice call transferred**
                 </Text>
               </View>
@@ -1274,9 +1268,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="00:06"
-                >
+                <Text>
                   **00:06**
                 </Text>
               </View>
@@ -1352,7 +1344,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#8E6300",
+                        "color": "#895F00",
                         "fontSize": 20,
                       },
                       [
@@ -1388,9 +1380,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call not answered"
-                >
+                <Text>
                   **Voice call not answered**
                 </Text>
               </View>
@@ -1502,9 +1492,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call failed"
-                >
+                <Text>
                   **Voice call failed**
                 </Text>
               </View>
@@ -1532,7 +1520,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -1626,9 +1614,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call ended"
-                >
+                <Text>
                   **Voice call ended**
                 </Text>
               </View>
@@ -1673,9 +1659,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="00:06"
-                >
+                <Text>
                   **00:06**
                 </Text>
               </View>
@@ -1693,7 +1677,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -1787,9 +1771,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call transferred"
-                >
+                <Text>
                   **Voice call transferred**
                 </Text>
               </View>
@@ -1834,9 +1816,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="00:06"
-                >
+                <Text>
                   **00:06**
                 </Text>
               </View>
@@ -1854,7 +1834,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -1912,7 +1892,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#C7AA66",
+                        "color": "#CFB26C",
                         "fontSize": 20,
                       },
                       [
@@ -1948,9 +1928,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call not answered"
-                >
+                <Text>
                   **Voice call not answered**
                 </Text>
               </View>
@@ -1968,7 +1946,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
             },
             {
               "backgroundColor": "#1F2329",
-              "borderColor": "#2F343D",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2062,9 +2040,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call failed"
-                >
+                <Text>
                   **Voice call failed**
                 </Text>
               </View>
@@ -2076,7 +2052,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
     <View
       style={
         {
-          "backgroundColor": "#0A0A0A",
+          "backgroundColor": "#000000",
           "gap": 10,
           "padding": 10,
         }
@@ -2091,8 +2067,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#0A0A0A",
-              "borderColor": "#2D2E2E",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2106,7 +2082,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#161717",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -2139,7 +2115,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#0A0A0A",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -2150,7 +2126,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                         "fontSize": 20,
                       },
                       [
@@ -2186,9 +2162,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call ended"
-                >
+                <Text>
                   **Voice call ended**
                 </Text>
               </View>
@@ -2233,9 +2207,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="00:06"
-                >
+                <Text>
                   **00:06**
                 </Text>
               </View>
@@ -2252,8 +2224,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#0A0A0A",
-              "borderColor": "#2D2E2E",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2267,7 +2239,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#161717",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -2300,7 +2272,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#0A0A0A",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -2311,7 +2283,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                         "fontSize": 20,
                       },
                       [
@@ -2347,9 +2319,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call transferred"
-                >
+                <Text>
                   **Voice call transferred**
                 </Text>
               </View>
@@ -2394,9 +2364,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="00:06"
-                >
+                <Text>
                   **00:06**
                 </Text>
               </View>
@@ -2413,8 +2381,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#0A0A0A",
-              "borderColor": "#2D2E2E",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2428,7 +2396,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#161717",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -2461,7 +2429,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#0A0A0A",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -2472,7 +2440,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#C7AA66",
+                        "color": "#CFB26C",
                         "fontSize": 20,
                       },
                       [
@@ -2508,9 +2476,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call not answered"
-                >
+                <Text>
                   **Voice call not answered**
                 </Text>
               </View>
@@ -2527,8 +2493,8 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#0A0A0A",
-              "borderColor": "#2D2E2E",
+              "backgroundColor": "#000000",
+              "borderColor": "#333842",
             },
           ]
         }
@@ -2542,7 +2508,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                 "padding": 16,
               },
               {
-                "backgroundColor": "#161717",
+                "backgroundColor": "#1C1C1C",
               },
             ]
           }
@@ -2575,7 +2541,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                       "width": 28,
                     },
                     {
-                      "backgroundColor": "#0A0A0A",
+                      "backgroundColor": "#000000",
                     },
                   ]
                 }
@@ -2622,9 +2588,7 @@ exports[`Story Snapshots: InfoCard should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  accessibilityLabel="Voice call failed"
-                >
+                <Text>
                   **Voice call failed**
                 </Text>
               </View>
@@ -2691,9 +2655,7 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
             }
           }
         >
-          <Text
-            accessibilityLabel="Voice call ended"
-          >
+          <Text>
             **Voice call ended**
           </Text>
         </View>
@@ -2738,9 +2700,7 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
             }
           }
         >
-          <Text
-            accessibilityLabel="Voice call failed"
-          >
+          <Text>
             **Voice call failed**
           </Text>
         </View>
@@ -2785,9 +2745,7 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
             }
           }
         >
-          <Text
-            accessibilityLabel="Voice call not answered"
-          >
+          <Text>
             **Voice call not answered**
           </Text>
         </View>
@@ -2832,9 +2790,7 @@ exports[`Story Snapshots: InfoCardI18n should match snapshot 1`] = `
             }
           }
         >
-          <Text
-            accessibilityLabel="Voice call transferred"
-          >
+          <Text>
             **Voice call transferred**
           </Text>
         </View>
@@ -2995,7 +2951,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
             style={
               [
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                   "fontSize": 20,
                 },
                 [
@@ -3046,7 +3002,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
             style={
               [
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                   "fontSize": 20,
                 },
                 [
@@ -3223,7 +3179,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
           style={
             [
               {
-                "color": "#8E6300",
+                "color": "#895F00",
                 "fontSize": 20,
               },
               [
@@ -3257,7 +3213,7 @@ exports[`Story Snapshots: InfoCardIcons should match snapshot 1`] = `
           style={
             [
               {
-                "color": "#8E6300",
+                "color": "#895F00",
                 "fontSize": 20,
               },
               [
@@ -3404,7 +3360,7 @@ exports[`Story Snapshots: InfoCardLongText should match snapshot 1`] = `
           style={
             [
               {
-                "color": "#8E6300",
+                "color": "#895F00",
                 "fontSize": 20,
               },
               [
@@ -3518,6 +3474,539 @@ exports[`Story Snapshots: InfoCardLongText should match snapshot 1`] = `
 </View>
 `;
 
+exports[`Story Snapshots: MarkdownBlock should match snapshot 1`] = `
+<View
+  style={
+    {
+      "gap": 2,
+    }
+  }
+>
+  <Text>
+    **Bold** text with a 
+    <Text
+      accessibilityRole="link"
+      onLongPress={[Function]}
+      onPress={[Function]}
+    >
+      link
+    </Text>
+  </Text>
+  <Text>
+    and a second line
+  </Text>
+</View>
+`;
+
+exports[`Story Snapshots: PreviewTextOnly should match snapshot 1`] = `
+<View
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={false}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "marginBottom": 8,
+        "overflow": "hidden",
+      },
+      {
+        "backgroundColor": "#F7F8FA",
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 12,
+        "padding": 12,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        numberOfLines={2}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "500",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+      >
+        Preview without image or link
+      </Text>
+      <Text
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "lineHeight": 22,
+              "textAlign": "left",
+              "textAlignVertical": "center",
+            },
+            {
+              "color": "#2F343D",
+            },
+          ]
+        }
+      >
+        Description
+      </Text>
+    </View>
+  </View>
+</View>
+`;
+
+exports[`Story Snapshots: PreviewWithImage should match snapshot 1`] = `
+<View
+  accessibilityRole="link"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": false,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "marginBottom": 8,
+        "overflow": "hidden",
+      },
+      {
+        "backgroundColor": "#F7F8FA",
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      [
+        {
+          "alignItems": "center",
+          "justifyContent": "center",
+          "overflow": "hidden",
+        },
+        undefined,
+      ]
+    }
+  >
+    <ViewManagerAdapter_ExpoImage
+      aspectRatio={2}
+      containerViewRef={{"current":"Object"}}
+      contentFit="contain"
+      contentPosition={
+        {
+          "left": "50%",
+          "top": "50%",
+        }
+      }
+      maxWidth={1200}
+      nativeViewRef={{"current":"NativeComponent"}}
+      onError={[Function]}
+      onLoad={[Function]}
+      onLoadStart={[Function]}
+      onProgress={[Function]}
+      placeholder={[]}
+      sfEffect={null}
+      source={
+        [
+          {
+            "uri": "https://picsum.photos/1200/600",
+          },
+        ]
+      }
+      style={
+        {
+          "aspectRatio": 2,
+          "maxWidth": 1200,
+          "width": "100%",
+        }
+      }
+      svgVariables={null}
+      symbolSize={null}
+      symbolWeight={null}
+      transition={null}
+      width="100%"
+    />
+  </View>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 12,
+        "padding": 12,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        numberOfLines={2}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "500",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+      >
+        #7940 chore: bump react-native-reanimated to 4.8.0 and worklets to 0.14.0
+      </Text>
+      <View
+        style={
+          {
+            "gap": 2,
+          }
+        }
+      >
+        <Text>
+          🟡 CI running · 19/26 done
+        </Text>
+        <Text>
+          ➖ No reviews
+        </Text>
+      </View>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "minHeight": 36,
+          }
+        }
+      >
+        <Text
+          accessibilityLabel="diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+          numberOfLines={0}
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "lineHeight": 22,
+                "textAlign": "left",
+              },
+              {
+                "color": "#2F343D",
+                "lineHeight": undefined,
+              },
+            ]
+          }
+          testID="markdown-preview-diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+        >
+          diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134
+        </Text>
+      </View>
+    </View>
+  </View>
+</View>
+`;
+
+exports[`Story Snapshots: PreviewWithThumb should match snapshot 1`] = `
+<View
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": true,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={false}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "marginBottom": 8,
+        "overflow": "hidden",
+      },
+      {
+        "backgroundColor": "#F7F8FA",
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      {
+        "flexDirection": "row",
+        "gap": 12,
+        "padding": 12,
+      }
+    }
+  >
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        accessibilityLabel="Rocket.Chat release notes"
+        numberOfLines={2}
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "lineHeight": 22,
+              "textAlign": "left",
+            },
+            {
+              "color": "#2F343D",
+              "lineHeight": undefined,
+            },
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "500",
+              "textAlign": "left",
+            },
+            {
+              "color": "#095AD2",
+            },
+          ]
+        }
+        testID="markdown-preview-Rocket.Chat release notes"
+      >
+        Rocket.Chat release notes
+      </Text>
+      <Text
+        style={
+          [
+            {
+              "backgroundColor": "transparent",
+              "fontFamily": "Inter",
+              "fontSize": 16,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": "400",
+              "lineHeight": 22,
+              "textAlign": "left",
+              "textAlignVertical": "center",
+            },
+            {
+              "color": "#2F343D",
+            },
+          ]
+        }
+      >
+        Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries
+      </Text>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flexDirection": "row",
+            "minHeight": 36,
+          }
+        }
+      >
+        <Text
+          accessibilityLabel="diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+          numberOfLines={0}
+          style={
+            [
+              {
+                "backgroundColor": "transparent",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": "400",
+                "lineHeight": 22,
+                "textAlign": "left",
+              },
+              {
+                "color": "#2F343D",
+                "lineHeight": undefined,
+              },
+            ]
+          }
+          testID="markdown-preview-diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134"
+        >
+          diegolmello · 🟢 Open · ✅ Ready to merge · +229 −134
+        </Text>
+      </View>
+    </View>
+    <ViewManagerAdapter_ExpoImage
+      borderRadius={2}
+      containerViewRef={{"current":"Object"}}
+      contentFit="cover"
+      contentPosition={
+        {
+          "left": "50%",
+          "top": "50%",
+        }
+      }
+      height={88}
+      nativeViewRef={{"current":"NativeComponent"}}
+      onError={[Function]}
+      onLoad={[Function]}
+      onLoadStart={[Function]}
+      onProgress={[Function]}
+      placeholder={[]}
+      sfEffect={null}
+      source={
+        [
+          {
+            "uri": "https://picsum.photos/200",
+          },
+        ]
+      }
+      style={
+        {
+          "borderRadius": 2,
+          "height": 88,
+          "width": 88,
+        }
+      }
+      svgVariables={null}
+      symbolSize={null}
+      symbolWeight={null}
+      transition={null}
+      width={88}
+    />
+  </View>
+</View>
+`;
+
 exports[`Story Snapshots: Section should match snapshot 1`] = `
 <View
   style={
@@ -3546,9 +4035,7 @@ exports[`Story Snapshots: Section should match snapshot 1`] = `
         }
       }
     >
-      <Text
-        accessibilityLabel="Section"
-      >
+      <Text>
         Section
       </Text>
     </View>
@@ -3584,9 +4071,7 @@ exports[`Story Snapshots: SectionButton should match snapshot 1`] = `
         }
       }
     >
-      <Text
-        accessibilityLabel="Section + button"
-      >
+      <Text>
         Section \\+ button
       </Text>
     </View>
@@ -3693,9 +4178,7 @@ exports[`Story Snapshots: SectionDatePicker should match snapshot 1`] = `
         }
       }
     >
-      <Text
-        accessibilityLabel="Section + DatePicker"
-      >
+      <Text>
         Section \\+ DatePicker
       </Text>
     </View>
@@ -3789,9 +4272,7 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
       }
     }
   >
-    <Text
-      accessibilityLabel="Regular message: the reference font size"
-    >
+    <Text>
       Regular message: the reference font size
     </Text>
   </View>
@@ -3822,9 +4303,7 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
           }
         }
       >
-        <Text
-          accessibilityLabel="Section mrkdwn: must match the message above"
-        >
+        <Text>
           Section mrkdwn: must match the message above
         </Text>
       </View>
@@ -3837,14 +4316,10 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
       }
     }
   >
-    <Text
-      accessibilityLabel="Updating workspace from 8.7.0-rc.1 to 8.7.0-rc.2"
-    >
+    <Text>
       Updating workspace from 8\\.7\\.0\\-rc\\.1 to 8\\.7\\.0\\-rc\\.2
     </Text>
-    <Text
-      accessibilityLabel="		changes: https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2"
-    >
+    <Text>
       changes: 
       <Text
         accessibilityRole="link"
@@ -3882,14 +4357,10 @@ exports[`Story Snapshots: SectionFontSizeParity should match snapshot 1`] = `
           }
         }
       >
-        <Text
-          accessibilityLabel="Updating workspace from 8.7.0-rc.1 to 8.7.0-rc.2"
-        >
+        <Text>
           Updating workspace from 8\\.7\\.0\\-rc\\.1 to 8\\.7\\.0\\-rc\\.2
         </Text>
-        <Text
-          accessibilityLabel="		changes: https://github.com/RocketChat/Rocket.Chat/compare/8.7.0-rc.1...8.7.0-rc.2"
-        >
+        <Text>
           changes: 
           <Text
             accessibilityRole="link"
@@ -3933,14 +4404,10 @@ exports[`Story Snapshots: SectionMarkdownList should match snapshot 1`] = `
         }
       }
     >
-      <Text
-        accessibilityLabel="List:"
-      >
+      <Text>
         **List**:
       </Text>
-      <Text
-        accessibilityLabel="Item"
-      >
+      <Text>
         1. Item
       </Text>
     </View>
@@ -3977,9 +4444,7 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
           }
         }
       >
-        <Text
-          accessibilityLabel="Section + select"
-        >
+        <Text>
           Section \\+ select
         </Text>
       </View>
@@ -4089,9 +4554,7 @@ exports[`Story Snapshots: SectionMultiSelect should match snapshot 1`] = `
           }
         }
       >
-        <Text
-          accessibilityLabel="Section + select with value undefined"
-        >
+        <Text>
           Section \\+ select with value undefined
         </Text>
       </View>
@@ -4205,9 +4668,7 @@ exports[`Story Snapshots: SectionOverflow should match snapshot 1`] = `
         }
       }
     >
-      <Text
-        accessibilityLabel="Section + Overflow"
-      >
+      <Text>
         Section \\+ Overflow
       </Text>
     </View>
@@ -4366,9 +4827,7 @@ exports[`Story Snapshots: SectionSelect should match snapshot 1`] = `
         }
       }
     >
-      <Text
-        accessibilityLabel="Section + select"
-      >
+      <Text>
         Section \\+ select
       </Text>
     </View>

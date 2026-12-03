@@ -5,6 +5,7 @@ import Firebase
 import Bugsnag
 import WatchConnectivity
 import PushKit
+import SDWebImage
 
 @UIApplicationMain
 public class AppDelegate: ExpoAppDelegate {
@@ -25,6 +26,7 @@ public class AppDelegate: ExpoAppDelegate {
     
     FirebaseApp.configure()
     Bugsnag.start()
+    SDWebImageDownloader.shared.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
     ReplyNotification.configure()
     if !VoipRegion.isChina() {
       VoipService.voipRegistration()
@@ -54,40 +56,15 @@ public class AppDelegate: ExpoAppDelegate {
 
     return result
   }
+}
 
-  // Linking API
-  public override func application(
-    _ app: UIApplication,
-    open url: URL,
-    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
-  ) -> Bool {
-    return super.application(app, open: url, options: options) || RCTLinkingManager.application(app, open: url, options: options)
+extension AppDelegate {
+  static var userAgent: String {
+    let info = Bundle.main.infoDictionary
+    let version = info?["CFBundleShortVersionString"] as? String ?? ""
+    let build = info?["CFBundleVersion"] as? String ?? ""
+    return "RC Mobile; ios \(UIDevice.current.systemVersion); v\(version) (\(build))"
   }
-
-  // Universal Links
-  public override func application(
-    _ application: UIApplication,
-    continue userActivity: NSUserActivity,
-    restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
-  ) -> Bool {
-    let result = RCTLinkingManager.application(application, continue: userActivity, restorationHandler: restorationHandler)
-    return super.application(application, continue: userActivity, restorationHandler: restorationHandler) || result
-  }
-
-#if os(iOS) || os(tvOS)
-  public func application(
-    _ application: UIApplication,
-    configurationForConnecting connectingSceneSession: UISceneSession,
-    options: UIScene.ConnectionOptions
-  ) -> UISceneConfiguration {
-    return UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
-  }
-
-  public func application(
-    _ application: UIApplication,
-    didDiscardSceneSessions sceneSessions: Set<UISceneSession>
-  ) {}
-#endif
 }
 
 extension AppDelegate: ExpoReactNativeFactoryProvider {

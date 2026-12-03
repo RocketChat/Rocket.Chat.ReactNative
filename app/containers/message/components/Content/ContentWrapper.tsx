@@ -9,7 +9,7 @@ const ContentWrapper = ({ children }: { children: ReactNode }) => {
 	const { messageText } = useMessageText();
 
 	return (
-		<View style={isTemp && styles.temp} testID={`message-content-${messageText || ''}`}>
+		<View collapsable={false} style={isTemp && styles.temp} testID={`message-content-${messageText || ''}`}>
 			{children}
 		</View>
 	);
