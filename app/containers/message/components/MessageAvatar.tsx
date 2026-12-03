@@ -1,8 +1,8 @@
 import { type ReactElement } from 'react';
-import { View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 import Avatar from '~/containers/Avatar';
-import styles from '../styles';
 import { type IMessageAvatar } from '../interfaces';
 import { SubscriptionType } from '~/definitions/ISubscription';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
@@ -11,10 +11,20 @@ import { useMessageUser, useNavToRoomInfo } from '../stores/MessageRoomStore';
 
 const AVATAR_BASE_SIZE = 36;
 
+const styles = StyleSheet.create({
+	avatar: {
+		marginTop: 4
+	}
+});
+
+const AvatarSlot = styled(View, {
+	alignItems: 'flex-end'
+});
+
 export const AvatarContainer = ({ children }: { children?: ReactElement | null }) => {
 	const { fontScaleLimited } = useResponsiveLayout();
 	const width = AVATAR_BASE_SIZE * fontScaleLimited;
-	return <View style={{ width, alignItems: 'flex-end' }}>{children}</View>;
+	return <AvatarSlot style={{ width }}>{children}</AvatarSlot>;
 };
 
 const MessageAvatar = ({ small }: IMessageAvatar) => {

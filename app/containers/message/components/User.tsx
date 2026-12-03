@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from 'react-native';
+import { styled } from '@tamagui/core';
 
 import { type MessageTypesValues } from '~/definitions/IMessage';
 import { SubscriptionType } from '~/definitions/ISubscription';
-import { useTheme } from '~/theme';
-import sharedStyles from '~/views/Styles';
+import { AppText, Row } from '~/theme/tamagui/primitives';
 import RightIcons from './RightIcons';
 import { messageHaveAuthorName } from '../utils';
 import MessageTime from './Time';
@@ -12,39 +12,22 @@ import { useSetting } from '~/lib/hooks/useSetting';
 import { useIsOwnMessage, useMessageAuthor, useMessageGrouping, useMessageHeaderMeta } from '../stores/MessageStore';
 import { useNavToRoomInfo } from '../stores/MessageRoomStore';
 
-const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		flexDirection: 'row',
-		justifyContent: 'space-between',
-		alignItems: 'center'
-	},
-	username: {
-		flexShrink: 1,
-		fontSize: 16,
-		lineHeight: 22,
-		...sharedStyles.textSemibold
-	},
-	usernameInfoMessage: {
-		fontSize: 16,
-		...sharedStyles.textMedium
-	},
-	titleContainer: {
-		flexShrink: 1,
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: 4
-	},
-	alias: {
-		fontSize: 14,
-		...sharedStyles.textRegular
-	}
+const UserRow = styled(Row, {
+	flex: 1,
+	justifyContent: 'space-between',
+	alignItems: 'center'
+});
+
+const TitlePressable = styled(Pressable, {
+	flexShrink: 1,
+	flexDirection: 'row',
+	alignItems: 'center',
+	gap: 'x4'
 });
 
 const User = () => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
 	const navToRoomInfo = useNavToRoomInfo();
-	const { colors } = useTheme();
 	const { isLargeFontScale } = useResponsiveLayout();
 	const isHeader = useMessageGrouping();
 	const { u: author, alias } = useMessageAuthor();
@@ -53,7 +36,12 @@ const User = () => {
 
 	if (isHeader) {
 		const username = (useRealName && author?.name) || author?.username;
-		const aliasUsername = alias ? <Text style={[styles.alias, { color: colors.fontSecondaryInfo }]}> @{username}</Text> : null;
+		const aliasUsername = alias ? (
+			<AppText fontSize='md' color='fontSecondaryInfo'>
+				{' '}
+				@{username}
+			</AppText>
+		) : null;
 
 		const onUserPress = () => {
 			navToRoomInfo?.({
@@ -72,22 +60,22 @@ const User = () => {
 
 		if (messageHaveAuthorName(type as MessageTypesValues)) {
 			return (
-				<Text style={[styles.usernameInfoMessage, { color: colors.fontTitlesLabels }]} onPress={onUserPress}>
+				<AppText weight='medium' fontSize='lg' color='fontTitlesLabels' onPress={onUserPress}>
 					{textContent}
-				</Text>
+				</AppText>
 			);
 		}
 
 		return (
-			<View style={styles.container}>
-				<Pressable testID={`username-header-${username}`} style={styles.titleContainer} onPress={onUserPress}>
-					<Text style={[styles.username, { color: colors.fontTitlesLabels }]} numberOfLines={1}>
+			<UserRow>
+				<TitlePressable testID={`username-header-${username}`} onPress={onUserPress}>
+					<AppText weight='semibold' fontSize='lg' lineHeight='22px' flexShrink={1} color='fontTitlesLabels' numberOfLines={1}>
 						{textContent}
-					</Text>
+					</AppText>
 					{isLargeFontScale ? null : <MessageTime />}
-				</Pressable>
+				</TitlePressable>
 				<RightIcons />
-			</View>
+			</UserRow>
 		);
 	}
 	return null;

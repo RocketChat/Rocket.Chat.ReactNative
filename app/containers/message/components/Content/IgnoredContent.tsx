@@ -1,20 +1,14 @@
-import { Text } from 'react-native';
-
 import I18n from '~/i18n';
-import styles from '~/containers/message/styles';
-import { useTheme } from '~/theme';
 import { useMessageText } from '~/containers/message/stores/MessageStore';
 import ContentWrapper from './ContentWrapper';
+import InfoText from './InfoText';
 
 const IgnoredContent = () => {
-	const { colors } = useTheme();
 	const { messageText } = useMessageText();
 
 	return (
 		<ContentWrapper>
-			<Text style={[styles.textInfo, { color: colors.fontSecondaryInfo }]} testID={`message-ignored-${messageText}`}>
-				{I18n.t('Message_Ignored')}
-			</Text>
+			<InfoText testID={`message-ignored-${messageText}`}>{I18n.t('Message_Ignored')}</InfoText>
 		</ContentWrapper>
 	);
 };

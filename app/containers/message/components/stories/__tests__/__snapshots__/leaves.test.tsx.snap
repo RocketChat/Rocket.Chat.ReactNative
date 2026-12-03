@@ -48,19 +48,20 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "alignItems": "center",
-          "borderRadius": 4,
-          "flexDirection": "row",
-          "justifyContent": "center",
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "backgroundColor": "#156FF5",
-        },
-      ]
+      {
+        "alignItems": "center",
+        "backgroundColor": "#156FF5",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "flexDirection": "row",
+        "justifyContent": "center",
+        "paddingBottom": 8,
+        "paddingLeft": 12,
+        "paddingRight": 12,
+        "paddingTop": 8,
+      }
     }
     testID="message-broadcast-reply"
   >
@@ -101,23 +102,21 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
       </Text>
       <Text
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontSize": 12,
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "600",
-              "lineHeight": 16,
-              "textAlign": "left",
-            },
-            {
-              "color": "#FFFFFF",
-            },
-          ]
+          {
+            "backgroundColor": "transparent",
+            "color": "#FFFFFF",
+            "fontFamily": "Inter",
+            "fontSize": 12,
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": 600,
+            "includeFontPadding": false,
+            "lineHeight": 16,
+            "textAlign": "left",
+          }
         }
+        suppressHighlighting={true}
       >
         Reply
       </Text>
@@ -176,19 +175,20 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "alignItems": "center",
-          "borderRadius": 4,
-          "flexDirection": "row",
-          "justifyContent": "center",
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "backgroundColor": "#156FF5",
-        },
-      ]
+      {
+        "alignItems": "center",
+        "backgroundColor": "#156FF5",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "flexDirection": "row",
+        "justifyContent": "center",
+        "paddingBottom": 8,
+        "paddingLeft": 12,
+        "paddingRight": 12,
+        "paddingTop": 8,
+      }
     }
   >
     <View
@@ -228,23 +228,21 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
       </Text>
       <Text
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontSize": 12,
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "600",
-              "lineHeight": 16,
-              "textAlign": "left",
-            },
-            {
-              "color": "#FFFFFF",
-            },
-          ]
+          {
+            "backgroundColor": "transparent",
+            "color": "#FFFFFF",
+            "fontFamily": "Inter",
+            "fontSize": 12,
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": 600,
+            "includeFontPadding": false,
+            "lineHeight": 16,
+            "textAlign": "left",
+          }
         }
+        suppressHighlighting={true}
       >
         Click to join!
       </Text>
@@ -255,7 +253,6 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
 
 exports[`Story Snapshots: Content should match snapshot 1`] = `
 <View
-  style={false}
   testID="message-content-This is a plain text message"
 >
   <View
@@ -332,20 +329,24 @@ exports[`Story Snapshots: Default should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
+      {
+        "borderBottomColor": "#CBCED1",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "#CBCED1",
+        "borderLeftWidth": 1,
+        "borderRightColor": "#CBCED1",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "#CBCED1",
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "borderTopWidth": 1,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   />
   <View
@@ -442,60 +443,52 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
 >
   <Text
     style={
-      [
-        {
-          "backgroundColor": "transparent",
-          "fontFamily": "Inter",
-          "fontSize": 16,
-          "fontStyle": "italic",
-          "fontVariant": [
-            "tabular-nums",
-          ],
-          "fontWeight": "400",
-          "lineHeight": 20,
-          "textAlign": "left",
-        },
-        {
-          "color": "#6C727A",
-        },
-      ]
+      {
+        "backgroundColor": "transparent",
+        "color": "#6C727A",
+        "fontFamily": "Inter",
+        "fontSize": 16,
+        "fontStyle": "italic",
+        "fontVariant": [
+          "tabular-nums",
+        ],
+        "fontWeight": 400,
+        "includeFontPadding": false,
+        "lineHeight": 20,
+        "textAlign": "left",
+      }
     }
+    suppressHighlighting={true}
   >
     Started a discussion:
   </Text>
   <Text
     style={
-      [
-        {
-          "backgroundColor": "transparent",
-          "fontFamily": "Inter",
-          "fontSize": 16,
-          "fontVariant": [
-            "tabular-nums",
-          ],
-          "fontWeight": "400",
-          "lineHeight": 20,
-          "textAlign": "left",
-        },
-        {
-          "color": "#2F343D",
-        },
-      ]
+      {
+        "backgroundColor": "transparent",
+        "color": "#2F343D",
+        "fontFamily": "Inter",
+        "fontSize": 16,
+        "fontVariant": [
+          "tabular-nums",
+        ],
+        "fontWeight": 400,
+        "includeFontPadding": false,
+        "lineHeight": 20,
+        "textAlign": "left",
+      }
     }
+    suppressHighlighting={true}
   >
     Discussion topic message
   </Text>
   <View
     style={
-      [
-        {
-          "alignItems": "center",
-          "flexDirection": "row",
-        },
-        {
-          "gap": 8,
-        },
-      ]
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 8,
+      }
     }
   >
     <View
@@ -537,19 +530,20 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
       onResponderTerminationRequest={[Function]}
       onStartShouldSetResponder={[Function]}
       style={
-        [
-          {
-            "alignItems": "center",
-            "borderRadius": 4,
-            "flexDirection": "row",
-            "justifyContent": "center",
-            "paddingHorizontal": 12,
-            "paddingVertical": 8,
-          },
-          {
-            "backgroundColor": "#156FF5",
-          },
-        ]
+        {
+          "alignItems": "center",
+          "backgroundColor": "#156FF5",
+          "borderBottomLeftRadius": 4,
+          "borderBottomRightRadius": 4,
+          "borderTopLeftRadius": 4,
+          "borderTopRightRadius": 4,
+          "flexDirection": "row",
+          "justifyContent": "center",
+          "paddingBottom": 8,
+          "paddingLeft": 12,
+          "paddingRight": 12,
+          "paddingTop": 8,
+        }
       }
     >
       <View
@@ -589,23 +583,21 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
         </Text>
         <Text
           style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 12,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "600",
-                "lineHeight": 16,
-                "textAlign": "left",
-              },
-              {
-                "color": "#FFFFFF",
-              },
-            ]
+            {
+              "backgroundColor": "transparent",
+              "color": "#FFFFFF",
+              "fontFamily": "Inter",
+              "fontSize": 12,
+              "fontVariant": [
+                "tabular-nums",
+              ],
+              "fontWeight": 600,
+              "includeFontPadding": false,
+              "lineHeight": 16,
+              "textAlign": "left",
+            }
           }
+          suppressHighlighting={true}
         >
           5 messages
         </Text>
@@ -613,23 +605,21 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
     </View>
     <Text
       style={
-        [
-          {
-            "backgroundColor": "transparent",
-            "fontFamily": "Inter",
-            "fontSize": 13,
-            "fontVariant": [
-              "tabular-nums",
-            ],
-            "fontWeight": "400",
-            "lineHeight": 18,
-            "textAlign": "left",
-          },
-          {
-            "color": "#6C727A",
-          },
-        ]
+        {
+          "backgroundColor": "transparent",
+          "color": "#6C727A",
+          "fontFamily": "Inter",
+          "fontSize": 13,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": 400,
+          "includeFontPadding": false,
+          "lineHeight": 18,
+          "textAlign": "left",
+        }
       }
+      suppressHighlighting={true}
     >
       January 1, 2024
     </Text>
@@ -814,20 +804,24 @@ exports[`Story Snapshots: GIF should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
+      {
+        "borderBottomColor": "#CBCED1",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "#CBCED1",
+        "borderLeftWidth": 1,
+        "borderRightColor": "#CBCED1",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "#CBCED1",
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "borderTopWidth": 1,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   />
   <View
@@ -913,34 +907,34 @@ exports[`Story Snapshots: GIF should match snapshot 1`] = `
   >
     <View
       style={
-        [
-          {
-            "borderRadius": 4,
-            "padding": 4,
-          },
-          {
-            "backgroundColor": "#E4E7EA",
-          },
-        ]
+        {
+          "backgroundColor": "#E4E7EA",
+          "borderBottomLeftRadius": 4,
+          "borderBottomRightRadius": 4,
+          "borderTopLeftRadius": 4,
+          "borderTopRightRadius": 4,
+          "paddingBottom": 4,
+          "paddingLeft": 4,
+          "paddingRight": 4,
+          "paddingTop": 4,
+        }
       }
     >
       <Text
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "700",
-              "textAlign": "left",
-            },
-            {
-              "color": "#1F2329",
-            },
-          ]
+          {
+            "backgroundColor": "transparent",
+            "color": "#1F2329",
+            "fontFamily": "Inter",
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": 700,
+            "includeFontPadding": false,
+            "textAlign": "left",
+          }
         }
+        suppressHighlighting={true}
       >
         GIF
       </Text>
@@ -996,24 +990,25 @@ exports[`Story Snapshots: Item should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "alignItems": "center",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "flexDirection": "row",
-          "minHeight": 40,
-        },
-        undefined,
-        {
-          "backgroundColor": "#F7F8FA",
-          "borderBottomColor": "#EBECEF",
-          "borderLeftColor": "#CBCED1",
-          "borderLeftWidth": 2,
-          "borderRightColor": "#EBECEF",
-          "borderTopColor": "#EBECEF",
-        },
-      ]
+      {
+        "alignItems": "center",
+        "backgroundColor": "#F7F8FA",
+        "borderBottomColor": "#EBECEF",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "#CBCED1",
+        "borderLeftWidth": 2,
+        "borderRightColor": "#EBECEF",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "#EBECEF",
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "borderTopWidth": 1,
+        "flexDirection": "row",
+        "minHeight": 40,
+      }
     }
     testID="collapsibleQuoteTouchable-Engineering (9 today)"
   >
@@ -1027,9 +1022,15 @@ exports[`Story Snapshots: Item should match snapshot 1`] = `
       <View
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flex": 1,
-            "padding": 8,
+            "paddingBottom": 8,
+            "paddingLeft": 8,
+            "paddingRight": 8,
+            "paddingTop": 8,
           }
         }
       >
@@ -1042,22 +1043,20 @@ exports[`Story Snapshots: Item should match snapshot 1`] = `
         >
           <Text
             style={
-              [
-                {
-                  "backgroundColor": "transparent",
-                  "fontFamily": "Inter",
-                  "fontSize": 16,
-                  "fontVariant": [
-                    "tabular-nums",
-                  ],
-                  "fontWeight": "500",
-                  "textAlign": "left",
-                },
-                {
-                  "color": "#6C727A",
-                },
-              ]
+              {
+                "backgroundColor": "transparent",
+                "color": "#6C727A",
+                "fontFamily": "Inter",
+                "fontSize": 16,
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+                "fontWeight": 500,
+                "includeFontPadding": false,
+                "textAlign": "left",
+              }
             }
+            suppressHighlighting={true}
           >
             Engineering (9 today)
           </Text>
@@ -1117,20 +1116,24 @@ exports[`Story Snapshots: Loading should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
+      {
+        "borderBottomColor": "#CBCED1",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "#CBCED1",
+        "borderLeftWidth": 1,
+        "borderRightColor": "#CBCED1",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "#CBCED1",
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "borderTopWidth": 1,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   />
   <View
@@ -1509,7 +1512,10 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -1524,20 +1530,24 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -1751,7 +1761,10 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -1766,20 +1779,24 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -1993,7 +2010,10 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -2008,20 +2028,24 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -2235,7 +2259,10 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -2250,20 +2277,24 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -2477,7 +2508,10 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -2492,20 +2526,24 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -2800,7 +2838,10 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -2815,20 +2856,24 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -3030,7 +3075,10 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -3045,20 +3093,24 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -3260,7 +3312,10 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -3275,20 +3330,24 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -3490,7 +3549,10 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -3505,20 +3567,24 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -3707,35 +3773,41 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "borderRadius": 4,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
+      {
+        "backgroundColor": "#E4E7EA",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+      }
     }
     testID="message-reaction-:joy:"
   >
     <View
       style={
-        [
-          {
-            "alignItems": "center",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "flexDirection": "row",
-            "gap": 4,
-            "justifyContent": "center",
-            "minWidth": 46.3,
-            "paddingHorizontal": 4,
-          },
-          {
-            "borderColor": "#156FF5",
-            "height": 28,
-          },
-        ]
+        {
+          "alignItems": "center",
+          "borderBottomColor": "#156FF5",
+          "borderBottomLeftRadius": 4,
+          "borderBottomRightRadius": 4,
+          "borderBottomWidth": 1,
+          "borderLeftColor": "#156FF5",
+          "borderLeftWidth": 1,
+          "borderRightColor": "#156FF5",
+          "borderRightWidth": 1,
+          "borderStyle": "solid",
+          "borderTopColor": "#156FF5",
+          "borderTopLeftRadius": 4,
+          "borderTopRightRadius": 4,
+          "borderTopWidth": 1,
+          "flexDirection": "row",
+          "gap": 4,
+          "height": 28,
+          "justifyContent": "center",
+          "minWidth": 46.3,
+          "paddingLeft": 4,
+          "paddingRight": 4,
+        }
       }
     >
       <Text
@@ -3750,23 +3822,21 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
       </Text>
       <Text
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontSize": 14,
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "600",
-              "lineHeight": 18,
-              "textAlign": "left",
-            },
-            {
-              "color": "#156FF5",
-            },
-          ]
+          {
+            "backgroundColor": "transparent",
+            "color": "#156FF5",
+            "fontFamily": "Inter",
+            "fontSize": 14,
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": 600,
+            "includeFontPadding": false,
+            "lineHeight": 18,
+            "textAlign": "left",
+          }
         }
+        suppressHighlighting={true}
       >
         2
       </Text>
@@ -3813,35 +3883,41 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "borderRadius": 4,
-        },
-        {
-          "backgroundColor": "#FFFFFF",
-        },
-      ]
+      {
+        "backgroundColor": "#FFFFFF",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+      }
     }
     testID="message-reaction-:heart:"
   >
     <View
       style={
-        [
-          {
-            "alignItems": "center",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "flexDirection": "row",
-            "gap": 4,
-            "justifyContent": "center",
-            "minWidth": 46.3,
-            "paddingHorizontal": 4,
-          },
-          {
-            "borderColor": "#CBCED1",
-            "height": 28,
-          },
-        ]
+        {
+          "alignItems": "center",
+          "borderBottomColor": "#CBCED1",
+          "borderBottomLeftRadius": 4,
+          "borderBottomRightRadius": 4,
+          "borderBottomWidth": 1,
+          "borderLeftColor": "#CBCED1",
+          "borderLeftWidth": 1,
+          "borderRightColor": "#CBCED1",
+          "borderRightWidth": 1,
+          "borderStyle": "solid",
+          "borderTopColor": "#CBCED1",
+          "borderTopLeftRadius": 4,
+          "borderTopRightRadius": 4,
+          "borderTopWidth": 1,
+          "flexDirection": "row",
+          "gap": 4,
+          "height": 28,
+          "justifyContent": "center",
+          "minWidth": 46.3,
+          "paddingLeft": 4,
+          "paddingRight": 4,
+        }
       }
     >
       <Text
@@ -3856,23 +3932,21 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
       </Text>
       <Text
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontSize": 14,
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "600",
-              "lineHeight": 18,
-              "textAlign": "left",
-            },
-            {
-              "color": "#156FF5",
-            },
-          ]
+          {
+            "backgroundColor": "transparent",
+            "color": "#156FF5",
+            "fontFamily": "Inter",
+            "fontSize": 14,
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": 600,
+            "includeFontPadding": false,
+            "lineHeight": 18,
+            "textAlign": "left",
+          }
         }
+        suppressHighlighting={true}
       >
         1
       </Text>
@@ -3919,35 +3993,41 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "borderRadius": 4,
-        },
-        {
-          "backgroundColor": "#FFFFFF",
-        },
-      ]
+      {
+        "backgroundColor": "#FFFFFF",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+      }
     }
     testID="message-add-reaction"
   >
     <View
       style={
-        [
-          {
-            "alignItems": "center",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "flexDirection": "row",
-            "gap": 4,
-            "justifyContent": "center",
-            "minWidth": 46.3,
-            "paddingHorizontal": 4,
-          },
-          {
-            "borderColor": "#CBCED1",
-            "height": 28,
-          },
-        ]
+        {
+          "alignItems": "center",
+          "borderBottomColor": "#CBCED1",
+          "borderBottomLeftRadius": 4,
+          "borderBottomRightRadius": 4,
+          "borderBottomWidth": 1,
+          "borderLeftColor": "#CBCED1",
+          "borderLeftWidth": 1,
+          "borderRightColor": "#CBCED1",
+          "borderRightWidth": 1,
+          "borderStyle": "solid",
+          "borderTopColor": "#CBCED1",
+          "borderTopLeftRadius": 4,
+          "borderTopRightRadius": 4,
+          "borderTopWidth": 1,
+          "flexDirection": "row",
+          "gap": 4,
+          "height": 28,
+          "justifyContent": "center",
+          "minWidth": 46.3,
+          "paddingLeft": 4,
+          "paddingRight": 4,
+        }
       }
     >
       <Text
@@ -4232,7 +4312,10 @@ exports[`Story Snapshots: SingleImageNewServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -4247,20 +4330,24 @@ exports[`Story Snapshots: SingleImageNewServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -4487,7 +4574,10 @@ exports[`Story Snapshots: SingleImageNoAlt should match snapshot 1`] = `
       onStartShouldSetResponder={[Function]}
       style={
         {
-          "borderRadius": 4,
+          "borderBottomLeftRadius": 4,
+          "borderBottomRightRadius": 4,
+          "borderTopLeftRadius": 4,
+          "borderTopRightRadius": 4,
           "flexDirection": "column",
         }
       }
@@ -4502,20 +4592,24 @@ exports[`Story Snapshots: SingleImageNoAlt should match snapshot 1`] = `
       >
         <View
           style={
-            [
-              {
-                "borderRadius": 4,
-                "minHeight": 200,
-                "overflow": "hidden",
-                "width": "100%",
-              },
-              {
-                "borderColor": "#CBCED1",
-                "borderRadius": 4,
-                "borderWidth": 1,
-                "overflow": "hidden",
-              },
-            ]
+            {
+              "borderBottomColor": "#CBCED1",
+              "borderBottomLeftRadius": 4,
+              "borderBottomRightRadius": 4,
+              "borderBottomWidth": 1,
+              "borderLeftColor": "#CBCED1",
+              "borderLeftWidth": 1,
+              "borderRightColor": "#CBCED1",
+              "borderRightWidth": 1,
+              "borderStyle": "solid",
+              "borderTopColor": "#CBCED1",
+              "borderTopLeftRadius": 4,
+              "borderTopRightRadius": 4,
+              "borderTopWidth": 1,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
+            }
           }
         />
         <View
@@ -4736,7 +4830,10 @@ exports[`Story Snapshots: SingleImageOldServer should match snapshot 1`] = `
         onStartShouldSetResponder={[Function]}
         style={
           {
-            "borderRadius": 4,
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
             "flexDirection": "column",
           }
         }
@@ -4751,20 +4848,24 @@ exports[`Story Snapshots: SingleImageOldServer should match snapshot 1`] = `
         >
           <View
             style={
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ]
+              {
+                "borderBottomColor": "#CBCED1",
+                "borderBottomLeftRadius": 4,
+                "borderBottomRightRadius": 4,
+                "borderBottomWidth": 1,
+                "borderLeftColor": "#CBCED1",
+                "borderLeftWidth": 1,
+                "borderRightColor": "#CBCED1",
+                "borderRightWidth": 1,
+                "borderStyle": "solid",
+                "borderTopColor": "#CBCED1",
+                "borderTopLeftRadius": 4,
+                "borderTopRightRadius": 4,
+                "borderTopWidth": 1,
+                "minHeight": 200,
+                "overflow": "hidden",
+                "width": "100%",
+              }
             }
           />
           <View
@@ -4910,41 +5011,40 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
     onResponderTerminationRequest={[Function]}
     onStartShouldSetResponder={[Function]}
     style={
-      [
-        {
-          "alignItems": "center",
-          "borderRadius": 4,
-          "flexDirection": "row",
-          "justifyContent": "center",
-          "paddingHorizontal": 12,
-          "paddingVertical": 8,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
+      {
+        "alignItems": "center",
+        "backgroundColor": "#E4E7EA",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "flexDirection": "row",
+        "justifyContent": "center",
+        "paddingBottom": 8,
+        "paddingLeft": 12,
+        "paddingRight": 12,
+        "paddingTop": 8,
+      }
     }
     testID="message-thread-button-Thread parent message"
   >
     <Text
       style={
-        [
-          {
-            "backgroundColor": "transparent",
-            "fontFamily": "Inter",
-            "fontSize": 12,
-            "fontVariant": [
-              "tabular-nums",
-            ],
-            "fontWeight": "600",
-            "lineHeight": 16,
-            "textAlign": "left",
-          },
-          {
-            "color": "#2F343D",
-          },
-        ]
+        {
+          "backgroundColor": "transparent",
+          "color": "#2F343D",
+          "fontFamily": "Inter",
+          "fontSize": 12,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": 600,
+          "includeFontPadding": false,
+          "lineHeight": 16,
+          "textAlign": "left",
+        }
       }
+      suppressHighlighting={true}
     >
       View thread
     </Text>
@@ -5220,23 +5320,21 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
 exports[`Story Snapshots: Time should match snapshot 1`] = `
 <Text
   style={
-    [
-      {
-        "backgroundColor": "transparent",
-        "fontFamily": "Inter",
-        "fontSize": 13,
-        "fontVariant": [
-          "tabular-nums",
-        ],
-        "fontWeight": "400",
-        "lineHeight": 18,
-        "textAlign": "left",
-      },
-      {
-        "color": "#6C727A",
-      },
-    ]
+    {
+      "backgroundColor": "transparent",
+      "color": "#6C727A",
+      "fontFamily": "Inter",
+      "fontSize": 13,
+      "fontVariant": [
+        "tabular-nums",
+      ],
+      "fontWeight": 400,
+      "includeFontPadding": false,
+      "lineHeight": 18,
+      "textAlign": "left",
+    }
   }
+  suppressHighlighting={true}
 >
   10:20 AM
 </Text>
@@ -5313,20 +5411,26 @@ exports[`Story Snapshots: Urls should match snapshot 1`] = `
   onResponderTerminationRequest={[Function]}
   onStartShouldSetResponder={[Function]}
   style={
-    [
-      {
-        "flex": 1,
-        "flexDirection": "column",
-        "gap": 4,
-      },
-      {
-        "backgroundColor": "#F7F8FA",
-        "borderColor": "#CBCED1",
-        "borderRadius": 4,
-        "borderWidth": 1,
-        "overflow": "hidden",
-      },
-    ]
+    {
+      "backgroundColor": "#F7F8FA",
+      "borderBottomColor": "#CBCED1",
+      "borderBottomLeftRadius": 4,
+      "borderBottomRightRadius": 4,
+      "borderBottomWidth": 1,
+      "borderLeftColor": "#CBCED1",
+      "borderLeftWidth": 1,
+      "borderRightColor": "#CBCED1",
+      "borderRightWidth": 1,
+      "borderStyle": "solid",
+      "borderTopColor": "#CBCED1",
+      "borderTopLeftRadius": 4,
+      "borderTopRightRadius": 4,
+      "borderTopWidth": 1,
+      "flex": 1,
+      "flexDirection": "column",
+      "gap": 4,
+      "overflow": "hidden",
+    }
   }
 >
   <View
@@ -5336,51 +5440,50 @@ exports[`Story Snapshots: Urls should match snapshot 1`] = `
         "flex": 1,
         "flexDirection": "column",
         "justifyContent": "flex-start",
-        "padding": 12,
+        "paddingBottom": 12,
+        "paddingLeft": 12,
+        "paddingRight": 12,
+        "paddingTop": 12,
       }
     }
   >
     <Text
       numberOfLines={2}
       style={
-        [
-          {
-            "backgroundColor": "transparent",
-            "fontFamily": "Inter",
-            "fontSize": 16,
-            "fontVariant": [
-              "tabular-nums",
-            ],
-            "fontWeight": "500",
-            "textAlign": "left",
-          },
-          {
-            "color": "#095AD2",
-          },
-        ]
+        {
+          "backgroundColor": "transparent",
+          "color": "#095AD2",
+          "fontFamily": "Inter",
+          "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": 500,
+          "includeFontPadding": false,
+          "textAlign": "left",
+        }
       }
+      suppressHighlighting={true}
     >
       Rocket.Chat
     </Text>
     <Text
       numberOfLines={2}
       style={
-        [
-          {
-            "backgroundColor": "transparent",
-            "fontFamily": "Inter",
-            "fontSize": 16,
-            "fontVariant": [
-              "tabular-nums",
-            ],
-            "fontWeight": "400",
-            "textAlign": "left",
-          },
-          {
-            "color": "#6C727A",
-          },
-        ]
+        {
+          "backgroundColor": "transparent",
+          "color": "#6C727A",
+          "fontFamily": "Inter",
+          "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": 400,
+          "includeFontPadding": false,
+          "textAlign": "left",
+        }
       }
+      suppressHighlighting={true}
     >
       Have your own chat service on-premises or in the cloud
     </Text>
@@ -5442,46 +5545,42 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
     <Text
       numberOfLines={1}
       style={
-        [
-          {
-            "backgroundColor": "transparent",
-            "flexShrink": 1,
-            "fontFamily": "Inter",
-            "fontSize": 16,
-            "fontVariant": [
-              "tabular-nums",
-            ],
-            "fontWeight": "600",
-            "lineHeight": 22,
-            "textAlign": "left",
-          },
-          {
-            "color": "#1F2329",
-          },
-        ]
+        {
+          "backgroundColor": "transparent",
+          "color": "#1F2329",
+          "flexShrink": 1,
+          "fontFamily": "Inter",
+          "fontSize": 16,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": 600,
+          "includeFontPadding": false,
+          "lineHeight": 22,
+          "textAlign": "left",
+        }
       }
+      suppressHighlighting={true}
     >
       rocket.cat
     </Text>
     <Text
       style={
-        [
-          {
-            "backgroundColor": "transparent",
-            "fontFamily": "Inter",
-            "fontSize": 13,
-            "fontVariant": [
-              "tabular-nums",
-            ],
-            "fontWeight": "400",
-            "lineHeight": 18,
-            "textAlign": "left",
-          },
-          {
-            "color": "#6C727A",
-          },
-        ]
+        {
+          "backgroundColor": "transparent",
+          "color": "#6C727A",
+          "fontFamily": "Inter",
+          "fontSize": 13,
+          "fontVariant": [
+            "tabular-nums",
+          ],
+          "fontWeight": 400,
+          "includeFontPadding": false,
+          "lineHeight": 18,
+          "textAlign": "left",
+        }
       }
+      suppressHighlighting={true}
     >
       10:20 AM
     </Text>
@@ -5506,20 +5605,24 @@ exports[`Story Snapshots: WithAltTextNewServer should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
+      {
+        "borderBottomColor": "#CBCED1",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "#CBCED1",
+        "borderLeftWidth": 1,
+        "borderRightColor": "#CBCED1",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "#CBCED1",
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "borderTopWidth": 1,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   />
   <View
@@ -5616,20 +5719,24 @@ exports[`Story Snapshots: WithAltTextOldServer should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
+      {
+        "borderBottomColor": "#CBCED1",
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderBottomWidth": 1,
+        "borderLeftColor": "#CBCED1",
+        "borderLeftWidth": 1,
+        "borderRightColor": "#CBCED1",
+        "borderRightWidth": 1,
+        "borderStyle": "solid",
+        "borderTopColor": "#CBCED1",
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
+        "borderTopWidth": 1,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   />
   <View

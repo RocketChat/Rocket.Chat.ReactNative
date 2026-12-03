@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react';
-import { View } from 'react-native';
+import { View } from '@tamagui/core';
 
 import Markdown from '~/containers/markdown';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
@@ -31,7 +31,7 @@ const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, image
 	// server >= 8.4: description is alt text — show pill label below the image
 	if (isAltTextSupported && altText) {
 		return (
-			<View style={{ gap: 4 }}>
+			<View gap='x4'>
 				{image}
 				<AltTextLabel altText={altText} />
 			</View>
@@ -41,7 +41,7 @@ const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, image
 	// server < 8.4: description is a caption — render as Markdown above the image
 	if (msg) {
 		return (
-			<View style={{ gap: 4 }}>
+			<View gap='x4'>
 				<Markdown msg={msg} username={user?.username} />
 				{image}
 			</View>

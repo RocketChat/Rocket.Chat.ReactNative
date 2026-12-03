@@ -1,6 +1,6 @@
-import { View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 
-import styles from '~/containers/message/styles';
+import { Row } from '~/theme/tamagui/primitives';
 import RepliedThread from '../RepliedThread';
 import MessageAvatar from '../MessageAvatar';
 import MessageAccessibleIndex from '../MessageAccessibleIndex';
@@ -12,6 +12,7 @@ import {
 	useMessageGrouping,
 	useThreadPosition
 } from '~/containers/message/stores/MessageStore';
+import { MessageContainer, MessageContent } from './MessageFrame';
 
 const CompactMessage = () => {
 	const isHeader = useMessageGrouping();
@@ -20,25 +21,24 @@ const CompactMessage = () => {
 	const { t: type, attachments } = useContentData();
 
 	const thread = isThreadReply ? <RepliedThread isHeader={isHeader} /> : null;
-	const infoStyle: ViewStyle = isInfo ? { alignItems: 'center' } : {};
 
 	return (
-		<View style={[styles.container, { marginTop: 4 }]}>
+		<MessageContainer marginTop='x4'>
 			{thread}
-			<View style={[styles.flex, infoStyle]}>
+			<Row alignItems={isInfo ? 'center' : undefined}>
 				<MessageAvatar small />
 				<MessageAccessibleIndex style={{ flex: 1 }}>
-					<View style={styles.messageContent}>
+					<MessageContent>
 						<Content />
 						{isInfo && type === 'message_pinned' ? (
 							<View pointerEvents='none'>
 								<Attachments attachments={attachments} />
 							</View>
 						) : null}
-					</View>
+					</MessageContent>
 				</MessageAccessibleIndex>
-			</View>
-		</View>
+			</Row>
+		</MessageContainer>
 	);
 };
 

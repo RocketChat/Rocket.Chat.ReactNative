@@ -1,73 +1,25 @@
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
+import { styled, View } from '@tamagui/core';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { fileDownloadAndPreview } from '~/lib/methods/helpers/fileDownload';
 import { formatAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import openLink from '~/lib/methods/helpers/openLink';
+import { colors } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
-import sharedStyles from '~/views/Styles';
+import { AppText, Row } from '~/theme/tamagui/primitives';
 import RCActivityIndicator from '~/containers/ActivityIndicator';
 import Markdown, { MarkdownPreview } from '~/containers/markdown';
 import { useBaseUrl, useMessageUser, useTimeFormat } from '~/containers/message/stores/MessageRoomStore';
 import { useIsEncrypted, useMessageId, useTranslateLanguage } from '~/containers/message/stores/MessageStore';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
-import messageStyles from '~/containers/message/styles';
+import { TimeText } from '../Time';
 import { getMessageFromAttachment } from '~/containers/message/utils';
 import dayjs from '~/lib/dayjs';
 
 const styles = StyleSheet.create({
-	container: {
-		gap: 4
-	},
-	button: {
-		flex: 1,
-		flexDirection: 'row',
-		alignItems: 'center',
-		alignSelf: 'flex-start',
-		borderLeftWidth: 2
-	},
-	attachmentContainer: {
-		flex: 1,
-		borderRadius: 4,
-		flexDirection: 'row',
-		paddingVertical: 4,
-		paddingLeft: 8
-	},
-	backdrop: {
-		...StyleSheet.absoluteFill
-	},
-	authorContainer: {
-		flex: 1,
-		flexDirection: 'row',
-		alignItems: 'center',
-		gap: 4
-	},
-	titleAndDescriptionContainer: {
-		flexDirection: 'column',
-		flex: 1,
-		width: 200,
-		gap: 4
-	},
-	author: {
-		fontSize: 16,
-		...sharedStyles.textMedium,
-		flexShrink: 1
-	},
-	fieldsContainer: {
-		flex: 1,
-		flexWrap: 'wrap',
-		flexDirection: 'row',
-		rowGap: 12
-	},
-	fieldContainer: {
-		flexDirection: 'column'
-	},
-	fieldTitle: {
-		fontSize: 14,
-		...sharedStyles.textSemibold
-	},
 	image: {
 		height: 80,
 		width: 80,
@@ -75,12 +27,65 @@ const styles = StyleSheet.create({
 		borderTopRightRadius: 4,
 		marginBottom: 1,
 		marginLeft: 20
-	},
-	title: {
-		flex: 1,
-		fontSize: 16,
-		...sharedStyles.textMedium
 	}
+});
+
+const ReplyColumn = styled(View, {
+	gap: 'x4'
+});
+
+const ReplyButton = styled(MessageActionTouchable, {
+	flex: 1,
+	flexDirection: 'row',
+	alignItems: 'center',
+	alignSelf: 'flex-start',
+	borderLeftWidth: 2,
+	borderColor: 'strokeLight'
+});
+
+const AttachmentContainer = styled(Row, {
+	flex: 1,
+	borderRadius: 'x4',
+	paddingVertical: 'x4',
+	paddingLeft: 'x8'
+});
+
+const Backdrop = styled(View, {
+	position: 'absolute',
+	top: 0,
+	left: 0,
+	right: 0,
+	bottom: 0
+});
+
+const AuthorRow = styled(Row, {
+	flex: 1,
+	alignItems: 'center',
+	gap: 'x4'
+});
+
+const TitleAndDescription = styled(View, {
+	flexDirection: 'column',
+	flex: 1,
+	width: 200,
+	gap: 'x4'
+});
+
+const FieldsRow = styled(Row, {
+	flex: 1,
+	flexWrap: 'wrap',
+	rowGap: 'x12'
+});
+
+const FieldColumn = styled(View, {
+	flexDirection: 'column',
+
+	variants: {
+		short: {
+			true: { width: '50%' },
+			false: { width: '100%' }
+		}
+	} as const
 });
 
 interface IMessageReply {
@@ -89,19 +94,22 @@ interface IMessageReply {
 }
 
 const Title = ({ attachment }: { attachment: IAttachment }) => {
-	const { colors } = useTheme();
 	const timeFormat = useTimeFormat();
 	const time = attachment.message_link && attachment.ts ? dayjs(attachment.ts).format(timeFormat) : null;
 	return (
-		<View style={styles.authorContainer}>
+		<AuthorRow>
 			{attachment.author_name ? (
-				<Text numberOfLines={1} style={[styles.author, { color: colors.fontHint }]}>
+				<AppText numberOfLines={1} weight='medium' fontSize='lg' flexShrink={1} color='fontHint'>
 					{attachment.author_name}
-				</Text>
+				</AppText>
 			) : null}
-			{time ? <Text style={[messageStyles.time, { color: colors.fontSecondaryInfo }]}>{time}</Text> : null}
-			{attachment.title ? <Text style={[styles.title, { color: colors.fontDefault }]}>{attachment.title}</Text> : null}
-		</View>
+			{time ? <TimeText>{time}</TimeText> : null}
+			{attachment.title ? (
+				<AppText weight='medium' fontSize='lg' flex={1}>
+					{attachment.title}
+				</AppText>
+			) : null}
+		</AuthorRow>
 	);
 };
 
@@ -139,7 +147,6 @@ const UrlImage = ({ image }: { image?: string }) => {
 };
 
 const Fields = ({ attachment }: { attachment: IAttachment }) => {
-	const { colors } = useTheme();
 	const user = useMessageUser();
 
 	if (!attachment.fields) {
@@ -147,20 +154,22 @@ const Fields = ({ attachment }: { attachment: IAttachment }) => {
 	}
 
 	return (
-		<View style={styles.fieldsContainer}>
+		<FieldsRow>
 			{attachment.fields.map(field => (
-				<View key={field.title} style={[styles.fieldContainer, { width: field.short ? '50%' : '100%' }]}>
-					<Text style={[styles.fieldTitle, { color: colors.fontDefault }]}>{field.title}</Text>
+				<FieldColumn key={field.title} short={!!field.short}>
+					<AppText weight='semibold' fontSize='md'>
+						{field.title}
+					</AppText>
 					<Markdown msg={field?.value || ''} username={user?.username} />
-				</View>
+				</FieldColumn>
 			))}
-		</View>
+		</FieldsRow>
 	);
 };
 
 const Reply = ({ attachment, children }: IMessageReply) => {
 	const [loading, setLoading] = useState(false);
-	const { colors, theme } = useTheme();
+	const { theme } = useTheme();
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
 	const id = useMessageId();
@@ -188,45 +197,31 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 		openLink(url, theme);
 	};
 
-	let { strokeLight } = colors;
-	if (attachment.color) {
-		strokeLight = attachment.color;
-	}
-
 	return (
-		<View style={styles.container}>
-			<MessageActionTouchable
+		<ReplyColumn>
+			<ReplyButton
 				testID={`reply-${attachment?.author_name}-${attachment?.text}`}
 				onPress={onPress}
-				style={[
-					styles.button,
-					{
-						borderColor: strokeLight
-					}
-				]}
+				style={attachment.color ? { borderColor: attachment.color } : undefined}
 				disabled={!!(loading || attachment.message_link)}>
-				<View style={styles.attachmentContainer}>
-					<View style={styles.titleAndDescriptionContainer}>
+				<AttachmentContainer>
+					<TitleAndDescription>
 						<Title attachment={attachment} />
 						<Description attachment={attachment} />
 						{children}
 						<Fields attachment={attachment} />
 						{loading ? (
-							<View style={styles.backdrop}>
-								<View
-									style={[
-										styles.backdrop,
-										{ backgroundColor: colors.surfaceNeutral, opacity: colors.attachmentLoadingOpacity }
-									]}></View>
+							<Backdrop>
+								<Backdrop backgroundColor='surfaceNeutral' opacity={colors[theme].attachmentLoadingOpacity} />
 								<RCActivityIndicator />
-							</View>
+							</Backdrop>
 						) : null}
-					</View>
+					</TitleAndDescription>
 					<UrlImage image={attachment.thumb_url} />
-				</View>
-			</MessageActionTouchable>
+				</AttachmentContainer>
+			</ReplyButton>
 			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
-		</View>
+		</ReplyColumn>
 	);
 };
 

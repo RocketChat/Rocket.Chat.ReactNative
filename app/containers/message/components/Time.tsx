@@ -1,19 +1,17 @@
-import { Text } from 'react-native';
-
 import dayjs from '~/lib/dayjs';
-import { useTheme } from '~/theme';
-import messageStyles from '../styles';
+import { AppText, type TAppTextProps } from '~/theme/tamagui/primitives';
 import { useMessageField } from '../stores/MessageStore';
 import { useTimeFormat } from '../stores/MessageRoomStore';
 
+export const TimeText = (props: TAppTextProps) => <AppText textSize='sm' color='fontSecondaryInfo' {...props} />;
+
 const MessageTime = () => {
-	const { colors } = useTheme();
 	const ts = useMessageField(item => item.ts);
 	const timeFormat = useTimeFormat();
 
 	const time = dayjs(ts).format(timeFormat);
 
-	return <Text style={[messageStyles.time, { color: colors.fontSecondaryInfo }]}>{time}</Text>;
+	return <TimeText>{time}</TimeText>;
 };
 
 export default MessageTime;

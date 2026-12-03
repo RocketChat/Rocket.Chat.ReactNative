@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 import User from '../User';
 import Thread from '../Thread';
@@ -8,14 +8,14 @@ import MessageTime from '../Time';
 import { ContentLayout } from './ContentLayout';
 import { useStartsWithAttachment } from './useStartsWithAttachment';
 
-const styles = StyleSheet.create({
-	body: {
-		gap: 4
-	},
-	bodyStartsWithAttachment: {
-		gap: 4,
-		paddingTop: 4
-	}
+const MessageBody = styled(View, {
+	gap: 'x4',
+
+	variants: {
+		startsWithAttachment: {
+			true: { paddingTop: 'x4' }
+		}
+	} as const
 });
 
 const StandardLayout = ({ showTimeLarge }: { showTimeLarge: boolean }) => {
@@ -25,12 +25,12 @@ const StandardLayout = ({ showTimeLarge }: { showTimeLarge: boolean }) => {
 		<>
 			<User />
 			{showTimeLarge ? <MessageTime /> : null}
-			<View style={startsWithAttachment ? styles.bodyStartsWithAttachment : styles.body}>
+			<MessageBody startsWithAttachment={startsWithAttachment}>
 				<ContentLayout />
 				<Thread />
 				<Reactions />
 				<Broadcast />
-			</View>
+			</MessageBody>
 		</>
 	);
 };

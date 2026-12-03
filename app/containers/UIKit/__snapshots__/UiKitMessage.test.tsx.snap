@@ -5801,14 +5801,11 @@ exports[`Story Snapshots: PreviewWithImage should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "alignItems": "center",
-          "justifyContent": "center",
-          "overflow": "hidden",
-        },
-        undefined,
-      ]
+      {
+        "alignItems": "center",
+        "justifyContent": "center",
+        "overflow": "hidden",
+      }
     }
   >
     <ViewManagerAdapter_ExpoImage

@@ -1,8 +1,13 @@
 import { type ReactElement } from 'react';
 import { type PressableProps } from 'react-native';
+import { styled } from '@tamagui/core';
 
 import MessageActionTouchable from '~/containers/message/components/Touchable/MessageActionTouchable';
-import styles from '~/containers/message/styles';
+
+const ImageButton = styled(MessageActionTouchable, {
+	flexDirection: 'column',
+	borderRadius: 'x4'
+});
 
 interface IMessageButton {
 	children: ReactElement;
@@ -20,13 +25,12 @@ export const Button = ({
 	accessibilityRole = 'imagebutton'
 }: IMessageButton) => {
 	return (
-		<MessageActionTouchable
+		<ImageButton
 			accessibilityLabel={accessibilityLabel}
 			accessibilityRole={accessibilityRole}
 			disabled={disabled}
-			onPress={onPress}
-			style={styles.imageContainer}>
+			onPress={onPress}>
 			{children}
-		</MessageActionTouchable>
+		</ImageButton>
 	);
 };

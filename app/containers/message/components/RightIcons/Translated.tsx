@@ -1,8 +1,6 @@
-import { View } from 'react-native';
-
 import { CustomIcon } from '~/containers/CustomIcon';
-import styles from '~/containers/message/styles';
 import { useMessageText } from '~/containers/message/stores/MessageStore';
+import { RightIconSlot } from './RightIconSlot';
 
 const Translated = () => {
 	const { isTranslated } = useMessageText();
@@ -12,9 +10,9 @@ const Translated = () => {
 	}
 
 	return (
-		<View style={styles.rightIcons}>
+		<RightIconSlot>
 			<CustomIcon name='language' size={16} />
-		</View>
+		</RightIconSlot>
 	);
 };
 

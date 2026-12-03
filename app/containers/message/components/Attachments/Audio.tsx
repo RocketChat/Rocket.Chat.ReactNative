@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
@@ -8,13 +8,12 @@ import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDow
 import { useMessageUser, useRid } from '~/containers/message/stores/MessageRoomStore';
 import { useMessageId } from '~/containers/message/stores/MessageStore';
 
-const styles = StyleSheet.create({
-	container: {
-		gap: 4
-	},
-	player: {
-		maxWidth: 368
-	}
+const AudioColumn = styled(View, {
+	gap: 'x4'
+});
+
+const PlayerContainer = styled(View, {
+	maxWidth: 368
 });
 
 interface IMessageAudioProps {
@@ -31,12 +30,12 @@ const MessageAudio = ({ file, author, msg }: IMessageAudioProps) => {
 	const fileUri = status === 'downloaded' ? (currentFile.title_link ?? url) : url;
 
 	return (
-		<View style={styles.container}>
+		<AudioColumn>
 			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
-			<View style={styles.player}>
+			<PlayerContainer>
 				<AudioPlayer msgId={id} fileUri={fileUri} downloadState={status} onPlayButtonPress={onPress} rid={rid ?? ''} />
-			</View>
-		</View>
+			</PlayerContainer>
+		</AudioColumn>
 	);
 };
 

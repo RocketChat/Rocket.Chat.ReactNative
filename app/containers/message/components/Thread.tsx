@@ -1,15 +1,21 @@
-import { Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
-import styles from '../styles';
 import ThreadDetails from '~/containers/ThreadDetails';
 import I18n from '~/i18n';
 import { useTheme } from '~/theme';
-import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { useMessageItem, useMessageText, useReplies, useThreadBadgeColor, useThreadData } from '../stores/MessageStore';
 import { useIsThreadRoom, useMessageUser, useOnThreadPress, useToggleFollowThread } from '../stores/MessageRoomStore';
+import { ActionButton, ActionButtonRow, ActionButtonText } from './ActionButton';
+
+const styles = StyleSheet.create({
+	threadDetails: {
+		flex: 1,
+		marginLeft: 12
+	}
+});
 
 const Thread = () => {
-	const { theme, colors } = useTheme();
+	const { theme } = useTheme();
 	const item = useMessageItem();
 	const isThreadRoom = useIsThreadRoom();
 	const threadBadgeColor = useThreadBadgeColor();
@@ -20,23 +26,23 @@ const Thread = () => {
 	const { tcount, tlm, id } = useThreadData();
 	const { messageText } = useMessageText();
 
-	const backgroundColor = threadBadgeColor ? colors.badgeBackgroundLevel2 : colors.buttonBackgroundSecondaryDefault;
-	const textColor = threadBadgeColor || theme !== 'light' ? colors.fontWhite : colors.fontPureBlack;
+	const backgroundColor = threadBadgeColor ? 'badgeBackgroundLevel2' : 'buttonBackgroundSecondaryDefault';
+	const textColor = threadBadgeColor || theme !== 'light' ? 'fontWhite' : 'fontPureBlack';
 
 	if (!tlm || isThreadRoom || tcount === null) {
 		return null;
 	}
 
 	return (
-		<View style={styles.buttonContainer}>
-			<MessageActionTouchable
+		<ActionButtonRow>
+			<ActionButton
 				onPress={() => onThreadPress?.(item)}
 				accessibilityRole='button'
 				accessibilityLabel={I18n.t('View_Thread')}
-				style={[styles.button, { backgroundColor }]}
+				backgroundColor={backgroundColor}
 				testID={`message-thread-button-${messageText}`}>
-				<Text style={[styles.buttonText, { color: textColor }]}>{I18n.t('View_Thread')}</Text>
-			</MessageActionTouchable>
+				<ActionButtonText color={textColor}>{I18n.t('View_Thread')}</ActionButtonText>
+			</ActionButton>
 			<ThreadDetails
 				item={{
 					tcount,
@@ -48,7 +54,7 @@ const Thread = () => {
 				toggleFollowThread={toggleFollowThread}
 				style={styles.threadDetails}
 			/>
-		</View>
+		</ActionButtonRow>
 	);
 };
 
