@@ -117,6 +117,9 @@ const PexipCall = () => {
 							openLink(target, theme);
 							return false;
 						}}
+						onOpenWindow={({ nativeEvent }) => {
+							if (/^https?:\/\//i.test(nativeEvent.targetUrl)) openLink(nativeEvent.targetUrl, theme);
+						}}
 						style={styles.webview}
 						userAgent={userAgent}
 						javaScriptEnabled

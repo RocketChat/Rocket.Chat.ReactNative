@@ -94,6 +94,22 @@ describe('PexipCall navigation', () => {
 		expect(openLink).not.toHaveBeenCalled();
 	});
 
+	it('opens popups in the browser', () => {
+		renderCall();
+
+		mockWebViewProps.onOpenWindow({ nativeEvent: { targetUrl: 'https://pexip.example.com/help' } });
+
+		expect(openLink).toHaveBeenCalledWith('https://pexip.example.com/help', expect.anything());
+	});
+
+	it('ignores popups that are not web pages', () => {
+		renderCall();
+
+		mockWebViewProps.onOpenWindow({ nativeEvent: { targetUrl: 'javascript:alert(1)' } });
+
+		expect(openLink).not.toHaveBeenCalled();
+	});
+
 	it('loads pages on the loopback origin serving the call', () => {
 		mockLoopbackUrl = 'http://127.0.0.1:52011/webapp/m/room';
 		renderCall();

@@ -20,6 +20,19 @@ describe('isPexipCallNavigation', () => {
 		expect(isPexipCallNavigation('http://127.0.0.1:9999/', [CALL_URL, LOOPBACK_URL])).toBe(false);
 	});
 
+	it('treats an explicit default port as the same origin', () => {
+		expect(isPexipCallNavigation('https://pexip.example.com/webapp', ['https://pexip.example.com:443/webapp/m/room'])).toBe(true);
+		expect(isPexipCallNavigation('https://pexip.example.com:443/webapp', [CALL_URL])).toBe(true);
+	});
+
+	it('rejects another port on the call host', () => {
+		expect(isPexipCallNavigation('https://pexip.example.com:8443/webapp', [CALL_URL])).toBe(false);
+	});
+
+	it('rejects a userinfo prefix that spoofs the call host', () => {
+		expect(isPexipCallNavigation('https://pexip.example.com@evil.net/', [CALL_URL])).toBe(false);
+	});
+
 	it('rejects another host', () => {
 		expect(isPexipCallNavigation('https://evil.example.com/', [CALL_URL])).toBe(false);
 	});
@@ -32,8 +45,8 @@ describe('isPexipCallNavigation', () => {
 		expect(isPexipCallNavigation('http://pexip.example.com/webapp', [CALL_URL])).toBe(false);
 	});
 
-	it('allows about:blank', () => {
-		expect(isPexipCallNavigation('about:blank', [CALL_URL])).toBe(true);
+	it.each(['about:blank', 'blob:https://pexip.example.com/1234', 'data:text/plain,hi'])('allows %s', target => {
+		expect(isPexipCallNavigation(target, [CALL_URL])).toBe(true);
 	});
 
 	it('rejects other schemes', () => {
