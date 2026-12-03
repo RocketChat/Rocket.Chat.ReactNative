@@ -19,8 +19,7 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
-RECORDED_CURRENT="noRoomsFoundMatchesCurrentText openRunsOneEmptySearch"
-RECORDED_START_CANCELS="noRoomsFoundMatchesCurrentText"
+RECORDED_CURRENT="noRoomsFoundMatchesCurrentText"
 RECORDED_DEVELOP="loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop"
 
 echo "Tool output: $WORK"
@@ -75,7 +74,8 @@ ANCHORS=(
 
 BLOCKS=(
 	"$USE_SEARCH|case 'START_SEARCH':|4|searchEnabled: true|START_SEARCH no longer only sets searchEnabled: true"
-	"$USE_SEARCH|const startSearch = useCallback(() => {|2|runSearch('');|startSearch no longer runs the empty-text search at once"
+	"$USE_SEARCH|const startSearch = useCallback(() => {|3|runSearch('');|startSearch no longer runs the empty-text search at once"
+	"$USE_SEARCH|const startSearch = useCallback(() => {|2|search.cancel();|startSearch no longer cancels the pending debounce"
 	"$USE_SEARCH|const resetSearch = useCallback(() => {|1|searchId.current += 1;|resetSearch no longer bumps searchId"
 	"$USE_SEARCH|const resetSearch = useCallback(() => {|2|search.cancel();|resetSearch no longer cancels the pending debounce"
 	"$USE_SEARCH|case 'SEARCH_FAILURE':|5|searchResults: state.searchResults ?? []|SEARCH_FAILURE no longer turns not-loaded results into []"
@@ -189,11 +189,6 @@ if $CHECK_MODEL; then
 		"const MAX_SEARCH_CALLS = 3;" "const MAX_SEARCH_CALLS = 4;" \
 		"const MAX_STOPS = 2;" "const MAX_STOPS = 3;"
 	expect "pre-fix develop 044a5baa95 (3 search calls)" "$RECORDED_DEVELOP" develop "${DEVELOP[@]}"
-	expect "startSearch cancels the pending debounce (as at 0c1d53c2aa)" "$RECORDED_START_CANCELS" start-cancels \
-		"		searchCalls += 1;
-		runSearch('empty');" "		searchCalls += 1;
-		pendingDebounce = 'none';
-		runSearch('empty');"
 	mutant "no-stale-guard-after-searchLocal" resultsFromLatestSearch \
 		"	if (isStale(slot)) {
 		settle(slot);
@@ -212,6 +207,9 @@ if $CHECK_MODEL; then
 		"dispatchSetSearching(slot, query(text) !== '');" "if (query(text) !== '') dispatchSetSearching(slot, true);"
 	mutant "searching-for-empty-text" loadingOnlyWhileTypedSearchInFlight \
 		"dispatchSetSearching(slot, query(text) !== '');" "dispatchSetSearching(slot, true);"
+	mutant "start-keeps-pending-debounce" openRunsOneEmptySearch \
+		"		pendingDebounce = 'none';
+		searchCalls += 1;" "		searchCalls += 1;"
 	mutant "stop-keeps-pending-debounce" nothingLandsAfterStop \
 		"		searchId += 1;
 		pendingDebounce = 'none';" "		searchId += 1;"

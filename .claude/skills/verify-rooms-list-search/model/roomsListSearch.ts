@@ -139,6 +139,7 @@ export const startSearch = () => {
 	if (CODE === 'develop') {
 		search('empty');
 	} else {
+		pendingDebounce = 'none';
 		searchCalls += 1;
 		runSearch('empty');
 	}

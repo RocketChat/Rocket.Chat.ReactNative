@@ -13,7 +13,7 @@ metadata:
     - app/lib/methods/helpers/debounce.ts
   check: $SKILL_DIR/check.sh
   check-model: $SKILL_DIR/check.sh --model
-  sync: 906a22792c8a1dba4e9c65b184598be2427416b4
+  sync: 9d319f772ccf52c2e01a493b02a497f2c74dfa46
 ---
 
 # Verify the Rooms list search
@@ -22,7 +22,7 @@ One tla-ts model, `model/roomsListSearch.ts`, checked by TLC over every order of
 
 ## The model
 
-State mirrored from the code: `searchEnabled`, `searching`, `searchResults` (`'empty'` for `[]`, `'rooms'` for a non-empty array, `'null'` for `undefined`, results not loaded yet), `searchId` (`searchId.current`), `pendingDebounce` (the trailing call the `use-debounce` timer holds, or `'none'`), and the search bar text `barText`. Each search the debounce starts takes a slot (`s1`..`s4`) that remembers its `currentSearchId`, its text and its phase: awaiting `searchLocal`, awaiting `searchRemote`, or settled.
+State mirrored from the code: `searchEnabled`, `searching`, `searchResults` (`'empty'` for `[]`, `'rooms'` for a non-empty array, `'null'` for `undefined`, results not loaded yet), `searchId` (`searchId.current`), `pendingDebounce` (the trailing call the `use-debounce` timer holds, or `'none'`), and the search bar text `barText`. Each search, from an open or from the debounce, takes a slot (`s1`..`s4`) that remembers its `currentSearchId`, its text and its phase: awaiting `searchLocal`, awaiting `searchRemote`, or settled.
 
 Text values: `''`, `' '` (trims to empty), `'a'`, `'b'`. `query()` is `text.trim()`.
 
@@ -43,7 +43,7 @@ Bookkeeping that is not code (the rules read it): `pendingFromNativeBar` (the pe
 
 Constants: `CODE` (`'current'` is the code at the sync commit; `'develop'` is the code before the open-search fix, at 044a5baa95, kept to show what the fix changed), `MAX_SEARCH_CALLS = 3` (calls to `search()` plus opens), `MAX_STOPS = 2`, `NATIVE_BAR_EMITS_EMPTY_TEXT`, `SEARCH_LOCAL_CAN_REJECT` (set `false` in a copy to see paths that need no database failure).
 
-The current code (`CODE = 'current'`): opening search dispatches `START_SEARCH`, which only sets `searchEnabled`, and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` resets to the initial state (results `undefined`); `SEARCH_FAILURE` turns results not loaded yet into `[]`, so a failed first search shows "No rooms found" instead of a blank list. `resetSearch` bumps `searchId` and cancels the pending debounce; the cancel is what stops a search typed just before a server change, whose timer can still see search open. `startSearch` does not cancel: a `''` call the native bar arms after the stop still fires after a reopen within 500 ms, and replaces the open's `''` search (`openRunsOneEmptySearch`). The wrapper's `state.searchEnabled` check drops that call when search stays off; removing it breaks no rule (the `''` results it writes while off are what the next open shows), so no mutant targets it. With results `undefined`, the screen shows neither spinner nor "No rooms found".
+The current code (`CODE = 'current'`): opening search dispatches `START_SEARCH`, which only sets `searchEnabled`, and starts the `''` local search at once, without the debounce. `SET_SEARCHING` sets `searching` to whether the trimmed text is non-empty. `STOP_SEARCH` resets to the initial state (results `undefined`); `SEARCH_FAILURE` turns results not loaded yet into `[]`, so a failed first search shows "No rooms found" instead of a blank list. `resetSearch` bumps `searchId` and cancels the pending debounce; the cancel is what stops a search typed just before a server change, whose timer can still see search open. `startSearch` cancels the pending debounce before its `''` search: the native bar sends `onChangeText('')` after `onCancel`, which arms a `''` call after the stop, and without the cancel a reopen within 500 ms would run a second `''` search that makes the open's search stale (`openRunsOneEmptySearch`). The wrapper's `state.searchEnabled` check drops that call when search stays off; removing it breaks no rule (the `''` results it writes while off are what the next open shows), so no mutant targets it. With results `undefined`, the screen shows neither spinner nor "No rooms found".
 
 ## Rules
 
@@ -80,7 +80,7 @@ It runs `pnpm dlx tla-ts@0.0.10 roomsListSearch.ts -workers auto -continue` on a
 
 Exit 0 only when nothing drifted and every result matches; 1 on drift or a different result; 2 on a tool error.
 
-At the sync commit the gate exits 0 with `KNOWN current code: breaks noRoomsFoundMatchesCurrentText openRunsOneEmptySearch`, findings in the code recorded so the gate passes until they change (see the end of Changing the verification). `--model` also runs the current code with `startSearch` cancelling the pending debounce, as at 0c1d53c2aa, which breaks only `noRoomsFoundMatchesCurrentText`. The pre-fix code (044a5baa95, `--model`) breaks `loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop`.
+At the sync commit the gate exits 0 with `KNOWN current code: breaks noRoomsFoundMatchesCurrentText`, a finding in the code recorded so the gate passes until it changes (see the end of Changing the verification). The pre-fix code (044a5baa95, `--model`) breaks `loadingOnlyWhileTypedSearchInFlight noRoomsFoundMatchesCurrentText noRoomsFoundOnlyAfterEmptyResult nothingLandsAfterStop`.
 
 ## Reading a result
 
@@ -99,14 +99,14 @@ When covered code changes on purpose:
 
 `noRoomsFoundMatchesCurrentText` is recorded as breaking on the current code: "you open search, you type 'a', the '' searchLocal settles with zero rooms" shows "No rooms found" for 'a' during the 500 ms before 'a' is searched. Results for older text staying on screen while the debounce waits is the search's design; record it unless that changes.
 
-`openRunsOneEmptySearch` is recorded as breaking since 906a22792c dropped `search.cancel()` from `startSearch`: "search stops (native Cancel, close or server change), the native search bar sends onChangeText(''), you open search, the 500 ms debounce fires" runs a second `''` search that makes the open's search stale. Replayed with the real hook: `resetSearch()`, `search('')`, `startSearch()`, advance 500 ms → `searchLocal` is called with `''` twice. Remove it from `RECORDED_CURRENT` when `startSearch` cancels again.
+`openRunsOneEmptySearch` broke at 906a22792c, which dropped `search.cancel()` from `startSearch`: "search stops (native Cancel), the native search bar sends onChangeText(''), you open search, the 500 ms debounce fires" ran a second `''` search. The cancel is back and the mutant `start-keeps-pending-debounce` guards it; `useSearch.test.tsx` replays the path against the real hook.
 
 ## Coverage
 
-Sync commit: `906a22792c8a1dba4e9c65b184598be2427416b4` (also `metadata.sync`). To list changes since:
+Sync commit: `9d319f772ccf52c2e01a493b02a497f2c74dfa46` (also `metadata.sync`). To list changes since:
 
 ```sh
-git diff 906a22792c8a1dba4e9c65b184598be2427416b4 -- app/views/RoomsListView/hooks/useSearch.ts app/views/RoomsListView/index.tsx app/views/RoomsListView/hooks/useNativeRoomsListHeader.tsx app/views/RoomsListView/hooks/useJsRoomsListHeader.tsx app/views/RoomsListView/components/Header.tsx app/views/RoomsListView/contexts/RoomsSearchProvider.tsx app/lib/methods/search.ts app/lib/methods/helpers/debounce.ts
+git diff 9d319f772ccf52c2e01a493b02a497f2c74dfa46 -- app/views/RoomsListView/hooks/useSearch.ts app/views/RoomsListView/index.tsx app/views/RoomsListView/hooks/useNativeRoomsListHeader.tsx app/views/RoomsListView/hooks/useJsRoomsListHeader.tsx app/views/RoomsListView/components/Header.tsx app/views/RoomsListView/contexts/RoomsSearchProvider.tsx app/lib/methods/search.ts app/lib/methods/helpers/debounce.ts
 ```
 
 | Code                                                                                                                                                      | Model                                                                                                           |
