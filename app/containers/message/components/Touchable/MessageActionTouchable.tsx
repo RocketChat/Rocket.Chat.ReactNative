@@ -8,11 +8,11 @@ interface IProps extends PressableProps {
 	onLongPress?: () => void;
 }
 
-const MessageActionTouchable: FC<IProps> = ({ children, ...props }) => {
-	const onLongPress = useMessageLongPress();
+const MessageActionTouchable: FC<IProps> = ({ children, onLongPress, ...props }) => {
+	const onMessageLongPress = useMessageLongPress();
 
 	return (
-		<Pressable onLongPress={onLongPress} {...props}>
+		<Pressable {...props} onLongPress={onLongPress ?? onMessageLongPress}>
 			{children}
 		</Pressable>
 	);
