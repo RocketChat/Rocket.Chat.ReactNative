@@ -13,7 +13,7 @@ import { useJumpToBottomOnNewUpload } from './hooks/useJumpToBottomOnNewUpload';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, flatListRef, serverVersion }, ref) => {
-		const { isLoaded: uploadsLoaded, pendingMessages, uploadsById } = usePendingUploads({ rid, tmid, showMessageInMainThread });
+		const { isLoaded: uploadsLoaded, pendingMessages, uploadsById } = usePendingUploads({ rid, tmid });
 		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages }] = useMessages({
 			rid,
 			tmid,

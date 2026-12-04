@@ -20,7 +20,7 @@ import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDow
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { useMessageId } from '~/containers/message/stores/MessageStore';
 import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
-import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import { encodeAttachmentUrl, isLocalFileUri } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
 import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
 
@@ -29,7 +29,7 @@ const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.in
 
 const getThumbnailSource = ({ status, encrypted, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const localUri = file.title_link;
-	if (!localUri?.startsWith('file://')) {
+	if (!localUri || !isLocalFileUri(localUri)) {
 		return null;
 	}
 	return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;

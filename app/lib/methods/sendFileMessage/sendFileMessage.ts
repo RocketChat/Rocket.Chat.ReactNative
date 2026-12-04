@@ -1,19 +1,9 @@
 import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import { type IUser } from '~/definitions/IUser';
-import { type TSendFileMessageFileInfo, type TUploadModel } from '~/definitions/IUpload';
-import database from '~/lib/database';
-import FileUpload from '../helpers/fileUpload';
-import {
-	copyFileToCacheDirectoryIfNeeded,
-	createProgressWriter,
-	createUploadRecord,
-	endUpload,
-	isUploadCancelled,
-	persistUploadError,
-	uploadQueue
-} from './utils';
-import { waitForSentMessage } from './waitForSentMessage';
+import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
+import { copyFileToCacheDirectoryIfNeeded } from './utils';
+import { performUpload } from './performUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
 
 export async function sendFileMessage(
@@ -24,76 +14,44 @@ export async function sendFileMessage(
 	user: Partial<Pick<IUser, 'id' | 'token'>>,
 	isForceTryAgain?: boolean
 ): Promise<void> {
-	let uploadPath: string | null = '';
-	let uploadRecord: TUploadModel | null;
-	let upload: FileUpload | undefined;
-	try {
-		const { id, token } = user;
-		const uploadUrl = `${server}/api/v1/rooms.upload/${rid}`;
-		fileInfo.rid = rid;
+	fileInfo.rid = rid;
+	await performUpload({
+		rid,
+		fileInfo,
+		tmid,
+		isForceTryAgain,
+		prepareRequest: async () => {
+			const fileUri = await copyFileToCacheDirectoryIfNeeded(fileInfo.path, fileInfo.name);
 
-		const db = database.active;
+			const formData: IFormData[] = [
+				{
+					name: 'file',
+					type: fileInfo.type,
+					filename: fileInfo.name || 'fileMessage',
+					uri: fileUri
+				}
+			];
+			if (fileInfo.description) {
+				formData.push({ name: 'description', data: fileInfo.description });
+			}
+			if (fileInfo.msg) {
+				formData.push({ name: 'msg', data: fileInfo.msg });
+			}
+			if (tmid) {
+				formData.push({ name: 'tmid', data: tmid });
+			}
 
-		[uploadPath, uploadRecord] = await createUploadRecord({ rid, fileInfo, tmid, isForceTryAgain });
-		if (!uploadPath || !uploadRecord) {
-			return;
+			return {
+				url: `${server}/api/v1/rooms.upload/${rid}`,
+				headers: {
+					...RocketChatSettings.customHeaders,
+					'Content-Type': 'multipart/form-data',
+					'X-Auth-Token': user.token,
+					'X-User-Id': user.id
+				},
+				formData,
+				confirm: response => Promise.resolve('message' in response ? response.message._id : undefined)
+			};
 		}
-
-		const fileUri = await copyFileToCacheDirectoryIfNeeded(fileInfo.path, fileInfo.name);
-
-		const formData: IFormData[] = [];
-		formData.push({
-			name: 'file',
-			type: fileInfo.type,
-			filename: fileInfo.name || 'fileMessage',
-			uri: fileUri
-		});
-
-		if (fileInfo.description) {
-			formData.push({
-				name: 'description',
-				data: fileInfo.description
-			});
-		}
-
-		if (fileInfo.msg) {
-			formData.push({
-				name: 'msg',
-				data: fileInfo.msg
-			});
-		}
-
-		if (tmid) {
-			formData.push({
-				name: 'tmid',
-				data: tmid
-			});
-		}
-
-		const headers = {
-			...RocketChatSettings.customHeaders,
-			'Content-Type': 'multipart/form-data',
-			'X-Auth-Token': token,
-			'X-User-Id': id
-		};
-
-		upload = new FileUpload(uploadUrl, headers, formData, createProgressWriter(uploadRecord));
-		uploadQueue[uploadPath] = upload;
-		const uploaded = await upload.send();
-		await waitForSentMessage(uploaded.message?._id);
-		await db.write(async () => {
-			await uploadRecord?.destroyPermanently();
-		});
-	} catch (e) {
-		if (upload && isUploadCancelled(uploadPath, upload)) {
-			console.log('Upload cancelled');
-		} else {
-			await persistUploadError(fileInfo.path, rid);
-			throw e;
-		}
-	} finally {
-		if (upload) {
-			endUpload(uploadPath, upload);
-		}
-	}
+	});
 }

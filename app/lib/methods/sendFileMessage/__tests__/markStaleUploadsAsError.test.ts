@@ -1,7 +1,5 @@
 import { getUploadPath, markStaleUploadsAsError, uploadQueue } from '../utils';
 
-const mockBatch = jest.fn();
-
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ t: (k: string) => k }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
@@ -10,26 +8,23 @@ jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown)
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }));
 jest.mock('~/lib/database', () => ({
 	__esModule: true,
-	default: {
-		active: {
-			write: (cb: () => Promise<unknown>) => cb(),
-			batch: (...ops: unknown[]) => mockBatch(...ops)
-		}
-	}
+	default: { active: { write: (cb: () => Promise<unknown>) => cb() } }
 }));
 
 const row = (path: string, error = false) => {
 	const record: any = { path, error };
-	record.prepareUpdate = jest.fn((change: (u: any) => void) => {
-		change(record);
-		return record;
-	});
+	record.update = jest.fn(async (change: (u: any) => void) => change(record));
+	return record;
+};
+
+const deletedRow = (path: string) => {
+	const record = row(path);
+	record.update = jest.fn(() => Promise.reject(new Error('Not allowed to change deleted record')));
 	return record;
 };
 
 describe('markStaleUploadsAsError', () => {
 	beforeEach(() => {
-		mockBatch.mockReset();
 		Object.keys(uploadQueue).forEach(k => delete uploadQueue[k]);
 	});
 
@@ -42,14 +37,26 @@ describe('markStaleUploadsAsError', () => {
 
 		expect(stale.error).toBe(true);
 		expect(live.error).toBe(false);
-		expect(mockBatch).toHaveBeenCalledWith(stale);
+		expect(live.update).not.toHaveBeenCalled();
 	});
 
 	it('writes nothing when every upload is live or already failed', async () => {
 		uploadQueue[getUploadPath('/tmp/live', 'rid1')] = {} as any;
+		const live = row('/tmp/live');
+		const failed = row('/tmp/failed', true);
 
-		await markStaleUploadsAsError([row('/tmp/live'), row('/tmp/failed', true)], 'rid1');
+		await markStaleUploadsAsError([live, failed], 'rid1');
 
-		expect(mockBatch).not.toHaveBeenCalled();
+		expect(live.update).not.toHaveBeenCalled();
+		expect(failed.update).not.toHaveBeenCalled();
+	});
+
+	it('still flags the other stale uploads when one was deleted meanwhile', async () => {
+		const removed = deletedRow('/tmp/removed');
+		const stale = row('/tmp/stale');
+
+		await markStaleUploadsAsError([removed, stale], 'rid1');
+
+		expect(stale.error).toBe(true);
 	});
 });

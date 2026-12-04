@@ -13,7 +13,7 @@ import {
 	type TDownloadState
 } from '~/lib/methods/handleMediaDownload';
 import { emitter } from '~/lib/methods/helpers/emitter';
-import { formatAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import { formatAttachmentUrl, isLocalFileUri } from '~/lib/methods/helpers/formatAttachmentUrl';
 import { useBaseUrl, useMessageUser } from '../stores/MessageRoomStore';
 import { useMessageId } from '../stores/MessageStore';
 
@@ -168,7 +168,7 @@ export const useMediaAutoDownload = ({
 		};
 		if (fileType === 'image' && isImageBase64(url)) {
 			dispatchDownloadEvent('cache_hit');
-		} else if (url.startsWith('file://')) {
+		} else if (isLocalFileUri(url)) {
 			updateCurrentFile(url);
 		} else {
 			handleCache();

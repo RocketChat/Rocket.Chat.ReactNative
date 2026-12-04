@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { createContext, useContext, useEffect } from 'react';
+import { type AccessibilityActionEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import I18n from '~/i18n';
@@ -14,18 +14,17 @@ export interface IUploadStatus {
 	onRetry: () => void;
 }
 
-const UploadStatusContext = createContext<IUploadStatus | null>(null);
+const COMPLETE_PROGRESS = 100;
 
-export const UploadStatusProvider = ({ value, children }: { value: IUploadStatus; children: ReactNode }) => (
-	<UploadStatusContext.Provider value={value}>{children}</UploadStatusContext.Provider>
-);
+export const UploadStatusContext = createContext<IUploadStatus | null>(null);
 
 const styles = StyleSheet.create({
 	row: {
 		flexDirection: 'row',
 		alignItems: 'center',
 		gap: 8,
-		maxWidth: 368
+		maxWidth: 368,
+		minHeight: 20
 	},
 	track: {
 		flex: 1,
@@ -48,7 +47,7 @@ const styles = StyleSheet.create({
 	}
 });
 
-const UploadProgressBar = ({ progress, onCancel }: Pick<IUploadStatus, 'progress' | 'onCancel'>) => {
+const ProgressTrack = ({ progress }: { progress: number }) => {
 	const { colors } = useTheme();
 	const width = useSharedValue(progress);
 
@@ -60,33 +59,21 @@ const UploadProgressBar = ({ progress, onCancel }: Pick<IUploadStatus, 'progress
 
 	return (
 		<View
-			style={styles.row}
-			accessible
+			style={[styles.track, { backgroundColor: colors.strokeExtraLight }]}
 			accessibilityRole='progressbar'
 			accessibilityLabel={I18n.t('Uploading')}
-			accessibilityValue={{ min: 0, max: 100, now: progress }}
+			accessibilityValue={{ min: 0, max: COMPLETE_PROGRESS, now: progress }}
 			testID='upload-status-progress'>
-			<View style={[styles.track, { backgroundColor: colors.strokeExtraLight }]}>
-				<Animated.View style={[styles.bar, { backgroundColor: colors.buttonBackgroundPrimaryDefault }, barStyle]} />
-			</View>
-			<CustomIcon
-				accessible
-				accessibilityLabel={I18n.t('Cancel_upload')}
-				testID='upload-status-cancel'
-				name='close'
-				size={20}
-				color={colors.fontSecondaryInfo}
-				onPress={onCancel}
-			/>
+			<Animated.View style={[styles.bar, { backgroundColor: colors.buttonBackgroundPrimaryDefault }, barStyle]} />
 		</View>
 	);
 };
 
-const UploadError = ({ onCancel, onRetry }: Pick<IUploadStatus, 'onCancel' | 'onRetry'>) => {
+const UploadError = ({ onRetry }: Pick<IUploadStatus, 'onRetry'>) => {
 	const { colors } = useTheme();
 
 	return (
-		<View style={styles.row}>
+		<>
 			<CustomIcon name='warning' size={20} color={colors.buttonBackgroundDangerDefault} />
 			<Text style={[styles.errorText, { color: colors.fontDanger }]} numberOfLines={1}>
 				{I18n.t('Error_uploading')}
@@ -94,29 +81,56 @@ const UploadError = ({ onCancel, onRetry }: Pick<IUploadStatus, 'onCancel' | 'on
 			<TouchableOpacity onPress={onRetry} testID='upload-status-retry' accessibilityRole='button'>
 				<Text style={[styles.retryText, { color: colors.fontInfo }]}>{I18n.t('Try_again')}</Text>
 			</TouchableOpacity>
-			<CustomIcon
-				accessible
-				accessibilityLabel={I18n.t('Cancel_upload')}
-				testID='upload-status-remove'
-				name='close'
-				size={20}
-				color={colors.fontSecondaryInfo}
-				onPress={onCancel}
-			/>
-		</View>
+		</>
 	);
+};
+
+const canCancel = ({ error, progress }: IUploadStatus) => error || progress < COMPLETE_PROGRESS;
+
+export const useUploadAccessibility = () => {
+	const status = useContext(UploadStatusContext);
+	if (!status) {
+		return null;
+	}
+	const actions = [
+		...(status.error ? [{ name: 'retryUpload', label: I18n.t('Try_again') }] : []),
+		...(canCancel(status) ? [{ name: 'cancelUpload', label: I18n.t('Cancel_upload') }] : [])
+	];
+	const label = status.error ? I18n.t('Error_uploading') : `${I18n.t('Uploading')} ${status.progress}%`;
+	const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
+		if (nativeEvent.actionName === 'retryUpload') {
+			status.onRetry();
+		}
+		if (nativeEvent.actionName === 'cancelUpload') {
+			status.onCancel();
+		}
+	};
+	return { actions, label, onAction };
 };
 
 const UploadStatus = () => {
 	const status = useContext(UploadStatusContext);
+	const { colors } = useTheme();
 
 	if (!status) {
 		return null;
 	}
-	if (status.error) {
-		return <UploadError onCancel={status.onCancel} onRetry={status.onRetry} />;
-	}
-	return <UploadProgressBar progress={status.progress} onCancel={status.onCancel} />;
+	return (
+		<View style={styles.row}>
+			{status.error ? <UploadError onRetry={status.onRetry} /> : <ProgressTrack progress={status.progress} />}
+			{canCancel(status) ? (
+				<CustomIcon
+					accessible
+					accessibilityLabel={I18n.t('Cancel_upload')}
+					testID={status.error ? 'upload-status-remove' : 'upload-status-cancel'}
+					name='close'
+					size={20}
+					color={colors.fontSecondaryInfo}
+					onPress={status.onCancel}
+				/>
+			) : null}
+		</View>
+	);
 };
 
 export default UploadStatus;

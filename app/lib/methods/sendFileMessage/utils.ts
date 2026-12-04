@@ -1,3 +1,4 @@
+import { type Database } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import isEmpty from 'lodash/isEmpty';
 import { Alert } from 'react-native';
@@ -55,18 +56,20 @@ export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: stri
 		return;
 	}
 	const db = database.active;
-	await db.write(async () => {
-		await db.batch(
-			...staleUploads.map(upload =>
-				upload.prepareUpdate(u => {
-					u.error = true;
+	await Promise.all(
+		staleUploads.map(upload =>
+			db
+				.write(async () => {
+					await upload.update(u => {
+						u.error = true;
+					});
 				})
-			)
-		);
-	});
+				.catch(log)
+		)
+	);
 };
 
-export const createProgressWriter = (uploadRecord: TUploadModel) => {
+export const createProgressWriter = (uploadRecord: TUploadModel, db: Database) => {
 	let writtenProgress = uploadRecord.progress ?? 0;
 	return async (loaded: number, total: number): Promise<void> => {
 		const progress = Math.floor((loaded / total) * 100);
@@ -75,7 +78,7 @@ export const createProgressWriter = (uploadRecord: TUploadModel) => {
 		}
 		writtenProgress = progress;
 		try {
-			await database.active.write(async () => {
+			await db.write(async () => {
 				await uploadRecord.update(u => {
 					u.progress = progress;
 				});

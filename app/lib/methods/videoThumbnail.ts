@@ -1,5 +1,6 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import { getThumbnailAsync } from 'expo-video-thumbnails';
+import { sha256 } from 'js-sha256';
 
 import log from './helpers/log';
 
@@ -75,9 +76,7 @@ const isWritableDirectory = (videoUri: string) =>
 	[FileSystem.documentDirectory, FileSystem.cacheDirectory].some(directory => directory && videoUri.startsWith(directory));
 
 const getVideoThumbnailPath = (videoUri: string) =>
-	isWritableDirectory(videoUri)
-		? `${videoUri}.thumbnail.jpg`
-		: `${FileSystem.cacheDirectory}${videoUri.split('/').pop()}.thumbnail.jpg`;
+	isWritableDirectory(videoUri) ? `${videoUri}.thumbnail.jpg` : `${FileSystem.cacheDirectory}${sha256(videoUri)}.thumbnail.jpg`;
 
 const getVideoVersion = async (videoUri: string): Promise<TVideoVersion> => {
 	const video = await FileSystem.getInfoAsync(videoUri);

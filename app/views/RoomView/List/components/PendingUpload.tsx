@@ -1,20 +1,12 @@
 import { memo, useMemo } from 'react';
-import { shallowEqual } from 'react-redux';
+import { map } from 'rxjs/operators';
 
 import Message from '~/containers/message';
-import { UploadStatusProvider } from '~/containers/message/components/UploadStatus';
-import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage';
+import { UploadStatusContext } from '~/containers/message/components/UploadStatus';
+import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { type TUploadModel } from '~/definitions/IUpload';
-import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { getUserSelector } from '~/selectors/login';
+import { useObservable } from '~/lib/hooks/useObservable';
 import { useUploadActions } from '../hooks/useUploadActions';
-import { useUploadStatus } from '../hooks/useUploadStatus';
-
-export const useUploadAuthor = (): IUserMessage =>
-	useAppSelector(state => {
-		const { id, username, name } = getUserSelector(state);
-		return { _id: id, username, name };
-	}, shallowEqual);
 
 interface IPendingUploadProps {
 	upload: TUploadModel;
@@ -23,14 +15,20 @@ interface IPendingUploadProps {
 	previousItem?: TAnyMessageModel;
 }
 
+const readProgress = (upload: TUploadModel) => upload.progress ?? 0;
+
 export const PendingUpload = memo(function PendingUpload({ upload, rid, message, previousItem }: IPendingUploadProps) {
-	const { progress, error } = useUploadStatus(upload);
+	const progressObservable = useMemo(() => upload.observe().pipe(map(record => readProgress(record as TUploadModel))), [upload]);
+	const progress = useObservable(progressObservable) ?? readProgress(upload);
 	const { cancel, retry } = useUploadActions(upload, rid);
-	const status = useMemo(() => ({ progress, error, onCancel: cancel, onRetry: retry }), [progress, error, cancel, retry]);
+	const status = useMemo(
+		() => ({ progress, error: !!upload.error, onCancel: cancel, onRetry: retry }),
+		[progress, upload.error, cancel, retry]
+	);
 
 	return (
-		<UploadStatusProvider value={status}>
+		<UploadStatusContext value={status}>
 			<Message item={message} previousItem={previousItem} withSeparators />
-		</UploadStatusProvider>
+		</UploadStatusContext>
 	);
 });

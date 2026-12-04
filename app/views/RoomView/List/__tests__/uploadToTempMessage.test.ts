@@ -47,6 +47,13 @@ describe('uploadToTempMessage', () => {
 		expect(attachment.image_url).toBe('file:///tmp/b');
 	});
 
+	it('keeps an Android content uri from the document picker', () => {
+		const path = 'content://com.android.providers.media.documents/document/image%3A12';
+		const [attachment] = uploadToTempMessage(upload({ type: 'image/png', path }), author).attachments!;
+
+		expect(attachment.image_url).toBe(path);
+	});
+
 	it.each([
 		['video/mp4', 'video_url'],
 		['audio/m4a', 'audio_url']

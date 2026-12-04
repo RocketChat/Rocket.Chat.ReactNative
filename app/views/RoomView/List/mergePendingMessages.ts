@@ -6,25 +6,28 @@ export interface IPendingMessages {
 	failed: TAnyMessageModel[];
 }
 
-const isNewerOrSame = (pending: TAnyMessageModel, row: TAnyMessageModel) => tsToMs(pending.ts) >= tsToMs(row.ts);
+const isNewerOrSame = (message: TAnyMessageModel, row: TAnyMessageModel) => tsToMs(message.ts) >= tsToMs(row.ts);
 
-const mergeByTs = (pending: TAnyMessageModel[], rows: TAnyMessageModel[]): TAnyMessageModel[] => {
-	if (!pending.length) {
+const isWithinWindow = (rows: TAnyMessageModel[]) => {
+	const oldestRow = rows[rows.length - 1];
+	return (message: TAnyMessageModel) => !oldestRow || isNewerOrSame(message, oldestRow);
+};
+
+const mergeByTs = (failed: TAnyMessageModel[], rows: TAnyMessageModel[]): TAnyMessageModel[] => {
+	const visibleFailed = failed.filter(isWithinWindow(rows));
+	if (!visibleFailed.length) {
 		return rows;
 	}
 	const merged: TAnyMessageModel[] = [];
-	let pendingIndex = 0;
+	let failedIndex = 0;
 	rows.forEach(row => {
-		while (pendingIndex < pending.length && isNewerOrSame(pending[pendingIndex], row)) {
-			merged.push(pending[pendingIndex]);
-			pendingIndex += 1;
+		while (failedIndex < visibleFailed.length && isNewerOrSame(visibleFailed[failedIndex], row)) {
+			merged.push(visibleFailed[failedIndex]);
+			failedIndex += 1;
 		}
 		merged.push(row);
 	});
-	if (!rows.length) {
-		merged.push(...pending);
-	}
-	return merged;
+	return [...merged, ...visibleFailed.slice(failedIndex)];
 };
 
 export const mergePendingMessages = ({ sending, failed }: IPendingMessages, rows: TAnyMessageModel[]): TAnyMessageModel[] => {

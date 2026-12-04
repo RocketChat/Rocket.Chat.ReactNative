@@ -1,21 +1,17 @@
-import { Q } from '@nozbe/watermelondb';
+import { type Database, Q } from '@nozbe/watermelondb';
 import { firstValueFrom, merge, timer } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
-
-import database from '~/lib/database';
+import { filter } from 'rxjs/operators';
 
 const SENT_MESSAGE_WAIT_MS = 5000;
 
-const observeStored = (messageId: string) =>
+const observeStored = (db: Database, messageId: string) =>
 	merge(
-		...(['messages', 'thread_messages'] as const).map(table =>
-			database.active.get(table).query(Q.where('id', messageId)).observeCount(false)
-		)
+		...(['messages', 'thread_messages'] as const).map(table => db.get(table).query(Q.where('id', messageId)).observeCount(false))
 	).pipe(filter(count => count > 0));
 
-export const waitForSentMessage = async (messageId: string | undefined): Promise<void> => {
+export const waitForSentMessage = async (db: Database, messageId: string | undefined): Promise<void> => {
 	if (!messageId) {
 		return;
 	}
-	await firstValueFrom(merge(observeStored(messageId), timer(SENT_MESSAGE_WAIT_MS)).pipe(map(() => undefined)));
+	await firstValueFrom(merge(observeStored(db, messageId), timer(SENT_MESSAGE_WAIT_MS)));
 };

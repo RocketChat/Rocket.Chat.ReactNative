@@ -11,6 +11,8 @@ function setParamInUrl({ url, token, userId }: { url: string; token: string; use
 	return urlObj.toString();
 }
 
+export const isLocalFileUri = (uri: string): boolean => uri.startsWith('file://') || uri.startsWith('content://');
+
 export const encodeAttachmentUrl = (url: string): string => {
 	try {
 		return new URL(url).toString();
@@ -34,7 +36,7 @@ export const formatAttachmentUrl = (
 	if (!attachmentUrl) {
 		return '';
 	}
-	if (isImageBase64(attachmentUrl) || attachmentUrl.startsWith('file://')) {
+	if (isImageBase64(attachmentUrl) || isLocalFileUri(attachmentUrl)) {
 		return attachmentUrl;
 	}
 

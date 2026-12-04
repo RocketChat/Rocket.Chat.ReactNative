@@ -1,4 +1,4 @@
-import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
+import { type TFileUploadResponse } from '~/definitions/rest/v1/rooms';
 
 export type TUploadHeaders = Record<string, string | undefined>;
 
@@ -11,6 +11,6 @@ export interface IFormData {
 }
 
 export interface IFileUpload {
-	send(): Promise<TRoomsMediaResponse>;
+	send(): Promise<TFileUploadResponse>;
 	cancel(): void;
 }

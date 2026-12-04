@@ -1,15 +1,31 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { type AccessibilityActionEvent } from 'react-native';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 
-import UploadStatus, { type IUploadStatus, UploadStatusProvider } from '../UploadStatus';
+import UploadStatus, { type IUploadStatus, UploadStatusContext, useUploadAccessibility } from '../UploadStatus';
 
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 
+const statusWith = (status: Partial<IUploadStatus>): IUploadStatus => ({
+	progress: 0,
+	error: false,
+	onCancel: jest.fn(),
+	onRetry: jest.fn(),
+	...status
+});
+
+const actionEvent = (actionName: string) => ({ nativeEvent: { actionName } }) as AccessibilityActionEvent;
+
+const renderAccessibility = (value: IUploadStatus) =>
+	renderHook(() => useUploadAccessibility(), {
+		wrapper: ({ children }) => <UploadStatusContext value={value}>{children}</UploadStatusContext>
+	}).result.current;
+
 const renderStatus = (status: Partial<IUploadStatus>) => {
-	const value: IUploadStatus = { progress: 0, error: false, onCancel: jest.fn(), onRetry: jest.fn(), ...status };
+	const value = statusWith(status);
 	render(
-		<UploadStatusProvider value={value}>
+		<UploadStatusContext value={value}>
 			<UploadStatus />
-		</UploadStatusProvider>
+		</UploadStatusContext>
 	);
 	return value;
 };
@@ -38,5 +54,32 @@ describe('UploadStatus', () => {
 		fireEvent.press(screen.getByTestId('upload-status-remove'));
 		expect(onRetry).toHaveBeenCalled();
 		expect(onCancel).toHaveBeenCalled();
+	});
+
+	it('hides cancel once the file is fully uploaded', () => {
+		renderStatus({ progress: 100 });
+
+		expect(screen.getByTestId('upload-status-progress')).toBeTruthy();
+		expect(screen.queryByTestId('upload-status-cancel')).toBeNull();
+	});
+
+	it('gives screen readers the upload state and a cancel action while uploading', () => {
+		const status = statusWith({ progress: 40 });
+		const accessibility = renderAccessibility(status);
+
+		expect(accessibility?.label).toBe('Uploading 40%');
+		expect(accessibility?.actions.map(action => action.name)).toEqual(['cancelUpload']);
+		accessibility?.onAction(actionEvent('cancelUpload'));
+		expect(status.onCancel).toHaveBeenCalled();
+	});
+
+	it('gives screen readers retry and remove actions after a failed upload', () => {
+		const status = statusWith({ error: true });
+		const accessibility = renderAccessibility(status);
+
+		expect(accessibility?.label).toBe('Error_uploading');
+		expect(accessibility?.actions.map(action => action.name)).toEqual(['retryUpload', 'cancelUpload']);
+		accessibility?.onAction(actionEvent('retryUpload'));
+		expect(status.onRetry).toHaveBeenCalled();
 	});
 });

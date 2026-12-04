@@ -4,6 +4,7 @@ import { copyAsync } from 'expo-file-system/legacy';
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
 import { cancelUpload, getUploadPath, isUploadActive, uploadQueue } from '../utils';
+import fetch from '../../helpers/fetch';
 
 type UploadRow = {
 	id: string;
@@ -26,7 +27,7 @@ jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => ke
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../helpers/fetch', () => ({
 	__esModule: true,
-	default: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({}) }))
+	default: jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }))
 }));
 jest.mock('~/lib/database/services/Upload', () => ({
 	getUploadByPath: (id: string) => Promise.resolve(mockRows.get(id) ?? null)
@@ -224,5 +225,17 @@ describe.each([
 		latestSend().resolve(acceptedResponse);
 		await expect(second).resolves.toBeUndefined();
 		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
+	});
+});
+
+describe('sendFileMessageV2 confirm step', () => {
+	it('marks the row failed when the server rejects the media confirmation', async () => {
+		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).rejects.toThrow('rooms.mediaConfirm failed with status 500');
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
 	});
 });

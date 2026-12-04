@@ -1,3 +1,4 @@
+import { type Database } from '@nozbe/watermelondb';
 import { BehaviorSubject, Subject } from 'rxjs';
 
 import { waitForSentMessage } from '../waitForSentMessage';
@@ -5,14 +6,9 @@ import { waitForSentMessage } from '../waitForSentMessage';
 const mockCounts: Record<string, Subject<number>> = {};
 
 jest.mock('@nozbe/watermelondb', () => ({ Q: { where: jest.fn() } }));
-jest.mock('~/lib/database', () => ({
-	__esModule: true,
-	default: {
-		active: {
-			get: (table: string) => ({ query: () => ({ observeCount: () => mockCounts[table] }) })
-		}
-	}
-}));
+const db = {
+	get: (table: string) => ({ query: () => ({ observeCount: () => mockCounts[table] }) })
+} as unknown as Database;
 
 const isSettled = async (promise: Promise<void>) => {
 	let settled = false;
@@ -33,7 +29,7 @@ describe('waitForSentMessage', () => {
 	afterEach(() => jest.useRealTimers());
 
 	it('settles once the sent message is stored in either table', async () => {
-		const waiting = waitForSentMessage('message-id');
+		const waiting = waitForSentMessage(db, 'message-id');
 		mockCounts.messages.next(0);
 		expect(await isSettled(waiting)).toBe(false);
 
@@ -45,11 +41,11 @@ describe('waitForSentMessage', () => {
 	it('settles when the sent message is already stored', async () => {
 		mockCounts.messages = new BehaviorSubject(1) as unknown as Subject<number>;
 
-		expect(await isSettled(waitForSentMessage('message-id'))).toBe(true);
+		expect(await isSettled(waitForSentMessage(db, 'message-id'))).toBe(true);
 	});
 
 	it('gives up after five seconds when the message never arrives', async () => {
-		const waiting = waitForSentMessage('message-id');
+		const waiting = waitForSentMessage(db, 'message-id');
 
 		jest.advanceTimersByTime(5000);
 
@@ -57,6 +53,6 @@ describe('waitForSentMessage', () => {
 	});
 
 	it('settles at once without a message id', async () => {
-		expect(await isSettled(waitForSentMessage(undefined))).toBe(true);
+		expect(await isSettled(waitForSentMessage(db, undefined))).toBe(true);
 	});
 });
