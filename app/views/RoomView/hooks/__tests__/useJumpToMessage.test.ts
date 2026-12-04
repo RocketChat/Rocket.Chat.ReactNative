@@ -169,7 +169,12 @@ describe('useJumpToMessage', () => {
 		const THREAD_MESSAGE = { id: 'msg-42', rid: 'rid-1', tmid: 'thread-1' };
 
 		const renderThreadJump = ({ isMessageInWindow, tmid }: { isMessageInWindow: boolean; tmid?: string }) => {
-			const list = { isMessageInWindow: jest.fn(() => isMessageInWindow), jumpToMessage: jest.fn(() => Promise.resolve()) };
+			const list = {
+				isMessageInWindow: jest.fn(() => isMessageInWindow),
+				jumpToMessage: jest.fn(() => Promise.resolve()),
+				cancelJumpToMessage: jest.fn(),
+				growThreadWindowToTs: jest.fn(() => Promise.resolve())
+			};
 			const { result, unmount } = renderRoomNavigation({
 				tmid,
 				t: tmid ? 'thread' : 'c',
@@ -259,7 +264,8 @@ describe('useJumpToMessage', () => {
 			const list = {
 				isMessageInWindow: jest.fn(() => false),
 				jumpToMessage: jest.fn(() => Promise.resolve()),
-				cancelJumpToMessage: jest.fn()
+				cancelJumpToMessage: jest.fn(),
+				growThreadWindowToTs: jest.fn(() => Promise.resolve())
 			};
 			const { result, unmount } = renderRoomNavigation({
 				tmid: 'thread-1',
@@ -283,6 +289,57 @@ describe('useJumpToMessage', () => {
 			await jump();
 
 			expect(mockLoadThreadMessagesUntil).not.toHaveBeenCalled();
+		});
+
+		it('grows the thread window before jumpToMessage on an out-of-window thread jump', async () => {
+			const callOrder: string[] = [];
+			const targetMessage = { ...THREAD_MESSAGE, ts: new Date(1700000000000) };
+			mockGetMessageInfo.mockResolvedValueOnce(targetMessage);
+			const list = {
+				isMessageInWindow: jest.fn(() => false),
+				jumpToMessage: jest.fn(async () => {
+					callOrder.push('jumpToMessage');
+				}),
+				cancelJumpToMessage: jest.fn(),
+				growThreadWindowToTs: jest.fn(async () => {
+					callOrder.push('growThreadWindowToTs');
+				})
+			};
+			const { result } = renderRoomNavigation({
+				tmid: 'thread-1',
+				t: 'thread',
+				listContainerRef: { current: list }
+			});
+
+			await act(async () => {
+				await result.current.jumpToMessageByUrl(MESSAGE_URL);
+			});
+
+			expect(list.growThreadWindowToTs).toHaveBeenCalledWith(1700000000000, expect.any(Function));
+			expect(callOrder).toEqual(['growThreadWindowToTs', 'jumpToMessage']);
+		});
+
+		it('does not call growThreadWindowToTs when the thread target is already in the window', async () => {
+			const targetMessage = { ...THREAD_MESSAGE, ts: new Date(1700000000000) };
+			mockGetMessageInfo.mockResolvedValueOnce(targetMessage);
+			const list = {
+				isMessageInWindow: jest.fn(() => true),
+				jumpToMessage: jest.fn(() => Promise.resolve()),
+				cancelJumpToMessage: jest.fn(),
+				growThreadWindowToTs: jest.fn(() => Promise.resolve())
+			};
+			const { result } = renderRoomNavigation({
+				tmid: 'thread-1',
+				t: 'thread',
+				listContainerRef: { current: list }
+			});
+
+			await act(async () => {
+				await result.current.jumpToMessageByUrl(MESSAGE_URL);
+			});
+
+			expect(list.growThreadWindowToTs).not.toHaveBeenCalled();
+			expect(list.jumpToMessage).toHaveBeenCalledWith(targetMessage.id, null);
 		});
 	});
 });

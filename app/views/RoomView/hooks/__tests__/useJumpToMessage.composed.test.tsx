@@ -8,6 +8,7 @@ import getMessageInfo from '~/views/RoomView/services/getMessageInfo';
 import { fetchThreadName } from '~/views/RoomView/services/fetchThreadName';
 import { resolveJumpAnchor } from '~/views/RoomView/services/resolveJumpAnchor';
 import { useJumpToMessage } from '../useJumpToMessage';
+import { loadThreadMessagesUntil } from '~/lib/methods/loadThreadMessages';
 import type { IUseJumpToMessageParams } from '~/views/RoomView/definitions';
 
 const mockNavigation = { push: jest.fn(), setParams: jest.fn() };
@@ -40,7 +41,8 @@ const makeListRef = () => ({
 	current: {
 		isMessageInWindow: jest.fn(),
 		jumpToMessage: jest.fn(() => Promise.resolve()),
-		cancelJumpToMessage: jest.fn()
+		cancelJumpToMessage: jest.fn(),
+		growThreadWindowToTs: jest.fn(() => Promise.resolve())
 	}
 });
 
@@ -544,5 +546,58 @@ describe('useJumpToMessage composed entry points', () => {
 		resolveMessage({ id: 'unmounted', rid: 'rid-1' });
 		await act(async () => await pending);
 		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('unmounted', null);
+	});
+
+	it('grows the thread window before jumpToMessage on an out-of-window thread jump', async () => {
+		const callOrder: string[] = [];
+		const listRef = makeListRef();
+		listRef.current.isMessageInWindow.mockReturnValue(false);
+		listRef.current.growThreadWindowToTs.mockImplementation(async () => {
+			callOrder.push('growThreadWindowToTs');
+		});
+		listRef.current.jumpToMessage.mockImplementation(async () => {
+			callOrder.push('jumpToMessage');
+		});
+		mockGetMessageInfo.mockResolvedValue({
+			id: 'deep-reply',
+			rid: 'rid-1',
+			tmid: 'thread-1',
+			ts: 1700000000000
+		});
+
+		const { result, rerender } = renderNavigation({ tmid: 'thread-1', listContainerRef: listRef });
+		act(() => result.current.onThreadMessagesLoaded());
+		mockRouteParams = { jumpToMessageId: 'deep-reply' };
+		rerender({ tmid: 'thread-1', listContainerRef: listRef });
+		await flush();
+		await act(async () => {
+			await new Promise(resolve => setTimeout(resolve, 150));
+		});
+
+		expect(listRef.current.growThreadWindowToTs).toHaveBeenCalledWith(1700000000000, expect.any(Function));
+		expect(callOrder).toEqual(['growThreadWindowToTs', 'jumpToMessage']);
+	});
+
+	it('does not call growThreadWindowToTs when the thread target is already in the window', async () => {
+		const listRef = makeListRef();
+		listRef.current.isMessageInWindow.mockReturnValue(true);
+		mockGetMessageInfo.mockResolvedValue({
+			id: 'visible-reply',
+			rid: 'rid-1',
+			tmid: 'thread-1',
+			ts: 1700000000000
+		});
+
+		const { result, rerender } = renderNavigation({ tmid: 'thread-1', listContainerRef: listRef });
+		act(() => result.current.onThreadMessagesLoaded());
+		mockRouteParams = { jumpToMessageId: 'visible-reply' };
+		rerender({ tmid: 'thread-1', listContainerRef: listRef });
+		await flush();
+		await act(async () => {
+			await new Promise(resolve => setTimeout(resolve, 150));
+		});
+
+		expect(listRef.current.growThreadWindowToTs).not.toHaveBeenCalled();
+		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('visible-reply', null);
 	});
 });
