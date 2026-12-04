@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
+import { Platform } from 'react-native';
 
 import { useWaveformBars } from '../useWaveformBars';
 
@@ -22,4 +23,38 @@ test('draws fewer, merged bars on a narrow track', () => {
 	const bars = barsAtWidth(peaks, 79);
 	expect(bars).toHaveLength(20);
 	expect(bars[bars.length - 1]).toBe(1);
+});
+
+describe('mask remount key', () => {
+	const originalOS = Platform.OS;
+	const originalVersion = Platform.Version;
+
+	afterEach(() => {
+		Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
+		Object.defineProperty(Platform, 'Version', { value: originalVersion, configurable: true });
+	});
+
+	const maskKeysBeforeAndAfterDecoding = (os: string, version: number) => {
+		Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+		Object.defineProperty(Platform, 'Version', { value: version, configurable: true });
+		const { result, rerender } = renderHook(({ peaks }: { peaks?: number[] }) => useWaveformBars(peaks), {
+			initialProps: {}
+		});
+		const beforeDecoding = result.current.maskKey;
+		rerender({ peaks: [0.2, 0.9, 0.5] });
+		return [beforeDecoding, result.current.maskKey];
+	};
+
+	test('changes with the waveform shape on Android 7, which redraws the mask only on mount', () => {
+		const [beforeDecoding, afterDecoding] = maskKeysBeforeAndAfterDecoding('android', 25);
+		expect(beforeDecoding).not.toBe(afterDecoding);
+	});
+
+	test.each([
+		['android', 26],
+		['android', 36],
+		['ios', 26]
+	])('stays unset on %s %s, so the mask never remounts', (os, version) => {
+		expect(maskKeysBeforeAndAfterDecoding(os, version)).toEqual([undefined, undefined]);
+	});
 });
