@@ -7,7 +7,6 @@ import { type IAttachment } from '~/definitions/IAttachment';
 import { fileDownloadAndPreview } from '~/lib/methods/helpers/fileDownload';
 import { formatAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import openLink from '~/lib/methods/helpers/openLink';
-import { colors } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
 import { AppText, Row } from '~/theme/tamagui/primitives';
 import RCActivityIndicator from '~/containers/ActivityIndicator';
@@ -169,7 +168,7 @@ const Fields = ({ attachment }: { attachment: IAttachment }) => {
 
 const Reply = ({ attachment, children }: IMessageReply) => {
 	const [loading, setLoading] = useState(false);
-	const { theme } = useTheme();
+	const { theme, colors } = useTheme();
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
 	const id = useMessageId();
@@ -212,7 +211,7 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 						<Fields attachment={attachment} />
 						{loading ? (
 							<Backdrop>
-								<Backdrop backgroundColor='surfaceNeutral' opacity={colors[theme].attachmentLoadingOpacity} />
+								<Backdrop backgroundColor='surfaceNeutral' opacity={colors.attachmentLoadingOpacity} />
 								<RCActivityIndicator />
 							</Backdrop>
 						) : null}

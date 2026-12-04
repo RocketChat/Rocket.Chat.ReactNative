@@ -246,7 +246,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -278,7 +278,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -536,7 +536,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       unread
                     </Text>
@@ -568,7 +568,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -868,7 +868,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       unread
                     </Text>
@@ -900,7 +900,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -1200,7 +1200,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       user mentions
                     </Text>
@@ -1232,7 +1232,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -1532,7 +1532,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       group mentions
                     </Text>
@@ -1564,7 +1564,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -1864,7 +1864,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       thread unread
                     </Text>
@@ -1896,7 +1896,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -2196,7 +2196,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       thread unread user
                     </Text>
@@ -2228,7 +2228,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -2528,7 +2528,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       thread unread group
                     </Text>
@@ -2560,7 +2560,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -2860,7 +2860,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       user mentions priority 1
                     </Text>
@@ -2892,7 +2892,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -3192,7 +3192,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       group mentions priority 2
                     </Text>
@@ -3224,7 +3224,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -3524,7 +3524,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       thread unread priority 3
                     </Text>
@@ -3556,7 +3556,7 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -3860,7 +3860,7 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
                         "textAlign": "left",
                       }
                     }
-                    suppressHighlighting={true}
+                    suppressHighlighting={false}
                   >
                     rocket.cat
                   </Text>
@@ -3892,7 +3892,7 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -4154,7 +4154,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -4186,7 +4186,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -4486,7 +4486,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       unread
                     </Text>
@@ -4518,7 +4518,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -4818,7 +4818,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -4855,7 +4855,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         Auto-join
                       </Text>
@@ -4888,7 +4888,7 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -5093,7 +5093,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -5125,7 +5125,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -5367,7 +5367,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -5399,7 +5399,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -5599,7 +5599,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries
                     </Text>
@@ -5636,7 +5636,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         Auto-join
                       </Text>
@@ -5669,7 +5669,7 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -5874,7 +5874,7 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -5897,7 +5897,7 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -6192,7 +6192,7 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -6215,7 +6215,7 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -6510,7 +6510,7 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -6533,7 +6533,7 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -6849,7 +6849,7 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -6909,7 +6909,7 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -7167,7 +7167,7 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -7227,7 +7227,7 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -7490,7 +7490,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -7513,7 +7513,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -7824,7 +7824,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -7847,7 +7847,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -8158,7 +8158,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -8181,7 +8181,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -8492,7 +8492,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -8515,7 +8515,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -8826,7 +8826,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -8849,7 +8849,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -9202,7 +9202,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -9225,7 +9225,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -9578,7 +9578,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -9601,7 +9601,7 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -9959,7 +9959,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -9991,7 +9991,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -10249,7 +10249,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -10281,7 +10281,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -10539,7 +10539,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -10571,7 +10571,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -10829,7 +10829,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -10861,7 +10861,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -11119,7 +11119,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -11151,7 +11151,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -11409,7 +11409,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -11441,7 +11441,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -11699,7 +11699,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -11731,7 +11731,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -11989,7 +11989,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -12021,7 +12021,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -12279,7 +12279,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -12311,7 +12311,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -12569,7 +12569,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -12601,7 +12601,7 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -12864,7 +12864,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -12901,7 +12901,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         Auto-join
                       </Text>
@@ -12934,7 +12934,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -13192,7 +13192,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -13229,7 +13229,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                         testID="auto-join-tag"
                       >
                         Auto-join
@@ -13254,7 +13254,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -13565,7 +13565,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries
                     </Text>
@@ -13602,7 +13602,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         Auto-join
                       </Text>
@@ -13635,7 +13635,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -13893,7 +13893,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries
                     </Text>
@@ -13930,7 +13930,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                         testID="auto-join-tag"
                       >
                         Auto-join
@@ -13955,7 +13955,7 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -14279,7 +14279,7 @@ exports[`Story Snapshots: Touch should match snapshot 1`] = `
                         "textAlign": "left",
                       }
                     }
-                    suppressHighlighting={true}
+                    suppressHighlighting={false}
                   >
                     rocket.cat
                   </Text>
@@ -14311,7 +14311,7 @@ exports[`Story Snapshots: Touch should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       10:00
                     </Text>
@@ -14581,7 +14581,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -14613,7 +14613,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -14871,7 +14871,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -14903,7 +14903,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -15161,7 +15161,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -15193,7 +15193,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -15451,7 +15451,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -15483,7 +15483,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -15741,7 +15741,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -15773,7 +15773,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -16031,7 +16031,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -16063,7 +16063,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -16321,7 +16321,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -16353,7 +16353,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -16611,7 +16611,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -16643,7 +16643,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -16901,7 +16901,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       rocket.cat
                     </Text>
@@ -16933,7 +16933,7 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -17204,7 +17204,7 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       diego.mello
                     </Text>
@@ -17236,7 +17236,7 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>
@@ -17502,7 +17502,7 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
                           "textAlign": "left",
                         }
                       }
-                      suppressHighlighting={true}
+                      suppressHighlighting={false}
                     >
                       Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries
                     </Text>
@@ -17534,7 +17534,7 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
                             "textAlign": "left",
                           }
                         }
-                        suppressHighlighting={true}
+                        suppressHighlighting={false}
                       >
                         10:00
                       </Text>

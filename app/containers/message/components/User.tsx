@@ -38,8 +38,7 @@ const User = () => {
 		const username = (useRealName && author?.name) || author?.username;
 		const aliasUsername = alias ? (
 			<AppText fontSize='md' color='fontSecondaryInfo'>
-				{' '}
-				@{username}
+				{` @${username}`}
 			</AppText>
 		) : null;
 
@@ -60,7 +59,7 @@ const User = () => {
 
 		if (messageHaveAuthorName(type as MessageTypesValues)) {
 			return (
-				<AppText weight='medium' fontSize='lg' color='fontTitlesLabels' suppressHighlighting={false} onPress={onUserPress}>
+				<AppText weight='medium' fontSize='lg' color='fontTitlesLabels' onPress={onUserPress}>
 					{textContent}
 				</AppText>
 			);

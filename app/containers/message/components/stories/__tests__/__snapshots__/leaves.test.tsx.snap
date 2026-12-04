@@ -116,7 +116,7 @@ exports[`Story Snapshots: Broadcast should match snapshot 1`] = `
             "textAlign": "left",
           }
         }
-        suppressHighlighting={true}
+        suppressHighlighting={false}
       >
         Reply
       </Text>
@@ -242,7 +242,7 @@ exports[`Story Snapshots: CallButton should match snapshot 1`] = `
             "textAlign": "left",
           }
         }
-        suppressHighlighting={true}
+        suppressHighlighting={false}
       >
         Click to join!
       </Text>
@@ -458,7 +458,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
         "textAlign": "left",
       }
     }
-    suppressHighlighting={true}
+    suppressHighlighting={false}
   >
     Started a discussion:
   </Text>
@@ -478,7 +478,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
         "textAlign": "left",
       }
     }
-    suppressHighlighting={true}
+    suppressHighlighting={false}
   >
     Discussion topic message
   </Text>
@@ -597,7 +597,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
               "textAlign": "left",
             }
           }
-          suppressHighlighting={true}
+          suppressHighlighting={false}
         >
           5 messages
         </Text>
@@ -619,7 +619,7 @@ exports[`Story Snapshots: Discussion should match snapshot 1`] = `
           "textAlign": "left",
         }
       }
-      suppressHighlighting={true}
+      suppressHighlighting={false}
     >
       January 1, 2024
     </Text>
@@ -934,7 +934,7 @@ exports[`Story Snapshots: GIF should match snapshot 1`] = `
             "textAlign": "left",
           }
         }
-        suppressHighlighting={true}
+        suppressHighlighting={false}
       >
         GIF
       </Text>
@@ -1056,7 +1056,7 @@ exports[`Story Snapshots: Item should match snapshot 1`] = `
                 "textAlign": "left",
               }
             }
-            suppressHighlighting={true}
+            suppressHighlighting={false}
           >
             Engineering (9 today)
           </Text>
@@ -3842,7 +3842,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
             "textAlign": "left",
           }
         }
-        suppressHighlighting={true}
+        suppressHighlighting={false}
       >
         2
       </Text>
@@ -3952,7 +3952,7 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
             "textAlign": "left",
           }
         }
-        suppressHighlighting={true}
+        suppressHighlighting={false}
       >
         1
       </Text>
@@ -5064,7 +5064,7 @@ exports[`Story Snapshots: Thread should match snapshot 1`] = `
           "textAlign": "left",
         }
       }
-      suppressHighlighting={true}
+      suppressHighlighting={false}
     >
       View thread
     </Text>
@@ -5354,7 +5354,7 @@ exports[`Story Snapshots: Time should match snapshot 1`] = `
       "textAlign": "left",
     }
   }
-  suppressHighlighting={true}
+  suppressHighlighting={false}
 >
   10:20 AM
 </Text>
@@ -5483,7 +5483,7 @@ exports[`Story Snapshots: Urls should match snapshot 1`] = `
           "textAlign": "left",
         }
       }
-      suppressHighlighting={true}
+      suppressHighlighting={false}
     >
       Rocket.Chat
     </Text>
@@ -5503,7 +5503,7 @@ exports[`Story Snapshots: Urls should match snapshot 1`] = `
           "textAlign": "left",
         }
       }
-      suppressHighlighting={true}
+      suppressHighlighting={false}
     >
       Have your own chat service on-premises or in the cloud
     </Text>
@@ -5580,7 +5580,7 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
           "textAlign": "left",
         }
       }
-      suppressHighlighting={true}
+      suppressHighlighting={false}
     >
       rocket.cat
     </Text>
@@ -5600,7 +5600,7 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
           "textAlign": "left",
         }
       }
-      suppressHighlighting={true}
+      suppressHighlighting={false}
     >
       10:20 AM
     </Text>

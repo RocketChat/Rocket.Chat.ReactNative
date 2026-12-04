@@ -40,6 +40,9 @@ const regularFace = { normal: 'Inter-Regular', italic: 'Inter-Regular_italic' };
 const boldFace = { normal: 'Inter-Bold', italic: 'Inter-Bold_italic' };
 
 const androidFaces = {
+	100: regularFace,
+	200: regularFace,
+	300: regularFace,
 	normal: regularFace,
 	400: regularFace,
 	500: { normal: 'Inter-Medium', italic: 'Inter-Medium_italic' },

@@ -29,12 +29,12 @@ const StyledText = styled(Text, {
 	} as const
 });
 
-const nativeOnlyTextStyle = StyleSheet.create({
+const androidTextStyle = StyleSheet.create({
 	text: { includeFontPadding: false }
 });
 
 export type TAppTextProps = GetProps<typeof StyledText>;
 
-export const AppText = ({ style, ...props }: TAppTextProps) => (
-	<StyledText style={[nativeOnlyTextStyle.text, style]} {...props} />
+export const AppText = ({ style, suppressHighlighting = false, ...props }: TAppTextProps) => (
+	<StyledText style={[androidTextStyle.text, style]} suppressHighlighting={suppressHighlighting} {...props} />
 );

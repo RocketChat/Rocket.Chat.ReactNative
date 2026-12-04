@@ -125,7 +125,7 @@ const CollapsibleQuote = ({ attachment }: IMessageReply) => {
 	};
 
 	const accentColors = getAccentColors(attachment.color);
-	const iconColor = accentColors ? attachment.color : theme.strokeMedium.val;
+	const iconColor = accentColors?.borderLeftColor ?? theme.strokeMedium.val;
 
 	return (
 		<QuoteButton
