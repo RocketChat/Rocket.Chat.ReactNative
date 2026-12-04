@@ -559,11 +559,7 @@ class VoipNotification(private val context: Context) {
             val callId = payload.callId
             val client = DDPClient()
             ddpRegistry.putClient(callId, client)
-            client.onDisconnected = {
-                if (isLiveClient(callId, client)) {
-                    ddpRegistry.stopClient(callId)
-                }
-            }
+            client.onDisconnected = { ddpRegistry.stopClientIfCurrent(callId, client) }
 
             if (BuildConfig.DEBUG) {
                 Log.d(TAG, "Starting DDP listener for call $callId")

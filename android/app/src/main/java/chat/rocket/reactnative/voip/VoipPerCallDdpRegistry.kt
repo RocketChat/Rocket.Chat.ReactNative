@@ -36,6 +36,14 @@ internal class VoipPerCallDdpRegistry<T : Any>(
         }
     }
 
+    fun stopClientIfCurrent(callId: String, client: T) {
+        synchronized(lock) {
+            if (clients[callId] !== client) return
+            loggedInCallIds.remove(callId)
+            clients.remove(callId)?.let(releaseClient)
+        }
+    }
+
     fun stopAllClients() {
         synchronized(lock) {
             loggedInCallIds.clear()

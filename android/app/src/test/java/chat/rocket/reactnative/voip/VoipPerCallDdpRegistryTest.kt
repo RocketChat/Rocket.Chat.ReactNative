@@ -74,4 +74,28 @@ class VoipPerCallDdpRegistryTest {
         reg.stopClient("callA")
         assertFalse(reg.isLoggedIn("callA"))
     }
+
+    @Test
+    fun `stopClientIfCurrent removes the matching client`() {
+        val (released, reg) = registry()
+        reg.putClient("callA", "clientA")
+        reg.markLoggedIn("callA")
+        reg.stopClientIfCurrent("callA", "clientA")
+        assertEquals(listOf("clientA"), released)
+        assertNull(reg.clientFor("callA"))
+        assertFalse(reg.isLoggedIn("callA"))
+    }
+
+    @Test
+    fun `stopClientIfCurrent keeps a replacement client`() {
+        val (released, reg) = registry()
+        reg.putClient("callA", "old")
+        reg.putClient("callA", "new")
+        reg.markLoggedIn("callA")
+        released.clear()
+        reg.stopClientIfCurrent("callA", "old")
+        assertTrue(released.isEmpty())
+        assertEquals("new", reg.clientFor("callA"))
+        assertTrue(reg.isLoggedIn("callA"))
+    }
 }
