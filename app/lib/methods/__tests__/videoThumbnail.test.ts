@@ -1,4 +1,6 @@
 jest.mock('expo-file-system/legacy', () => ({
+	documentDirectory: 'file:///documents/',
+	cacheDirectory: 'file:///cache/',
 	getInfoAsync: jest.fn(),
 	moveAsync: jest.fn()
 }));
@@ -60,6 +62,14 @@ describe('videoThumbnail', () => {
 		expect(mockGetThumbnailAsync).toHaveBeenCalledWith(VIDEO_A, expect.objectContaining({ time: 0 }));
 		expect(mockMoveAsync).toHaveBeenCalledWith({ from: expect.any(String), to: `${VIDEO_A}.thumbnail.jpg` });
 		expect(getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+	});
+
+	it('keeps the frame of a video the app may not write beside in the cache directory', async () => {
+		const pickedVideo = 'file:///tmp/picker/picked.mp4';
+
+		await expect(loadThumbnail(pickedVideo)).resolves.toBe('file:///cache/picked.mp4.thumbnail.jpg');
+
+		expect(mockMoveAsync).toHaveBeenCalledWith({ from: expect.any(String), to: 'file:///cache/picked.mp4.thumbnail.jpg' });
 	});
 
 	it('checks the disk and extracts once for concurrent and later callers', async () => {

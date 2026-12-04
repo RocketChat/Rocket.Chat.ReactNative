@@ -106,9 +106,9 @@ describe('createUploadRecord', () => {
 	it('creates a new record when none exists', async () => {
 		mockFind.mockRejectedValue(new Error('not found'));
 		const created = { id: uploadPath };
+		const createdFields: any = {};
 		mockCreate.mockImplementation((cb: (u: any) => void) => {
-			const u: any = {};
-			cb(u);
+			cb(createdFields);
 			return created;
 		});
 
@@ -116,5 +116,6 @@ describe('createUploadRecord', () => {
 
 		expect(path).toBe(uploadPath);
 		expect(record).toBe(created);
+		expect(createdFields.ts).toBeInstanceOf(Date);
 	});
 });

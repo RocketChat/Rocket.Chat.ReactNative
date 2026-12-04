@@ -166,6 +166,14 @@ describe('useMediaAutoDownload', () => {
 			expect(mockGetMediaCache).not.toHaveBeenCalled();
 		});
 
+		it('shows a local file at once, without the cache or a download', async () => {
+			const { result } = renderMediaHook({ file: { image_url: 'file:///tmp/pic.jpg' }, author: { _id: USER.id } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.currentFile.title_link).toBe('file:///tmp/pic.jpg');
+			expect(mockGetMediaCache).not.toHaveBeenCalled();
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
 		it('marks the file downloaded and updates title_link when a non-encrypted cache exists', async () => {
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });

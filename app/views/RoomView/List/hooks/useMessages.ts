@@ -40,7 +40,8 @@ export const useMessages = ({
 	showMessageInMainThread,
 	serverVersion,
 	hideSystemMessages,
-	t
+	t,
+	pendingMessages
 }: {
 	rid: string;
 	tmid?: string;
@@ -48,19 +49,21 @@ export const useMessages = ({
 	serverVersion: string | null;
 	hideSystemMessages: string[];
 	t: RoomType;
+	pendingMessages: TAnyMessageModel[];
 }) => {
 	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(EMPTY_WINDOW);
 	const olderThreadMessagesMissing = useSyncExternalStore(
 		subscribeThreadLoaded,
 		() => !!tmid && areOlderThreadMessagesMissing(tmid)
 	);
-	const messages = useMemo(() => {
-		const { rows, threadParent } = observedWindow;
-		return threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
-	}, [observedWindow, olderThreadMessagesMissing]);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [highTs, setHighTsState] = useState<number | null>(null);
+	const messages = useMemo(() => {
+		const { rows, threadParent } = observedWindow;
+		const windowRows = threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
+		return highTs == null && pendingMessages.length ? [...pendingMessages, ...windowRows] : windowRows;
+	}, [observedWindow, olderThreadMessagesMissing, highTs, pendingMessages]);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);

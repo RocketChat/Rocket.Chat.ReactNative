@@ -168,6 +168,8 @@ export const useMediaAutoDownload = ({
 		};
 		if (fileType === 'image' && isImageBase64(url)) {
 			dispatchDownloadEvent('cache_hit');
+		} else if (url.startsWith('file://')) {
+			updateCurrentFile(url);
 		} else {
 			handleCache();
 		}

@@ -49,6 +49,23 @@ export async function cancelUpload(item: TUploadModel, rid: string): Promise<voi
 	}
 }
 
+export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: string): Promise<void> => {
+	const staleUploads = uploads.filter(upload => !upload.error && !isUploadActive(upload.path, rid));
+	if (!staleUploads.length) {
+		return;
+	}
+	const db = database.active;
+	await db.write(async () => {
+		await db.batch(
+			...staleUploads.map(upload =>
+				upload.prepareUpdate(u => {
+					u.error = true;
+				})
+			)
+		);
+	});
+};
+
 export const persistUploadError = async (path: string, rid: string) => {
 	try {
 		const db = database.active;
@@ -102,6 +119,7 @@ export const createUploadRecord = async ({
 				uploadRecord = await uploadsCollection.create(u => {
 					u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
 					Object.assign(u, fileInfo);
+					u.ts = new Date();
 					if (tmid) {
 						u.tmid = tmid;
 					}
