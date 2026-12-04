@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -17,7 +17,7 @@ import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerS
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
-import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
+import { useRoomListInsets } from '../hooks/useRoomListInsets';
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<TAnyMessageModel>);
 
@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
 const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
-	const topInset = useContext(RoomTopInsetContext);
+	const { topInset, scrollViewTop, contentTopInset } = useRoomListInsets();
 	const wasScrolledPastLimit = useSharedValue(false);
 	const {
 		ts,
@@ -76,9 +76,11 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				testID='room-view-messages'
 				ref={flatListRef}
 				keyExtractor={item => item.id}
-				contentContainerStyle={[styles.contentContainer, { paddingBottom: topInset }]}
-				style={styles.list}
+				contentContainerStyle={[styles.contentContainer, { paddingBottom: contentTopInset }]}
+				style={[styles.list, { marginTop: scrollViewTop }]}
 				inverted
+				automaticallyAdjustsScrollIndicatorInsets={false}
+				scrollIndicatorInsets={{ bottom: contentTopInset }}
 				renderScrollComponent={
 					renderScrollComponent
 						? props => <InvertedScrollView {...props} exitFocusNativeId={MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID} />
