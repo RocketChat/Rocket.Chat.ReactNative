@@ -133815,26 +133815,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -134055,26 +134054,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -134295,26 +134293,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -134538,26 +134535,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -134778,26 +134774,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -135018,26 +135013,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -135258,26 +135252,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -135498,26 +135491,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -135738,26 +135730,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -135978,26 +135969,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -136218,26 +136208,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -136458,26 +136447,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -136698,26 +136686,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -136938,26 +136925,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -137178,26 +137164,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -137418,26 +137403,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -137658,26 +137642,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -137898,26 +137881,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -138138,26 +138120,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -138378,26 +138359,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -138618,26 +138598,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -138858,26 +138837,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -139098,26 +139076,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -139338,26 +139315,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -139578,26 +139554,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -139818,26 +139793,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -140058,26 +140032,25 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -140525,26 +140498,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -140765,26 +140737,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -141005,26 +140976,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -141248,26 +141218,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -141488,26 +141457,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -141728,26 +141696,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -141968,26 +141935,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -142208,26 +142174,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -142448,26 +142413,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -142688,26 +142652,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -142928,26 +142891,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -143168,26 +143130,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -143408,26 +143369,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -143648,26 +143608,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -143888,26 +143847,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -144128,26 +144086,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -144368,26 +144325,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -144608,26 +144564,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -144848,26 +144803,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -145088,26 +145042,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -145328,26 +145281,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -145568,26 +145520,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -145808,26 +145759,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -146048,26 +145998,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -146288,26 +146237,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text
@@ -146528,26 +146476,25 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
             <Text>
               <Text
                 onPress={[Function]}
-              >
-                <Text
-                  style={
+                style={
+                  [
                     {
                       "backgroundColor": "transparent",
-                      "color": "#1F2329",
                       "fontFamily": "Inter",
                       "fontSize": 16,
                       "fontVariant": [
                         "tabular-nums",
                       ],
-                      "fontWeight": 500,
-                      "includeFontPadding": false,
+                      "fontWeight": "500",
                       "textAlign": "left",
-                    }
-                  }
-                  suppressHighlighting={false}
-                >
-                  diego.mello
-                </Text>
+                    },
+                    {
+                      "color": "#1F2329",
+                    },
+                  ]
+                }
+              >
+                diego.mello
               </Text>
                
               <Text

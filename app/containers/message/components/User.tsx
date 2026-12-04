@@ -1,5 +1,5 @@
-import { Pressable, Text } from 'react-native';
-import { styled } from '@tamagui/core';
+import { Pressable, StyleSheet, Text } from 'react-native';
+import { styled, useTheme } from '@tamagui/core';
 
 import { type MessageTypesValues } from '~/definitions/IMessage';
 import { SubscriptionType } from '~/definitions/ISubscription';
@@ -11,6 +11,14 @@ import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsi
 import { useSetting } from '~/lib/hooks/useSetting';
 import { useIsOwnMessage, useMessageAuthor, useMessageGrouping, useMessageHeaderMeta } from '../stores/MessageStore';
 import { useNavToRoomInfo } from '../stores/MessageRoomStore';
+import sharedStyles from '~/views/Styles';
+
+const styles = StyleSheet.create({
+	infoMessageAuthor: {
+		fontSize: 16,
+		...sharedStyles.textMedium
+	}
+});
 
 const UserRow = styled(Row, {
 	flex: 1,
@@ -26,6 +34,7 @@ const TitlePressable = styled(Pressable, {
 });
 
 const User = () => {
+	const theme = useTheme();
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
 	const navToRoomInfo = useNavToRoomInfo();
 	const { isLargeFontScale } = useResponsiveLayout();
@@ -59,10 +68,8 @@ const User = () => {
 
 		if (messageHaveAuthorName(type as MessageTypesValues)) {
 			return (
-				<Text onPress={onUserPress}>
-					<AppText weight='medium' fontSize='lg' color='fontTitlesLabels'>
-						{textContent}
-					</AppText>
+				<Text style={[styles.infoMessageAuthor, { color: theme.fontTitlesLabels.val }]} onPress={onUserPress}>
+					{textContent}
 				</Text>
 			);
 		}
