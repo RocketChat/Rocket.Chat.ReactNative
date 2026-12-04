@@ -243,6 +243,33 @@ class DDPClientTest {
     }
 
     @Test
+    fun `a stale socket's connected frame does not complete the handshake`() {
+        val client = DDPClient()
+        client.testSetActiveWebSocket(StubWebSocket())
+        val outcomes = mutableListOf<Boolean>()
+        client.testStartConnectTimeout(10_000) { outcomes.add(it) }
+
+        client.SocketListener {}.onMessage(StubWebSocket(), """{"msg":"connected"}""")
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(emptyList<Boolean>(), outcomes)
+    }
+
+    @Test
+    fun `a socket failure during the handshake fails the connect right away`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        val outcomes = mutableListOf<Boolean>()
+        client.testStartConnectTimeout(10_000) { outcomes.add(it) }
+
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf(false), outcomes)
+    }
+
+    @Test
     fun `disconnect clears onDisconnected`() {
         val client = DDPClient()
         val socket = StubWebSocket()
