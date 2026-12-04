@@ -167,4 +167,61 @@ class DDPClientTest {
         looper.idleFor(11_000, TimeUnit.MILLISECONDS)
         assertEquals(listOf(false), cb2Outcomes)
     }
+    @Test
+    fun `socket closed after connect notifies onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.testDeliverSocketClosed(socket)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, disconnects)
+    }
+
+    @Test
+    fun `socket failure after connect notifies onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.testDeliverSocketFailure(socket)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, disconnects)
+    }
+
+    @Test
+    fun `stale socket close does not notify onDisconnected`() {
+        val client = DDPClient()
+        client.testSetActiveWebSocket(StubWebSocket())
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.testDeliverSocketClosed(StubWebSocket())
+        client.testDeliverSocketFailure(StubWebSocket())
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, disconnects)
+    }
+
+    @Test
+    fun `disconnect clears onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.disconnect()
+        client.testSetActiveWebSocket(socket)
+        client.testDeliverSocketClosed(socket)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, disconnects)
+    }
 }
