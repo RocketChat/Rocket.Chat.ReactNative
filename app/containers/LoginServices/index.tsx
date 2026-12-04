@@ -7,9 +7,6 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { COLLAPSED_SERVICE_ROWS, SERVICES_COLLAPSED_HEIGHT, SERVICE_HEIGHT } from './styles';
 import ServicesSeparator from './ServicesSeparator';
 import ServiceList from './ServiceList';
-import { type IItemService } from './interfaces';
-
-const isShownAsNativeButton = (service: IItemService) => service.authType !== 'not_supported' && !service.hideButtonOnMobile;
 
 const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 	const [collapsed, setCollapsed] = useState(true);
@@ -25,7 +22,7 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 	const server = useAppSelector(state => state.server.server);
 	const allServices = useAppSelector(state => state.login.services as IServices, shallowEqual);
 	const filteredServices = Object.fromEntries(
-		Object.entries(allServices).filter(([, service]) => isShownAsNativeButton(service))
+		Object.entries(allServices).filter(([, service]) => !service.hideButtonOnMobile)
 	) as IServices;
 	const { length } = Object.values(filteredServices);
 	const enableLoginOnWebButton = Object.values(allServices).length > length;

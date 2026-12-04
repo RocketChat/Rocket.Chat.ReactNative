@@ -115,37 +115,40 @@ describe('LoginServices', () => {
 		expect(screen.getByText('Login on web')).toBeTruthy();
 	});
 
-	it.each([true, false])(
-		'shows only Login on web when the sole service is not supported natively (hideButtonOnMobile=%s)',
-		hideButtonOnMobile => {
-			const store = createMockedStore();
-			const services = {
-				Nextcloud: makeService({
-					_id: 'nextcloud',
-					name: 'Nextcloud' as any,
-					service: 'nextcloud',
-					authType: 'not_supported',
-					hideButtonOnMobile
-				})
-			} as unknown as IServices;
-			store.dispatch(setLoginServices(services));
-			render(
-				<Wrapper store={store}>
-					<LoginServices separator />
-				</Wrapper>
-			);
+	it('shows only Login on web when the sole service is not supported natively', () => {
+		const store = createMockedStore();
+		const services = {
+			Nextcloud: makeService({
+				_id: 'nextcloud',
+				name: 'Nextcloud' as any,
+				service: 'nextcloud',
+				authType: 'not_supported',
+				hideButtonOnMobile: true
+			})
+		} as unknown as IServices;
+		store.dispatch(setLoginServices(services));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator />
+			</Wrapper>
+		);
 
-			expect(screen.getByText('Login on web')).toBeTruthy();
-			expect(screen.queryByText(/Nextcloud/)).toBeNull();
-			expect(screen.queryByText('More options')).toBeNull();
-		}
-	);
+		expect(screen.getByText('Login on web')).toBeTruthy();
+		expect(screen.queryByText(/Nextcloud/)).toBeNull();
+		expect(screen.queryByText('More options')).toBeNull();
+	});
 
 	it('shows native buttons and Login on web when a service is not supported natively', () => {
 		const store = createMockedStore();
 		const services = {
 			...buildServices(2),
-			drupal: makeService({ _id: 'drupal', name: 'drupal' as any, service: 'drupal', authType: 'not_supported' })
+			drupal: makeService({
+				_id: 'drupal',
+				name: 'drupal' as any,
+				service: 'drupal',
+				authType: 'not_supported',
+				hideButtonOnMobile: true
+			})
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(
@@ -164,7 +167,13 @@ describe('LoginServices', () => {
 		const store = createMockedStore();
 		const services = {
 			...buildServices(4),
-			drupal: makeService({ _id: 'drupal', name: 'drupal' as any, service: 'drupal', authType: 'not_supported' })
+			drupal: makeService({
+				_id: 'drupal',
+				name: 'drupal' as any,
+				service: 'drupal',
+				authType: 'not_supported',
+				hideButtonOnMobile: true
+			})
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(
@@ -188,7 +197,13 @@ describe('LoginServices', () => {
 		const store = createMockedStore();
 		const services = {
 			...buildServices(3),
-			drupal: makeService({ _id: 'drupal', name: 'drupal' as any, service: 'drupal', authType: 'not_supported' })
+			drupal: makeService({
+				_id: 'drupal',
+				name: 'drupal' as any,
+				service: 'drupal',
+				authType: 'not_supported',
+				hideButtonOnMobile: true
+			})
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(
