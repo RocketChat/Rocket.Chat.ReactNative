@@ -148,7 +148,7 @@ describe('determineAuthType', () => {
 	});
 
 	describe('oauth_custom', () => {
-		it('should return oauth_custom when custom is true and showButton is not false', () => {
+		it('should return oauth_custom when custom is true', () => {
 			const services: IServices = {
 				name: 'custom-service',
 				custom: true,
@@ -161,7 +161,7 @@ describe('determineAuthType', () => {
 			expect(result).toBe('oauth_custom');
 		});
 
-		it('should return oauth_custom when custom is true and showButton is undefined (not false)', () => {
+		it('should return oauth_custom when custom is true and showButton is undefined', () => {
 			const services: IServices = {
 				name: 'custom-service',
 				custom: true,
@@ -172,19 +172,6 @@ describe('determineAuthType', () => {
 
 			const result = determineAuthType(services);
 			expect(result).toBe('oauth_custom');
-		});
-
-		it('should not return oauth_custom when custom is true but showButton is false', () => {
-			const services: IServices = {
-				name: 'custom-service',
-				custom: true,
-				showButton: false,
-				buttonLabelText: 'Custom Login',
-				service: 'saml'
-			};
-
-			const result = determineAuthType(services);
-			expect(result).toBe('saml'); // Should continue to next conditions
 		});
 
 		it('should not return oauth_custom when custom is false', () => {

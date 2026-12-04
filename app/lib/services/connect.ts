@@ -486,11 +486,11 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 const isHiddenCustomService = ({ custom, showButton }: IServices) => custom && showButton === false;
 
 function determineAuthType(services: IServices) {
-	const { name, custom, showButton, service } = services;
+	const { name, custom, service } = services;
 
 	const authName = name || service;
 
-	if (custom && showButton !== false) {
+	if (custom) {
 		return 'oauth_custom';
 	}
 
