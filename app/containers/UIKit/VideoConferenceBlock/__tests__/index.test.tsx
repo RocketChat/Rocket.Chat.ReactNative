@@ -62,13 +62,21 @@ describe('VideoConferenceBlock', () => {
 		expect(mockedGet).toHaveBeenCalledTimes(1);
 	});
 
-	it('reloads the call info when its room reconnects', async () => {
+	it('reloads the call info when the room reconnects', async () => {
 		mockedGet.mockResolvedValueOnce(calling).mockResolvedValueOnce(started);
 		renderBlock();
 		await screen.findByText('Waiting for answer');
 
-		act(() => emitter.emit('roomReconnected', 'other-rid'));
-		expect(mockedGet).toHaveBeenCalledTimes(1);
+		act(() => emitter.emit('roomReconnected', 'rid1'));
+
+		await waitFor(() => expect(screen.getByText('Join')).toBeTruthy());
+		expect(mockedGet).toHaveBeenCalledTimes(2);
+	});
+
+	it('reloads on reconnect a card whose first load failed', async () => {
+		mockedGet.mockRejectedValueOnce({ success: false, error: 'offline' }).mockResolvedValueOnce(started);
+		renderBlock();
+		await screen.findByText('Waiting for server connection');
 
 		act(() => emitter.emit('roomReconnected', 'rid1'));
 

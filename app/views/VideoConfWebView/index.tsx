@@ -5,24 +5,16 @@ import { StyleSheet } from 'react-native';
 import WebView from 'react-native-webview';
 import { type ShouldStartLoadRequest } from 'react-native-webview/lib/WebViewTypes';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { URL } from 'react-native-url-polyfill';
 
 import SafeAreaView from '~/containers/SafeAreaView';
 import I18n from '~/i18n';
 import { userAgent } from '~/lib/constants/userAgent';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { isSameOrigin } from '~/lib/methods/helpers/getOrigin';
 import openLink from '~/lib/methods/helpers/openLink';
 import { type InsideStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
-
-const isSameOrigin = (target: string, base: string): boolean => {
-	try {
-		return new URL(target).origin === new URL(base).origin;
-	} catch {
-		return false;
-	}
-};
 
 const VideoConfWebView = (): ReactElement => {
 	const {
