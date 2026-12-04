@@ -160,6 +160,30 @@ describe('LoginServices', () => {
 		expect(screen.queryByText(/drupal/i)).toBeNull();
 	});
 
+	it('keeps the collapsed list at three rows when Login on web shows above native buttons', () => {
+		const store = createMockedStore();
+		const services = {
+			...buildServices(4),
+			drupal: makeService({ _id: 'drupal', name: 'drupal' as any, service: 'drupal', authType: 'not_supported' })
+		} as unknown as IServices;
+		store.dispatch(setLoginServices(services));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator />
+			</Wrapper>
+		);
+
+		expect(screen.getByText('Login on web')).toBeTruthy();
+		expect(screen.getByText('Continue with Github')).toBeTruthy();
+		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
+		expect(screen.queryByText('Continue with Google')).toBeNull();
+
+		fireEvent.press(screen.getByText('More options'));
+
+		expect(screen.getByText('Continue with Google')).toBeTruthy();
+		expect(screen.getByText('Continue with Facebook')).toBeTruthy();
+	});
+
 	it('does not show Login_on_web button when no services are hidden', () => {
 		const store = createMockedStore();
 		store.dispatch(setLoginServices(buildServices(2)));
