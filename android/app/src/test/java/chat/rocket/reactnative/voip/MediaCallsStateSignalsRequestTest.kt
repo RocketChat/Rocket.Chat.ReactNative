@@ -1,8 +1,8 @@
 package chat.rocket.reactnative.voip
 
+import chat.rocket.reactnative.voip.MediaCallsStateSignalsRequest.CallState
 import org.json.JSONArray
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -12,30 +12,37 @@ import org.robolectric.annotation.Config
 @Config(sdk = [28])
 class MediaCallsStateSignalsRequestTest {
 
-    private fun signals(json: String) = JSONArray(json)
+    private fun state(json: String) = MediaCallsStateSignalsRequest.callState(JSONArray(json), "c1", "me")
 
     @Test
-    fun `a call with only its new signal is ringing`() {
-        val s = signals("""[{"type":"new","callId":"c1"},{"type":"remote-sdp","callId":"c1"}]""")
-        assertTrue(MediaCallsStateSignalsRequest.isRinging(s, "c1"))
+    fun `a call with no notification signal is ringing`() {
+        assertEquals(CallState.RINGING, state("""[{"type":"new","callId":"c1"},{"type":"remote-sdp","callId":"c1"}]"""))
     }
 
     @Test
     fun `a hung-up call has no signals`() {
-        assertFalse(MediaCallsStateSignalsRequest.isRinging(signals("[]"), "c1"))
-    }
-
-    @Test
-    fun `an accepted or active call is not ringing`() {
-        val accepted = signals("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"accepted"}]""")
-        val active = signals("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"active"}]""")
-        assertFalse(MediaCallsStateSignalsRequest.isRinging(accepted, "c1"))
-        assertFalse(MediaCallsStateSignalsRequest.isRinging(active, "c1"))
+        assertEquals(CallState.ENDED, state("[]"))
     }
 
     @Test
     fun `signals of another call do not count`() {
-        val s = signals("""[{"type":"new","callId":"c2"}]""")
-        assertFalse(MediaCallsStateSignalsRequest.isRinging(s, "c1"))
+        assertEquals(CallState.ENDED, state("""[{"type":"new","callId":"c2"}]"""))
+    }
+
+    @Test
+    fun `a hangup notification ends the call`() {
+        assertEquals(CallState.ENDED, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"hangup","signedContractId":"me"}]"""))
+    }
+
+    @Test
+    fun `a call accepted on another device ends here`() {
+        assertEquals(CallState.ENDED, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"accepted","signedContractId":"other"}]"""))
+        assertEquals(CallState.ENDED, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"active","signedContractId":"other"}]"""))
+    }
+
+    @Test
+    fun `a call accepted on this device is left alone`() {
+        assertEquals(CallState.ANSWERED_HERE, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"accepted","signedContractId":"me"}]"""))
+        assertEquals(CallState.ANSWERED_HERE, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"active","signedContractId":"me"}]"""))
     }
 }

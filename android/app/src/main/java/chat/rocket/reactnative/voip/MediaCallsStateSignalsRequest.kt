@@ -63,14 +63,23 @@ object MediaCallsStateSignalsRequest {
         })
     }
 
+    enum class CallState { RINGING, ENDED, ANSWERED_HERE }
+
     /**
      * The server replays nothing for a hung-up call, and adds a `notification` signal once the call
-     * is accepted or active. A call still ringing has signals but no notification.
+     * is accepted or active, signed by the device that answered it.
      */
-    fun isRinging(signals: JSONArray, callId: String): Boolean {
+    fun callState(signals: JSONArray, callId: String, contractId: String): CallState {
         val forCall = (0 until signals.length())
             .mapNotNull { signals.optJSONObject(it) }
             .filter { it.optString("callId") == callId }
-        return forCall.isNotEmpty() && forCall.none { it.optString("type") == "notification" }
+        if (forCall.isEmpty()) return CallState.ENDED
+        val notifications = forCall.filter { it.optString("type") == "notification" }
+        if (notifications.isEmpty()) return CallState.RINGING
+        val endedOrElsewhere = notifications.any {
+            val signer = it.optString("signedContractId")
+            it.optString("notification") == "hangup" || (signer.isNotEmpty() && signer != contractId)
+        }
+        return if (endedOrElsewhere) CallState.ENDED else CallState.ANSWERED_HERE
     }
 }

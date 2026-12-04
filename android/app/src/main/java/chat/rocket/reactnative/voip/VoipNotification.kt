@@ -644,12 +644,13 @@ class VoipNotification(private val context: Context) {
                             return@subscribe
                         }
                         // A hang-up sent before the subscription existed is never delivered on it.
-                        MediaCallsStateSignalsRequest.fetch(payload.host, deviceId(context)) { signals ->
-                            when {
-                                signals == null -> Unit
-                                MediaCallsStateSignalsRequest.isRinging(signals, callId) ->
-                                    ddpRegistry.markSubscribed(callId, client)
-                                else -> dismissEndedCall(context.applicationContext, payload, client)
+                        val contractId = deviceId(context)
+                        MediaCallsStateSignalsRequest.fetch(payload.host, contractId) { signals ->
+                            if (signals == null) return@fetch
+                            when (MediaCallsStateSignalsRequest.callState(signals, callId, contractId)) {
+                                MediaCallsStateSignalsRequest.CallState.RINGING -> ddpRegistry.markSubscribed(callId, client)
+                                MediaCallsStateSignalsRequest.CallState.ENDED -> dismissEndedCall(context.applicationContext, payload, client)
+                                MediaCallsStateSignalsRequest.CallState.ANSWERED_HERE -> Unit
                             }
                         }
                     }
