@@ -467,12 +467,7 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 
 			const loginServicesReducer = loginServices.reduce((ret: IServices[], item: IServices) => {
 				const name = item.name || item.buttonLabelText || item.service;
-				const authType = determineAuthType(item);
-
-				if (authType !== 'not_supported') {
-					ret[name as unknown as number] = { ...item, name, authType };
-				}
-
+				ret[name as unknown as number] = { ...item, name, authType: determineAuthType(item) };
 				return ret;
 			}, {});
 			store.dispatch(setLoginServices(loginServicesReducer));

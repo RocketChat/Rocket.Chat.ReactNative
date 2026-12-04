@@ -1,8 +1,8 @@
-import { connect, determineAuthType, disconnect, login, loginTOTP } from '../connect';
+import { connect, determineAuthType, disconnect, getLoginServices, login, loginTOTP } from '../connect';
 import { mediaSessionInstance } from '../voip/MediaSessionInstance';
 import { useAppsStore } from '../../apps/appsStore';
 import { pendingHangups } from '../voip/pendingHangups';
-import { setUser } from '~/actions/login';
+import { setLoginServices, setUser } from '~/actions/login';
 import database from '../../database';
 
 jest.mock('../voip/MediaSessionInstance', () => ({
@@ -101,6 +101,12 @@ jest.mock('../twoFactor/twoFactor', () => ({
 jest.mock('../../methods/helpers/log', () => ({
 	__esModule: true,
 	default: (...args: unknown[]) => mockLog(...args)
+}));
+
+const mockFetchForWorkspace = jest.fn<Promise<{ json: () => unknown }>, [string, string, unknown]>();
+jest.mock('../../methods/serverBasicAuth', () => ({
+	...jest.requireActual('../../methods/serverBasicAuth'),
+	fetchForWorkspace: (server: string, url: string, options: unknown) => mockFetchForWorkspace(server, url, options)
 }));
 
 const flushMicrotasks = async (): Promise<void> => {
@@ -722,4 +728,57 @@ describe('loginTOTP', () => {
 
 		expect(mockSdkLogin).toHaveBeenLastCalledWith({ user: 'user', password: 'password', code: '123456' });
 	}, 2000);
+});
+
+describe('getLoginServices', () => {
+	const SERVER = 'https://open.rocket.chat';
+	const respondWith = (services: Record<string, unknown>[]) =>
+		mockFetchForWorkspace.mockResolvedValueOnce({ json: () => ({ success: true, services }) });
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	it('keeps a service the app cannot show natively, marked not_supported', async () => {
+		respondWith([{ _id: 'nextcloud', service: 'nextcloud', buttonLabelText: 'Nextcloud', hideButtonOnMobile: true }]);
+
+		await getLoginServices(SERVER);
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(
+			setLoginServices({
+				Nextcloud: {
+					_id: 'nextcloud',
+					service: 'nextcloud',
+					buttonLabelText: 'Nextcloud',
+					hideButtonOnMobile: true,
+					name: 'Nextcloud',
+					authType: 'not_supported'
+				}
+			})
+		);
+	});
+
+	it('keeps native and unsupported services side by side', async () => {
+		respondWith([
+			{ _id: 'github', name: 'github', service: 'github' },
+			{ _id: 'drupal', name: 'drupal', service: 'drupal' }
+		]);
+
+		await getLoginServices(SERVER);
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(
+			setLoginServices({
+				github: { _id: 'github', name: 'github', service: 'github', authType: 'oauth' },
+				drupal: { _id: 'drupal', name: 'drupal', service: 'drupal', authType: 'not_supported' }
+			})
+		);
+	});
+
+	it('clears the services when the server answers without them', async () => {
+		mockFetchForWorkspace.mockResolvedValueOnce({ json: () => ({ success: false }) });
+
+		await getLoginServices(SERVER);
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(setLoginServices({}));
+	});
 });

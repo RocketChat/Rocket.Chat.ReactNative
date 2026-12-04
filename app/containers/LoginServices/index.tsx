@@ -7,6 +7,9 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { SERVICES_COLLAPSED_HEIGHT, SERVICE_HEIGHT } from './styles';
 import ServicesSeparator from './ServicesSeparator';
 import ServiceList from './ServiceList';
+import { type IItemService } from './interfaces';
+
+const isShownAsNativeButton = (service: IItemService) => service.authType !== 'not_supported' && !service.hideButtonOnMobile;
 
 const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 	const [collapsed, setCollapsed] = useState(true);
@@ -22,10 +25,9 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 	const server = useAppSelector(state => state.server.server);
 	const allServices = useAppSelector(state => state.login.services as IServices, shallowEqual);
 	const filteredServices = Object.fromEntries(
-		Object.entries(allServices).filter(([, service]) => !service.hideButtonOnMobile)
+		Object.entries(allServices).filter(([, service]) => isShownAsNativeButton(service))
 	) as IServices;
 	const { length } = Object.values(filteredServices);
-	// If server returns any of the services with hideButtonOnMobile, we need to show login on web button
 	const enableLoginOnWebButton = Object.values(allServices).length > length;
 	const totalServices = length + Number(enableLoginOnWebButton);
 	const heightButtons = useSharedValue(SERVICES_COLLAPSED_HEIGHT);
