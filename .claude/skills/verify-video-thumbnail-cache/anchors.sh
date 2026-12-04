@@ -43,7 +43,7 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|if (!isExtracting) {"
 	"app/lib/methods/videoThumbnail.ts|startNextExtraction();"
 	"app/lib/methods/videoThumbnail.ts|? \`\${videoUri}.thumbnail.jpg\`"
-	"app/lib/methods/videoThumbnail.ts|: \`\${FileSystem.cacheDirectory}\${videoUri.split('/').pop()}.thumbnail.jpg\`;"
+	"app/lib/methods/videoThumbnail.ts|: \`\${FileSystem.cacheDirectory}\${sha256(videoUri)}.thumbnail.jpg\`;"
 	"app/lib/methods/videoThumbnail.ts|const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });"
 	"app/lib/methods/videoThumbnail.ts|await FileSystem.moveAsync({ from: uri, to: thumbnailPath });"
 	"app/lib/methods/handleMediaDownload.ts|await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);"
@@ -57,7 +57,7 @@ ANCHORS=(
 	"app/views/RoomView/List/hooks/useMessagesOnScreen.ts|if (isViewable && item) {"
 	"app/views/RoomView/List/hooks/useMessagesOnScreen.ts|onScreenMessageIds.add(item.id);"
 	"app/views/RoomView/List/components/List.tsx|const [viewabilityConfigCallbackPairs] = useState(() => [...floatingDateViewabilityPairs, messagesOnScreenViewabilityPair]);"
-	"app/containers/message/components/Attachments/Video.tsx|if (!localUri?.startsWith('file://')) {"
+	"app/containers/message/components/Attachments/Video.tsx|if (!localUri || !isLocalFileUri(localUri)) {"
 	"app/containers/message/components/Attachments/Video.tsx|const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);"
 	"app/containers/message/components/Attachments/Video.tsx|return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;"
 	"app/containers/message/components/Attachments/Video.tsx|const messageId = useMessageId();"
@@ -66,7 +66,7 @@ ANCHORS=(
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|setFileOverrides(prev => ({ ...prev, title_link: uri }));"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (result?.exists && !isEncrypted) {"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isCached = await checkCache();"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (url.startsWith('file://')) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (isLocalFileUri(url)) {"
 	"app/lib/methods/handleMediaDownload.ts|downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {"
 	"app/lib/methods/handleMediaDownload.ts|const file = await getFileInfoAsync(filePath);"
 	"app/lib/methods/handleMediaDownload.ts|await FileSystem.deleteAsync(path, { idempotent: true });"
@@ -94,8 +94,8 @@ check_anchors() {
 		STATUS=1
 	fi
 
-	if ! grep -A1 -F "} else if (url.startsWith('file://')) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "updateCurrentFile(url);"; then
-		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a file:// url no longer goes straight to updateCurrentFile(url)"
+	if ! grep -A1 -F "} else if (isLocalFileUri(url)) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "updateCurrentFile(url);"; then
+		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a local file url no longer goes straight to updateCurrentFile(url)"
 		STATUS=1
 	fi
 }
