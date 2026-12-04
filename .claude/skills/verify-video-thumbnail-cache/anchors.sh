@@ -42,6 +42,7 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|Promise.resolve().then(task).then(resolve, reject).finally(startNextExtraction);"
 	"app/lib/methods/videoThumbnail.ts|if (!isExtracting) {"
 	"app/lib/methods/videoThumbnail.ts|startNextExtraction();"
+	"app/lib/methods/videoThumbnail.ts|[FileSystem.documentDirectory, FileSystem.cacheDirectory].some(directory => directory && videoUri.startsWith(directory));"
 	"app/lib/methods/videoThumbnail.ts|? \`\${videoUri}.thumbnail.jpg\`"
 	"app/lib/methods/videoThumbnail.ts|: \`\${FileSystem.cacheDirectory}\${sha256(videoUri)}.thumbnail.jpg\`;"
 	"app/lib/methods/videoThumbnail.ts|const { uri } = await getThumbnailAsync(videoUri, { time: 0, quality: THUMBNAIL_QUALITY });"
@@ -59,7 +60,6 @@ ANCHORS=(
 	"app/views/RoomView/List/components/List.tsx|const [viewabilityConfigCallbackPairs] = useState(() => [...floatingDateViewabilityPairs, messagesOnScreenViewabilityPair]);"
 	"app/containers/message/components/Attachments/Video.tsx|if (!localUri || !isLocalFileUri(localUri)) {"
 	"app/lib/methods/helpers/formatAttachmentUrl.ts|export const isLocalFileUri = (uri: string): boolean => uri.startsWith('file://') || uri.startsWith('content://');"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (isLocalFileUri(url)) {"
 	"app/containers/message/components/Attachments/Video.tsx|const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);"
 	"app/containers/message/components/Attachments/Video.tsx|return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;"
 	"app/containers/message/components/Attachments/Video.tsx|const messageId = useMessageId();"
@@ -68,10 +68,13 @@ ANCHORS=(
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|setFileOverrides(prev => ({ ...prev, title_link: uri }));"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (result?.exists && !isEncrypted) {"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isCached = await checkCache();"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (isLocalFileUri(url)) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isPendingUpload = !!originalUrl && isLocalFileUri(originalUrl);"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (isPendingUpload) {"
 	"app/lib/methods/handleMediaDownload.ts|downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {"
 	"app/lib/methods/handleMediaDownload.ts|const file = await getFileInfoAsync(filePath);"
 	"app/lib/methods/handleMediaDownload.ts|await FileSystem.deleteAsync(path, { idempotent: true });"
+	"app/views/RoomView/List/uploadToTempMessage.ts|const toFileUri = (path: string): string => (path.startsWith('/') ? \`file://\${path}\` : path);"
+	"app/views/RoomView/List/uploadToTempMessage.ts|return { ...base, video_url: uri, video_type: upload.type, video_size: upload.size };"
 	"app/lib/methods/clearCache.ts|await deleteMediaFiles(server);"
 	"app/lib/methods/clearCache.ts|resetVideoThumbnails();"
 )
@@ -96,8 +99,8 @@ check_anchors() {
 		STATUS=1
 	fi
 
-	if ! grep -A1 -F "} else if (isLocalFileUri(url)) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "updateCurrentFile(url);"; then
-		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a local file url no longer goes straight to updateCurrentFile(url)"
+	if ! grep -A1 -F "} else if (isPendingUpload) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "updateCurrentFile(url);"; then
+		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a pending upload no longer goes straight to updateCurrentFile(url)"
 		STATUS=1
 	fi
 }
