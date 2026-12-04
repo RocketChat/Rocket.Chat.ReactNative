@@ -1,10 +1,10 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 
-import NativePushNotificationModule from '../native/NativePushNotificationAndroid';
-import { removeAllNotifications, setNotificationsBadgeCount } from './push';
+import NativePushNotificationModule from '../../native/NativePushNotificationAndroid';
+import { removeAllNotifications, setNotificationsBadgeCount } from '../push';
 
-jest.mock('../native/NativePushNotificationAndroid', () => ({
+jest.mock('../../native/NativePushNotificationAndroid', () => ({
 	__esModule: true,
 	default: {
 		getPendingNotification: jest.fn(() => Promise.resolve(null)),
