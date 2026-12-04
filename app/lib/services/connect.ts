@@ -37,12 +37,13 @@ import { normalizeStatusExpiresAt } from '../methods/helpers/normalizeStatusExpi
 import { fetchForWorkspace, withBasicAuth } from '../methods/serverBasicAuth';
 
 interface IServices {
-	[index: string]: string | boolean;
+	[index: string]: string | boolean | undefined;
 	name: string;
 	custom: boolean;
 	showButton: boolean;
 	buttonLabelText: string;
 	service: string;
+	hideButtonOnMobile?: boolean;
 }
 
 let connectingListener: any;
@@ -454,17 +455,7 @@ async function getWebsocketInfo({
 	};
 }
 
-const LOGIN_ON_WEB_MIN_SERVER_VERSION = '8.6.0';
-
-async function getLoginServices({
-	server,
-	serverVersion,
-	signal
-}: {
-	server: string;
-	serverVersion: string;
-	signal?: AbortSignal;
-}) {
+async function getLoginServices(server: string, signal?: AbortSignal) {
 	try {
 		const loginServicesResult = await fetchForWorkspace(server, `${server}/api/v1/settings.oauth`, { signal }).then(response =>
 			response.json()
@@ -472,7 +463,6 @@ async function getLoginServices({
 
 		if (loginServicesResult.success && loginServicesResult.services) {
 			const services: IServices[] = loginServicesResult.services;
-			const supportsLoginOnWeb = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', LOGIN_ON_WEB_MIN_SERVER_VERSION);
 			const loginServices = Object.fromEntries(
 				services
 					.filter(service => !isHiddenCustomService(service))
@@ -481,7 +471,7 @@ async function getLoginServices({
 						name: service.name || service.buttonLabelText || service.service,
 						authType: determineAuthType(service)
 					}))
-					.filter(service => supportsLoginOnWeb || service.authType !== 'not_supported')
+					.filter(service => service.authType !== 'not_supported' || service.hideButtonOnMobile)
 					.map(service => [service.name, service])
 			);
 			store.dispatch(setLoginServices(loginServices));

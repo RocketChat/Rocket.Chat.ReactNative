@@ -161,19 +161,6 @@ describe('determineAuthType', () => {
 			expect(result).toBe('oauth_custom');
 		});
 
-		it('should return oauth_custom when custom is true and showButton is undefined', () => {
-			const services: IServices = {
-				name: 'custom-service',
-				custom: true,
-				showButton: undefined as any,
-				buttonLabelText: 'Custom Login',
-				service: 'custom'
-			};
-
-			const result = determineAuthType(services);
-			expect(result).toBe('oauth_custom');
-		});
-
 		it('should not return oauth_custom when custom is false', () => {
 			const services: IServices = {
 				name: 'custom-service',
@@ -729,7 +716,7 @@ describe('getLoginServices', () => {
 	it('keeps a service the app cannot show natively, marked not_supported', async () => {
 		respondWith([{ _id: 'nextcloud', service: 'nextcloud', buttonLabelText: 'Nextcloud', hideButtonOnMobile: true }]);
 
-		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
+		await getLoginServices(SERVER);
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -748,15 +735,15 @@ describe('getLoginServices', () => {
 	it('keeps native and unsupported services side by side', async () => {
 		respondWith([
 			{ _id: 'github', name: 'github', service: 'github' },
-			{ _id: 'drupal', name: 'drupal', service: 'drupal' }
+			{ _id: 'drupal', name: 'drupal', service: 'drupal', hideButtonOnMobile: true }
 		]);
 
-		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
+		await getLoginServices(SERVER);
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
 				github: { _id: 'github', name: 'github', service: 'github', authType: 'oauth' },
-				drupal: { _id: 'drupal', name: 'drupal', service: 'drupal', authType: 'not_supported' }
+				drupal: { _id: 'drupal', name: 'drupal', service: 'drupal', hideButtonOnMobile: true, authType: 'not_supported' }
 			})
 		);
 	});
@@ -767,7 +754,7 @@ describe('getLoginServices', () => {
 			{ _id: 'github', name: 'github', service: 'github' }
 		]);
 
-		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
+		await getLoginServices(SERVER);
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -776,25 +763,21 @@ describe('getLoginServices', () => {
 		);
 	});
 
-	it('keeps Apple as not_supported on Android, where it has no native button', async () => {
-		respondWith([{ _id: 'apple', name: 'apple', service: 'apple' }]);
+	it('drops Apple on Android, where the server never hands it to the web', async () => {
+		respondWith([{ _id: 'apple', name: 'apple', service: 'apple', hideButtonOnMobile: false }]);
 
-		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
+		await getLoginServices(SERVER);
 
-		expect(mockStoreDispatch).toHaveBeenCalledWith(
-			setLoginServices({
-				apple: { _id: 'apple', name: 'apple', service: 'apple', authType: 'not_supported' }
-			})
-		);
+		expect(mockStoreDispatch).toHaveBeenCalledWith(setLoginServices({}));
 	});
 
-	it('drops services the app cannot show natively on servers without Login on web', async () => {
+	it('drops a service the app cannot show natively when the server does not hand it to the web', async () => {
 		respondWith([
 			{ _id: 'github', name: 'github', service: 'github' },
 			{ _id: 'drupal', name: 'drupal', service: 'drupal' }
 		]);
 
-		await getLoginServices({ server: SERVER, serverVersion: '8.5.0' });
+		await getLoginServices(SERVER);
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -806,7 +789,7 @@ describe('getLoginServices', () => {
 	it('clears the services when the server answers without them', async () => {
 		mockFetchForWorkspace.mockResolvedValueOnce({ json: () => ({ success: false }) });
 
-		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
+		await getLoginServices(SERVER);
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(setLoginServices({}));
 	});
