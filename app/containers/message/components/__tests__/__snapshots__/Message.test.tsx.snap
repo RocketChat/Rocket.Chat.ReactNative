@@ -24499,17 +24499,27 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
       </View>
       <View
         style={
-          [
-            {
-              "flex": 1,
-              "height": 1,
-            },
-            {
-              "backgroundColor": "#EBECEF",
-            },
-          ]
+          {
+            "alignItems": "center",
+            "flex": 1,
+            "flexDirection": "row",
+          }
         }
-      />
+      >
+        <View
+          style={
+            [
+              {
+                "flex": 1,
+                "height": 1,
+              },
+              {
+                "backgroundColor": "#EBECEF",
+              },
+            ]
+          }
+        />
+      </View>
     </View>
     <ExternalKeyboardView
       canBeFocused={true}
@@ -26804,17 +26814,27 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
       </View>
       <View
         style={
-          [
-            {
-              "flex": 1,
-              "height": 1,
-            },
-            {
-              "backgroundColor": "#EBECEF",
-            },
-          ]
+          {
+            "alignItems": "center",
+            "flex": 1,
+            "flexDirection": "row",
+          }
         }
-      />
+      >
+        <View
+          style={
+            [
+              {
+                "flex": 1,
+                "height": 1,
+              },
+              {
+                "backgroundColor": "#EBECEF",
+              },
+            ]
+          }
+        />
+      </View>
     </View>
     <ExternalKeyboardView
       canBeFocused={true}

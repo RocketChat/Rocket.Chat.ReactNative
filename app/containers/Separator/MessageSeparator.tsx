@@ -11,7 +11,7 @@ const styles = StyleSheet.create({
 	container: {
 		gap: 12
 	},
-	unreadBar: {
+	trailing: {
 		flex: 1,
 		flexDirection: 'row',
 		alignItems: 'center'
@@ -24,17 +24,6 @@ const styles = StyleSheet.create({
 		...sharedStyles.textRegular
 	}
 });
-
-const UnreadBar = (): ReactElement => {
-	const { colors } = useTheme();
-
-	return (
-		<View style={styles.unreadBar}>
-			<View style={[separatorStyles.line, { backgroundColor: colors.strokeError }]} />
-			<Text style={[styles.unreadText, { color: colors.fontDanger }]}>{I18n.t('unread_messages')}</Text>
-		</View>
-	);
-};
 
 const MessageSeparator = ({ ts, unread }: { ts?: Date | string | null; unread?: boolean }): ReactElement | null => {
 	const { colors } = useTheme();
@@ -53,7 +42,10 @@ const MessageSeparator = ({ ts, unread }: { ts?: Date | string | null; unread?: 
 					<DateSeparatorLabel ts={ts} />
 				</>
 			) : null}
-			{unread ? <UnreadBar /> : <View style={lineStyle} />}
+			<View style={styles.trailing}>
+				<View style={lineStyle} />
+				{unread ? <Text style={[styles.unreadText, { color: colors.fontDanger }]}>{I18n.t('unread_messages')}</Text> : null}
+			</View>
 		</View>
 	);
 };
