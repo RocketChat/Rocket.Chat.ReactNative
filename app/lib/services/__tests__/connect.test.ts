@@ -774,6 +774,33 @@ describe('getLoginServices', () => {
 		);
 	});
 
+	it('drops a custom provider whose button the admin hid', async () => {
+		respondWith([
+			{ _id: 'custom', name: 'internal-sso', service: 'internal-sso', custom: true, showButton: false },
+			{ _id: 'github', name: 'github', service: 'github' }
+		]);
+
+		await getLoginServices(SERVER);
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(
+			setLoginServices({
+				github: { _id: 'github', name: 'github', service: 'github', authType: 'oauth' }
+			})
+		);
+	});
+
+	it('keeps Apple as not_supported on Android, where it has no native button', async () => {
+		respondWith([{ _id: 'apple', name: 'apple', service: 'apple' }]);
+
+		await getLoginServices(SERVER);
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(
+			setLoginServices({
+				apple: { _id: 'apple', name: 'apple', service: 'apple', authType: 'not_supported' }
+			})
+		);
+	});
+
 	it('clears the services when the server answers without them', async () => {
 		mockFetchForWorkspace.mockResolvedValueOnce({ json: () => ({ success: false }) });
 
