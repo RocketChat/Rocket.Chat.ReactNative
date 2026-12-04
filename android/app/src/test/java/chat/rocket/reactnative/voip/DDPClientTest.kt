@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 private class StubWebSocket : WebSocket {
@@ -175,7 +176,7 @@ class DDPClientTest {
         var disconnects = 0
         client.onDisconnected = { disconnects++ }
 
-        client.testDeliverSocketClosed(socket)
+        client.SocketListener {}.onClosed(socket, 1000, "")
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(1, disconnects)
@@ -189,7 +190,7 @@ class DDPClientTest {
         var disconnects = 0
         client.onDisconnected = { disconnects++ }
 
-        client.testDeliverSocketFailure(socket)
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(1, disconnects)
@@ -202,8 +203,8 @@ class DDPClientTest {
         var disconnects = 0
         client.onDisconnected = { disconnects++ }
 
-        client.testDeliverSocketClosed(StubWebSocket())
-        client.testDeliverSocketFailure(StubWebSocket())
+        client.SocketListener {}.onClosed(StubWebSocket(), 1000, "")
+        client.SocketListener {}.onFailure(StubWebSocket(), IOException("reset"), null)
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(0, disconnects)
@@ -219,7 +220,7 @@ class DDPClientTest {
 
         client.disconnect()
         client.testSetActiveWebSocket(socket)
-        client.testDeliverSocketClosed(socket)
+        client.SocketListener {}.onClosed(socket, 1000, "")
         Shadows.shadowOf(Looper.getMainLooper()).idle()
 
         assertEquals(0, disconnects)
