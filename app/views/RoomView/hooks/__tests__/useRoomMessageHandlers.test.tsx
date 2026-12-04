@@ -4,6 +4,7 @@ import { createStore } from 'zustand';
 import getRoomInfo from '~/lib/methods/getRoomInfo';
 import { goRoom } from '~/lib/methods/helpers/goRoom';
 import { showToast } from '~/lib/methods/helpers/showToast';
+import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { toggleFollowMessage } from '~/lib/services/restApi';
 import { replyBroadcast as replyBroadcastAction } from '~/actions/messages';
 import { getUserSelector } from '~/selectors/login';
@@ -146,6 +147,48 @@ describe('useRoomMessageHandlers', () => {
 
 			expect(mockGetRoomInfo).toHaveBeenCalledWith('disc1');
 			expect(goRoom).toHaveBeenCalledWith({ item: discussion, isMasterDetail: false });
+		});
+
+		it('passes the master-detail layout on to the room navigation', async () => {
+			const discussion = { rid: 'disc1', name: 'disc', t: 'p' };
+			mockGetRoomInfo.mockResolvedValue(discussion);
+			jest.mocked(useMasterDetail).mockReturnValueOnce(true);
+			const { result } = renderRoomMessageHandlers();
+
+			await act(async () => {
+				await result.current.onDiscussionPress('disc1');
+			});
+
+			expect(goRoom).toHaveBeenCalledWith({ item: discussion, isMasterDetail: true });
+		});
+
+		it('opens the discussion again on a press after the previous one finished', async () => {
+			mockGetRoomInfo.mockResolvedValue({ rid: 'disc1', name: 'disc', t: 'p' });
+			const { result } = renderRoomMessageHandlers();
+
+			await act(async () => {
+				await result.current.onDiscussionPress('disc1');
+			});
+			await act(async () => {
+				await result.current.onDiscussionPress('disc1');
+			});
+
+			expect(goRoom).toHaveBeenCalledTimes(2);
+		});
+
+		it('opens the discussion again after a "not found" toast', async () => {
+			mockGetRoomInfo.mockResolvedValueOnce(null).mockResolvedValueOnce({ rid: 'disc1', name: 'disc', t: 'p' });
+			const { result } = renderRoomMessageHandlers();
+
+			await act(async () => {
+				await result.current.onDiscussionPress('disc1');
+			});
+			await act(async () => {
+				await result.current.onDiscussionPress('disc1');
+			});
+
+			expect(showToast).toHaveBeenCalledTimes(1);
+			expect(goRoom).toHaveBeenCalledTimes(1);
 		});
 
 		it('opens the discussion only once on a double tap', async () => {

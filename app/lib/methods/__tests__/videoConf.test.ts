@@ -48,13 +48,15 @@ describe('videoConfJoin', () => {
 			});
 		});
 
-		test('opens any other provider as a link', async () => {
+		test('opens any other provider as a link, without the in-app screen or call permissions', async () => {
 			mockedCapabilities.mockResolvedValue({ success: true, providerName: 'bbb' });
 			mockedJoin.mockResolvedValue({ success: true, url: 'https://bbb.example.com/x', providerName: 'bbb' });
 
 			await videoConfJoin('call1', true, true);
 
 			expect(openLink).toHaveBeenCalledWith('https://bbb.example.com/x');
+			expect(navigation.navigate).not.toHaveBeenCalled();
+			expect(requestVoipCallPermissions).not.toHaveBeenCalled();
 		});
 
 		test('opens a pexip call in the video conference webview', async () => {
