@@ -47,8 +47,9 @@ internal class VoipPerCallDdpRegistry<T : Any>(
     fun stopAllClients() {
         synchronized(lock) {
             subscribedCallIds.clear()
-            clients.values.forEach(releaseClient)
+            val released = clients.values.toList()
             clients.clear()
+            released.forEach(releaseClient)
         }
     }
 

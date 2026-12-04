@@ -122,4 +122,19 @@ class VoipPerCallDdpRegistryTest {
         reg.stopAllClients()
         assertFalse(reg.isSubscribed("callA"))
     }
+
+    @Test
+    fun `stopAllClients tolerates a release that re-enters the registry`() {
+        lateinit var reg: VoipPerCallDdpRegistry<String>
+        val released = mutableListOf<String>()
+        reg = VoipPerCallDdpRegistry { client ->
+            released.add(client)
+            reg.stopClientIfCurrent(client.removePrefix("client"), client)
+        }
+        reg.putClient("A", "clientA")
+        reg.putClient("B", "clientB")
+        reg.stopAllClients()
+        assertEquals(listOf("clientA", "clientB"), released.sorted())
+        assertEquals(0, reg.clientCount())
+    }
 }
