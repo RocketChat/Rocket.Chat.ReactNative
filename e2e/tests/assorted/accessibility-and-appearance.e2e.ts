@@ -10,10 +10,10 @@ const MENTIONS_SWITCH = 'accessibility-mentions-with-at-symbol-switch';
 const HASHTAG_SWITCH = 'accessibility-rooms-with-hashtag-symbol-switch';
 
 const SYMBOL_TOGGLES = [
-	[MENTIONS_SWITCH, ['@all - all mention', '@rocket.cat - user mention']],
-	[MENTIONS_SWITCH, ['all - all mention', 'rocket.cat - user mention']],
-	[HASHTAG_SWITCH, ['#general - channel mention']],
-	[HASHTAG_SWITCH, ['general - channel mention']]
+	[MENTIONS_SWITCH, ['@all', '- all mention', '@rocket.cat', '- user mention']],
+	[MENTIONS_SWITCH, ['all', '- all mention', 'rocket.cat', '- user mention']],
+	[HASHTAG_SWITCH, ['#general', '- channel mention']],
+	[HASHTAG_SWITCH, ['general', '- channel mention']]
 ] as const;
 
 afterEach(deleteCreatedUsers);

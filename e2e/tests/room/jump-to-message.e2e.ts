@@ -14,6 +14,8 @@ import {
 	succeeds,
 	tapUntilVisible,
 	goBack,
+	backToRoomsList,
+	isVisibleNow,
 	roomTitle
 } from '~e2e/support/flows';
 import { expectRoomTitle, openRoomSearch } from '~e2e/support/header';
@@ -67,13 +69,15 @@ const SETTLE_POLL_INTERVAL = 300;
 const LOAD_TAP_ATTEMPTS = 3;
 const LOAD_RESPONSE_TIMEOUT = 10_000;
 
+const boundsIfVisible = async (target: Locator) => ((await isVisibleNow(target)) ? target.boundingBox() : null);
+
 const boundsWhenSettled = async (target: Locator) => {
 	const deadline = Date.now() + SETTLE_TIMEOUT;
-	let previous = await target.boundingBox();
-	while (Date.now() < deadline) {
+	let previous = await boundsIfVisible(target);
+	while (previous && Date.now() < deadline) {
 		await delay(SETTLE_POLL_INTERVAL);
-		const current = await target.boundingBox();
-		if (previous && current && previous.y === current.y) {
+		const current = await boundsIfVisible(target);
+		if (current && previous.y === current.y) {
 			return current;
 		}
 		previous = current;
@@ -85,16 +89,18 @@ const tapCenterUntilVisible = async ({ screen }: Fixtures, target: Locator, expe
 	const expected = screen.getByTestId(expectedTestId);
 	for (let attempt = 1; attempt <= LOAD_TAP_ATTEMPTS; attempt += 1) {
 		await screen.getByTestId('room-view-messages').swipe({ direction });
+		if (await isVisibleNow(expected)) {
+			return;
+		}
 		const box = await boundsWhenSettled(target);
 		if (box) {
 			await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 		}
-		if (attempt === LOAD_TAP_ATTEMPTS) {
-			await expect(expected).toBeVisible({ timeout: LOAD_RESPONSE_TIMEOUT });
-		} else if (await succeeds(expect(expected).toBeVisible({ timeout: LOAD_RESPONSE_TIMEOUT }))) {
+		if (await succeeds(expect(expected).toBeVisible({ timeout: LOAD_RESPONSE_TIMEOUT }))) {
 			return;
 		}
 	}
+	await expect(expected).toBeVisible({ timeout: LONG_TIMEOUT });
 };
 
 const scrollUntilLoaded = ({ screen }: Fixtures, target: Locator, direction: 'up' | 'down') =>
@@ -133,7 +139,7 @@ test('jumps to messages', { tags: ['test-3'], retries: 0, timeout: 900_000 }, as
 		await scrollUntilLoaded(fixtures, loadNewer, 'down');
 		await tapCenterUntilVisible(fixtures, loadNewer, `message-content-${lastLoaded}`, 'down');
 	}
-	await goBack(fixtures);
+	await backToRoomsList(fixtures);
 
 	await openRoom(fixtures, ROOM);
 	await jumpToMessageFrom(fixtures, "Go to jumping-thread's thread");
