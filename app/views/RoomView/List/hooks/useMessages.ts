@@ -21,6 +21,7 @@ import {
 import { readThreads } from '~/lib/services/restApi';
 import { MAX_AUTO_LOADS, QUERY_SIZE } from '../constants';
 import { buildVisibleSystemTypesClause, isHiddenSystemMessage, isLoaderMessage } from '../visibleSystemMessages';
+import { mergePendingMessages } from '../mergePendingMessages';
 import { roomHistoryRequest } from '~/actions/room';
 import { isNewerLoader, raiseOrRelease } from '~/views/RoomView/services/anchorResolver';
 import { findNewerLoaderAbove } from '~/views/RoomView/services/getLocalAnchor';
@@ -62,7 +63,7 @@ export const useMessages = ({
 	const messages = useMemo(() => {
 		const { rows, threadParent } = observedWindow;
 		const windowRows = threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
-		return highTs == null && pendingMessages.length ? [...pendingMessages, ...windowRows] : windowRows;
+		return highTs == null ? mergePendingMessages(pendingMessages, windowRows) : windowRows;
 	}, [observedWindow, olderThreadMessagesMissing, highTs, pendingMessages]);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
