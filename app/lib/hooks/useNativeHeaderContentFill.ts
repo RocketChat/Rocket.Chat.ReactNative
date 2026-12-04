@@ -13,5 +13,7 @@ export const useNativeHeaderContentFill = (minimumBottomPadding: number) => {
 	const minHeight = headerHeight && viewportHeight ? viewportHeight - headerHeight - bottom : undefined;
 	const bottomPadding = Math.max(minimumBottomPadding, bottom) - (headerHeight ? bottom : 0);
 
-	return { minHeight, bottomPadding, onLayout };
+	const contentInsetAdjustmentBehavior = headerHeight ? 'automatic' : undefined;
+
+	return { minHeight, bottomPadding, onLayout, contentInsetAdjustmentBehavior } as const;
 };

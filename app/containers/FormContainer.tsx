@@ -9,7 +9,6 @@ import AppVersion from './AppVersion';
 import { isTablet } from '../lib/methods/helpers/deviceInfo';
 import SafeAreaView from './SafeAreaView';
 import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
-import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { useNativeHeaderContentFill } from '~/lib/hooks/useNativeHeaderContentFill';
 
 interface IFormContainer extends ScrollViewProps {
@@ -38,7 +37,7 @@ export const FormContainerInner = ({
 
 const FormContainer = ({ children, testID, showAppVersion = true, ...props }: IFormContainer): ReactElement => {
 	const { colors } = useTheme();
-	const { minHeight, bottomPadding, onLayout } = useNativeHeaderContentFill(24);
+	const { minHeight, bottomPadding, onLayout, contentInsetAdjustmentBehavior } = useNativeHeaderContentFill(24);
 	const backgroundColor = screenBackgroundColor(colors, 'surfaceRoom');
 
 	return (
@@ -51,7 +50,7 @@ const FormContainer = ({ children, testID, showAppVersion = true, ...props }: IF
 			]}
 			onLayout={onLayout}
 			bottomOffset={20}
-			contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+			contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
 			{...scrollPersistTaps}
 			{...props}>
 			<SafeAreaView testID={testID} style={{ backgroundColor }}>

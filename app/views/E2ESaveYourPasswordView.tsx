@@ -21,7 +21,6 @@ import { type E2ESaveYourPasswordStackParamList } from '../stacks/types';
 import { useTheme } from '../theme';
 import sharedStyles from './Styles';
 import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
-import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { useNativeHeaderContentFill } from '~/lib/hooks/useNativeHeaderContentFill';
 
 const styles = StyleSheet.create({
@@ -67,7 +66,7 @@ const E2ESaveYourPasswordView = () => {
 	const dispatch = useDispatch();
 	const [password, setPassword] = useState('');
 	const { colors } = useTheme();
-	const { minHeight, bottomPadding, onLayout } = useNativeHeaderContentFill(0);
+	const { minHeight, bottomPadding, onLayout, contentInsetAdjustmentBehavior } = useNativeHeaderContentFill(0);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
@@ -109,7 +108,7 @@ const E2ESaveYourPasswordView = () => {
 			<ScrollView
 				{...scrollPersistTaps}
 				style={sharedStyles.container}
-				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
 				onLayout={onLayout}
 				contentContainerStyle={[
 					sharedStyles.containerScrollView,
