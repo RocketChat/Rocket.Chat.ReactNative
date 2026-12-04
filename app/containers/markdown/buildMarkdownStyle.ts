@@ -30,6 +30,7 @@ export const buildMarkdownStyle = (colors: TColors, isBigEmojiOnly: boolean, fon
 		borderColor: colors.strokeLight,
 		backgroundColor: colors.strokeLight,
 		borderWidth: 0,
+		borderRadius: 4,
 		padding: 4
 	},
 	list: bodyTextStyle(colors),
