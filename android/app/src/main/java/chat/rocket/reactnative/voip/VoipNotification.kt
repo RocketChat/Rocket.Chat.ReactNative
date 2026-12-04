@@ -98,10 +98,6 @@ class VoipNotification(private val context: Context) {
             Log.d(TAG, "VoIP notification cancelled with ID: $notificationId")
         }
 
-        /**
-         * Brings back [IncomingCallActivity] when the app returns to the foreground (e.g. the user
-         * unlocked the device) while the incoming call notification is still ringing.
-         */
         @JvmStatic
         fun showRingingCallScreen(activity: Activity) {
             val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
@@ -109,17 +105,17 @@ class VoipNotification(private val context: Context) {
                 .mapNotNull { incomingCallPayload(it) }
                 .firstOrNull { isRinging(it.callId) }
                 ?: return
-            val remainingLifetimeMs = payload.getRemainingLifetimeMs()
-            if (remainingLifetimeMs == null || remainingLifetimeMs <= 0L) {
+            if (payload.isExpired()) {
                 return
             }
-            activity.startActivity(
-                Intent(activity, IncomingCallActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    putExtras(payload.toBundle())
-                }
-            )
+            activity.startActivity(incomingCallScreenIntent(activity, payload))
         }
+
+        private fun incomingCallScreenIntent(context: Context, payload: VoipPayload): Intent =
+            Intent(context, IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                putExtras(payload.toBundle())
+            }
 
         /** Payload of [notification] when it is an incoming-call notification; channel ids are null below API 26. */
         @JvmStatic
@@ -908,12 +904,7 @@ class VoipNotification(private val context: Context) {
             true // Always available on Android 13 and below
         }
 
-        // Create full-screen intent to IncomingCallActivity
-        val fullScreenIntent = Intent(context, IncomingCallActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            putExtras(voipPayload.toBundle())
-        }
-        val fullScreenPendingIntent = createPendingIntent(notificationId, fullScreenIntent)
+        val fullScreenPendingIntent = createPendingIntent(notificationId, incomingCallScreenIntent(context, voipPayload))
 
         // Accept: must use getActivity — Android 12+ blocks starting MainActivity from a
         // notification BroadcastReceiver ("trampoline"). MainActivity runs native accept with

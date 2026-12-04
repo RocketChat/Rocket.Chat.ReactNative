@@ -9,11 +9,11 @@ jest.mock('../native/NativePushNotificationAndroid', () => ({
 	default: {
 		getPendingNotification: jest.fn(() => Promise.resolve(null)),
 		clearPendingNotification: jest.fn(),
-		dismissNotificationsExceptIncomingCalls: jest.fn(() => Promise.resolve())
+		dismissNotificationsExceptVoipCall: jest.fn(() => Promise.resolve())
 	}
 }));
 
-const nativeDismiss = NativePushNotificationModule!.dismissNotificationsExceptIncomingCalls as jest.Mock;
+const nativeDismiss = NativePushNotificationModule!.dismissNotificationsExceptVoipCall as jest.Mock;
 const originalOS = Platform.OS;
 
 describe('removeAllNotifications', () => {

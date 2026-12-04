@@ -25,7 +25,7 @@ export const setNotificationsBadgeCount = async (count = 0): Promise<void> => {
 export const removeAllNotifications = async (): Promise<void> => {
 	try {
 		if (Platform.OS === 'android' && NativePushNotificationModule) {
-			await NativePushNotificationModule.dismissNotificationsExceptIncomingCalls();
+			await NativePushNotificationModule.dismissNotificationsExceptVoipCall();
 			return;
 		}
 		await Notifications.dismissAllNotificationsAsync();

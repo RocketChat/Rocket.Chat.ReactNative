@@ -22,6 +22,6 @@ abstract class NativePushNotificationSpec(reactContext: ReactApplicationContext)
     abstract fun clearPendingNotification()
 
     @ReactMethod
-    abstract fun dismissNotificationsExceptIncomingCalls(promise: Promise)
+    abstract fun dismissNotificationsExceptVoipCall(promise: Promise)
 }
 

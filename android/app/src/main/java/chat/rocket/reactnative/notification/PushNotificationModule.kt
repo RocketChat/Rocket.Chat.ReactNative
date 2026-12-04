@@ -77,12 +77,8 @@ class PushNotificationModule(reactContext: ReactApplicationContext) : NativePush
         }
     }
 
-    /**
-     * Cancels every notification this app posted except the ringing VoIP call, which must stay
-     * until the call is answered, declined or times out.
-     */
     @ReactMethod
-    override fun dismissNotificationsExceptIncomingCalls(promise: Promise) {
+    override fun dismissNotificationsExceptVoipCall(promise: Promise) {
         try {
             val manager = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.activeNotifications
