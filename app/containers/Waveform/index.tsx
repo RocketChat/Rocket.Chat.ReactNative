@@ -18,7 +18,7 @@ interface IWaveform {
 const Waveform = ({ peaks, progress }: IWaveform) => {
 	const { colors } = useTheme();
 	const { bars, maskKey, onLayout } = useWaveformBars(peaks);
-	const playedStyle = useAnimatedStyle(() => ({ width: `${progress.get() * 100}%` }));
+	const playedStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.get() }] }));
 	return (
 		<BarsMask
 			key={maskKey}

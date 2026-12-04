@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { I18nManager, StyleSheet } from 'react-native';
 
 import { BAR_WIDTH } from './layoutBars';
 
@@ -24,9 +24,7 @@ export default StyleSheet.create({
 		flex: 1
 	},
 	played: {
-		position: 'absolute',
-		top: 0,
-		bottom: 0,
-		start: 0
+		...StyleSheet.absoluteFill,
+		transformOrigin: I18nManager.isRTL ? 'right' : 'left'
 	}
 });

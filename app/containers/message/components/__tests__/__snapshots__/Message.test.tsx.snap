@@ -86650,9 +86650,11 @@ exports[`Story Snapshots: MessageWithNestedReplyAndFile should match snapshot 1`
                                                     [
                                                       {
                                                         "bottom": 0,
+                                                        "left": 0,
                                                         "position": "absolute",
-                                                        "start": 0,
+                                                        "right": 0,
                                                         "top": 0,
+                                                        "transformOrigin": "left",
                                                       },
                                                       {
                                                         "backgroundColor": "#156FF5",
@@ -100346,9 +100348,11 @@ exports[`Story Snapshots: MessageWithReplyAndFileLargeFont should match snapshot
                                                     [
                                                       {
                                                         "bottom": 0,
+                                                        "left": 0,
                                                         "position": "absolute",
-                                                        "start": 0,
+                                                        "right": 0,
                                                         "top": 0,
+                                                        "transformOrigin": "left",
                                                       },
                                                       {
                                                         "backgroundColor": "#156FF5",
@@ -166097,9 +166101,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -167229,9 +167235,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -168373,9 +168381,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -169297,9 +169307,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -170375,9 +170387,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -171408,9 +171422,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -172332,9 +172348,11 @@ exports[`Story Snapshots: WithAudio should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -173785,9 +173803,11 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -175129,9 +175149,11 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -176207,9 +176229,11 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -177351,9 +177375,11 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -178384,9 +178410,11 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
@@ -179308,9 +179336,11 @@ exports[`Story Snapshots: WithAudioLargeFont should match snapshot 1`] = `
                                           [
                                             {
                                               "bottom": 0,
+                                              "left": 0,
                                               "position": "absolute",
-                                              "start": 0,
+                                              "right": 0,
                                               "top": 0,
+                                              "transformOrigin": "left",
                                             },
                                             {
                                               "backgroundColor": "#156FF5",
