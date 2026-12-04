@@ -872,38 +872,64 @@ describe('useMessages', () => {
 	});
 
 	it('grows the thread message window to rowsToTarget + QUERY_SIZE in a single step on growWindowToTs', async () => {
-		const originalGetImpl = (database.active.get as jest.Mock).getMockImplementation();
-		const mockFetchCount = jest.fn(() => Promise.resolve(350));
+		fetchCountValue = 350;
+		const { result } = renderUseMessages({ tmid: 'THREAD_350', hideSystemMessages: ['au'] });
+		await act(async () => {});
+		const callsBeforeGrow = queryCalls.length;
 
-		(database.active.get as jest.Mock).mockImplementation((table: string) => {
-			const baseCollection = originalGetImpl ? originalGetImpl(table) : { query: jest.fn() };
-			return {
-				...baseCollection,
-				query: (...clauses: unknown[]) => {
-					const q = baseCollection.query ? baseCollection.query(...clauses) : {};
-					return {
-						...q,
-						fetchCount: mockFetchCount
-					};
-				}
-			};
+		await act(async () => {
+			await result.current[3].growWindowToTs(1000, () => true);
 		});
 
-		try {
-			const { result } = renderUseMessages({ tmid: 'THREAD_350' });
+		expect(database.active.get).toHaveBeenLastCalledWith('thread_messages');
+		const countClauses = queryCalls[callsBeforeGrow] as any[];
+		expect(countClauses).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					type: 'where',
+					left: 'rid',
+					comparison: expect.objectContaining({ operator: 'eq', right: { value: 'THREAD_350' } })
+				}),
+				expect.objectContaining({
+					type: 'where',
+					left: 'ts',
+					comparison: expect.objectContaining({ operator: 'gte', right: { value: 1000 } })
+				}),
+				expect.objectContaining({ type: 'or' })
+			])
+		);
 
-			await act(async () => {
-				await result.current[3].growWindowToTs(1000);
-			});
+		const lastClauses = queryCalls[queryCalls.length - 1] as any[];
+		const takeClause = lastClauses.find(c => c?.type === 'take');
+		expect(takeClause?.count).toBe(350 + QUERY_SIZE + 1);
+	});
 
-			expect(mockFetchCount).toHaveBeenCalledTimes(1);
-			const lastClauses = queryCalls[queryCalls.length - 1] as any[];
-			const takeClause = lastClauses.find(c => c?.type === 'take');
-			expect(takeClause?.count).toBe(350 + QUERY_SIZE + 1);
-		} finally {
-			if (originalGetImpl) {
-				(database.active.get as jest.Mock).mockImplementation(originalGetImpl);
-			}
-		}
+	it('does not re-subscribe when the window is already large enough for targetTsMs', async () => {
+		fetchCountValue = 0;
+		const { result } = renderUseMessages({ tmid: 'THREAD_SMALL' });
+		await act(async () => {
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		const callsBeforeGrow = queryCalls.length;
+
+		await act(async () => {
+			await result.current[3].growWindowToTs(1000, () => true);
+		});
+
+		expect(queryCalls.length).toBe(callsBeforeGrow + 1);
+	});
+
+	it('does not grow the window or re-subscribe when isCurrent returns false after fetchCount', async () => {
+		fetchCountValue = 350;
+		const { result } = renderUseMessages({ tmid: 'THREAD_CANCELLED' });
+		await act(async () => {});
+		const callsBeforeGrow = queryCalls.length;
+
+		await act(async () => {
+			await result.current[3].growWindowToTs(1000, () => false);
+		});
+
+		expect(queryCalls.length).toBe(callsBeforeGrow + 1);
 	});
 });

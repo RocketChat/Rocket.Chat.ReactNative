@@ -44,7 +44,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			jumpToMessage,
 			cancelJumpToMessage,
 			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false,
-			growThreadWindowToTarget: growWindowToTs
+			growThreadWindowToTs: growWindowToTs
 		}));
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (

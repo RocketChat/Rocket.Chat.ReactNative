@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import parse from 'url-parse';
 import { useNavigation, useRoute } from '@react-navigation/native';
-
+import { tsToMs } from '~/lib/dayjs';
 import { sendLoadingEvent } from '~/containers/Loading';
 import I18n from '~/i18n';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
@@ -134,15 +134,14 @@ export function useJumpToMessage({
 		if (!tmid || !rid || inWindow) {
 			return true;
 		}
-		const reachable = await loadThreadMessagesUntil(
-			{ tmid, rid },
-			message,
-			() => mountedRef.current && isCurrentJump(generation)
-		);
-		if (!reachable && isCurrentJump(generation)) {
-			cancelJumpToMessage();
+		const isCurrent = () => mountedRef.current && isCurrentJump(generation);
+		const reachable = await loadThreadMessagesUntil({ tmid, rid }, message, isCurrent);
+		if (!reachable) {
+			if (isCurrentJump(generation)) cancelJumpToMessage();
+			return false;
 		}
-		return reachable;
+		await listContainerRef.current?.growThreadWindowToTs(tsToMs(message.ts), isCurrent);
+		return isCurrentJump(generation);
 	};
 
 	const executeJump = async (message: TGetMessageInfoResult, generation: number): Promise<boolean> => {
@@ -163,11 +162,6 @@ export function useJumpToMessage({
 		const inWindow = listContainerRef.current?.isMessageInWindow(message.id) ?? false;
 		if (!(await ensureThreadTargetLoaded(message, inWindow, generation))) {
 			return false;
-		}
-		if (tmid && !inWindow) {
-			const targetTsMs = typeof message.ts === 'number' ? message.ts : new Date(message.ts).getTime();
-			await listContainerRef.current?.growThreadWindowToTarget?.(targetTsMs);
-			if (!isCurrentJump(generation)) return false;
 		}
 		const highTsMs = tmid ? null : await resolveJumpAnchor(rid, message, inWindow, { loadSurroundingMessages, getLocalAnchorTs });
 		if (!isCurrentJump(generation)) return false;
