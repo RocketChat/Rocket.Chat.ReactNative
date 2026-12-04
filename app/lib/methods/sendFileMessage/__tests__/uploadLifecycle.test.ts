@@ -3,7 +3,7 @@ import { copyAsync } from 'expo-file-system/legacy';
 
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { cancelUpload, getUploadPath, isUploadActive, uploadQueue } from '../utils';
+import { cancelUpload, getUploadPath, isUploadActive, markStaleUploadsAsError, uploadQueue } from '../utils';
 import fetch from '../../helpers/fetch';
 
 type UploadRow = {
@@ -11,7 +11,6 @@ type UploadRow = {
 	path: string;
 	error: boolean;
 	progress: number;
-	syncStatus?: 'deleted';
 	update: (change: (row: UploadRow) => void) => Promise<void>;
 	destroyPermanently: () => Promise<void>;
 };
@@ -68,7 +67,6 @@ jest.mock('~/lib/database', () => {
 			progress: 0,
 			update: async change => change(row),
 			destroyPermanently: async () => {
-				row.syncStatus = 'deleted';
 				mockRows.delete(id);
 			}
 		};
@@ -226,6 +224,27 @@ describe.each([
 		await expect(sent).resolves.toBeUndefined();
 		expect(mockSends).toHaveLength(0);
 		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
+	});
+
+	it('keeps an upload whose file is still being prepared from being marked failed', async () => {
+		const sharedPath = 'content://media/pic.jpg';
+		let finishCopy = () => {};
+		(copyAsync as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishCopy = resolve;
+				})
+		);
+		const sent = send(rid, { ...file(), path: sharedPath }, undefined, server, user);
+		await flush();
+		const row = mockRows.get(getUploadPath(sharedPath, rid));
+		await markStaleUploadsAsError([{ ...row, path: sharedPath } as any], rid);
+		expect(row?.error).toBe(false);
+
+		finishCopy();
+		await flush();
+		latestSend().resolve(acceptedResponse);
+		await expect(sent).resolves.toBeUndefined();
 	});
 
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {

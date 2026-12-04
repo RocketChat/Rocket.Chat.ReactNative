@@ -6,6 +6,8 @@ export interface IPendingMessages {
 	failed: TAnyMessageModel[];
 }
 
+export const newestFirst = (a: TAnyMessageModel, b: TAnyMessageModel): number => tsToMs(b.ts) - tsToMs(a.ts);
+
 const isNewerOrSame = (message: TAnyMessageModel, row: TAnyMessageModel) => tsToMs(message.ts) >= tsToMs(row.ts);
 
 const isWithinWindow = (rows: TAnyMessageModel[]) => {

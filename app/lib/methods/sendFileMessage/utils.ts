@@ -1,6 +1,5 @@
 import { type Database } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
-import isEmpty from 'lodash/isEmpty';
 import { Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -10,7 +9,12 @@ import database from '~/lib/database';
 import log from '../helpers/log';
 import { type IFileUpload } from '../helpers/fileUpload/definitions';
 
-export const uploadQueue: { [index: string]: IFileUpload } = {};
+export interface IUploadAttempt {
+	start: (upload: IFileUpload) => void;
+	cancel: () => void;
+}
+
+export const uploadQueue: { [index: string]: IUploadAttempt } = {};
 
 export const getUploadPath = (path: string, rid: string) => `${path}-${rid}`;
 
@@ -18,25 +22,31 @@ export function isUploadActive(path: string, rid: string): boolean {
 	return !!uploadQueue[getUploadPath(path, rid)];
 }
 
-export const isUploadCancelled = (uploadPath: string | null, upload: IFileUpload): boolean =>
-	!uploadPath || uploadQueue[uploadPath] !== upload;
+export const beginUploadAttempt = (uploadPath: string): IUploadAttempt => {
+	let fileUpload: IFileUpload | undefined;
+	const attempt: IUploadAttempt = {
+		start: upload => {
+			fileUpload = upload;
+		},
+		cancel: () => fileUpload?.cancel()
+	};
+	uploadQueue[uploadPath] = attempt;
+	return attempt;
+};
 
-export const endUpload = (uploadPath: string | null, upload: IFileUpload): void => {
-	if (uploadPath && uploadQueue[uploadPath] === upload) {
+export const isAttemptCancelled = (uploadPath: string, attempt: IUploadAttempt): boolean => uploadQueue[uploadPath] !== attempt;
+
+export const endUploadAttempt = (uploadPath: string, attempt: IUploadAttempt): void => {
+	if (uploadQueue[uploadPath] === attempt) {
 		delete uploadQueue[uploadPath];
 	}
 };
 
 export async function cancelUpload(item: TUploadModel, rid: string): Promise<void> {
 	const uploadPath = getUploadPath(item.path, rid);
-	if (!isEmpty(uploadQueue[uploadPath])) {
-		try {
-			await uploadQueue[uploadPath].cancel();
-		} catch {
-			// Do nothing
-		}
-		delete uploadQueue[uploadPath];
-	}
+	const attempt = uploadQueue[uploadPath];
+	delete uploadQueue[uploadPath];
+	attempt?.cancel();
 	if (item.id) {
 		try {
 			const db = database.active;
@@ -51,9 +61,6 @@ export async function cancelUpload(item: TUploadModel, rid: string): Promise<voi
 
 export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: string): Promise<void> => {
 	const staleUploads = uploads.filter(upload => !upload.error && !isUploadActive(upload.path, rid));
-	if (!staleUploads.length) {
-		return;
-	}
 	await Promise.all(staleUploads.map(markUploadAsError));
 };
 
@@ -77,8 +84,6 @@ export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, i
 	};
 };
 
-const ignoreRemovedRecord = () => undefined;
-
 export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
 	database.active
 		.write(async () => {
@@ -86,7 +91,7 @@ export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
 				u.error = true;
 			});
 		})
-		.catch(ignoreRemovedRecord);
+		.catch(log);
 
 export const createUploadRecord = async ({
 	rid,

@@ -24,10 +24,18 @@ export const fileDownload = async (url: string, attachment?: IAttachment, fileNa
 	return file.uri;
 };
 
+const copyContentUriToCache = async (uri: string, attachment: IAttachment): Promise<string> => {
+	const cachedPath = `${FileSystem.cacheDirectory}${sanitizeFileName(attachment.title || 'file')}`;
+	await FileSystem.copyAsync({ from: uri, to: cachedPath });
+	return cachedPath;
+};
+
 export const fileDownloadAndPreview = async (url: string, attachment: IAttachment, messageId: string): Promise<void> => {
 	try {
 		let file = url;
-		if (!isLocalFileUri(file)) {
+		if (file.startsWith('content://')) {
+			file = await copyContentUriToCache(file, attachment);
+		} else if (!isLocalFileUri(file)) {
 			file = await fileDownload(file, attachment);
 
 			if (attachment.encryption) {

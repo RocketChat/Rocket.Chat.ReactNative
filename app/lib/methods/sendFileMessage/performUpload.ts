@@ -5,7 +5,14 @@ import { type IUser } from '~/definitions/IUser';
 import database from '~/lib/database';
 import FileUpload from '../helpers/fileUpload';
 import { type IFormData, type TUploadHeaders } from '../helpers/fileUpload/definitions';
-import { createProgressWriter, createUploadRecord, endUpload, isUploadCancelled, markUploadAsError, uploadQueue } from './utils';
+import {
+	beginUploadAttempt,
+	createProgressWriter,
+	createUploadRecord,
+	endUploadAttempt,
+	isAttemptCancelled,
+	markUploadAsError
+} from './utils';
 import { waitForSentMessage } from './waitForSentMessage';
 
 export interface IUploadRequest<TResponse> {
@@ -40,15 +47,15 @@ export const performUpload = async <TResponse>({
 		'X-Auth-Token': user.token,
 		'X-User-Id': user.id
 	};
-	let upload: FileUpload<TResponse> | undefined;
-	const isCancelled = () => uploadRecord.syncStatus === 'deleted' || (!!upload && isUploadCancelled(uploadPath, upload));
+	const attempt = beginUploadAttempt(uploadPath);
+	const isCancelled = () => isAttemptCancelled(uploadPath, attempt);
 	try {
 		const { url, formData, confirm } = await prepareRequest(headers);
 		if (isCancelled()) {
 			return;
 		}
-		upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, db, isCancelled));
-		uploadQueue[uploadPath] = upload;
+		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, db, isCancelled));
+		attempt.start(upload);
 		const response = await upload.send();
 		const sentMessageId = await confirm(response);
 		await waitForSentMessage(db, sentMessageId);
@@ -62,8 +69,6 @@ export const performUpload = async <TResponse>({
 		await markUploadAsError(uploadRecord);
 		throw e;
 	} finally {
-		if (upload) {
-			endUpload(uploadPath, upload);
-		}
+		endUploadAttempt(uploadPath, attempt);
 	}
 };

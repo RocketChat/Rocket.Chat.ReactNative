@@ -6,7 +6,9 @@ jest.mock('../waitForSentMessage', () => ({ waitForSentMessage: jest.fn(() => Pr
 jest.mock('~/lib/database', () => ({ __esModule: true, default: { active: {} } }));
 jest.mock('~/lib/encryption', () => ({ Encryption: { encryptFile: jest.fn() } }));
 jest.mock('../utils', () => ({
-	uploadQueue: {},
+	beginUploadAttempt: jest.fn(() => ({ start: jest.fn(), cancel: jest.fn() })),
+	isAttemptCancelled: jest.fn(() => false),
+	endUploadAttempt: jest.fn(),
 	createUploadRecord: jest.fn(),
 	markUploadAsError: jest.fn(),
 	copyFileToCacheDirectoryIfNeeded: jest.fn()

@@ -7,11 +7,10 @@ import { type TUploadModel } from '~/definitions/IUpload';
 import database from '~/lib/database';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useObservable } from '~/lib/hooks/useObservable';
-import { tsToMs } from '~/lib/dayjs';
 import log from '~/lib/methods/helpers/log';
 import { markStaleUploadsAsError } from '~/lib/methods/sendFileMessage/utils';
 import { getUserSelector } from '~/selectors/login';
-import { type IPendingMessages } from '../mergePendingMessages';
+import { type IPendingMessages, newestFirst } from '../mergePendingMessages';
 import { uploadToTempMessage } from '../uploadToTempMessage';
 
 const NO_PENDING_MESSAGES: IPendingMessages = { sending: [], failed: [] };
@@ -36,8 +35,6 @@ const useMarkStaleUploads = (rid: string) => {
 			.catch(log);
 	}, [rid]);
 };
-
-const newestFirst = (a: TAnyMessageModel, b: TAnyMessageModel) => tsToMs(b.ts) - tsToMs(a.ts);
 
 const toPendingMessages = (uploads: TUploadModel[], author: IUserMessage): IPendingMessages => {
 	const pending = uploads.reduce<IPendingMessages>(
