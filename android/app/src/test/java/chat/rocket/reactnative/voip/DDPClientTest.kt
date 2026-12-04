@@ -211,6 +211,22 @@ class DDPClientTest {
     }
 
     @Test
+    fun `socket replaced before the queued close runs does not notify onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        client.testSetActiveWebSocket(StubWebSocket())
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, disconnects)
+    }
+
+    @Test
     fun `disconnect clears onDisconnected`() {
         val client = DDPClient()
         val socket = StubWebSocket()
