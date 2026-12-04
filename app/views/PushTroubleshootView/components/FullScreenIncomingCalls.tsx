@@ -1,29 +1,16 @@
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement } from 'react';
 
 import * as List from '~/containers/List';
 import i18n from '~/i18n';
-import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { useMediaCallPermission } from '~/lib/hooks/useMediaCallPermission/useMediaCallPermission';
 import NativeVoipModule from '~/lib/native/NativeVoip';
-import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import { useTheme } from '~/theme';
+import { useFullScreenIntentAccess } from '../hooks/useFullScreenIntentAccess';
 import StatusDot from './StatusDot';
 
-function FullScreenIncomingCalls(): ReactElement | null {
+function FullScreenIncomingCalls(): ReactElement {
 	const { colors } = useTheme();
-	const canReceiveCalls = useMediaCallPermission();
-	const foreground = useAppSelector(state => state.app.foreground);
-	const [enabled, setEnabled] = useState(() => (isAndroid ? NativeVoipModule.canUseFullScreenIntent() : true));
-
-	// Re-check when returning from system settings.
-	useEffect(() => {
-		if (foreground && isAndroid) {
-			setEnabled(NativeVoipModule.canUseFullScreenIntent());
-		}
-	}, [foreground]);
-
-	if (!isAndroid || !canReceiveCalls) return null;
+	const enabled = useFullScreenIntentAccess();
 
 	const alertFullScreenIntentSettings = () => {
 		if (enabled) return;
