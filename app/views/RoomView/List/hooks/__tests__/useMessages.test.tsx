@@ -74,7 +74,7 @@ const baseArgs = {
 	hideSystemMessages: [] as string[],
 	serverVersion: '3.0.0' as string | null,
 	t: 'c' as RoomType,
-	pendingMessages: [] as TAnyMessageModel[]
+	pendingMessages: { sending: [] as TAnyMessageModel[], failed: [] as TAnyMessageModel[] }
 };
 
 const msg = (overrides: Partial<TAnyMessageModel> & { id: string }): TAnyMessageModel =>
@@ -232,7 +232,7 @@ describe('useMessages', () => {
 
 	it('puts pending upload messages at the Live Tail, ids included', async () => {
 		emittedRows = [msg({ id: 'p' })];
-		const pendingMessages = [msg({ id: 'upload-1' })];
+		const pendingMessages = { sending: [msg({ id: 'upload-1' })], failed: [] };
 		const { result } = renderUseMessages({ pendingMessages });
 		await waitFor(() => {
 			expect(result.current[1].current).toEqual(['upload-1', 'p']);
@@ -241,7 +241,7 @@ describe('useMessages', () => {
 
 	it('leaves pending upload messages out of an Anchored Window', async () => {
 		emittedRows = [msg({ id: 'p' })];
-		const pendingMessages = [msg({ id: 'upload-1' })];
+		const pendingMessages = { sending: [msg({ id: 'upload-1' })], failed: [] };
 		const { result } = renderUseMessages({ pendingMessages });
 		await waitFor(() => {
 			expect(result.current[0].map(m => m.id)).toEqual(['upload-1', 'p']);

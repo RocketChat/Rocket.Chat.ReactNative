@@ -1,9 +1,14 @@
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { tsToMs } from '~/lib/dayjs';
 
+export interface IPendingMessages {
+	sending: TAnyMessageModel[];
+	failed: TAnyMessageModel[];
+}
+
 const isNewerOrSame = (pending: TAnyMessageModel, row: TAnyMessageModel) => tsToMs(pending.ts) >= tsToMs(row.ts);
 
-export const mergePendingMessages = (pending: TAnyMessageModel[], rows: TAnyMessageModel[]): TAnyMessageModel[] => {
+const mergeByTs = (pending: TAnyMessageModel[], rows: TAnyMessageModel[]): TAnyMessageModel[] => {
 	if (!pending.length) {
 		return rows;
 	}
@@ -17,7 +22,12 @@ export const mergePendingMessages = (pending: TAnyMessageModel[], rows: TAnyMess
 		merged.push(row);
 	});
 	if (!rows.length) {
-		merged.push(...pending.slice(pendingIndex));
+		merged.push(...pending);
 	}
 	return merged;
+};
+
+export const mergePendingMessages = ({ sending, failed }: IPendingMessages, rows: TAnyMessageModel[]): TAnyMessageModel[] => {
+	const withFailed = mergeByTs(failed, rows);
+	return sending.length ? [...sending, ...withFailed] : withFailed;
 };

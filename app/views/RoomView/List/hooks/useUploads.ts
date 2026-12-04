@@ -34,7 +34,7 @@ export const useUploads = ({
 		const subscription = database.active
 			.get('uploads')
 			.query(Q.where('rid', rid), ...buildThreadClause(tmid, showMessageInMainThread))
-			.observe()
+			.observeWithColumns(['error'])
 			.subscribe(records => {
 				const uploadRecords = records as TUploadModel[];
 				if (!checkedStaleUploads) {

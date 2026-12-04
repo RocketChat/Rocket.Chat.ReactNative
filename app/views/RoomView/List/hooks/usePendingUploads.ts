@@ -15,7 +15,10 @@ export const usePendingUploads = (params: { rid: string; tmid?: string; showMess
 	return useMemo(
 		() => ({
 			isLoaded: observedUploads !== null,
-			pendingMessages: uploads.map(upload => uploadToTempMessage(upload, author)),
+			pendingMessages: {
+				sending: uploads.filter(upload => !upload.error).map(upload => uploadToTempMessage(upload, author)),
+				failed: uploads.filter(upload => upload.error).map(upload => uploadToTempMessage(upload, author))
+			},
 			uploadsById: new Map(uploads.map(upload => [upload.id, upload]))
 		}),
 		[observedUploads, uploads, author]

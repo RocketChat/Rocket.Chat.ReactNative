@@ -21,7 +21,7 @@ import {
 import { readThreads } from '~/lib/services/restApi';
 import { MAX_AUTO_LOADS, QUERY_SIZE } from '../constants';
 import { buildVisibleSystemTypesClause, isHiddenSystemMessage, isLoaderMessage } from '../visibleSystemMessages';
-import { mergePendingMessages } from '../mergePendingMessages';
+import { type IPendingMessages, mergePendingMessages } from '../mergePendingMessages';
 import { roomHistoryRequest } from '~/actions/room';
 import { isNewerLoader, raiseOrRelease } from '~/views/RoomView/services/anchorResolver';
 import { findNewerLoaderAbove } from '~/views/RoomView/services/getLocalAnchor';
@@ -50,7 +50,7 @@ export const useMessages = ({
 	serverVersion: string | null;
 	hideSystemMessages: string[];
 	t: RoomType;
-	pendingMessages: TAnyMessageModel[];
+	pendingMessages: IPendingMessages;
 }) => {
 	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(EMPTY_WINDOW);
 	const olderThreadMessagesMissing = useSyncExternalStore(
