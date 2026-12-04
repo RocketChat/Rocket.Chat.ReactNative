@@ -51,6 +51,8 @@ import {
 	type TMessageActionStore
 } from '~/containers/message/stores/MessageActionStore';
 import { appStart } from '~/actions/app';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 interface IShareViewState {
 	selected: IShareAttachment;
@@ -440,7 +442,9 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 		const { theme } = this.props;
 		if (readOnly || isBlocked(room)) {
 			return (
-				<View style={[styles.container, styles.centered, { backgroundColor: themes[theme].surfaceHover }]} testID='share-view'>
+				<View
+					style={[styles.container, styles.centered, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceHover') }]}
+					testID='share-view'>
 					<Text style={[styles.title, { color: themes[theme].fontTitlesLabels }]}>
 						{isBlocked(room) ? I18n.t('This_room_is_blocked') : I18n.t('This_room_is_read_only')}
 					</Text>
@@ -448,7 +452,8 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 			);
 		}
 		return (
-			<SafeAreaView style={{ backgroundColor: themes[theme].surfaceRoom }} testID='share-view'>
+			<SafeAreaView style={{ backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }} testID='share-view'>
+				<NativeHeaderSpacer />
 				{this.renderContent()}
 			</SafeAreaView>
 		);

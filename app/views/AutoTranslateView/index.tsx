@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 
 import { FlatList, StyleSheet, Switch } from 'react-native';
 import { type Subscription } from 'rxjs';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 
 import * as List from '~/containers/List';
 import SafeAreaView from '~/containers/SafeAreaView';
@@ -12,6 +12,7 @@ import { events, logEvent } from '~/lib/methods/helpers/log';
 import { getSupportedLanguagesAutoTranslate, saveAutoTranslate } from '~/lib/services/restApi';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	list: {
@@ -25,7 +26,7 @@ const AutoTranslateView = (): ReactElement => {
 		params: { rid, room }
 	} = useRoute<RouteProp<ChatsStackParamList, 'AutoTranslateView'>>();
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 
 	const [languages, setLanguages] = useState<{ language: string; name: string }[]>([]);
 	const [selectedLanguage, setSelectedLanguage] = useState<string | undefined>(room?.autoTranslateLanguage);
@@ -98,6 +99,7 @@ const AutoTranslateView = (): ReactElement => {
 	return (
 		<SafeAreaView>
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				testID='auto-translate-view'
 				data={languages}
 				keyExtractor={item => item.name || item.language}

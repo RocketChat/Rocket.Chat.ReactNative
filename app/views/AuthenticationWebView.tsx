@@ -16,6 +16,7 @@ import { type OutsideModalParamList } from '../stacks/types';
 import { type TMethods } from '../lib/methods/helpers/fetch';
 import { fetchForWorkspace } from '../lib/methods/serverBasicAuth';
 import { parseSamlOrCasRedirect } from '../lib/methods/helpers/parseSamlOrCasRedirect';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 // iframe uses a postMessage to send the token to the client
 // We'll handle this sending the token to the hash of the window.location
@@ -175,6 +176,7 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 	return (
 		<>
 			<WebView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				source={{ uri: url }}
 				userAgent={userAgent}
 				// https://github.com/react-native-community/react-native-webview/issues/24#issuecomment-540130141

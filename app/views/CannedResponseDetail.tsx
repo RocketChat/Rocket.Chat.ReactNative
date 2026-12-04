@@ -14,6 +14,7 @@ import { type ICannedResponse } from '../definitions/ICannedResponse';
 import { type ChatsStackParamList } from '../stacks/types';
 import sharedStyles from './Styles';
 import { useMasterDetail } from '../lib/hooks/useMasterDetail';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	scroll: {
@@ -105,7 +106,9 @@ const CannedResponseDetail = () => {
 
 	return (
 		<SafeAreaView>
-			<ScrollView contentContainerStyle={[styles.scroll, { backgroundColor: themes[theme].surfaceTint }]}>
+			<ScrollView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				contentContainerStyle={[styles.scroll, { backgroundColor: themes[theme].surfaceTint }]}>
 				<View style={styles.container}>
 					<Item label={I18n.t('Shortcut')} content={`!${cannedResponse?.shortcut}`} theme={theme} />
 					<Item label={I18n.t('Content')} content={cannedResponse?.text} theme={theme} />

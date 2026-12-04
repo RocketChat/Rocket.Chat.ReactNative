@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { WebView } from 'react-native-webview';
 import { useSelector } from 'react-redux';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import I18n from '~/i18n';
@@ -13,13 +13,14 @@ import { type AdminPanelStackParamList } from '~/stacks/types';
 import { type IApplicationState } from '~/definitions/redux';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { buildLoginScript } from './buildLoginScript';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const AdminPanelView = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<AdminPanelStackParamList, 'AdminPanelView'>>();
 	const baseUrl = useSelector((state: IApplicationState) => state.server.server);
 	const token = useSelector((state: IApplicationState) => getUserSelector(state).token);
 	const isMasterDetail = useMasterDetail();
-	const insets = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 
 	useEffect(() => {
 		navigation.setOptions({
@@ -37,11 +38,12 @@ const AdminPanelView = () => {
 	return (
 		<SafeAreaView testID='admin-panel-view'>
 			<WebView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				// https://github.com/react-native-community/react-native-webview/issues/1311
 				onMessage={() => {}}
 				source={{ uri: `${baseUrl}/admin/info?layout=embedded` }}
 				injectedJavaScript={str}
-				containerStyle={{ paddingBottom: insets.bottom }}
+				containerStyle={{ paddingBottom: bottom }}
 			/>
 		</SafeAreaView>
 	);
