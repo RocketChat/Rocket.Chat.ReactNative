@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { Pressable, Text } from 'react-native';
 import { styled } from '@tamagui/core';
 
 import { type MessageTypesValues } from '~/definitions/IMessage';
@@ -59,9 +59,11 @@ const User = () => {
 
 		if (messageHaveAuthorName(type as MessageTypesValues)) {
 			return (
-				<AppText weight='medium' fontSize='lg' color='fontTitlesLabels' onPress={onUserPress}>
-					{textContent}
-				</AppText>
+				<Text onPress={onUserPress}>
+					<AppText weight='medium' fontSize='lg' color='fontTitlesLabels'>
+						{textContent}
+					</AppText>
+				</Text>
 			);
 		}
 

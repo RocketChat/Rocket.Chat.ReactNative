@@ -79,7 +79,7 @@ const AddReaction = () => {
 			accessibilityLabel={I18n.t('Add_reaction')}
 			hitSlop={BUTTON_HIT_SLOP}
 			android_ripple={{ color: theme.strokeLight.val }}>
-			<ReactionContent style={{ height }}>
+			<ReactionContent height={height}>
 				<CustomIcon name='reaction-add' size={20} color={theme.badgeBackgroundLevel2.val} />
 			</ReactionContent>
 		</ReactionButton>
@@ -108,7 +108,7 @@ const Reaction = ({ reaction }: IMessageReaction) => {
 			reacted={reacted}
 			hitSlop={BUTTON_HIT_SLOP}
 			android_ripple={{ color: theme.strokeLight.val }}>
-			<ReactionContent reacted={reacted} style={{ height }}>
+			<ReactionContent reacted={reacted} height={height}>
 				<Emoji content={reaction.emoji} standardEmojiStyle={emojiStyles.standard} customEmojiStyle={emojiStyles.custom} />
 				<AppText weight='semibold' fontSize='md' lineHeight='18px' color='badgeBackgroundLevel2'>
 					{reaction.usernames.length}

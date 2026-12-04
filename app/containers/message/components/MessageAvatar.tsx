@@ -24,7 +24,7 @@ const AvatarSlot = styled(View, {
 export const AvatarContainer = ({ children }: { children?: ReactElement | null }) => {
 	const { fontScaleLimited } = useResponsiveLayout();
 	const width = AVATAR_BASE_SIZE * fontScaleLimited;
-	return <AvatarSlot style={{ width }}>{children}</AvatarSlot>;
+	return <AvatarSlot width={width}>{children}</AvatarSlot>;
 };
 
 const MessageAvatar = ({ small }: IMessageAvatar) => {
