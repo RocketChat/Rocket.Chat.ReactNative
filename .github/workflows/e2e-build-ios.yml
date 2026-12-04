@@ -70,7 +70,7 @@ jobs:
         if: ${{ steps.native-cache.outputs.cache-hit != 'true' }}
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: '27.2'
+          xcode-version: '27.1'
 
       - parallel:
           - name: Set up Ruby
