@@ -1,5 +1,3 @@
-import { settings as RocketChatSettings } from '@rocket.chat/sdk';
-
 import { type IUser } from '~/definitions/IUser';
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 import { type TRoomsUploadResponse } from '~/definitions/rest/v1/rooms';
@@ -20,6 +18,7 @@ export async function sendFileMessage(
 		rid,
 		fileInfo,
 		tmid,
+		user,
 		isForceTryAgain,
 		prepareRequest: async () => {
 			const fileUri = await copyFileToCacheDirectoryIfNeeded(fileInfo.path, fileInfo.name);
@@ -44,12 +43,6 @@ export async function sendFileMessage(
 
 			return {
 				url: `${server}/api/v1/rooms.upload/${rid}`,
-				headers: {
-					...RocketChatSettings.customHeaders,
-					'Content-Type': 'multipart/form-data',
-					'X-Auth-Token': user.token,
-					'X-User-Id': user.id
-				},
 				formData,
 				confirm: response => Promise.resolve(response.message?._id)
 			};

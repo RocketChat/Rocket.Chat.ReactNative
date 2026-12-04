@@ -8,6 +8,7 @@ import EventEmitter from './events';
 import { Encryption } from '~/lib/encryption';
 import { sanitizeFileName } from '../handleMediaDownload';
 import { headers } from './fetch';
+import { isLocalFileUri } from './formatAttachmentUrl';
 
 export const getLocalFilePathFromFile = (localPath: string, attachment: IAttachment): string => `${localPath}${attachment.title}`;
 
@@ -26,8 +27,7 @@ export const fileDownload = async (url: string, attachment?: IAttachment, fileNa
 export const fileDownloadAndPreview = async (url: string, attachment: IAttachment, messageId: string): Promise<void> => {
 	try {
 		let file = url;
-		// If url starts with file://, we assume it's a local file and we don't download/decrypt it
-		if (!file.startsWith('file://')) {
+		if (!isLocalFileUri(file)) {
 			file = await fileDownload(file, attachment);
 
 			if (attachment.encryption) {

@@ -54,18 +54,7 @@ export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: stri
 	if (!staleUploads.length) {
 		return;
 	}
-	const db = database.active;
-	await Promise.all(
-		staleUploads.map(upload =>
-			db
-				.write(async () => {
-					await upload.update(u => {
-						u.error = true;
-					});
-				})
-				.catch(log)
-		)
-	);
+	await Promise.all(staleUploads.map(markUploadAsError));
 };
 
 export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, isCancelled: () => boolean) => {
@@ -90,8 +79,8 @@ export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, i
 
 const ignoreRemovedRecord = () => undefined;
 
-export const markUploadAsError = (uploadRecord: TUploadModel, db: Database): Promise<void> =>
-	db
+export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
+	database.active
 		.write(async () => {
 			await uploadRecord.update(u => {
 				u.error = true;

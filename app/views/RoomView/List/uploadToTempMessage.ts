@@ -3,6 +3,8 @@ import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage
 import { type IUpload } from '~/definitions/IUpload';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 
+const APP_START_TIME = new Date();
+
 const toFileUri = (path: string): string => (path.startsWith('/') ? `file://${path}` : path);
 
 const getMediaKind = (type?: string): 'image' | 'video' | 'audio' | null => {
@@ -39,7 +41,7 @@ export const uploadToTempMessage = (upload: IUpload & { id: string }, author: IU
 		rid: upload.subscription?.id ?? upload.rid,
 		tmid: upload.tmid,
 		msg: upload.msg,
-		ts: upload.ts ?? new Date(),
+		ts: upload.ts ?? APP_START_TIME,
 		u: author,
 		status: messagesStatus.TEMP,
 		unread: true,

@@ -11,6 +11,7 @@ type UploadRow = {
 	path: string;
 	error: boolean;
 	progress: number;
+	syncStatus?: 'deleted';
 	update: (change: (row: UploadRow) => void) => Promise<void>;
 	destroyPermanently: () => Promise<void>;
 };
@@ -67,6 +68,7 @@ jest.mock('~/lib/database', () => {
 			progress: 0,
 			update: async change => change(row),
 			destroyPermanently: async () => {
+				row.syncStatus = 'deleted';
 				mockRows.delete(id);
 			}
 		};
@@ -205,6 +207,25 @@ describe.each([
 		latestSend().reject({ status: 403 });
 		await expect(sent).rejects.toEqual({ status: 403 });
 		expect(mockRows.get(getUploadPath(sharedPath, rid))?.error).toBe(true);
+	});
+
+	it('does not send a file whose upload was cancelled while it was being prepared', async () => {
+		const sharedPath = 'content://media/pic.jpg';
+		let finishCopy = () => {};
+		(copyAsync as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishCopy = resolve;
+				})
+		);
+		const sent = send(rid, { ...file(), path: sharedPath }, undefined, server, user);
+		await flush();
+		await cancelUpload(mockRows.get(getUploadPath(sharedPath, rid)) as any, rid);
+		finishCopy();
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockSends).toHaveLength(0);
+		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
 	});
 
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {

@@ -91,6 +91,7 @@ export const useMediaAutoDownload = ({
 		originalUrl
 	);
 	const isEncrypted = currentFile.e2e === 'pending';
+	const isPendingUpload = !!originalUrl && isLocalFileUri(originalUrl);
 
 	const resumeDownload = () => {
 		dispatchDownloadEvent('download_started');
@@ -168,7 +169,7 @@ export const useMediaAutoDownload = ({
 		};
 		if (fileType === 'image' && isImageBase64(url)) {
 			dispatchDownloadEvent('cache_hit');
-		} else if (isLocalFileUri(url)) {
+		} else if (isPendingUpload) {
 			updateCurrentFile(url);
 		} else {
 			handleCache();

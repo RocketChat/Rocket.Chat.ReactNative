@@ -31,6 +31,13 @@ describe('uploadToTempMessage', () => {
 		});
 	});
 
+	it('gives an upload saved without a send time the same time on every rebuild', () => {
+		const first = uploadToTempMessage(upload({ type: 'image/png', ts: undefined }), author);
+		const second = uploadToTempMessage(upload({ type: 'image/png', ts: undefined }), author);
+
+		expect(second.ts).toBe(first.ts);
+	});
+
 	it('renders an image from the local file with its picked dimensions', () => {
 		const [attachment] = uploadToTempMessage(upload({ type: 'image/png', width: 30, height: 20 }), author).attachments!;
 

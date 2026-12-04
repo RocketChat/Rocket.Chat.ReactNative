@@ -25,6 +25,6 @@ describe('sendFileMessageV2', () => {
 		await expect(
 			sendFileMessageV2('room-id', fileInfo, undefined, 'https://server', { id: 'user-id', token: 'token' })
 		).rejects.toBe(encryptionError);
-		expect(markUploadAsError).toHaveBeenCalledWith(uploadRecord, {});
+		expect(markUploadAsError).toHaveBeenCalledWith(uploadRecord);
 	});
 });

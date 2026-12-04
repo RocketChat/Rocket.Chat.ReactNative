@@ -7,6 +7,7 @@ import { type TUploadModel } from '~/definitions/IUpload';
 import database from '~/lib/database';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useObservable } from '~/lib/hooks/useObservable';
+import { tsToMs } from '~/lib/dayjs';
 import log from '~/lib/methods/helpers/log';
 import { markStaleUploadsAsError } from '~/lib/methods/sendFileMessage/utils';
 import { getUserSelector } from '~/selectors/login';
@@ -17,7 +18,7 @@ const NO_PENDING_MESSAGES: IPendingMessages = { sending: [], failed: [] };
 const NO_UPLOADS = new Map<string, TUploadModel>();
 
 const queryRoomUploads = (rid: string, tmid: string | undefined) =>
-	database.active.get('uploads').query(Q.where('rid', rid), Q.where('tmid', tmid ?? null), Q.sortBy('ts', Q.desc));
+	database.active.get('uploads').query(Q.where('rid', rid), Q.where('tmid', tmid ?? null));
 
 const useUploadAuthor = (): IUserMessage =>
 	useAppSelector(state => {
@@ -36,19 +37,26 @@ const useMarkStaleUploads = (rid: string) => {
 	}, [rid]);
 };
 
-const toPendingMessages = (uploads: TUploadModel[], author: IUserMessage): IPendingMessages =>
-	uploads.reduce<IPendingMessages>(
-		(pending, upload) => {
+const newestFirst = (a: TAnyMessageModel, b: TAnyMessageModel) => tsToMs(b.ts) - tsToMs(a.ts);
+
+const toPendingMessages = (uploads: TUploadModel[], author: IUserMessage): IPendingMessages => {
+	const pending = uploads.reduce<IPendingMessages>(
+		(grouped, upload) => {
 			const message: TAnyMessageModel = uploadToTempMessage(upload, author);
-			(upload.error ? pending.failed : pending.sending).push(message);
-			return pending;
+			(upload.error ? grouped.failed : grouped.sending).push(message);
+			return grouped;
 		},
 		{ sending: [], failed: [] }
 	);
+	return { sending: pending.sending.sort(newestFirst), failed: pending.failed.sort(newestFirst) };
+};
 
 export const usePendingUploads = ({ rid, tmid }: { rid: string; tmid?: string }) => {
 	useMarkStaleUploads(rid);
-	const observable = useMemo(() => queryRoomUploads(rid, tmid).observeWithColumns(['error']), [rid, tmid]);
+	const observable = useMemo(
+		() => queryRoomUploads(rid, tmid).observeWithColumns(['error', 'ts', 'msg', 'description']),
+		[rid, tmid]
+	);
 	const uploads = useObservable(observable) as TUploadModel[] | undefined;
 	const author = useUploadAuthor();
 
