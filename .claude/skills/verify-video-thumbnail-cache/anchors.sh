@@ -58,6 +58,8 @@ ANCHORS=(
 	"app/views/RoomView/List/hooks/useMessagesOnScreen.ts|onScreenMessageIds.add(item.id);"
 	"app/views/RoomView/List/components/List.tsx|const [viewabilityConfigCallbackPairs] = useState(() => [...floatingDateViewabilityPairs, messagesOnScreenViewabilityPair]);"
 	"app/containers/message/components/Attachments/Video.tsx|if (!localUri || !isLocalFileUri(localUri)) {"
+	"app/lib/methods/helpers/formatAttachmentUrl.ts|export const isLocalFileUri = (uri: string): boolean => uri.startsWith('file://') || uri.startsWith('content://');"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (isLocalFileUri(url)) {"
 	"app/containers/message/components/Attachments/Video.tsx|const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);"
 	"app/containers/message/components/Attachments/Video.tsx|return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;"
 	"app/containers/message/components/Attachments/Video.tsx|const messageId = useMessageId();"
