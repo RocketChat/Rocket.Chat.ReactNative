@@ -1,14 +1,14 @@
 import Button from '../Button';
 import OrSeparator from '../OrSeparator';
 import { useTheme } from '~/theme';
-import styles from './styles';
+import styles, { COLLAPSED_SERVICE_ROWS } from './styles';
 import I18n from '~/i18n';
 import { type IServicesSeparator } from './interfaces';
 
 const ServicesSeparator = ({ separator, collapsed, onPress, totalServices }: IServicesSeparator) => {
 	const { colors } = useTheme();
 
-	if (totalServices > 3 && separator) {
+	if (totalServices > COLLAPSED_SERVICE_ROWS && separator) {
 		return (
 			<>
 				<Button
