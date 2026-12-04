@@ -90,6 +90,12 @@ android {
         manifestPlaceholders = [BugsnagAPIKey: BugsnagAPIKey as String]
     }
 
+    sourceSets {
+        debugOptimized {
+            res.srcDir 'src/debug/res'
+        }
+    }
+
     packaging {
         resources {
             // bcprov-jdk18on and its transitive jspecify both ship this OSGi bundle
