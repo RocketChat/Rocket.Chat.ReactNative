@@ -111,7 +111,7 @@ class DDPClient {
             // connectedCallback via the CAS in tryDeliverConnectOutcome.
             if (webSocket !== this@DDPClient.webSocket) return@post
             tryDeliverConnectOutcome(false)
-            onDisconnected?.invoke()
+            notifyDisconnected()
         }
     }
 
@@ -119,8 +119,14 @@ class DDPClient {
         isConnected = false
         mainHandler.post {
             if (webSocket !== this@DDPClient.webSocket) return@post
-            onDisconnected?.invoke()
+            notifyDisconnected()
         }
+    }
+
+    private fun notifyDisconnected() {
+        val callback = onDisconnected
+        onDisconnected = null
+        callback?.invoke()
     }
 
     fun login(token: String, callback: (Boolean) -> Unit) {

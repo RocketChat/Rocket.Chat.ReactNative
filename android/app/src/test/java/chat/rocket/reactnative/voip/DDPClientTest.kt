@@ -227,6 +227,22 @@ class DDPClientTest {
     }
 
     @Test
+    fun `close and failure from the active socket notify once`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, disconnects)
+    }
+
+    @Test
     fun `disconnect clears onDisconnected`() {
         val client = DDPClient()
         val socket = StubWebSocket()
