@@ -1,5 +1,8 @@
 import { type IUrl, type IUrlFromServer } from '~/definitions/IUrl';
-import parseUrls from './parseUrls';
+import parseUrls from '../parseUrls';
+
+const parseMeta = (meta: Partial<IUrlFromServer['meta']>) =>
+	parseUrls([{ url: 'https://x.com/reactnative/status/1', meta } as IUrlFromServer])[0];
 
 const tmpImageValidLink = {
 	urls: [
@@ -262,5 +265,129 @@ describe('parseUrls function', () => {
 		] as unknown as IUrlFromServer[]);
 		expect(url.imageWidth).toBeUndefined();
 		expect(url.imageHeight).toBeUndefined();
+	});
+
+	it('shows the post text and author of a rich oEmbed preview such as an X post', () => {
+		const url = parseMeta({
+			oembedAuthorName: 'React Native',
+			oembedHtml:
+				'<blockquote class="twitter-tweet"><p lang="en" dir="ltr">We&#39;re happy to share that our website <a href="https://t.co/Msd34gULf5">https://t.co/Msd34gULf5</a> is now fully bilingual: Java &amp; <a href="https://x.com/hashtag/Kotlin?src=hash&amp;ref_src=twsrc%5Etfw">#Kotlin</a> 🚀<br><br>You will find snippets and examples in both languages side by side!<br><br>Kotlin makes for a more concise and more elegant experience when writing your native modules &amp; components.</p>&mdash; React Native (@reactnative) <a href="https://x.com/reactnative/status/1578332414145105921?ref_src=twsrc%5Etfw">October 7, 2022</a></blockquote>\n<script async src="https://platform.x.com/widgets.js" charset="utf-8"></script>\n\n'
+		});
+		expect(url.title).toBe('React Native');
+		expect(url.description).toBe(
+			"We're happy to share that our website https://t.co/Msd34gULf5 is now fully bilingual: Java & #Kotlin 🚀 You will find snippets and examples in both languages side by side! Kotlin makes for a more concise and more elegant experience when writing your native modules & components."
+		);
+	});
+
+	it('decodes quote, angle bracket and hex entities in the oEmbed html text', () => {
+		expect(parseMeta({ oembedHtml: '<p>&quot;New Architecture&quot; &lt;3 &#x1F680;</p>' }).description).toBe(
+			'"New Architecture" <3 🚀'
+		);
+	});
+
+	it('uses the text of the whole oEmbed html when it has no paragraph', () => {
+		expect(parseMeta({ oembedHtml: '<div><b>Hello</b> world</div>' }).description).toBe('Hello world');
+	});
+
+	it.each([
+		['a link inside a sentence', '<p>Read <a href="https://example.com">this</a>.</p>', 'Read this.'],
+		['an inline tag inside a word', '<p>un<strong>break</strong>able</p>', 'unbreakable'],
+		[
+			'line breaks and block boundaries',
+			'<div>first<br>second</div><div>third</div><ul><li>a</li><li>b</li></ul>',
+			'first second third a b'
+		],
+		[
+			'noscript, template and comments',
+			'<p>shown<noscript>fallback</noscript><template>tpl</template><!-- a > b --></p>',
+			'shown'
+		],
+		['a > inside a quoted attribute', '<p><a title="a>b">x</a></p>', 'x'],
+		['a < that is not a tag', '<div>1 < 2</div>', '1 < 2'],
+		['a lone surrogate entity', '<p>a&#xD800;b</p>', 'a&#xD800;b']
+	])('reads the oEmbed html text with %s', (_, oembedHtml, description) => {
+		expect(parseMeta({ oembedHtml }).description).toBe(description);
+	});
+
+	it('caps the text of a huge oEmbed html', () => {
+		expect(parseMeta({ oembedHtml: 'a'.repeat(200000) }).description).toHaveLength(5000);
+	});
+
+	it.each([
+		['words', `<p>${'word '.repeat(1200)}</p>`, 'word '.repeat(1200)],
+		['text without spaces', `<p lang="ja" dir="ltr">${'日本語のテキスト'.repeat(700)}</p>`, '日本語のテキスト'.repeat(700)],
+		[
+			'a word right after a tag',
+			`<div>${'a '.repeat(2480)}<span lang="en" dir="ltr">${'x'.repeat(200)}</span></div>`,
+			`${'a '.repeat(2480)}${'x'.repeat(200)}`
+		],
+		['a paragraph after an empty one', `<p></p><p>${'b '.repeat(3000)}</p>`, 'b '.repeat(3000)],
+		['a tag', `<p>${'a'.repeat(4990)} <a href="https://x.com/hashtag/Kotlin">#Kotlin</a></p>`, `${'a'.repeat(4990)} #Kotlin`],
+		['a lone <', `<p>${'a'.repeat(4996)}<b>c</b></p>`, `${'a'.repeat(4996)}c`],
+		['a quoted attribute holding >', `<p>${'a'.repeat(4980)} <a title="Tom > Jerry">c</a></p>`, `${'a'.repeat(4980)} c`],
+		['an entity right after a tag', `<p>${'a'.repeat(4990)} <b>&quot;c&quot;</b></p>`, `${'a'.repeat(4990)} "c"`],
+		['an emoji', `<p>${'a'.repeat(4996)}🚀🚀</p>`, `${'a'.repeat(4996)}🚀🚀`]
+	])('keeps %s cut by the oEmbed html length cap without leaving markup', (_, oembedHtml, sourceText) => {
+		const { description = '' } = parseMeta({ oembedHtml });
+		const visibleText = sourceText.trim();
+		expect(visibleText.slice(0, description.length)).toBe(description);
+		expect(description.length).toBeGreaterThanOrEqual(visibleText.length - (oembedHtml.length - 5000));
+		expect(description).not.toMatch(/[\ud800-\udbff]$/);
+	});
+
+	it('hides a script cut by the oEmbed html length cap', () => {
+		expect(
+			parseMeta({ oembedHtml: `<div>Hello world</div><script>${'var secret = 1; '.repeat(400)}</script>` }).description
+		).toBe('Hello world');
+	});
+
+	it.each([
+		['a custom element named like a hidden tag', '<div>Before</div><template-card>Card</template-card>', 'Before Card'],
+		['a comment opener inside a quoted attribute', '<p>One <a title="<!--">x</a>', 'One x'],
+		['a < inside a quoted attribute', '<p>One <a title="Love </3">x</a>', 'One x']
+	])('keeps the text after %s when the oEmbed html is cut', (_, start, text) => {
+		const { description } = parseMeta({ oembedHtml: `${start} ${'a '.repeat(2500)}</p>` });
+		expect(description?.startsWith(`${text} a a`)).toBe(true);
+	});
+
+	it.each([
+		['an & in its last word', '<p>I work at AT&T', 'I work at AT&T'],
+		[
+			'an apostrophe in an unquoted attribute',
+			"<p>Hi there</p><img alt=Don't src=x.png><p>Second para</p>",
+			'Hi there Second para'
+		],
+		['a comment opener inside a quoted attribute', '<p>One</p><a title="<!--">x</a><p>Two</p>', 'One Two'],
+		['a < inside a quoted attribute', '<iframe title="Love </3"></iframe><div>After</div>', 'After'],
+		['a raw & as its last word', '<div>Ask me</div> Q&A', 'Ask me Q&A'],
+		[
+			'a custom element named like a hidden tag',
+			'<div>Before</div><template-card>Card</template-card><div>After</div>',
+			'Before Card After'
+		]
+	])('keeps the text of an oEmbed html under the length cap with %s', (_, oembedHtml, description) => {
+		expect(parseMeta({ oembedHtml }).description).toBe(description);
+	});
+
+	it('keeps the author as description when the oEmbed html carries no text', () => {
+		const url = parseMeta({
+			oembedTitle: 'React Conf 2024 Day 2',
+			oembedAuthorName: 'React Conf',
+			oembedHtml:
+				'<iframe style="max-width: 100%;width:400px;height:225px" width="200" height="113" src="https://www.youtube.com/embed/0ckOUBiuxVY?feature=oembed" frameborder="0" allowfullscreen title="React Conf 2024 Day 2"></iframe>'
+		});
+		expect(url).toMatchObject({ title: 'React Conf 2024 Day 2', description: 'React Conf' });
+	});
+
+	it('does not repeat the author as description when it is already the title', () => {
+		const url = parseMeta({ oembedAuthorName: 'React Native' });
+		expect(url.title).toBe('React Native');
+		expect(url.description).toBeUndefined();
+	});
+
+	it('prefers og description over the oEmbed html text', () => {
+		expect(parseMeta({ ogTitle: 'React Native', ogDescription: 'From og', oembedHtml: '<p>From oEmbed</p>' }).description).toBe(
+			'From og'
+		);
 	});
 });

@@ -21,6 +21,7 @@ export interface IUrlFromServer {
 		title: string;
 		oembedTitle: string;
 		oembedAuthorName: string;
+		oembedHtml?: string;
 		twitterImage: string;
 		oembedThumbnailUrl: string;
 	};
@@ -43,7 +44,7 @@ export interface IUrlFromServer {
 export interface IUrl extends IUrlFromServer {
 	_id: number;
 	title: string;
-	description: string;
+	description?: string;
 	image: string;
 	imageWidth?: number;
 	imageHeight?: number;
