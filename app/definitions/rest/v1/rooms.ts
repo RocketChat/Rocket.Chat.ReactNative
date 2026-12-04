@@ -83,4 +83,5 @@ export type RoomsEndpoints = {
 
 export type TRoomsMediaResponse = {
 	file: { _id: string; url: string };
+	message?: { _id: string };
 };

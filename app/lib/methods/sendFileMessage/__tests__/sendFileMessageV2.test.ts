@@ -2,6 +2,7 @@ import { Encryption } from '~/lib/encryption';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
 import { createUploadRecord, persistUploadError } from '../utils';
 
+jest.mock('../waitForSentMessage', () => ({ waitForSentMessage: jest.fn(() => Promise.resolve()) }));
 jest.mock('~/lib/database', () => ({ __esModule: true, default: { active: {} } }));
 jest.mock('~/lib/encryption', () => ({ Encryption: { encryptFile: jest.fn() } }));
 jest.mock('../utils', () => ({

@@ -6,12 +6,14 @@ import database from '~/lib/database';
 import { Encryption } from '~/lib/encryption';
 import {
 	copyFileToCacheDirectoryIfNeeded,
+	createProgressWriter,
 	createUploadRecord,
 	endUpload,
 	isUploadCancelled,
 	persistUploadError,
 	uploadQueue
 } from './utils';
+import { waitForSentMessage } from './waitForSentMessage';
 import FileUpload from '../helpers/fileUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
 import fetch from '../helpers/fetch';
@@ -58,17 +60,7 @@ export async function sendFileMessageV2(
 			});
 		}
 
-		upload = new FileUpload(`${server}/api/v1/rooms.media/${rid}`, headers, formData, async (loaded, total) => {
-			try {
-				await db.write(async () => {
-					await uploadRecord?.update(u => {
-						u.progress = Math.floor((loaded / total) * 100);
-					});
-				});
-			} catch (e) {
-				console.error(e);
-			}
-		});
+		upload = new FileUpload(`${server}/api/v1/rooms.media/${rid}`, headers, formData, createProgressWriter(uploadRecord));
 		uploadQueue[uploadPath] = upload;
 		const response = await upload.send();
 
@@ -76,7 +68,7 @@ export async function sendFileMessageV2(
 		if (getContent) {
 			content = await getContent(response.file._id, response.file.url);
 		}
-		await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {
+		const confirmResponse = await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {
 			method: 'POST',
 			headers: {
 				...headers,
@@ -90,6 +82,8 @@ export async function sendFileMessageV2(
 				content
 			})
 		});
+		const confirmed: { message?: { _id: string } } = await confirmResponse.json().catch(() => ({}));
+		await waitForSentMessage(confirmed.message?._id);
 		await db.write(async () => {
 			await uploadRecord?.destroyPermanently();
 		});

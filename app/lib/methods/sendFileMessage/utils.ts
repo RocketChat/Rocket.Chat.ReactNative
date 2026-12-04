@@ -66,6 +66,26 @@ export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: stri
 	});
 };
 
+export const createProgressWriter = (uploadRecord: TUploadModel) => {
+	let writtenProgress = uploadRecord.progress ?? 0;
+	return async (loaded: number, total: number): Promise<void> => {
+		const progress = Math.floor((loaded / total) * 100);
+		if (progress === writtenProgress) {
+			return;
+		}
+		writtenProgress = progress;
+		try {
+			await database.active.write(async () => {
+				await uploadRecord.update(u => {
+					u.progress = progress;
+				});
+			});
+		} catch (e) {
+			log(e);
+		}
+	};
+};
+
 export const persistUploadError = async (path: string, rid: string) => {
 	try {
 		const db = database.active;

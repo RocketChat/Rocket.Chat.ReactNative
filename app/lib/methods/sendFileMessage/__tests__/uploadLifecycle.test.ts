@@ -20,10 +20,14 @@ const mockRows = new Map<string, UploadRow>();
 const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 
+jest.mock('../waitForSentMessage', () => ({ waitForSentMessage: jest.fn(() => Promise.resolve()) }));
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('../../helpers/fetch', () => ({ __esModule: true, default: jest.fn(() => Promise.resolve({})) }));
+jest.mock('../../helpers/fetch', () => ({
+	__esModule: true,
+	default: jest.fn(() => Promise.resolve({ json: () => Promise.resolve({}) }))
+}));
 jest.mock('~/lib/database/services/Upload', () => ({
 	getUploadByPath: (id: string) => Promise.resolve(mockRows.get(id) ?? null)
 }));

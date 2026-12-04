@@ -6,12 +6,14 @@ import database from '~/lib/database';
 import FileUpload from '../helpers/fileUpload';
 import {
 	copyFileToCacheDirectoryIfNeeded,
+	createProgressWriter,
 	createUploadRecord,
 	endUpload,
 	isUploadCancelled,
 	persistUploadError,
 	uploadQueue
 } from './utils';
+import { waitForSentMessage } from './waitForSentMessage';
 import { type IFormData } from '../helpers/fileUpload/definitions';
 
 export async function sendFileMessage(
@@ -75,19 +77,10 @@ export async function sendFileMessage(
 			'X-User-Id': id
 		};
 
-		upload = new FileUpload(uploadUrl, headers, formData, async (loaded, total) => {
-			try {
-				await db.write(async () => {
-					await uploadRecord?.update(u => {
-						u.progress = Math.floor((loaded / total) * 100);
-					});
-				});
-			} catch (e) {
-				console.error(e);
-			}
-		});
+		upload = new FileUpload(uploadUrl, headers, formData, createProgressWriter(uploadRecord));
 		uploadQueue[uploadPath] = upload;
-		await upload.send();
+		const uploaded = await upload.send();
+		await waitForSentMessage(uploaded.message?._id);
 		await db.write(async () => {
 			await uploadRecord?.destroyPermanently();
 		});
