@@ -2,6 +2,7 @@ import { StackActions } from '@react-navigation/native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useKeepAwake } from 'expo-keep-awake';
 import { type ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import openLink from '~/lib/methods/helpers/openLink';
 import VideoConfWebView from '..';
@@ -91,6 +92,13 @@ describe('VideoConfWebView', () => {
 		render(<VideoConfWebView />);
 
 		expect(mockWebViewProps.mediaPlaybackRequiresUserAction).toBe(isIOS);
+	});
+
+	it('keeps the webview above the bottom safe area', () => {
+		(useSafeAreaInsets as jest.Mock).mockReturnValueOnce({ top: 0, right: 0, bottom: 34, left: 0 });
+		render(<VideoConfWebView />);
+
+		expect(mockWebViewProps.style).toContainEqual({ marginBottom: 34 });
 	});
 
 	it('keeps the screen awake', () => {

@@ -118,7 +118,10 @@ describe('VideoConferenceBlock', () => {
 	});
 
 	it('stops listening once unmounted', async () => {
-		const listenerCounts = () => [emitter.all.get('videoConfUpdated')?.length, emitter.all.get('roomReconnected')?.length];
+		const listenerCounts = () => [
+			emitter.all.get('videoConfUpdated')?.length ?? 0,
+			emitter.all.get('roomReconnected')?.length ?? 0
+		];
 		const before = listenerCounts();
 		mockedGet.mockResolvedValue(calling);
 		const { unmount } = renderBlock();
@@ -128,6 +131,16 @@ describe('VideoConferenceBlock', () => {
 		unmount();
 
 		expect(listenerCounts()).toEqual(before);
+	});
+
+	it.each([
+		['Calling...', calling],
+		['Call ongoing', started],
+		['Call ended', ended(VideoConferenceStatus.ENDED)]
+	])('labels the card "%s"', async (label, info) => {
+		mockedGet.mockResolvedValue(info);
+		renderBlock();
+		expect(await screen.findByText(label)).toBeTruthy();
 	});
 
 	it('hides the join discussion button when the call has no discussion', async () => {
