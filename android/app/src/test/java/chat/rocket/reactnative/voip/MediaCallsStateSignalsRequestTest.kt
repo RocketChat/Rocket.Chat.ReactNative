@@ -45,4 +45,9 @@ class MediaCallsStateSignalsRequestTest {
         assertEquals(CallState.ANSWERED_HERE, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"accepted","signedContractId":"me"}]"""))
         assertEquals(CallState.ANSWERED_HERE, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"active","signedContractId":"me"}]"""))
     }
+
+    @Test
+    fun `an unsigned accepted notification is left alone`() {
+        assertEquals(CallState.ANSWERED_HERE, state("""[{"type":"new","callId":"c1"},{"type":"notification","callId":"c1","notification":"accepted"}]"""))
+    }
 }
