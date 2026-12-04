@@ -148,7 +148,6 @@ RCT_EXPORT_MODULE()
     resolve(nil);
 }
 
-// Android-only: full-screen intent access. iOS has no equivalent, so these are no-ops.
 - (NSNumber *)canUseFullScreenIntent {
     return @YES;
 }

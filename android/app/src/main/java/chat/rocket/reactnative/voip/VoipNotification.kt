@@ -867,12 +867,7 @@ class VoipNotification(private val context: Context) {
             Log.d(TAG, "Showing incoming call notification for VoIP call from: $caller")
         }
 
-        // Check if we can use full-screen intent (Android 14+)
-        val canUseFullScreen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            notificationManager?.canUseFullScreenIntent() ?: false
-        } else {
-            true // Always available on Android 13 and below
-        }
+        val canUseFullScreen = context.canUseFullScreenIntent()
 
         // Create full-screen intent to IncomingCallActivity
         val fullScreenIntent = Intent(context, IncomingCallActivity::class.java).apply {
