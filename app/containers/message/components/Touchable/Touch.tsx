@@ -13,8 +13,8 @@ import {
 	type TouchableWithoutFeedbackProps
 } from 'react-native';
 import { withKeyboardFocus } from 'react-native-external-keyboard';
+import { useTheme } from '@tamagui/core';
 
-import { useTheme } from '~/theme';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 
 type TouchViewRef = ComponentRef<typeof View> | null;
@@ -56,7 +56,7 @@ const Touch = forwardRef<ComponentRef<typeof View>, ITouchProps>(
 		},
 		ref
 	) => {
-		const { colors } = useTheme();
+		const theme = useTheme();
 		// The background color must be applied to the RectButton, not the View.
 		// If set on the View, the touch opacity animation won't work properly.
 		const flattenedStyle = StyleSheet.flatten(style) || {};
@@ -87,7 +87,7 @@ const Touch = forwardRef<ComponentRef<typeof View>, ITouchProps>(
 			marginStart,
 			marginTop
 		};
-		const touchableProps = isIOS ? {} : { underlayColor: android_rippleColor ?? colors.surfaceNeutral, activeOpacity: 1 };
+		const touchableProps = isIOS ? {} : { underlayColor: android_rippleColor ?? theme.surfaceNeutral.val, activeOpacity: 1 };
 
 		return (
 			<KeyboardComponent

@@ -1,4 +1,5 @@
-import { useTheme } from '~/theme';
+import { useTheme } from '@tamagui/core';
+
 import MessageA11yOrder from '../MessageA11yOrder';
 import MessageA11yIndex from '../MessageA11yIndex';
 import Touch from './Touch';
@@ -18,7 +19,7 @@ import {
 } from '~/containers/message/stores/MessageStore';
 
 const MessageTouchable = (props: TMessageProps) => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 	const { ref: touchRef, markAsLastFocused } = useLastFocusedMessageRef();
 	const isInfo = useIsInfoMessage();
 	const { hasError } = useMessageStatus();
@@ -33,10 +34,10 @@ const MessageTouchable = (props: TMessageProps) => {
 
 	let backgroundColor = undefined;
 	if (isBeingEdited) {
-		backgroundColor = colors.statusBackgroundWarning2;
+		backgroundColor = theme.statusBackgroundWarning2.val;
 	}
 	if (props.highlighted) {
-		backgroundColor = colors.surfaceNeutral;
+		backgroundColor = theme.surfaceNeutral.val;
 	}
 
 	if (hasError || isInfo) {

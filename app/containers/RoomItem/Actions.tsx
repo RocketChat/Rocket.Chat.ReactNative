@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { styled, useTheme, View } from '@tamagui/core';
 import Animated, {
 	type SharedValue,
 	useAnimatedStyle,
@@ -12,16 +13,50 @@ import Animated, {
 import { RectButton } from '~/containers/GestureButtons';
 import { CustomIcon, type TIconsName } from '../CustomIcon';
 import { DisplayMode } from '~/lib/constants/constantDisplayMode';
-import styles from './styles';
 import { getActionWidth, getFullSwipeThreshold } from './utils/swipeRelease';
 import { type ILeftActionsProps, type IRightActionsProps } from './interfaces';
-import { useTheme } from '~/theme';
 import I18n from '~/i18n';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import { Row } from '~/theme/tamagui/primitives';
 
 const CONDENSED_ICON_SIZE = 24;
 const EXPANDED_ICON_SIZE = 28;
 const EXPAND_DURATION = 300;
+
+const styles = StyleSheet.create({
+	actionButtonContainer: {
+		position: 'absolute',
+		justifyContent: 'center',
+		top: 0
+	},
+	leftActionButtonContainer: {
+		left: 0
+	},
+	rightmostActionButtonContainer: {
+		right: 0
+	},
+	actionButton: {
+		width: '100%',
+		height: '100%',
+		flexDirection: 'row',
+		overflow: 'hidden'
+	},
+	actionButtonContentEnd: {
+		justifyContent: 'flex-end'
+	}
+});
+
+const ActionsRow = styled(Row, {
+	position: 'absolute',
+	left: 0,
+	right: 0
+});
+
+const ActionIconSlot = styled(View, {
+	height: '100%',
+	alignItems: 'center',
+	justifyContent: 'center'
+});
 
 const useHideExpandProgress = (transX: SharedValue<number>, width: number) => {
 	const fullSwipeThreshold = getFullSwipeThreshold(width);
@@ -40,7 +75,7 @@ const useHideExpandProgress = (transX: SharedValue<number>, width: number) => {
 };
 
 export const LeftActions = memo(({ transX, isRead, width, onToggleReadPress, displayMode }: ILeftActionsProps) => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 
 	const { rowHeight, rowHeightCondensed } = useResponsiveLayout();
 
@@ -54,15 +89,12 @@ export const LeftActions = memo(({ transX, isRead, width, onToggleReadPress, dis
 	const viewHeight = { height: isCondensed ? rowHeightCondensed : rowHeight };
 
 	return (
-		<View
-			style={[styles.actionsContainer, styles.actionsLeftContainer]}
-			pointerEvents='box-none'
-			accessibilityElementsHidden
-			importantForAccessibility='no'>
+		<ActionsRow pointerEvents='box-none' accessibilityElementsHidden importantForAccessibility='no'>
 			<Animated.View
 				style={[
-					styles.actionLeftButtonContainer,
-					{ backgroundColor: colors.badgeBackgroundLevel2 },
+					styles.actionButtonContainer,
+					styles.leftActionButtonContainer,
+					{ backgroundColor: theme.badgeBackgroundLevel2.val },
 					viewHeight,
 					animatedButtonStyles
 				]}>
@@ -71,22 +103,22 @@ export const LeftActions = memo(({ transX, isRead, width, onToggleReadPress, dis
 					accessibilityLabel={I18n.t(isRead ? 'Mark_unread' : 'Mark_read')}
 					style={[styles.actionButton, styles.actionButtonContentEnd]}
 					onPress={onToggleReadPress}>
-					<View style={[styles.actionIconSlot, { width: actionWidth }]}>
+					<ActionIconSlot width={actionWidth}>
 						<CustomIcon
 							size={isCondensed ? CONDENSED_ICON_SIZE : EXPANDED_ICON_SIZE}
 							name={isRead ? 'flag' : 'check'}
-							color={colors.fontWhite}
+							color={theme.fontWhite.val}
 						/>
-					</View>
+					</ActionIconSlot>
 				</RectButton>
 			</Animated.View>
-		</View>
+		</ActionsRow>
 	);
 });
 
 export const RightActions = memo(
 	({ transX, favorite, width, toggleFav, onMoveToCategoryPress, onHidePress, displayMode }: IRightActionsProps) => {
-		const { colors } = useTheme();
+		const theme = useTheme();
 
 		const { rowHeight, rowHeightCondensed } = useResponsiveLayout();
 
@@ -113,27 +145,23 @@ export const RightActions = memo(
 		const iconSize = isCondensed ? CONDENSED_ICON_SIZE : EXPANDED_ICON_SIZE;
 		const leadingAction: { backgroundColor: string; label: string; icon: TIconsName; onPress: () => void } = onMoveToCategoryPress
 			? {
-					backgroundColor: colors.fontPureBlack,
+					backgroundColor: theme.fontPureBlack.val,
 					label: 'Move_to_category',
 					icon: 'folder-star',
 					onPress: onMoveToCategoryPress
 				}
 			: {
-					backgroundColor: colors.statusFontWarning,
+					backgroundColor: theme.statusFontWarning.val,
 					label: favorite ? 'Unfavorite' : 'Favorite',
 					icon: favorite ? 'star-filled' : 'star',
 					onPress: toggleFav
 				};
 
 		return (
-			<View
-				style={[styles.actionsLeftContainer, viewHeight]}
-				pointerEvents='box-none'
-				accessibilityElementsHidden
-				importantForAccessibility='no'>
+			<ActionsRow height={viewHeight.height} pointerEvents='box-none' accessibilityElementsHidden importantForAccessibility='no'>
 				<Animated.View
 					style={[
-						styles.actionRightButtonContainer,
+						styles.actionButtonContainer,
 						{ backgroundColor: leadingAction.backgroundColor },
 						viewHeight,
 						animatedLeadingStyles
@@ -143,25 +171,26 @@ export const RightActions = memo(
 						accessibilityLabel={I18n.t(leadingAction.label)}
 						style={styles.actionButton}
 						onPress={leadingAction.onPress}>
-						<View style={[styles.actionIconSlot, { width: actionWidth }]}>
-							<CustomIcon size={iconSize} name={leadingAction.icon} color={colors.fontWhite} />
-						</View>
+						<ActionIconSlot width={actionWidth}>
+							<CustomIcon size={iconSize} name={leadingAction.icon} color={theme.fontWhite.val} />
+						</ActionIconSlot>
 					</RectButton>
 				</Animated.View>
 				<Animated.View
 					style={[
-						styles.actionRightButtonContainer,
-						{ right: 0, backgroundColor: colors.buttonBackgroundSecondaryPress },
+						styles.actionButtonContainer,
+						styles.rightmostActionButtonContainer,
+						{ backgroundColor: theme.buttonBackgroundSecondaryPress.val },
 						viewHeight,
 						animatedHideStyles
 					]}>
 					<RectButton accessible={false} accessibilityLabel={I18n.t('Hide')} style={styles.actionButton} onPress={onHidePress}>
-						<View style={[styles.actionIconSlot, { width: actionWidth }]}>
-							<CustomIcon size={iconSize} name='unread-on-top-disabled' color={colors.fontWhite} />
-						</View>
+						<ActionIconSlot width={actionWidth}>
+							<CustomIcon size={iconSize} name='unread-on-top-disabled' color={theme.fontWhite.val} />
+						</ActionIconSlot>
 					</RectButton>
 				</Animated.View>
-			</View>
+			</ActionsRow>
 		);
 	}
 );

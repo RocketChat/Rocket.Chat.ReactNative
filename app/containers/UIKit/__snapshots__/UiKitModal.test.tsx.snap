@@ -32,13 +32,13 @@ exports[`Story Snapshots: ModalActions should match snapshot 1`] = `
       Title
     </Text>
     <A11yOrderView
-      orderKey="_r_0_"
+      orderKey="_r_2_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_0_"
+        orderKey="_r_2_"
       >
         <View
           style={
@@ -745,13 +745,13 @@ exports[`Story Snapshots: ModalActions should match snapshot 1`] = `
       Description
     </Text>
     <A11yOrderView
-      orderKey="_r_1_"
+      orderKey="_r_3_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_1_"
+        orderKey="_r_3_"
       >
         <View
           style={
@@ -2876,13 +2876,13 @@ exports[`Story Snapshots: ModalFormInput should match snapshot 1`] = `
     }
   >
     <A11yOrderView
-      orderKey="_r_2_"
+      orderKey="_r_c_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_2_"
+        orderKey="_r_c_"
       >
         <View
           style={
@@ -2986,13 +2986,13 @@ exports[`Story Snapshots: ModalFormInput should match snapshot 1`] = `
       Outgoing Title
     </Text>
     <A11yOrderView
-      orderKey="_r_3_"
+      orderKey="_r_d_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_3_"
+        orderKey="_r_d_"
       >
         <View
           style={
@@ -3534,13 +3534,13 @@ exports[`Story Snapshots: ModalFormTextArea should match snapshot 1`] = `
       Describe your update
     </Text>
     <A11yOrderView
-      orderKey="_r_4_"
+      orderKey="_r_g_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_4_"
+        orderKey="_r_g_"
       >
         <View
           style={
@@ -3677,7 +3677,10 @@ exports[`Story Snapshots: ModalImages should match snapshot 1`] = `
     onStartShouldSetResponder={[Function]}
     style={
       {
-        "borderRadius": 4,
+        "borderBottomLeftRadius": 4,
+        "borderBottomRightRadius": 4,
+        "borderTopLeftRadius": 4,
+        "borderTopRightRadius": 4,
         "flexDirection": "column",
       }
     }
@@ -3692,20 +3695,24 @@ exports[`Story Snapshots: ModalImages should match snapshot 1`] = `
     >
       <View
         style={
-          [
-            {
-              "borderRadius": 4,
-              "minHeight": 200,
-              "overflow": "hidden",
-              "width": "100%",
-            },
-            {
-              "borderColor": "#CBCED1",
-              "borderRadius": 4,
-              "borderWidth": 1,
-              "overflow": "hidden",
-            },
-          ]
+          {
+            "borderBottomColor": "#CBCED1",
+            "borderBottomLeftRadius": 4,
+            "borderBottomRightRadius": 4,
+            "borderBottomWidth": 1,
+            "borderLeftColor": "#CBCED1",
+            "borderLeftWidth": 1,
+            "borderRightColor": "#CBCED1",
+            "borderRightWidth": 1,
+            "borderStyle": "solid",
+            "borderTopColor": "#CBCED1",
+            "borderTopLeftRadius": 4,
+            "borderTopRightRadius": 4,
+            "borderTopWidth": 1,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
+          }
         }
       />
       <View
@@ -4178,13 +4185,13 @@ exports[`Story Snapshots: ModalInputWithAddField should match snapshot 1`] = `
       First field
     </Text>
     <A11yOrderView
-      orderKey="_r_5_"
+      orderKey="_r_r_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_5_"
+        orderKey="_r_r_"
       >
         <View
           style={
@@ -4289,13 +4296,13 @@ exports[`Story Snapshots: ModalInputWithAddField should match snapshot 1`] = `
       Second field
     </Text>
     <A11yOrderView
-      orderKey="_r_6_"
+      orderKey="_r_s_"
     >
       <A11yIndexView
         importantForAccessibility="yes"
         orderFocusType={0}
         orderIndex={1}
-        orderKey="_r_6_"
+        orderKey="_r_s_"
       >
         <View
           style={
@@ -4462,13 +4469,13 @@ exports[`Story Snapshots: ModalInputWithError should match snapshot 1`] = `
     Label
   </Text>
   <A11yOrderView
-    orderKey="_r_7_"
+    orderKey="_r_v_"
   >
     <A11yIndexView
       importantForAccessibility="yes"
       orderFocusType={0}
       orderIndex={1}
-      orderKey="_r_7_"
+      orderKey="_r_v_"
     >
       <View
         style={
@@ -5153,13 +5160,13 @@ exports[`Story Snapshots: ModalMultilneWithError should match snapshot 1`] = `
     Label
   </Text>
   <A11yOrderView
-    orderKey="_r_8_"
+    orderKey="_r_14_"
   >
     <A11yIndexView
       importantForAccessibility="yes"
       orderFocusType={0}
       orderIndex={1}
-      orderKey="_r_8_"
+      orderKey="_r_14_"
     >
       <View
         style={

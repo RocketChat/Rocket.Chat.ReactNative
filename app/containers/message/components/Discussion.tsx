@@ -1,18 +1,18 @@
-import { Text, View } from 'react-native';
+import { useTheme, View } from '@tamagui/core';
 
-import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { BUTTON_HIT_SLOP, formatMessageCount } from '../utils';
-import styles from '../styles';
 import I18n from '~/i18n';
 import { CustomIcon } from '~/containers/CustomIcon';
 import { DISCUSSION } from '../constants';
 import { formatDateThreads } from '~/lib/methods/helpers/room';
-import { useTheme } from '~/theme';
+import { AppText } from '~/theme/tamagui/primitives';
 import { useDiscussion, useMessageField, useMessageText } from '../stores/MessageStore';
 import { useOnDiscussionPress } from '../stores/MessageRoomStore';
+import { ActionButton, ActionButtonContent, ActionButtonRow, ActionButtonText } from './ActionButton';
+import { TimeText } from './Time';
 
 const Discussion = () => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 	const drid = useMessageField(item => item.drid);
 	const { dcount, dlm } = useDiscussion();
 	const { messageText } = useMessageText();
@@ -23,21 +23,20 @@ const Discussion = () => {
 	const buttonText = formatMessageCount(dcount, DISCUSSION);
 	const onDiscussionPress = useOnDiscussionPress();
 	return (
-		<View style={{ gap: 4 }}>
-			<Text style={[styles.startedDiscussion, { color: colors.fontSecondaryInfo }]}>{I18n.t('Started_discussion')}</Text>
-			<Text style={[styles.discussionText, { color: colors.fontDefault }]}>{messageText}</Text>
-			<View style={[styles.buttonContainer, { gap: 8 }]}>
-				<MessageActionTouchable
-					onPress={() => onDiscussionPress?.(drid)}
-					style={[styles.button, { backgroundColor: colors.badgeBackgroundLevel2 }]}
-					hitSlop={BUTTON_HIT_SLOP}>
-					<View style={styles.buttonInnerContainer}>
-						<CustomIcon name='discussions' size={16} color={colors.fontWhite} />
-						<Text style={[styles.buttonText, { color: colors.fontWhite }]}>{buttonText}</Text>
-					</View>
-				</MessageActionTouchable>
-				<Text style={[styles.time, { color: colors.fontSecondaryInfo }]}>{time}</Text>
-			</View>
+		<View gap='x4'>
+			<AppText textSize='lg' fontStyle='italic' color='fontSecondaryInfo'>
+				{I18n.t('Started_discussion')}
+			</AppText>
+			<AppText textSize='lg'>{messageText}</AppText>
+			<ActionButtonRow gap='x8'>
+				<ActionButton onPress={() => onDiscussionPress?.(drid)} hitSlop={BUTTON_HIT_SLOP}>
+					<ActionButtonContent>
+						<CustomIcon name='discussions' size={16} color={theme.fontWhite.val} />
+						<ActionButtonText>{buttonText}</ActionButtonText>
+					</ActionButtonContent>
+				</ActionButton>
+				<TimeText>{time}</TimeText>
+			</ActionButtonRow>
 		</View>
 	);
 };

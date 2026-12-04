@@ -1,12 +1,12 @@
 import { memo } from 'react';
+import { useTheme } from '@tamagui/core';
 
 import RoomTypeIcon from '../RoomTypeIcon';
 import { type ITypeIconProps } from './interfaces';
-import { useTheme } from '~/theme';
 
 const TypeIcon = memo(
 	({ userId, type, prid, status, isGroupChat, teamMain, size, style, sourceType, abacAttributes, isUnread }: ITypeIconProps) => {
-		const { colors } = useTheme();
+		const theme = useTheme();
 		return (
 			<RoomTypeIcon
 				userId={userId}
@@ -18,7 +18,7 @@ const TypeIcon = memo(
 				style={style}
 				sourceType={sourceType}
 				abacAttributes={abacAttributes}
-				color={isUnread ? colors.fontTitlesLabels : colors.fontDefault}
+				color={isUnread ? theme.fontTitlesLabels.val : theme.fontDefault.val}
 			/>
 		);
 	}

@@ -1,18 +1,39 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { styled, useTheme, View } from '@tamagui/core';
 
 import { CustomIcon } from '~/containers/CustomIcon';
-import styles from '../styles';
 import I18n from '~/i18n';
 import { MarkdownPreview } from '~/containers/markdown';
+import sharedStyles from '~/views/Styles';
+import { Row } from '~/theme/tamagui/primitives';
 import { type IMessageRepliedThread } from '../interfaces';
-import { useTheme } from '~/theme';
 import { AvatarContainer } from './MessageAvatar';
 import { useFetchThreadName } from '../stores/MessageRoomStore';
 import { useIsEncrypted, useRepliedThreadData } from '../stores/MessageStore';
 
+const styles = StyleSheet.create({
+	threadName: {
+		fontSize: 16,
+		flex: 1,
+		...sharedStyles.textRegular
+	}
+});
+
+const RepliedThreadRow = styled(Row, {
+	alignItems: 'center',
+	gap: 'x10'
+});
+
+const Disclosure = styled(View, {
+	marginLeft: 'x4',
+	marginRight: 'x4',
+	alignItems: 'center',
+	justifyContent: 'center'
+});
+
 const RepliedThread = ({ isHeader }: IMessageRepliedThread) => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 	const fetchThreadName = useFetchThreadName();
 	const { tmid, tmsg, id } = useRepliedThreadData();
 	const isEncrypted = useIsEncrypted();
@@ -47,15 +68,15 @@ const RepliedThread = ({ isHeader }: IMessageRepliedThread) => {
 	}
 
 	return (
-		<View style={styles.repliedThread} testID={`message-thread-replied-on-${msg}`}>
+		<RepliedThreadRow testID={`message-thread-replied-on-${msg}`}>
 			<AvatarContainer>
-				<CustomIcon name='threads' size={20} color={colors.fontInfo} />
+				<CustomIcon name='threads' size={20} color={theme.fontInfo.val} />
 			</AvatarContainer>
-			<MarkdownPreview msg={msg} style={[styles.repliedThreadName, { color: colors.fontInfo }]} />
-			<View style={styles.repliedThreadDisclosure}>
-				<CustomIcon name='chevron-right' color={colors.fontSecondaryInfo} size={20} />
-			</View>
-		</View>
+			<MarkdownPreview msg={msg} style={[styles.threadName, { color: theme.fontInfo.val }]} />
+			<Disclosure>
+				<CustomIcon name='chevron-right' color={theme.fontSecondaryInfo.val} size={20} />
+			</Disclosure>
+		</RepliedThreadRow>
 	);
 };
 

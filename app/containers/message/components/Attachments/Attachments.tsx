@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
 import Image from './Image';
 import Audio from './Audio';
@@ -12,10 +12,8 @@ import { useMessageField, useTranslateLanguage } from '~/containers/message/stor
 import { getMessageFromAttachment } from '~/containers/message/utils';
 import { getAttachmentKey, isContentAttachment, isQuoteAttachment } from './utils';
 
-const styles = StyleSheet.create({
-	container: {
-		gap: 4
-	}
+const AttachmentsColumn = styled(View, {
+	gap: 'x4'
 });
 
 interface IAttachments {
@@ -85,7 +83,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 		return null;
 	});
 
-	return <View style={styles.container}>{elements}</View>;
+	return <AttachmentsColumn>{elements}</AttachmentsColumn>;
 };
 
 export default Attachments;

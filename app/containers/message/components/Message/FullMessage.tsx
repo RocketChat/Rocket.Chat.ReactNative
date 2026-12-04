@@ -1,28 +1,27 @@
-import { View } from 'react-native';
-
-import styles from '~/containers/message/styles';
+import { Row } from '~/theme/tamagui/primitives';
 import MessageAvatar from '../MessageAvatar';
 import MessageAccessibleIndex from '../MessageAccessibleIndex';
 import RightIcons from '../RightIcons';
 import { Layout } from '../Layout';
 import { useMessageField, useMessageGrouping } from '~/containers/message/stores/MessageStore';
+import { MessageContainer, MessageContent } from './MessageFrame';
 
 const FullMessage = ({ isPreview }: { isPreview?: boolean }) => {
 	const isHeader = useMessageGrouping();
 	const id = useMessageField(item => item.id);
 
 	return (
-		<View testID={`message-${id}`} style={styles.container}>
+		<MessageContainer testID={`message-${id}`}>
 			<MessageAccessibleIndex>
-				<View style={styles.flex}>
+				<Row>
 					<MessageAvatar />
-					<View style={styles.messageContent}>
+					<MessageContent>
 						<Layout isPreview={isPreview} isHeader={isHeader} />
-					</View>
+					</MessageContent>
 					{!isHeader ? <RightIcons /> : null}
-				</View>
+				</Row>
 			</MessageAccessibleIndex>
-		</View>
+		</MessageContainer>
 	);
 };
 

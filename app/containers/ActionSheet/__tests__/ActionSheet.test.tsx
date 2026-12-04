@@ -171,6 +171,7 @@ describe('ActionSheet', () => {
 		act(() => showActionSheetRef({ children: <Text>second sheet</Text> }));
 		finishDismiss();
 		screen.unmount();
+		jest.runAllTicks();
 
 		expect(jest.getTimerCount()).toBe(0);
 	});

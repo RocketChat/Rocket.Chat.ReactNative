@@ -1,12 +1,12 @@
 import { useContext, useEffect, useState, type ReactElement } from 'react';
-import { StyleSheet, Text, View, type ImageStyle, type ViewStyle } from 'react-native';
+import { StyleSheet, type ImageStyle, type ViewStyle } from 'react-native';
 import { Image, type ImageLoadEventData } from 'expo-image';
+import { styled, View } from '@tamagui/core';
 import axios from 'axios';
 
 import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { formatAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
-import sharedStyles from '~/views/Styles';
-import { useTheme } from '~/theme';
+import { AppText } from '~/theme/tamagui/primitives';
 import { type IUrl } from '~/definitions/IUrl';
 import { WidthAwareContext } from './WidthAwareView';
 import { useUrls } from '../stores/MessageStore';
@@ -15,52 +15,64 @@ import { useSetting } from '~/lib/hooks/useSetting';
 import { useLinkPressHandlers } from '~/lib/hooks/useLinkPressHandlers';
 
 const styles = StyleSheet.create({
-	container: {
-		flex: 1,
-		flexDirection: 'column',
-		gap: 4
-	},
-	textContainer: {
-		flex: 1,
-		flexDirection: 'column',
-		padding: 12,
-		justifyContent: 'flex-start',
-		alignItems: 'flex-start'
-	},
-	title: {
-		fontSize: 16,
-		...sharedStyles.textMedium
-	},
-	description: {
-		fontSize: 16,
-		...sharedStyles.textRegular
-	},
-	loading: {
-		flex: 1,
-		height: 150
-	},
 	loadingImage: {
 		flex: 1
 	}
 });
 
-const UrlContent = ({ title, description }: { title: string; description: string }) => {
-	const { colors } = useTheme();
-	return (
-		<View style={styles.textContainer}>
-			{title ? (
-				<Text style={[styles.title, { color: colors.fontInfo }]} numberOfLines={2}>
-					{title}
-				</Text>
-			) : null}
-			{description ? (
-				<Text style={[styles.description, { color: colors.fontSecondaryInfo }]} numberOfLines={2}>
-					{description}
-				</Text>
-			) : null}
-		</View>
-	);
-};
+const UrlButton = styled(MessageActionTouchable, {
+	flex: 1,
+	flexDirection: 'column',
+	gap: 'x4',
+
+	variants: {
+		hasContent: {
+			true: {
+				backgroundColor: 'surfaceTint',
+				borderColor: 'strokeLight',
+				borderRadius: 'x4',
+				borderWidth: 1,
+				overflow: 'hidden'
+			}
+		}
+	} as const
+});
+
+const TextContainer = styled(View, {
+	flex: 1,
+	flexDirection: 'column',
+	padding: 'x12',
+	justifyContent: 'flex-start',
+	alignItems: 'flex-start'
+});
+
+const LoadingContainer = styled(View, {
+	flex: 1,
+	height: 150
+});
+
+const ImageFrame = styled(View, {
+	variants: {
+		bordered: {
+			true: { borderColor: 'strokeLight', borderWidth: 1, borderRadius: 'x4' }
+		}
+	} as const
+});
+
+const UrlContent = ({ title, description }: { title: string; description: string }) => (
+	<TextContainer>
+		{title ? (
+			<AppText weight='medium' fontSize='lg' color='fontInfo' numberOfLines={2}>
+				{title}
+			</AppText>
+		) : null}
+		{description ? (
+			<AppText fontSize='lg' color='fontSecondaryInfo' numberOfLines={2}>
+				{description}
+			</AppText>
+		) : null}
+	</TextContainer>
+);
 
 type ImageDimensions = { width: number; height: number };
 
@@ -92,7 +104,6 @@ export const UrlImage = ({
 	hasContent: boolean;
 	knownDimensions?: Partial<ImageDimensions>;
 }) => {
-	const { colors } = useTheme();
 	const maxSize = useContext(WidthAwareContext);
 	const [loadedDimensions, setLoadedDimensions] = useState<ImageDimensions | null>(null);
 	const [failed, setFailed] = useState(false);
@@ -108,21 +119,18 @@ export const UrlImage = ({
 
 	if (!dimensions) {
 		return (
-			<View style={styles.loading}>
+			<LoadingContainer>
 				<Image source={{ uri: image }} style={styles.loadingImage} contentFit='contain' onLoad={onLoad} onError={onError} />
-			</View>
+			</LoadingContainer>
 		);
 	}
 
 	const { imageStyle, containerStyle } = getImageStyles(dimensions, maxSize);
-	const borderStyle: ViewStyle | undefined = hasContent
-		? undefined
-		: { borderColor: colors.strokeLight, borderWidth: 1, borderRadius: 4 };
 
 	return (
-		<View style={[containerStyle, borderStyle]}>
+		<ImageFrame bordered={!hasContent} style={containerStyle}>
 			<Image source={{ uri: image }} style={imageStyle} contentFit='contain' onError={onError} />
-		</View>
+		</ImageFrame>
 	);
 };
 
@@ -149,7 +157,6 @@ const useImageUrl = (url: IUrl): string | null => {
 };
 
 const Url = ({ url }: { url: IUrl }) => {
-	const { colors } = useTheme();
 	const API_Embed = useSetting('API_Embed') as boolean;
 	const imageUrl = useImageUrl(url);
 
@@ -162,19 +169,7 @@ const Url = ({ url }: { url: IUrl }) => {
 	}
 
 	return (
-		<MessageActionTouchable
-			onPress={onPress}
-			onLongPress={onLongPress}
-			style={[
-				styles.container,
-				hasContent && {
-					backgroundColor: colors.surfaceTint,
-					borderColor: colors.strokeLight,
-					borderRadius: 4,
-					borderWidth: 1,
-					overflow: 'hidden'
-				}
-			]}>
+		<UrlButton onPress={onPress} onLongPress={onLongPress} hasContent={hasContent}>
 			<>
 				{imageUrl ? (
 					<UrlImage
@@ -186,7 +181,7 @@ const Url = ({ url }: { url: IUrl }) => {
 				) : null}
 				{hasContent ? <UrlContent title={url.title} description={url.description} /> : null}
 			</>
-		</MessageActionTouchable>
+		</UrlButton>
 	);
 };
 const Urls = (): ReactElement[] | null => {

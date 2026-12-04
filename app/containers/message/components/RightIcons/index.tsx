@@ -1,6 +1,6 @@
 import { type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
 
+import { Row } from '~/theme/tamagui/primitives';
 import Edited from './Edited';
 import Encrypted from './Encrypted';
 import MessageError from './MessageError';
@@ -8,22 +8,16 @@ import Pinned from './Pinned';
 import ReadReceipt from './ReadReceipt';
 import Translated from './Translated';
 
-const styles = StyleSheet.create({
-	actionIcons: {
-		flexDirection: 'row'
-	}
-});
-
 const RightIcons = (): ReactElement => {
 	return (
-		<View style={styles.actionIcons}>
+		<Row>
 			<Pinned />
 			<Encrypted />
 			<Edited />
 			<MessageError />
 			<Translated />
 			<ReadReceipt />
-		</View>
+		</Row>
 	);
 };
 

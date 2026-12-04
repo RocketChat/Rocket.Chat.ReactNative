@@ -20,6 +20,38 @@ jest.mock('react-native-safe-area-context', () => {
 const loadAsyncMock = jest.spyOn(Image, 'loadAsync');
 loadAsyncMock.mockImplementation(() => Promise.resolve({ width: 200, height: 300 }));
 
+jest.mock('@testing-library/react-native', () => {
+	const testingLibrary = jest.requireActual('@testing-library/react-native');
+	const { createElement } = jest.requireActual('react');
+	const { TamaguiProvider } = jest.requireActual('@tamagui/core');
+	const { tamaguiConfig } = jest.requireActual('./app/theme/tamagui/config');
+
+	const withTamaguiProvider =
+		Wrapper =>
+		({ children }) =>
+			createElement(
+				TamaguiProvider,
+				{ config: tamaguiConfig, defaultTheme: 'light' },
+				Wrapper ? createElement(Wrapper, null, children) : children
+			);
+
+	return Object.defineProperties(
+		{},
+		{
+			...Object.getOwnPropertyDescriptors(testingLibrary),
+			render: {
+				enumerable: true,
+				value: (ui, options = {}) => testingLibrary.render(ui, { ...options, wrapper: withTamaguiProvider(options.wrapper) })
+			},
+			renderHook: {
+				enumerable: true,
+				value: (hook, options = {}) =>
+					testingLibrary.renderHook(hook, { ...options, wrapper: withTamaguiProvider(options.wrapper) })
+			}
+		}
+	);
+});
+
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/lib/module/mock'));
 
 jest.mock('react-native-audio-api', () => jest.requireActual('react-native-audio-api/mock'));

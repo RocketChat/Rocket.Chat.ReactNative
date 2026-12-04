@@ -1,10 +1,10 @@
 import { useContext, useEffect, useState } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { styled, useTheme, View } from '@tamagui/core';
 
 import { isValidUrl } from '~/lib/methods/helpers/isValidUrl';
-import { useTheme } from '~/theme';
-import styles from '~/containers/message/styles';
+import { isTablet } from '~/lib/methods/helpers/deviceInfo';
 import OverlayComponent from '~/containers/message/components/OverlayComponent';
 import { type IMessageImage } from './definitions';
 import { WidthAwareContext } from '~/containers/message/components/WidthAwareView';
@@ -14,8 +14,49 @@ import ImageBadge from './ImageBadge';
 import log from '~/lib/methods/helpers/log';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 
+const IMAGE_MIN_HEIGHT = isTablet ? 300 : 200;
+
+const styles = StyleSheet.create({
+	image: {
+		width: '100%',
+		minHeight: IMAGE_MIN_HEIGHT,
+		borderRadius: 4,
+		overflow: 'hidden'
+	}
+});
+
+const ImagePlaceholder = styled(View, {
+	width: '100%',
+	minHeight: IMAGE_MIN_HEIGHT,
+	borderRadius: 'x4',
+	overflow: 'hidden',
+
+	variants: {
+		bordered: {
+			true: { borderColor: 'strokeLight', borderWidth: 1 }
+		}
+	} as const
+});
+
+const ImageFrame = styled(View, {
+	alignItems: 'center',
+	justifyContent: 'center',
+	borderColor: 'strokeLight',
+	borderWidth: 1,
+	borderRadius: 'x4',
+	overflow: 'hidden'
+});
+
+const BadgeRow = styled(View, {
+	position: 'absolute',
+	bottom: 'x8',
+	right: 'x8',
+	flexDirection: 'row',
+	gap: 'x8'
+});
+
 export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType }: IMessageImage) => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 	const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
 	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
 	const maxSize = useContext(WidthAwareContext);
@@ -43,15 +84,13 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 		height
 	};
 
-	const containerStyle: ViewStyle = {
-		alignItems: 'center',
-		justifyContent: 'center',
+	const minimumFrameSize: ViewStyle = {
 		...(imageDimensions.width <= 64 && { width: 64 }),
 		...(imageDimensions.height <= 64 && { height: 64 })
 	};
 
-	const borderStyle: ViewStyle = {
-		borderColor: colors.strokeLight,
+	const overlayBorderStyle: ViewStyle = {
+		borderColor: theme.strokeLight.val,
 		borderWidth: 1,
 		borderRadius: 4,
 		overflow: 'hidden'
@@ -60,7 +99,7 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 	if (encrypted && status === 'downloaded') {
 		return (
 			<>
-				<View style={styles.image} />
+				<ImagePlaceholder />
 				<OverlayComponent loading={false} style={styles.image} iconName='encrypted' showBackground={true} />
 			</>
 		);
@@ -69,9 +108,9 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 	return (
 		<>
 			{showImage ? (
-				<View style={[containerStyle, borderStyle]}>
+				<ImageFrame style={minimumFrameSize}>
 					<Image autoplay={autoplayGifs} style={imageStyle} source={{ uri: encodeAttachmentUrl(uri) }} contentFit='cover' />
-				</View>
+				</ImageFrame>
 			) : null}
 			{['loading', 'to-download'].includes(status) || (status === 'downloaded' && !showImage) ? (
 				<>
@@ -83,17 +122,17 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 							contentFit='cover'
 						/>
 					) : (
-						<View style={[styles.image, borderStyle]} />
+						<ImagePlaceholder bordered />
 					)}
 					<OverlayComponent
 						loading={['loading', 'downloaded'].includes(status)}
-						style={[styles.image, borderStyle]}
+						style={[styles.image, overlayBorderStyle]}
 						iconName={status === 'to-download' ? 'arrow-down-circle' : 'loading'}
 						showBackground={!imagePreview || !imageType}
 					/>
 				</>
 			) : null}
-			<View style={styles.badgeContainer}>{isGif ? <ImageBadge title='GIF' /> : null}</View>
+			<BadgeRow>{isGif ? <ImageBadge title='GIF' /> : null}</BadgeRow>
 		</>
 	);
 };

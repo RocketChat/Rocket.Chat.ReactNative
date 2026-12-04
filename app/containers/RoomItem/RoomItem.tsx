@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { View } from 'react-native';
+import { styled, useTheme } from '@tamagui/core';
 
-import styles from './styles';
 import Wrapper from './Wrapper';
 import UnreadBadge from '../UnreadBadge';
 import TypeIcon from './TypeIcon';
@@ -17,7 +16,24 @@ import { formatLastMessage } from '~/lib/methods/formatLastMessage';
 import useStatusAccessibilityLabel from '~/lib/hooks/useStatusAccessibilityLabel';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { CustomIcon } from '../CustomIcon';
-import { useTheme } from '~/theme';
+import { Row } from '~/theme/tamagui/primitives';
+
+const TitleRow = styled(Row, {
+	width: '100%',
+	alignItems: 'center',
+	justifyContent: 'center'
+});
+
+const LastMessageRow = styled(Row, {
+	flex: 1,
+	alignItems: 'flex-start',
+	gap: 'x4'
+});
+
+const UpdatedAtAndBadgeRow = styled(Row, {
+	alignItems: 'center',
+	gap: 'x8'
+});
 
 const RoomItem = ({
 	rid,
@@ -62,7 +78,7 @@ const RoomItem = ({
 	abacAttributes,
 	isInvited
 }: IRoomItemProps) => {
-	const { colors } = useTheme();
+	const theme = useTheme();
 	const { isLargeFontScale } = useResponsiveLayout();
 	const isUnread = alert && !hideUnreadStatus;
 	const memoizedMessage = useMemo(
@@ -106,7 +122,7 @@ const RoomItem = ({
 				showLastMessage={!!showLastMessage}>
 				{showLastMessage && displayMode === DisplayMode.Expanded ? (
 					<>
-						<View style={styles.titleContainer}>
+						<TitleRow>
 							<TypeIcon
 								userId={userId}
 								type={type}
@@ -121,8 +137,8 @@ const RoomItem = ({
 							<Title name={name} isUnread={isUnread} />
 							{autoJoin ? <Tag testID='auto-join-tag' name={I18n.t('Auto-join')} /> : null}
 							{isLargeFontScale ? null : <UpdatedAt date={date} isUnread={isUnread} />}
-						</View>
-						<View style={styles.row} testID='room-item-last-message-container'>
+						</TitleRow>
+						<LastMessageRow testID='room-item-last-message-container'>
 							<LastMessage
 								lastMessage={lastMessage}
 								type={type}
@@ -147,15 +163,15 @@ const RoomItem = ({
 									name='mail'
 									role='status'
 									accessibilityLabel={I18n.t('Invited')}
-									color={colors.badgeBackgroundLevel2}
+									color={theme.badgeBackgroundLevel2.val}
 								/>
 							) : null}
-						</View>
+						</LastMessageRow>
 						{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
 					</>
 				) : (
 					<>
-						<View style={[styles.titleContainer, styles.flex]}>
+						<TitleRow flex={1}>
 							<TypeIcon
 								userId={userId}
 								type={type}
@@ -175,11 +191,11 @@ const RoomItem = ({
 									name='mail'
 									role='status'
 									accessibilityLabel={I18n.t('Invited')}
-									color={colors.badgeBackgroundLevel2}
+									color={theme.badgeBackgroundLevel2.val}
 								/>
 							) : null}
 
-							<View style={styles.wrapUpdatedAndBadge}>
+							<UpdatedAtAndBadgeRow>
 								{isLargeFontScale ? null : <UpdatedAt date={date} isUnread={isUnread} />}
 								<UnreadBadge
 									unread={unread}
@@ -191,8 +207,8 @@ const RoomItem = ({
 									hideMentionStatus={hideMentionStatus}
 									hideUnreadStatus={hideUnreadStatus}
 								/>
-							</View>
-						</View>
+							</UpdatedAtAndBadgeRow>
+						</TitleRow>
 						{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
 					</>
 				)}

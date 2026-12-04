@@ -1,28 +1,23 @@
-import { Text, View } from 'react-native';
+import { useTheme } from '@tamagui/core';
 
-import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { BUTTON_HIT_SLOP } from '../utils';
-import styles from '../styles';
 import I18n from '~/i18n';
 import { CustomIcon } from '~/containers/CustomIcon';
-import { useTheme } from '~/theme';
 import { useHandleEnterCall } from '../stores/MessageRoomStore';
+import { ActionButton, ActionButtonContent, ActionButtonRow, ActionButtonText } from './ActionButton';
 
 const CallButton = () => {
 	const handleEnterCall = useHandleEnterCall();
-	const { colors } = useTheme();
+	const theme = useTheme();
 	return (
-		<View style={styles.buttonContainer}>
-			<MessageActionTouchable
-				onPress={handleEnterCall}
-				style={[styles.button, { backgroundColor: colors.badgeBackgroundLevel2 }]}
-				hitSlop={BUTTON_HIT_SLOP}>
-				<View style={styles.buttonInnerContainer}>
-					<CustomIcon name='video' size={16} color={colors.fontWhite} />
-					<Text style={[styles.buttonText, { color: colors.fontWhite }]}>{I18n.t('Click_to_join')}</Text>
-				</View>
-			</MessageActionTouchable>
-		</View>
+		<ActionButtonRow>
+			<ActionButton onPress={handleEnterCall} hitSlop={BUTTON_HIT_SLOP}>
+				<ActionButtonContent>
+					<CustomIcon name='video' size={16} color={theme.fontWhite.val} />
+					<ActionButtonText>{I18n.t('Click_to_join')}</ActionButtonText>
+				</ActionButtonContent>
+			</ActionButton>
+		</ActionButtonRow>
 	);
 };
 

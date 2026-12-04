@@ -1,29 +1,23 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { styled, View } from '@tamagui/core';
 
-import sharedStyles from '~/views/Styles';
-import { useTheme } from '~/theme';
+import { AppText } from '~/theme/tamagui/primitives';
 
-const styles = StyleSheet.create({
-	container: {
-		padding: 4,
-		borderRadius: 4
-	},
-	title: {
-		...sharedStyles.textBold
-	}
+const BadgeContainer = styled(View, {
+	padding: 'x4',
+	borderRadius: 'x4',
+	backgroundColor: 'surfaceNeutral'
 });
 
 interface IImageBadge {
 	title: string;
 }
 
-const ImageBadge = ({ title }: IImageBadge) => {
-	const { colors } = useTheme();
-	return (
-		<View style={[styles.container, { backgroundColor: colors.surfaceNeutral }]}>
-			<Text style={[styles.title, { color: colors.fontTitlesLabels }]}>{title}</Text>
-		</View>
-	);
-};
+const ImageBadge = ({ title }: IImageBadge) => (
+	<BadgeContainer>
+		<AppText weight='bold' color='fontTitlesLabels'>
+			{title}
+		</AppText>
+	</BadgeContainer>
+);
 
 export default ImageBadge;
