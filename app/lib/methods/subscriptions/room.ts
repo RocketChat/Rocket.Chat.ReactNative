@@ -111,7 +111,9 @@ export default class RoomSubscription {
 
 	handleReconnection = async () => {
 		await this.handleConnection();
-		emitter.emit('roomReconnected', this.rid);
+		if (this.isAlive) {
+			emitter.emit('roomReconnected', this.rid);
+		}
 	};
 
 	handleNotifyRoomReceived = protectedFunction(async (ddpMessage: IDDPMessage) => {

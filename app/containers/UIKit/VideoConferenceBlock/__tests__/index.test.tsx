@@ -7,8 +7,10 @@ import sdk from '~/lib/services/sdk';
 import VideoConferenceBlock from '..';
 
 jest.mock('~/lib/services/sdk', () => ({ __esModule: true, default: { get: jest.fn() } }));
-jest.mock('~/lib/hooks/useVideoConf', () => ({ useVideoConf: () => ({ showInitCallActionSheet: jest.fn() }) }));
-jest.mock('~/lib/services/voip/isInActiveVoipCall', () => ({ useIsInActiveVoipCall: () => false }));
+const mockShowInitCallActionSheet = jest.fn();
+const mockIsInActiveVoipCall = jest.fn(() => false);
+jest.mock('~/lib/hooks/useVideoConf', () => ({ useVideoConf: () => ({ showInitCallActionSheet: mockShowInitCallActionSheet }) }));
+jest.mock('~/lib/services/voip/isInActiveVoipCall', () => ({ useIsInActiveVoipCall: () => mockIsInActiveVoipCall() }));
 jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: (fn: any) => fn({ login: { user: { username: 'me' } } }) }));
 jest.mock('~/containers/Avatar', () => () => null);
 jest.mock('~/containers/Touch', () => {
@@ -20,9 +22,9 @@ jest.mock('~/lib/hooks/useSetting', () => ({ useSetting: () => undefined }));
 const mockedGet = sdk.get as jest.Mock;
 const mockOnDiscussionPress = jest.fn();
 
-const renderBlock = () =>
+const renderBlock = ({ rid }: { rid?: string } = {}) =>
 	render(
-		<MessageRoomProvider handlers={{ onDiscussionPress: mockOnDiscussionPress }}>
+		<MessageRoomProvider rid={rid} handlers={{ onDiscussionPress: mockOnDiscussionPress }}>
 			<VideoConferenceBlock callId='call1' blockId='call1' />
 		</MessageRoomProvider>
 	);
@@ -39,7 +41,10 @@ const started = { ...calling, status: VideoConferenceStatus.STARTED, users: [{ _
 const ended = (status: VideoConferenceStatus) => ({ ...calling, status, endedAt: '2026-01-01' });
 
 describe('VideoConferenceBlock', () => {
-	beforeEach(() => jest.clearAllMocks());
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockIsInActiveVoipCall.mockReturnValue(false);
+	});
 
 	it('reloads the call info when the room videoconf stream reports this call', async () => {
 		mockedGet.mockResolvedValueOnce(calling).mockResolvedValueOnce(started);
@@ -73,15 +78,56 @@ describe('VideoConferenceBlock', () => {
 		expect(mockedGet).toHaveBeenCalledTimes(2);
 	});
 
-	it('reloads on reconnect a card whose first load failed', async () => {
-		mockedGet.mockRejectedValueOnce({ success: false, error: 'offline' }).mockResolvedValueOnce(started);
+	it('ignores reconnects of other rooms once the call is loaded', async () => {
+		mockedGet.mockResolvedValue(calling);
 		renderBlock();
-		await screen.findByText('Waiting for server connection');
+		await screen.findByText('Waiting for answer');
 
-		act(() => emitter.emit('roomReconnected', 'rid1'));
+		act(() => emitter.emit('roomReconnected', 'other-rid'));
 
-		await waitFor(() => expect(screen.getByText('Join')).toBeTruthy());
-		expect(mockedGet).toHaveBeenCalledTimes(2);
+		expect(mockedGet).toHaveBeenCalledTimes(1);
+	});
+
+	describe('reloads on reconnect a card whose first load failed', () => {
+		beforeEach(() => {
+			mockedGet.mockRejectedValueOnce({ success: false, error: 'offline' }).mockResolvedValueOnce(started);
+		});
+
+		it('when its own room reconnects', async () => {
+			renderBlock({ rid: 'rid1' });
+			await screen.findByText('Waiting for server connection');
+
+			act(() => emitter.emit('roomReconnected', 'other-rid'));
+			expect(mockedGet).toHaveBeenCalledTimes(1);
+
+			act(() => emitter.emit('roomReconnected', 'rid1'));
+
+			await waitFor(() => expect(screen.getByText('Join')).toBeTruthy());
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		});
+
+		it('when any room reconnects and its room is unknown', async () => {
+			renderBlock();
+			await screen.findByText('Waiting for server connection');
+
+			act(() => emitter.emit('roomReconnected', 'other-rid'));
+
+			await waitFor(() => expect(screen.getByText('Join')).toBeTruthy());
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		});
+	});
+
+	it('stops listening once unmounted', async () => {
+		const listenerCounts = () => [emitter.all.get('videoConfUpdated')?.length, emitter.all.get('roomReconnected')?.length];
+		const before = listenerCounts();
+		mockedGet.mockResolvedValue(calling);
+		const { unmount } = renderBlock();
+		await screen.findByText('Waiting for answer');
+		expect(listenerCounts()).not.toEqual(before);
+
+		unmount();
+
+		expect(listenerCounts()).toEqual(before);
 	});
 
 	it('hides the join discussion button when the call has no discussion', async () => {
@@ -93,6 +139,18 @@ describe('VideoConferenceBlock', () => {
 
 	it('opens the discussion through the room handler on press', async () => {
 		mockedGet.mockResolvedValue({ ...calling, discussionRid: 'disc1' });
+		renderBlock();
+
+		fireEvent.press(await screen.findByTestId('video-conf-join-discussion'));
+
+		expect(mockOnDiscussionPress).toHaveBeenCalledWith('disc1');
+	});
+
+	it.each([
+		['ended', { ...ended(VideoConferenceStatus.ENDED), discussionRid: 'disc1' }],
+		['outgoing', { ...started, type: 'videoconference', discussionRid: 'disc1' }]
+	])('opens the discussion from the %s card', async (_, info) => {
+		mockedGet.mockResolvedValue(info);
 		renderBlock();
 
 		fireEvent.press(await screen.findByTestId('video-conf-join-discussion'));
@@ -173,5 +231,45 @@ describe('VideoConferenceBlock', () => {
 		renderBlock();
 		expect(await screen.findByText('Joined')).toBeTruthy();
 		expect(screen.queryByText('Call was not answered')).toBeNull();
+	});
+
+	it('lists participants without a joined flag on an ongoing group call', async () => {
+		mockedGet.mockResolvedValue({ ...started, type: 'videoconference' });
+		renderBlock();
+		expect(await screen.findByText('Joined')).toBeTruthy();
+	});
+
+	it('lists only the joined participants of an ended group call', async () => {
+		const notJoined = ['x1', 'x2', 'x3'].map(username => ({ _id: username, username, name: username, joined: false }));
+		mockedGet.mockResolvedValue({
+			...ended(VideoConferenceStatus.ENDED),
+			type: 'videoconference',
+			users: [{ _id: 'u1', username: 'me', name: 'Me' }, { _id: 'u2', username: 'bob', name: 'Bob', joined: true }, ...notJoined]
+		});
+		renderBlock();
+		await screen.findByText('Joined');
+		expect(screen.queryByText(/^\+\d/)).toBeNull();
+	});
+
+	it.each([
+		['Call again', { _id: 'u1', username: 'me' }],
+		['Call back', { _id: 'u2', username: 'bob' }]
+	])('disables "%s" while in an active VoIP call', async (label, createdBy) => {
+		mockIsInActiveVoipCall.mockReturnValue(true);
+		mockedGet.mockResolvedValue({ ...ended(VideoConferenceStatus.ENDED), createdBy });
+		renderBlock();
+
+		const button = await screen.findByText(label);
+		expect(button).toBeDisabled();
+		fireEvent.press(button);
+		expect(mockShowInitCallActionSheet).not.toHaveBeenCalled();
+	});
+
+	it('enables "Call again" outside a VoIP call', async () => {
+		mockedGet.mockResolvedValue(ended(VideoConferenceStatus.ENDED));
+		renderBlock();
+
+		fireEvent.press(await screen.findByText('Call again'));
+		expect(mockShowInitCallActionSheet).toHaveBeenCalled();
 	});
 });
