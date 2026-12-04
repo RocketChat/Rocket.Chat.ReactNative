@@ -129,5 +129,5 @@ Move the sync commit, here and in `metadata.sync`, only to a pushed commit, afte
 - React rendering details: each step is one committed state; batching inside a step is assumed. The one render gap modelled is the stale debounce wrapper after a server-change stop (`debounceSeesOpenSearch`); Cancel and close are discrete events whose render and effects flush synchronously.
 - What results contain beyond empty or not; `announceSearchResultsForAccessibility`; scrolling, `keyExtractor` and `SectionRevealFooter`.
 - Native search bar quirks beyond the `onChangeText('')` after a cancel (focus without typing on Android; the second `resetSearch` from `onCancel` after `stopSearch`).
-- The `FlatList` `key={listKey(searchEnabled)}` remount that resets scroll on open and close, and `keyExtractor`: neither reads or writes search state.
+- The `listRef` scroll to the top in `startSearch`, and `keyExtractor`: neither reads or writes search state.
 - Which server's database a search reads: a server change is a stop; the rule `nothingLandsAfterStop` stands for "another server's rooms land".

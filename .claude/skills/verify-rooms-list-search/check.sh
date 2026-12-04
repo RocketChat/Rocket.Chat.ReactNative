@@ -65,7 +65,7 @@ ANCHORS=(
 	"$JS_HEADER|<HeaderButton.Item iconName='close' onPress={stopSearch} />"
 	"$JS_HEADER|const headerTitle = () => <RoomsListHeaderView search={search} searchEnabled={searchEnabled} />;"
 	"$HEADER|return <SearchHeader onSearchChangeText={search}"
-	"$PROVIDER|const { searching, searchEnabled, searchResults, startSearch, stopSearch, resetSearch, search, searchBarRef } = useSearch();"
+	"$PROVIDER|const searchContext = useSearch();"
 	"$SEARCH|.query(getSubscriptionSearchClause(searchText), Q.sortBy('room_updated_at', Q.desc))"
 	"$SEARCH|debounce('cancel');"
 	"$SEARCH|if (searchText) {"
@@ -75,8 +75,8 @@ ANCHORS=(
 
 BLOCKS=(
 	"$USE_SEARCH|case 'START_SEARCH':|4|searchEnabled: true|START_SEARCH no longer only sets searchEnabled: true"
-	"$USE_SEARCH|const startSearch = useCallback(() => {|3|runSearch('');|startSearch no longer runs the empty-text search at once"
-	"$USE_SEARCH|const startSearch = useCallback(() => {|2|search.cancel();|startSearch no longer cancels the pending debounce"
+	"$USE_SEARCH|const startSearch = useCallback(() => {|4|runSearch('');|startSearch no longer runs the empty-text search at once"
+	"$USE_SEARCH|const startSearch = useCallback(() => {|3|search.cancel();|startSearch no longer cancels the pending debounce"
 	"$USE_SEARCH|const resetSearch = useCallback(() => {|1|searchId.current += 1;|resetSearch no longer bumps searchId"
 	"$USE_SEARCH|const resetSearch = useCallback(() => {|2|search.cancel();|resetSearch no longer cancels the pending debounce"
 	"$USE_SEARCH|case 'SEARCH_FAILURE':|5|searchResults: state.searchResults ?? []|SEARCH_FAILURE no longer turns not-loaded results into []"

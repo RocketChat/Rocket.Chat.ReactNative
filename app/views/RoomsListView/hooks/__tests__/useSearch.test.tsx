@@ -67,6 +67,17 @@ describe('RoomsListView useSearch', () => {
 		expect(mockedSearchLocal).toHaveBeenCalledWith({ text: '' });
 	});
 
+	it('scrolls the list to the top when search opens', async () => {
+		const { result } = renderSearch();
+		const scrollToOffset = jest.fn();
+		Object.assign(result.current.listRef, { current: { scrollToOffset } });
+
+		act(() => result.current.startSearch());
+
+		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 0, animated: false });
+		await waitFor(() => expect(result.current.searchResults).toEqual([]));
+	});
+
 	it('shows the loading state only while a typed query is in flight', async () => {
 		const pendingRemote = deferred<IRoomItem[]>();
 		mockedSearchRemote.mockImplementation(({ text }) => (text ? pendingRemote.promise : Promise.resolve([room])));

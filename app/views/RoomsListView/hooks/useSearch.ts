@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { type FlatList } from 'react-native';
 import { type SearchBarCommands } from 'react-native-screens';
 
 import { type IRoomItem } from '~/containers/RoomItem/interfaces';
@@ -68,6 +69,7 @@ export const useSearch = () => {
 	const [state, dispatch] = useReducer(searchReducer, initialState);
 	const searchId = useRef(0);
 	const searchBarRef = useRef<SearchBarCommands>(null);
+	const listRef = useRef<FlatList<IRoomItem>>(null);
 
 	const runSearch = useCallback(async (text: string) => {
 		searchId.current += 1;
@@ -98,6 +100,7 @@ export const useSearch = () => {
 	}, 500);
 
 	const startSearch = useCallback(() => {
+		listRef.current?.scrollToOffset({ offset: 0, animated: false });
 		dispatch({ type: 'START_SEARCH' });
 		search.cancel();
 		runSearch('');
@@ -125,6 +128,7 @@ export const useSearch = () => {
 		stopSearch,
 		resetSearch,
 		search,
-		searchBarRef
+		searchBarRef,
+		listRef
 	};
 };
