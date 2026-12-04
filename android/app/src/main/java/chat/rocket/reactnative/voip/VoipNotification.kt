@@ -126,9 +126,10 @@ class VoipNotification(private val context: Context) {
         fun incomingCallPayload(notification: StatusBarNotification): VoipPayload? =
             VoipPayload.fromBundle(notification.notification.extras)?.takeIf { it.isVoipIncomingCall() }
 
-        /** Accept, decline, hang-up and timeout clear the pending timeout synchronously, unlike the notification. */
+        /** The pending timeout clears synchronously on accept, decline, hang-up and timeout, unlike the notification; without a DDP client a remote hang-up goes unseen. */
         private fun isRinging(callId: String): Boolean =
-            synchronized(timeoutCallbacks) { timeoutCallbacks.containsKey(callId) }
+            synchronized(timeoutCallbacks) { timeoutCallbacks.containsKey(callId) } &&
+                ddpRegistry.clientFor(callId) != null
 
         @JvmStatic
         fun scheduleTimeout(context: Context, payload: VoipPayload) {
