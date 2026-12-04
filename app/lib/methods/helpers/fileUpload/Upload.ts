@@ -1,4 +1,3 @@
-import { type TFileUploadResponse } from '~/definitions/rest/v1/rooms';
 import { type IFormData } from './definitions';
 
 export class Upload {
@@ -57,7 +56,7 @@ export class Upload {
 		}
 	}
 
-	public send(): Promise<TFileUploadResponse> {
+	public send(): Promise<unknown> {
 		return new Promise((resolve, reject) => {
 			this.xhr.onload = () => {
 				if (this.xhr.status >= 200 && this.xhr.status < 400) {

@@ -1,5 +1,3 @@
-import { type TFileUploadResponse } from '~/definitions/rest/v1/rooms';
-
 export type TUploadHeaders = Record<string, string | undefined>;
 
 export interface IFormData {
@@ -11,6 +9,6 @@ export interface IFormData {
 }
 
 export interface IFileUpload {
-	send(): Promise<TFileUploadResponse>;
+	send(): Promise<unknown>;
 	cancel(): void;
 }

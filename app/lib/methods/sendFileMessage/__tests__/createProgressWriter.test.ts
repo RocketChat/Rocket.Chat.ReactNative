@@ -7,7 +7,6 @@ const mockWrite = jest.fn((work: () => Promise<void>) => work());
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ t: (k: string) => k }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('~/lib/database/services/Upload', () => ({ getUploadByPath: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }));
 const db = { write: (work: () => Promise<void>) => mockWrite(work) } as unknown as Database;
@@ -23,7 +22,7 @@ describe('createProgressWriter', () => {
 
 	it('writes each new whole percentage once', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, db);
+		const writeProgress = createProgressWriter(record, db, () => false);
 
 		await writeProgress(100, 1000);
 		await writeProgress(105, 1000);
@@ -34,10 +33,20 @@ describe('createProgressWriter', () => {
 	});
 
 	it('skips progress below one percent', async () => {
-		const writeProgress = createProgressWriter(uploadRecord(), db);
+		const writeProgress = createProgressWriter(uploadRecord(), db, () => false);
 
 		await writeProgress(1, 1000);
 
 		expect(mockWrite).not.toHaveBeenCalled();
+	});
+
+	it('skips progress once the upload is cancelled', async () => {
+		const record = uploadRecord();
+		const writeProgress = createProgressWriter(record, db, () => true);
+
+		await writeProgress(500, 1000);
+
+		expect(mockWrite).not.toHaveBeenCalled();
+		expect(record.progress).toBe(0);
 	});
 });

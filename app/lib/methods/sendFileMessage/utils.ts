@@ -4,7 +4,6 @@ import isEmpty from 'lodash/isEmpty';
 import { Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { getUploadByPath } from '~/lib/database/services/Upload';
 import { type IUpload, type TUploadModel } from '~/definitions/IUpload';
 import i18n from '~/i18n';
 import database from '~/lib/database';
@@ -69,11 +68,11 @@ export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: stri
 	);
 };
 
-export const createProgressWriter = (uploadRecord: TUploadModel, db: Database) => {
+export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, isCancelled: () => boolean) => {
 	let writtenProgress = uploadRecord.progress ?? 0;
 	return async (loaded: number, total: number): Promise<void> => {
 		const progress = Math.floor((loaded / total) * 100);
-		if (progress === writtenProgress) {
+		if (progress === writtenProgress || isCancelled()) {
 			return;
 		}
 		writtenProgress = progress;
@@ -89,22 +88,16 @@ export const createProgressWriter = (uploadRecord: TUploadModel, db: Database) =
 	};
 };
 
-export const persistUploadError = async (path: string, rid: string) => {
-	try {
-		const db = database.active;
-		const uploadRecord = await getUploadByPath(getUploadPath(path, rid));
-		if (!uploadRecord) {
-			return;
-		}
-		await db.write(async () => {
+const ignoreRemovedRecord = () => undefined;
+
+export const markUploadAsError = (uploadRecord: TUploadModel, db: Database): Promise<void> =>
+	db
+		.write(async () => {
 			await uploadRecord.update(u => {
 				u.error = true;
 			});
-		});
-	} catch {
-		// Do nothing
-	}
-};
+		})
+		.catch(ignoreRemovedRecord);
 
 export const createUploadRecord = async ({
 	rid,
@@ -133,6 +126,12 @@ export const createUploadRecord = async ({
 				await uploadRecord?.update(u => {
 					u.error = false;
 					u.progress = 0;
+					u.ts = new Date();
+					u.tmid = tmid;
+					u.msg = fileInfo.msg;
+					u.description = fileInfo.description;
+					u.width = fileInfo.width;
+					u.height = fileInfo.height;
 				});
 			});
 		}

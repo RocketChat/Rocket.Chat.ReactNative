@@ -1,19 +1,18 @@
 import { type IUpload } from '~/definitions/IUpload';
-import { type TFileUploadResponse } from '~/definitions/rest/v1/rooms';
 import database from '~/lib/database';
 import FileUpload from '../helpers/fileUpload';
-import { type IFormData } from '../helpers/fileUpload/definitions';
-import { createProgressWriter, createUploadRecord, endUpload, isUploadCancelled, persistUploadError, uploadQueue } from './utils';
+import { type IFormData, type TUploadHeaders } from '../helpers/fileUpload/definitions';
+import { createProgressWriter, createUploadRecord, endUpload, isUploadCancelled, markUploadAsError, uploadQueue } from './utils';
 import { waitForSentMessage } from './waitForSentMessage';
 
-export interface IUploadRequest {
+export interface IUploadRequest<TResponse> {
 	url: string;
-	headers: Record<string, string | undefined>;
+	headers: TUploadHeaders;
 	formData: IFormData[];
-	confirm: (response: TFileUploadResponse) => Promise<string | undefined>;
+	confirm: (response: TResponse) => Promise<string | undefined>;
 }
 
-export const performUpload = async ({
+export const performUpload = async <TResponse>({
 	rid,
 	fileInfo,
 	tmid,
@@ -24,19 +23,18 @@ export const performUpload = async ({
 	fileInfo: IUpload;
 	tmid: string | undefined;
 	isForceTryAgain?: boolean;
-	prepareRequest: () => Promise<IUploadRequest>;
+	prepareRequest: () => Promise<IUploadRequest<TResponse>>;
 }): Promise<void> => {
 	const db = database.active;
-	let uploadPath: string | null = '';
-	let upload: FileUpload | undefined;
+	const [uploadPath, uploadRecord] = await createUploadRecord({ rid, fileInfo, tmid, isForceTryAgain });
+	if (!uploadPath || !uploadRecord) {
+		return;
+	}
+	let upload: FileUpload<TResponse> | undefined;
+	const isCancelled = () => !!upload && isUploadCancelled(uploadPath, upload);
 	try {
-		const [path, uploadRecord] = await createUploadRecord({ rid, fileInfo, tmid, isForceTryAgain });
-		uploadPath = path;
-		if (!uploadPath || !uploadRecord) {
-			return;
-		}
 		const { url, headers, formData, confirm } = await prepareRequest();
-		upload = new FileUpload(url, headers, formData, createProgressWriter(uploadRecord, db));
+		upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, db, isCancelled));
 		uploadQueue[uploadPath] = upload;
 		const response = await upload.send();
 		const sentMessageId = await confirm(response);
@@ -45,10 +43,10 @@ export const performUpload = async ({
 			await uploadRecord.destroyPermanently();
 		});
 	} catch (e) {
-		if (upload && isUploadCancelled(uploadPath, upload)) {
+		if (isCancelled()) {
 			return;
 		}
-		await persistUploadError(fileInfo.path, rid);
+		await markUploadAsError(uploadRecord, db);
 		throw e;
 	} finally {
 		if (upload) {

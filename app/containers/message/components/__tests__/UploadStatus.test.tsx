@@ -56,11 +56,11 @@ describe('UploadStatus', () => {
 		expect(onCancel).toHaveBeenCalled();
 	});
 
-	it('hides cancel once the file is fully uploaded', () => {
+	it('keeps cancel available once the file is fully uploaded', () => {
 		renderStatus({ progress: 100 });
 
 		expect(screen.getByTestId('upload-status-progress')).toBeTruthy();
-		expect(screen.queryByTestId('upload-status-cancel')).toBeNull();
+		expect(screen.getByTestId('upload-status-cancel')).toBeTruthy();
 	});
 
 	it('gives screen readers the upload state and a cancel action while uploading', () => {

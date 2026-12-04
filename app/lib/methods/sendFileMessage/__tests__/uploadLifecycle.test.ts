@@ -29,9 +29,6 @@ jest.mock('../../helpers/fetch', () => ({
 	__esModule: true,
 	default: jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }))
 }));
-jest.mock('~/lib/database/services/Upload', () => ({
-	getUploadByPath: (id: string) => Promise.resolve(mockRows.get(id) ?? null)
-}));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache/', copyAsync: jest.fn(() => Promise.resolve()) }));
 jest.mock('~/lib/encryption', () => ({

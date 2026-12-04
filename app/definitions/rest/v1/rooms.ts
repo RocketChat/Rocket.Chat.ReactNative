@@ -86,7 +86,5 @@ export type TRoomsMediaResponse = {
 };
 
 export type TRoomsUploadResponse = {
-	message: { _id: string };
+	message?: { _id: string };
 };
-
-export type TFileUploadResponse = TRoomsMediaResponse | TRoomsUploadResponse;

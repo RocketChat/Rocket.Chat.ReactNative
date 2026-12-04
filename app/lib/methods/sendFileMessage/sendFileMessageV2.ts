@@ -2,6 +2,7 @@ import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 import { type IUser } from '~/definitions/IUser';
+import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
 import { Encryption } from '~/lib/encryption';
 import { copyFileToCacheDirectoryIfNeeded } from './utils';
 import { performUpload } from './performUpload';
@@ -22,7 +23,7 @@ export async function sendFileMessageV2(
 		'X-Auth-Token': user.token,
 		'X-User-Id': user.id
 	};
-	await performUpload({
+	await performUpload<TRoomsMediaResponse>({
 		rid,
 		fileInfo,
 		tmid,
@@ -41,9 +42,6 @@ export async function sendFileMessageV2(
 				headers,
 				formData,
 				confirm: async response => {
-					if (!('file' in response)) {
-						throw new Error('rooms.media returned no file');
-					}
 					const content = getContent ? await getContent(response.file._id, response.file.url) : undefined;
 					const confirmResponse = await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {
 						method: 'POST',

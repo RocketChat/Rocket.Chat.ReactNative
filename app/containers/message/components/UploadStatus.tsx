@@ -85,8 +85,6 @@ const UploadError = ({ onRetry }: Pick<IUploadStatus, 'onRetry'>) => {
 	);
 };
 
-const canCancel = ({ error, progress }: IUploadStatus) => error || progress < COMPLETE_PROGRESS;
-
 export const useUploadAccessibility = () => {
 	const status = useContext(UploadStatusContext);
 	if (!status) {
@@ -94,7 +92,7 @@ export const useUploadAccessibility = () => {
 	}
 	const actions = [
 		...(status.error ? [{ name: 'retryUpload', label: I18n.t('Try_again') }] : []),
-		...(canCancel(status) ? [{ name: 'cancelUpload', label: I18n.t('Cancel_upload') }] : [])
+		{ name: 'cancelUpload', label: I18n.t('Cancel_upload') }
 	];
 	const label = status.error ? I18n.t('Error_uploading') : `${I18n.t('Uploading')} ${status.progress}%`;
 	const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
@@ -118,17 +116,15 @@ const UploadStatus = () => {
 	return (
 		<View style={styles.row}>
 			{status.error ? <UploadError onRetry={status.onRetry} /> : <ProgressTrack progress={status.progress} />}
-			{canCancel(status) ? (
-				<CustomIcon
-					accessible
-					accessibilityLabel={I18n.t('Cancel_upload')}
-					testID={status.error ? 'upload-status-remove' : 'upload-status-cancel'}
-					name='close'
-					size={20}
-					color={colors.fontSecondaryInfo}
-					onPress={status.onCancel}
-				/>
-			) : null}
+			<CustomIcon
+				accessible
+				accessibilityLabel={I18n.t('Cancel_upload')}
+				testID={status.error ? 'upload-status-remove' : 'upload-status-cancel'}
+				name='close'
+				size={20}
+				color={colors.fontSecondaryInfo}
+				onPress={status.onCancel}
+			/>
 		</View>
 	);
 };

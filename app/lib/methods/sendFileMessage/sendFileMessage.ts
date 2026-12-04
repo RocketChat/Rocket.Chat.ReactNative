@@ -2,6 +2,7 @@ import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import { type IUser } from '~/definitions/IUser';
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
+import { type TRoomsUploadResponse } from '~/definitions/rest/v1/rooms';
 import { copyFileToCacheDirectoryIfNeeded } from './utils';
 import { performUpload } from './performUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
@@ -15,7 +16,7 @@ export async function sendFileMessage(
 	isForceTryAgain?: boolean
 ): Promise<void> {
 	fileInfo.rid = rid;
-	await performUpload({
+	await performUpload<TRoomsUploadResponse>({
 		rid,
 		fileInfo,
 		tmid,
@@ -50,7 +51,7 @@ export async function sendFileMessage(
 					'X-User-Id': user.id
 				},
 				formData,
-				confirm: response => Promise.resolve('message' in response ? response.message._id : undefined)
+				confirm: response => Promise.resolve(response.message?._id)
 			};
 		}
 	});

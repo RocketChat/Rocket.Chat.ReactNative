@@ -16,8 +16,9 @@ export const useJumpToBottomOnNewUpload = ({
 			return;
 		}
 		const previous = knownUploadIds.current;
-		knownUploadIds.current = new Set(uploadsById.keys());
-		if (previous && [...uploadsById.keys()].some(id => !previous.has(id))) {
+		const uploadIds = [...uploadsById.keys()];
+		knownUploadIds.current = new Set(uploadIds);
+		if (previous && uploadIds.some(id => !previous.has(id))) {
 			jumpToBottom();
 		}
 	}, [isLoaded, uploadsById, jumpToBottom]);

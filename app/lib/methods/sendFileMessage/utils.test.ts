@@ -5,7 +5,6 @@ import { createUploadRecord, copyFileToCacheDirectoryIfNeeded, getUploadPath, is
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ t: (k: string) => k }));
 jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('~/lib/database/services/Upload', () => ({ getUploadByPath: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache', copyAsync: jest.fn(() => Promise.resolve()) }));
 
@@ -89,6 +88,16 @@ describe('createUploadRecord', () => {
 		expect(Alert.alert).not.toHaveBeenCalled();
 		expect(path).toBe(uploadPath);
 		expect(record).toBe(stale);
+	});
+
+	it('refreshes the reused record with the new send details', async () => {
+		const stale: any = { id: uploadPath, tmid: 'old-thread', msg: 'old caption', error: true };
+		stale.update = jest.fn((cb: (u: any) => void) => cb(stale));
+		mockFind.mockResolvedValue(stale);
+
+		await createUploadRecord({ rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: 'new-thread' });
+
+		expect(stale).toMatchObject({ tmid: 'new-thread', msg: 'new caption', error: false });
 	});
 
 	it('reuses the existing record when force-retry', async () => {

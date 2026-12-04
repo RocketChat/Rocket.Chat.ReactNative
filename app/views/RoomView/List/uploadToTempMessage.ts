@@ -3,7 +3,7 @@ import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage
 import { type IUpload } from '~/definitions/IUpload';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 
-export const toFileUri = (path: string): string => (path.startsWith('/') ? `file://${path}` : path);
+const toFileUri = (path: string): string => (path.startsWith('/') ? `file://${path}` : path);
 
 const getMediaKind = (type?: string): 'image' | 'video' | 'audio' | null => {
 	const kind = type?.split('/')[0];
