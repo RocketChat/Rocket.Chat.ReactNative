@@ -98,4 +98,37 @@ class VoipPerCallDdpRegistryTest {
         assertEquals("new", reg.clientFor("callA"))
         assertTrue(reg.isLoggedIn("callA"))
     }
+
+    @Test
+    fun `markSubscribed only counts the registered client`() {
+        val (_, reg) = registry()
+        reg.putClient("callA", "new")
+        reg.markSubscribed("callA", "old")
+        assertFalse(reg.isSubscribed("callA"))
+        reg.markSubscribed("callA", "new")
+        assertTrue(reg.isSubscribed("callA"))
+    }
+
+    @Test
+    fun `subscription clears on replacement and removal`() {
+        val (_, reg) = registry()
+        reg.putClient("callA", "first")
+        reg.markSubscribed("callA", "first")
+        reg.putClient("callA", "second")
+        assertFalse(reg.isSubscribed("callA"))
+
+        reg.markSubscribed("callA", "second")
+        reg.stopClientIfCurrent("callA", "second")
+        assertFalse(reg.isSubscribed("callA"))
+
+        reg.putClient("callA", "third")
+        reg.markSubscribed("callA", "third")
+        reg.stopClient("callA")
+        assertFalse(reg.isSubscribed("callA"))
+
+        reg.putClient("callA", "fourth")
+        reg.markSubscribed("callA", "fourth")
+        reg.stopAllClients()
+        assertFalse(reg.isSubscribed("callA"))
+    }
 }

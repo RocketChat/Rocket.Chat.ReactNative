@@ -122,10 +122,10 @@ class VoipNotification(private val context: Context) {
         fun incomingCallPayload(notification: StatusBarNotification): VoipPayload? =
             VoipPayload.fromBundle(notification.notification.extras)?.takeIf { it.isVoipIncomingCall() }
 
-        /** Cleared synchronously on accept, decline, hang-up and timeout; without a DDP client a hang-up goes unseen. */
+        /** Cleared synchronously on accept, decline, hang-up and timeout; without a subscribed listener a hang-up goes unseen. */
         private fun isRinging(callId: String): Boolean =
             synchronized(timeoutCallbacks) { timeoutCallbacks.containsKey(callId) } &&
-                ddpRegistry.clientFor(callId) != null
+                ddpRegistry.isSubscribed(callId)
 
         @JvmStatic
         fun scheduleTimeout(context: Context, payload: VoipPayload) {
@@ -656,7 +656,9 @@ class VoipNotification(private val context: Context) {
                         if (BuildConfig.DEBUG) {
                             Log.d(TAG, "DDP subscribe result: $subscribed")
                         }
-                        if (!subscribed) {
+                        if (subscribed) {
+                            ddpRegistry.markSubscribed(callId, client)
+                        } else {
                             ddpRegistry.stopClient(callId)
                         }
                     }
