@@ -75,9 +75,22 @@ export const isVisibleGroup = (key: string, { customCategoryNames, showFavorites
 	}
 };
 
-export const reorderGroups = (groupOrder: string[], reorderedGroups: string[]) => {
-	const remainingGroups = [...reorderedGroups];
-	return groupOrder.map(key => (reorderedGroups.includes(key) ? (remainingGroups.shift() ?? key) : key));
+export const moveGroup = (groupOrder: string[], reorderedGroups: string[], movedGroup: string) => {
+	const knownGroups = reorderedGroups.filter(key => groupOrder.includes(key));
+	const otherGroups = knownGroups.filter(key => key !== movedGroup);
+	const remainingGroups = [...otherGroups];
+	const alignedOrder = groupOrder.map(key => (otherGroups.includes(key) ? (remainingGroups.shift() ?? key) : key));
+	const alignedVisibleOrder = alignedOrder.filter(key => knownGroups.includes(key));
+	if (!otherGroups.length || alignedVisibleOrder.join() === knownGroups.join()) {
+		return alignedOrder;
+	}
+	const nextOrder = alignedOrder.filter(key => key !== movedGroup);
+	const previousIndex = alignedVisibleOrder.indexOf(movedGroup);
+	const nextIndex = knownGroups.indexOf(movedGroup);
+	const position =
+		nextIndex < previousIndex ? nextOrder.indexOf(knownGroups[nextIndex + 1]) : nextOrder.indexOf(knownGroups[nextIndex - 1]) + 1;
+	nextOrder.splice(position, 0, movedGroup);
+	return nextOrder;
 };
 
 export const toSidebarCategories = (

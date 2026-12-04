@@ -20,12 +20,12 @@ const groups = [
 const mockSaveOrder = jest.fn();
 
 const useReorderableGroups = () => {
-	const [movableGroups, setMovableGroups] = useState(groups);
-	const saveOrder = async (orderedIds: string[]) => {
-		mockSaveOrder(orderedIds);
-		setMovableGroups(orderedIds.map(id => groups.find(group => group.id === id) ?? groups[0]));
+	const [currentGroups, setCurrentGroups] = useState(groups);
+	const saveOrder = async (orderedIds: string[], movedGroup: string) => {
+		mockSaveOrder(orderedIds, movedGroup);
+		setCurrentGroups(orderedIds.map(id => groups.find(group => group.id === id) ?? groups[0]));
 	};
-	return { movableGroups, pinnedGroup: undefined, saveOrder };
+	return { groups: currentGroups, saveOrder };
 };
 
 beforeEach(() => {
@@ -40,6 +40,6 @@ it('keeps the moved row mounted so the screen reader keeps its focus', async () 
 		fireEvent(movedRow, 'accessibilityAction', { nativeEvent: { actionName: 'moveDown' } });
 	});
 
-	expect(mockSaveOrder).toHaveBeenCalledWith(['b', 'a', 'c']);
+	expect(mockSaveOrder).toHaveBeenCalledWith(['b', 'a', 'c'], 'a');
 	expect(screen.getByTestId('category-order-row-a')).toBe(movedRow);
 });
