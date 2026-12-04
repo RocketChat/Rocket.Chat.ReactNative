@@ -60,7 +60,7 @@ const User = () => {
 
 		if (messageHaveAuthorName(type as MessageTypesValues)) {
 			return (
-				<AppText weight='medium' fontSize='lg' color='fontTitlesLabels' onPress={onUserPress}>
+				<AppText weight='medium' fontSize='lg' color='fontTitlesLabels' suppressHighlighting={false} onPress={onUserPress}>
 					{textContent}
 				</AppText>
 			);

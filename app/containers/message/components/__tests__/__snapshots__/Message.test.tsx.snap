@@ -43763,36 +43763,43 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                           
                         </Text>
                       </View>
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 25,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 25,
+                                "color": "#095AD2",
+                                "fontSize": 25,
                               },
+                              [
+                                {
+                                  "lineHeight": 25,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <View
@@ -44074,36 +44081,43 @@ exports[`Story Snapshots: Encrypted should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -48109,36 +48123,43 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                           
                         </Text>
                       </View>
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 32.5,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 32.5,
+                                "color": "#095AD2",
+                                "fontSize": 32.5,
                               },
+                              [
+                                {
+                                  "lineHeight": 32.5,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <Text
@@ -48440,36 +48461,43 @@ exports[`Story Snapshots: EncryptedLargeFont should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 32.5,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 32.5,
+                          "color": "#095AD2",
+                          "fontSize": 32.5,
                         },
+                        [
+                          {
+                            "lineHeight": 32.5,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -72592,36 +72620,43 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 25,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 25,
+                                "color": "#095AD2",
+                                "fontSize": 25,
                               },
+                              [
+                                {
+                                  "lineHeight": 25,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <View
@@ -73148,36 +73183,43 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                           
                         </Text>
                       </View>
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 25,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 25,
+                                "color": "#095AD2",
+                                "fontSize": 25,
                               },
+                              [
+                                {
+                                  "lineHeight": 25,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <View
@@ -73724,36 +73766,43 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -74302,36 +74351,43 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -74880,36 +74936,43 @@ exports[`Story Snapshots: LongNameUser should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -77687,36 +77750,43 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 32.5,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 32.5,
+                                "color": "#095AD2",
+                                "fontSize": 32.5,
                               },
+                              [
+                                {
+                                  "lineHeight": 32.5,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <Text
@@ -78243,36 +78313,43 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                           
                         </Text>
                       </View>
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 32.5,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 32.5,
+                                "color": "#095AD2",
+                                "fontSize": 32.5,
                               },
+                              [
+                                {
+                                  "lineHeight": 32.5,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <Text
@@ -78819,36 +78896,43 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 32.5,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 32.5,
+                          "color": "#095AD2",
+                          "fontSize": 32.5,
                         },
+                        [
+                          {
+                            "lineHeight": 32.5,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <Text
@@ -79397,36 +79481,43 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 32.5,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 32.5,
+                          "color": "#095AD2",
+                          "fontSize": 32.5,
                         },
+                        [
+                          {
+                            "lineHeight": 32.5,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <Text
@@ -79975,36 +80066,43 @@ exports[`Story Snapshots: LongNameUserLargeFont should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 32.5,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 32.5,
+                          "color": "#095AD2",
+                          "fontSize": 32.5,
                         },
+                        [
+                          {
+                            "lineHeight": 32.5,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <Text
@@ -88101,36 +88199,43 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#9EA2A8",
-                              "fontSize": 25,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 25,
+                                "color": "#9EA2A8",
+                                "fontSize": 25,
                               },
+                              [
+                                {
+                                  "lineHeight": 25,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-unread"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-unread"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <View
@@ -88421,36 +88526,43 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#9EA2A8",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#9EA2A8",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-unread"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-unread"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -88830,36 +88942,43 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 25,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 25,
+                                "color": "#095AD2",
+                                "fontSize": 25,
                               },
+                              [
+                                {
+                                  "lineHeight": 25,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <View
@@ -89150,36 +89269,43 @@ exports[`Story Snapshots: MessageWithReadReceipt should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -89552,36 +89678,43 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#9EA2A8",
-                              "fontSize": 32.5,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 32.5,
+                                "color": "#9EA2A8",
+                                "fontSize": 32.5,
                               },
+                              [
+                                {
+                                  "lineHeight": 32.5,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-unread"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-unread"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <Text
@@ -89892,36 +90025,43 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#9EA2A8",
-                        "fontSize": 32.5,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 32.5,
+                          "color": "#9EA2A8",
+                          "fontSize": 32.5,
                         },
+                        [
+                          {
+                            "lineHeight": 32.5,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-unread"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-unread"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -90281,36 +90421,43 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#095AD2",
-                              "fontSize": 32.5,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 32.5,
+                                "color": "#095AD2",
+                                "fontSize": 32.5,
                               },
+                              [
+                                {
+                                  "lineHeight": 32.5,
+                                },
+                                {
+                                  "marginTop": -5,
+                                },
+                              ],
                               {
-                                "marginTop": -5,
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="read-receipt-read"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="read-receipt-read"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <Text
@@ -90621,36 +90768,43 @@ exports[`Story Snapshots: MessageWithReadReceiptLargeFont should match snapshot 
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 32.5,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 32.5,
+                          "color": "#095AD2",
+                          "fontSize": 32.5,
                         },
+                        [
+                          {
+                            "lineHeight": 32.5,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -114541,35 +114695,41 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Small name with icons-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Small name with icons-pinned"
+                  >
+                    
+                  </Text>
+                </View>
                 <View
                   accessibilityState={
                     {
@@ -114782,36 +114942,43 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -115602,35 +115769,41 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Medium name with icons-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Medium name with icons-pinned"
+                  >
+                    
+                  </Text>
+                </View>
                 <View
                   accessibilityState={
                     {
@@ -115843,36 +116016,43 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -116663,35 +116843,41 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Long name with icons - timestamp visible-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Long name with icons - timestamp visible-pinned"
+                  >
+                    
+                  </Text>
+                </View>
                 <View
                   accessibilityState={
                     {
@@ -116904,36 +117090,43 @@ exports[`Story Snapshots: Names should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -117364,35 +117557,41 @@ exports[`Story Snapshots: Pinned should match snapshot 1`] = `
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#2F343D",
-                              "fontSize": 16,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 16,
+                                "color": "#2F343D",
+                                "fontSize": 16,
                               },
+                              [
+                                {
+                                  "lineHeight": 16,
+                                },
+                                undefined,
+                              ],
                               {
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="Message header-pinned"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="Message header-pinned"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <View
@@ -117683,35 +117882,41 @@ exports[`Story Snapshots: Pinned should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Message without header-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Message without header-pinned"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -118084,35 +118289,41 @@ exports[`Story Snapshots: PinnedLargeFont should match snapshot 1`] = `
                         }
                       }
                     >
-                      <Text
-                        allowFontScaling={false}
-                        selectable={false}
+                      <View
                         style={
-                          [
-                            {
-                              "color": "#2F343D",
-                              "fontSize": 20.8,
-                            },
+                          {
+                            "paddingLeft": 5,
+                          }
+                        }
+                      >
+                        <Text
+                          allowFontScaling={false}
+                          selectable={false}
+                          style={
                             [
                               {
-                                "lineHeight": 20.8,
+                                "color": "#2F343D",
+                                "fontSize": 20.8,
                               },
+                              [
+                                {
+                                  "lineHeight": 20.8,
+                                },
+                                undefined,
+                              ],
                               {
-                                "paddingLeft": 5,
+                                "fontFamily": "custom",
+                                "fontStyle": "normal",
+                                "fontWeight": "normal",
                               },
-                            ],
-                            {
-                              "fontFamily": "custom",
-                              "fontStyle": "normal",
-                              "fontWeight": "normal",
-                            },
-                            {},
-                          ]
-                        }
-                        testID="Message header-pinned"
-                      >
-                        
-                      </Text>
+                              {},
+                            ]
+                          }
+                          testID="Message header-pinned"
+                        >
+                          
+                        </Text>
+                      </View>
                     </View>
                   </View>
                   <Text
@@ -118423,35 +118634,41 @@ exports[`Story Snapshots: PinnedLargeFont should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 20.8,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 20.8,
+                          "color": "#2F343D",
+                          "fontSize": 20.8,
                         },
+                        [
+                          {
+                            "lineHeight": 20.8,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Message without header-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Message without header-pinned"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
           </View>
@@ -133618,7 +133835,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -133861,7 +134078,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -134104,7 +134321,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -134350,7 +134567,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -134593,7 +134810,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -134836,7 +135053,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -135079,7 +135296,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -135322,7 +135539,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -135565,7 +135782,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -135808,7 +136025,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -136051,7 +136268,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -136294,7 +136511,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -136537,7 +136754,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -136780,7 +136997,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -137023,7 +137240,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -137266,7 +137483,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -137509,7 +137726,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -137752,7 +137969,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -137995,7 +138212,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -138238,7 +138455,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -138481,7 +138698,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -138724,7 +138941,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -138967,7 +139184,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -139210,7 +139427,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -139453,7 +139670,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -139696,7 +139913,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -139939,7 +140156,7 @@ exports[`Story Snapshots: SystemMessages should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -140409,7 +140626,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -140652,7 +140869,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -140895,7 +141112,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -141141,7 +141358,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -141384,7 +141601,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -141627,7 +141844,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -141870,7 +142087,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -142113,7 +142330,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -142356,7 +142573,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -142599,7 +142816,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -142842,7 +143059,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -143085,7 +143302,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -143328,7 +143545,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -143571,7 +143788,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -143814,7 +144031,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -144057,7 +144274,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -144300,7 +144517,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -144543,7 +144760,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -144786,7 +145003,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -145029,7 +145246,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -145272,7 +145489,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -145515,7 +145732,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -145758,7 +145975,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -146001,7 +146218,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -146244,7 +146461,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -146487,7 +146704,7 @@ exports[`Story Snapshots: SystemMessagesLargeFont should match snapshot 1`] = `
                     "textAlign": "left",
                   }
                 }
-                suppressHighlighting={true}
+                suppressHighlighting={false}
               >
                 diego.mello
               </Text>
@@ -159246,35 +159463,41 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Small username with icons-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Small username with icons-pinned"
+                  >
+                    
+                  </Text>
+                </View>
                 <View
                   accessibilityState={
                     {
@@ -159487,36 +159710,43 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -160307,35 +160537,41 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Medium username with icons-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Medium username with icons-pinned"
+                  >
+                    
+                  </Text>
+                </View>
                 <View
                   accessibilityState={
                     {
@@ -160548,36 +160784,43 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View
@@ -161368,35 +161611,41 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                   }
                 }
               >
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#2F343D",
-                        "fontSize": 16,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 16,
+                          "color": "#2F343D",
+                          "fontSize": 16,
                         },
+                        [
+                          {
+                            "lineHeight": 16,
+                          },
+                          undefined,
+                        ],
                         {
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="Long username with icons - timestamp visible-pinned"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="Long username with icons - timestamp visible-pinned"
+                  >
+                    
+                  </Text>
+                </View>
                 <View
                   accessibilityState={
                     {
@@ -161609,36 +161858,43 @@ exports[`Story Snapshots: Usernames should match snapshot 1`] = `
                     
                   </Text>
                 </View>
-                <Text
-                  allowFontScaling={false}
-                  selectable={false}
+                <View
                   style={
-                    [
-                      {
-                        "color": "#095AD2",
-                        "fontSize": 25,
-                      },
+                    {
+                      "paddingLeft": 5,
+                    }
+                  }
+                >
+                  <Text
+                    allowFontScaling={false}
+                    selectable={false}
+                    style={
                       [
                         {
-                          "lineHeight": 25,
+                          "color": "#095AD2",
+                          "fontSize": 25,
                         },
+                        [
+                          {
+                            "lineHeight": 25,
+                          },
+                          {
+                            "marginTop": -5,
+                          },
+                        ],
                         {
-                          "marginTop": -5,
-                          "paddingLeft": 5,
+                          "fontFamily": "custom",
+                          "fontStyle": "normal",
+                          "fontWeight": "normal",
                         },
-                      ],
-                      {
-                        "fontFamily": "custom",
-                        "fontStyle": "normal",
-                        "fontWeight": "normal",
-                      },
-                      {},
-                    ]
-                  }
-                  testID="read-receipt-read"
-                >
-                  
-                </Text>
+                        {},
+                      ]
+                    }
+                    testID="read-receipt-read"
+                  >
+                    
+                  </Text>
+                </View>
               </View>
             </View>
             <View

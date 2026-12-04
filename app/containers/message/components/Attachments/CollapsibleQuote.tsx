@@ -66,7 +66,7 @@ interface IMessageReply {
 
 const getAccentColors = (color?: string) => {
 	if (!color) {
-		return null;
+		return undefined;
 	}
 	try {
 		return {
@@ -77,7 +77,7 @@ const getAccentColors = (color?: string) => {
 			borderBottomColor: color
 		};
 	} catch {
-		return null;
+		return undefined;
 	}
 };
 
@@ -132,7 +132,7 @@ const CollapsibleQuote = ({ attachment }: IMessageReply) => {
 			testID={`collapsibleQuoteTouchable-${attachment.title}`}
 			onPress={onPress}
 			marginBottom={attachment.description ? 'x4' : undefined}
-			style={accentColors ?? undefined}
+			style={accentColors}
 			hitSlop={BUTTON_HIT_SLOP}>
 			<Row>
 				<AttachmentContainer>

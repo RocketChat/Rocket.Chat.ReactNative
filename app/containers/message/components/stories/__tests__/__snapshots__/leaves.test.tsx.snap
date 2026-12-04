@@ -3689,35 +3689,41 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
 `;
 
 exports[`Story Snapshots: Pinned should match snapshot 1`] = `
-<Text
-  allowFontScaling={false}
-  selectable={false}
+<View
   style={
-    [
-      {
-        "color": "#2F343D",
-        "fontSize": 16,
-      },
+    {
+      "paddingLeft": 5,
+    }
+  }
+>
+  <Text
+    allowFontScaling={false}
+    selectable={false}
+    style={
       [
         {
-          "lineHeight": 16,
+          "color": "#2F343D",
+          "fontSize": 16,
         },
+        [
+          {
+            "lineHeight": 16,
+          },
+          undefined,
+        ],
         {
-          "paddingLeft": 5,
+          "fontFamily": "custom",
+          "fontStyle": "normal",
+          "fontWeight": "normal",
         },
-      ],
-      {
-        "fontFamily": "custom",
-        "fontStyle": "normal",
-        "fontWeight": "normal",
-      },
-      {},
-    ]
-  }
-  testID="Pinned message-pinned"
->
-  
-</Text>
+        {},
+      ]
+    }
+    testID="Pinned message-pinned"
+  >
+    
+  </Text>
+</View>
 `;
 
 exports[`Story Snapshots: PinnedHidden should match snapshot 1`] = `null`;
@@ -4062,71 +4068,85 @@ exports[`Story Snapshots: Reactions should match snapshot 1`] = `
 `;
 
 exports[`Story Snapshots: ReadReceipt should match snapshot 1`] = `
-<Text
-  allowFontScaling={false}
-  selectable={false}
+<View
   style={
-    [
-      {
-        "color": "#095AD2",
-        "fontSize": 25,
-      },
+    {
+      "paddingLeft": 5,
+    }
+  }
+>
+  <Text
+    allowFontScaling={false}
+    selectable={false}
+    style={
       [
         {
-          "lineHeight": 25,
+          "color": "#095AD2",
+          "fontSize": 25,
         },
+        [
+          {
+            "lineHeight": 25,
+          },
+          {
+            "marginTop": -5,
+          },
+        ],
         {
-          "marginTop": -5,
-          "paddingLeft": 5,
+          "fontFamily": "custom",
+          "fontStyle": "normal",
+          "fontWeight": "normal",
         },
-      ],
-      {
-        "fontFamily": "custom",
-        "fontStyle": "normal",
-        "fontWeight": "normal",
-      },
-      {},
-    ]
-  }
-  testID="read-receipt-read"
->
-  
-</Text>
+        {},
+      ]
+    }
+    testID="read-receipt-read"
+  >
+    
+  </Text>
+</View>
 `;
 
 exports[`Story Snapshots: ReadReceiptHidden should match snapshot 1`] = `null`;
 
 exports[`Story Snapshots: ReadReceiptUnread should match snapshot 1`] = `
-<Text
-  allowFontScaling={false}
-  selectable={false}
+<View
   style={
-    [
-      {
-        "color": "#9EA2A8",
-        "fontSize": 25,
-      },
+    {
+      "paddingLeft": 5,
+    }
+  }
+>
+  <Text
+    allowFontScaling={false}
+    selectable={false}
+    style={
       [
         {
-          "lineHeight": 25,
+          "color": "#9EA2A8",
+          "fontSize": 25,
         },
+        [
+          {
+            "lineHeight": 25,
+          },
+          {
+            "marginTop": -5,
+          },
+        ],
         {
-          "marginTop": -5,
-          "paddingLeft": 5,
+          "fontFamily": "custom",
+          "fontStyle": "normal",
+          "fontWeight": "normal",
         },
-      ],
-      {
-        "fontFamily": "custom",
-        "fontStyle": "normal",
-        "fontWeight": "normal",
-      },
-      {},
-    ]
-  }
-  testID="read-receipt-unread"
->
-  
-</Text>
+        {},
+      ]
+    }
+    testID="read-receipt-unread"
+  >
+    
+  </Text>
+</View>
 `;
 
 exports[`Story Snapshots: RepliedThread should match snapshot 1`] = `
