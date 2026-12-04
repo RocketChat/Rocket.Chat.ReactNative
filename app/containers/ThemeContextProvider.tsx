@@ -13,7 +13,7 @@ const ThemeContextProvider = ({
 	children
 }: {
 	theme: TSupportedThemes;
-	themePreferences: IThemePreference;
+	themePreferences?: IThemePreference;
 	children: ReactNode;
 }) => {
 	const value = useMemo<IThemeContextProps>(

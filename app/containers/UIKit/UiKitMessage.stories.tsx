@@ -10,7 +10,8 @@ import {
 	BASE_ROW_HEIGHT_CONDENSED,
 	ResponsiveLayoutContext
 } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
-import { ThemeContext, type TSupportedThemes } from '~/theme';
+import { type TSupportedThemes } from '~/theme';
+import ThemeContextProvider from '~/containers/ThemeContextProvider';
 
 export default {
 	title: 'UIKit/UiKitMessage',
@@ -569,9 +570,9 @@ const getInfoCardAction = ({
 });
 
 const ThemedStory = ({ theme, story }: { theme: TSupportedThemes; story: () => ReactElement }) => (
-	<ThemeContext.Provider value={{ theme, colors: colors[theme] }}>
+	<ThemeContextProvider theme={theme}>
 		<View style={{ padding: 10, gap: 10, backgroundColor: colors[theme].surfaceTint }}>{story()}</View>
-	</ThemeContext.Provider>
+	</ThemeContextProvider>
 );
 
 const ThemedStoryInfoCardList = () => (
