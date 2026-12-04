@@ -184,6 +184,26 @@ describe('LoginServices', () => {
 		expect(screen.getByText('Continue with Facebook')).toBeTruthy();
 	});
 
+	it('shows every native button next to Login on web when the list does not collapse', () => {
+		const store = createMockedStore();
+		const services = {
+			...buildServices(3),
+			drupal: makeService({ _id: 'drupal', name: 'drupal' as any, service: 'drupal', authType: 'not_supported' })
+		} as unknown as IServices;
+		store.dispatch(setLoginServices(services));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator={false} />
+			</Wrapper>
+		);
+
+		expect(screen.getByText('Login on web')).toBeTruthy();
+		expect(screen.getByText('Continue with Github')).toBeTruthy();
+		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
+		expect(screen.getByText('Continue with Google')).toBeTruthy();
+		expect(screen.queryByText('More options')).toBeNull();
+	});
+
 	it('does not show Login_on_web button when no services are hidden', () => {
 		const store = createMockedStore();
 		store.dispatch(setLoginServices(buildServices(2)));

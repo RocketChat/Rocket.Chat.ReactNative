@@ -240,7 +240,7 @@ const probeServer = function* probeServer(server: string, signal: AbortSignal) {
 	const serverInfo = yield* getServerInfoSaga({ server, signal });
 	if (serverInfo) {
 		yield all([
-			callEffect(getLoginServices, server, signal),
+			callEffect(getLoginServices, { server, serverVersion: serverInfo.version, signal }),
 			callEffect(getLoginSettings, { server, serverVersion: serverInfo.version, signal })
 		]);
 	}

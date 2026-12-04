@@ -454,7 +454,17 @@ async function getWebsocketInfo({
 	};
 }
 
-async function getLoginServices(server: string, signal?: AbortSignal) {
+const LOGIN_ON_WEB_MIN_SERVER_VERSION = '8.6.0';
+
+async function getLoginServices({
+	server,
+	serverVersion,
+	signal
+}: {
+	server: string;
+	serverVersion: string;
+	signal?: AbortSignal;
+}) {
 	try {
 		const loginServicesResult = await fetchForWorkspace(server, `${server}/api/v1/settings.oauth`, { signal }).then(response =>
 			response.json()
@@ -462,13 +472,17 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 
 		if (loginServicesResult.success && loginServicesResult.services) {
 			const services: IServices[] = loginServicesResult.services;
+			const supportsLoginOnWeb = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', LOGIN_ON_WEB_MIN_SERVER_VERSION);
 			const loginServices = Object.fromEntries(
 				services
 					.filter(service => !isHiddenCustomService(service))
-					.map(service => {
-						const name = service.name || service.buttonLabelText || service.service;
-						return [name, { ...service, name, authType: determineAuthType(service) }];
-					})
+					.map(service => ({
+						...service,
+						name: service.name || service.buttonLabelText || service.service,
+						authType: determineAuthType(service)
+					}))
+					.filter(service => supportsLoginOnWeb || service.authType !== 'not_supported')
+					.map(service => [service.name, service])
 			);
 			store.dispatch(setLoginServices(loginServices));
 		} else {

@@ -729,7 +729,7 @@ describe('getLoginServices', () => {
 	it('keeps a service the app cannot show natively, marked not_supported', async () => {
 		respondWith([{ _id: 'nextcloud', service: 'nextcloud', buttonLabelText: 'Nextcloud', hideButtonOnMobile: true }]);
 
-		await getLoginServices(SERVER);
+		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -751,7 +751,7 @@ describe('getLoginServices', () => {
 			{ _id: 'drupal', name: 'drupal', service: 'drupal' }
 		]);
 
-		await getLoginServices(SERVER);
+		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -767,7 +767,7 @@ describe('getLoginServices', () => {
 			{ _id: 'github', name: 'github', service: 'github' }
 		]);
 
-		await getLoginServices(SERVER);
+		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -779,7 +779,7 @@ describe('getLoginServices', () => {
 	it('keeps Apple as not_supported on Android, where it has no native button', async () => {
 		respondWith([{ _id: 'apple', name: 'apple', service: 'apple' }]);
 
-		await getLoginServices(SERVER);
+		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
@@ -788,10 +788,25 @@ describe('getLoginServices', () => {
 		);
 	});
 
+	it('drops services the app cannot show natively on servers without Login on web', async () => {
+		respondWith([
+			{ _id: 'github', name: 'github', service: 'github' },
+			{ _id: 'drupal', name: 'drupal', service: 'drupal' }
+		]);
+
+		await getLoginServices({ server: SERVER, serverVersion: '8.5.0' });
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(
+			setLoginServices({
+				github: { _id: 'github', name: 'github', service: 'github', authType: 'oauth' }
+			})
+		);
+	});
+
 	it('clears the services when the server answers without them', async () => {
 		mockFetchForWorkspace.mockResolvedValueOnce({ json: () => ({ success: false }) });
 
-		await getLoginServices(SERVER);
+		await getLoginServices({ server: SERVER, serverVersion: '9.1.0' });
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(setLoginServices({}));
 	});

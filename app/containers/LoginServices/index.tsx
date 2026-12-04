@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import { type IServices } from '~/selectors/login';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { SERVICES_COLLAPSED_HEIGHT, SERVICE_HEIGHT } from './styles';
+import { COLLAPSED_SERVICE_ROWS, SERVICES_COLLAPSED_HEIGHT, SERVICE_HEIGHT } from './styles';
 import ServicesSeparator from './ServicesSeparator';
 import ServiceList from './ServiceList';
 import { type IItemService } from './interfaces';
@@ -42,7 +42,7 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 		setCollapsed(prevState => !prevState);
 	};
 
-	if (totalServices > 3 && separator) {
+	if (totalServices > COLLAPSED_SERVICE_ROWS && separator) {
 		return (
 			<>
 				<Animated.View style={animatedStyle}>
@@ -73,7 +73,7 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 				CAS_login_url={CAS_login_url}
 				Gitlab_URL={Gitlab_URL}
 				server={server}
-				collapsed={collapsed}
+				collapsed={false}
 				showLoginOnWebButton={enableLoginOnWebButton}
 			/>
 			<ServicesSeparator

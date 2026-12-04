@@ -85,7 +85,7 @@ describe('getLoginServices — per-request basic auth', () => {
 		RocketChatSettings.customHeaders = { ...headers, Authorization: 'Basic active-workspace' };
 		UserPreferences.setString(getBasicAuthKey(PROBED_SERVER), 'probed-credentials');
 
-		await getLoginServices(PROBED_SERVER);
+		await getLoginServices({ server: PROBED_SERVER, serverVersion: '9.1.0' });
 
 		expect(sentToNetwork).toHaveBeenCalledTimes(1);
 		expect(sentToNetwork.mock.calls[0][1].headers).toMatchObject({ Authorization: 'Basic probed-credentials' });
@@ -94,7 +94,7 @@ describe('getLoginServices — per-request basic auth', () => {
 	it('sends no basic auth at all when the requested server has none stored', async () => {
 		RocketChatSettings.customHeaders = { ...headers, Authorization: 'Basic active-workspace' };
 
-		await getLoginServices(PROBED_SERVER);
+		await getLoginServices({ server: PROBED_SERVER, serverVersion: '9.1.0' });
 
 		expect(sentToNetwork).toHaveBeenCalledTimes(1);
 		expect(sentToNetwork.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
