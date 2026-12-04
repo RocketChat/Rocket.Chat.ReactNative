@@ -106,7 +106,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -431,7 +430,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="unread. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -798,7 +796,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="unread. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -1165,7 +1162,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="user mentions. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -1532,7 +1528,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="group mentions. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -1899,7 +1894,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="thread unread. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -2266,7 +2260,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="thread unread user. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -2633,7 +2626,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="thread unread group. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -3000,7 +2992,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="user mentions priority 1. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -3367,7 +3358,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="group mentions priority 2. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -3734,7 +3724,6 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="thread unread priority 3. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -4105,7 +4094,6 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
             style={{}}
           >
             <View
-              accessibilityHint="Long press for more actions"
               accessibilityLabel="rocket.cat. private channel. undefined. "
               accessibilityRole="button"
               accessible={true}
@@ -4412,7 +4400,6 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -4779,7 +4766,6 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="unread. private channel. undefined. No message"
                 accessibilityRole="button"
                 accessible={true}
@@ -5146,7 +5132,6 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. public channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -5493,7 +5478,6 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -5802,7 +5786,6 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -6047,7 +6030,6 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -6336,7 +6318,6 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -6687,7 +6668,6 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -7038,7 +7018,6 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -7352,7 +7331,6 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -7683,7 +7661,6 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -8019,7 +7996,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. No message"
                 accessibilityRole="button"
                 accessible={true}
@@ -8364,7 +8340,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. 2"
                 accessibilityRole="button"
                 accessible={true}
@@ -8709,7 +8684,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. You: 1"
                 accessibilityRole="button"
                 accessible={true}
@@ -9054,7 +9028,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -9399,7 +9372,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -9808,7 +9780,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -10217,7 +10188,6 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries"
                 accessibilityRole="button"
                 accessible={true}
@@ -10631,7 +10601,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -10934,7 +10903,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -11237,7 +11205,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -11540,7 +11507,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -11843,7 +11809,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -12146,7 +12111,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -12449,7 +12413,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -12752,7 +12715,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -13055,7 +13017,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -13358,7 +13319,6 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -13666,7 +13626,6 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -14008,7 +13967,6 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. No message"
                 accessibilityRole="button"
                 accessible={true}
@@ -14393,7 +14351,6 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -14735,7 +14692,6 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries. private channel. undefined. No message"
                 accessibilityRole="button"
                 accessible={true}
@@ -15124,10 +15080,18 @@ exports[`Story Snapshots: Touch should match snapshot 1`] = `
             style={{}}
           >
             <View
-              accessibilityHint="Long press for more actions"
+              accessibilityActions={
+                [
+                  {
+                    "label": "Show room actions",
+                    "name": "showActions",
+                  },
+                ]
+              }
               accessibilityLabel="rocket.cat. private channel. undefined. "
               accessibilityRole="button"
               accessible={true}
+              onAccessibilityAction={[Function]}
               style={
                 [
                   {
@@ -15431,7 +15395,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Offline. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -15742,7 +15705,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. public channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -16045,7 +16007,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -16348,7 +16309,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Omnichannel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -16651,7 +16611,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Discussion. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -16954,7 +16913,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. Message. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -17257,7 +17215,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -17560,7 +17517,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private team. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -17863,7 +17819,6 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="rocket.cat. private channel. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -18171,7 +18126,6 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="diego.mello. Offline. undefined. "
                 accessibilityRole="button"
                 accessible={true}
@@ -18482,7 +18436,6 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
               style={{}}
             >
               <View
-                accessibilityHint="Long press for more actions"
                 accessibilityLabel="Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industrys standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries. Offline. undefined. "
                 accessibilityRole="button"
                 accessible={true}

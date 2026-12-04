@@ -3,7 +3,6 @@ import { type ReactElement } from 'react';
 interface IListPickerOption<T extends string> {
 	label: string;
 	value: T;
-	testID?: string;
 }
 
 export interface IListPicker<T extends string = string> {
