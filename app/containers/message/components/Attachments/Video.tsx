@@ -19,8 +19,8 @@ import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { useMessageId } from '~/containers/message/stores/MessageStore';
-import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
-import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
+import { encodeAttachmentUrl, isLocalFileUri } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
 import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
 
@@ -29,7 +29,7 @@ const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.in
 
 const getThumbnailSource = ({ status, encrypted, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const localUri = file.title_link;
-	if (!localUri || !LOCAL_DOCUMENT_DIRECTORY || !localUri.startsWith(LOCAL_DOCUMENT_DIRECTORY)) {
+	if (!localUri || !isLocalFileUri(localUri)) {
 		return null;
 	}
 	return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;

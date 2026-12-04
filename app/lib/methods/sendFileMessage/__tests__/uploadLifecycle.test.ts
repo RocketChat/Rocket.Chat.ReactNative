@@ -3,7 +3,8 @@ import { copyAsync } from 'expo-file-system/legacy';
 
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { cancelUpload, getUploadPath, isUploadActive, uploadQueue } from '../utils';
+import { cancelUpload, getUploadPath, isUploadActive, markStaleUploadsAsError, uploadQueue } from '../utils';
+import fetch from '../../helpers/fetch';
 
 type UploadRow = {
 	id: string;
@@ -20,12 +21,13 @@ const mockRows = new Map<string, UploadRow>();
 const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 
+jest.mock('../waitForSentMessage', () => ({ waitForSentMessage: jest.fn(() => Promise.resolve()) }));
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('../../helpers/fetch', () => ({ __esModule: true, default: jest.fn(() => Promise.resolve({})) }));
-jest.mock('~/lib/database/services/Upload', () => ({
-	getUploadByPath: (id: string) => Promise.resolve(mockRows.get(id) ?? null)
+jest.mock('../../helpers/fetch', () => ({
+	__esModule: true,
+	default: jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }))
 }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache/', copyAsync: jest.fn(() => Promise.resolve()) }));
@@ -205,6 +207,46 @@ describe.each([
 		expect(mockRows.get(getUploadPath(sharedPath, rid))?.error).toBe(true);
 	});
 
+	it('does not send a file whose upload was cancelled while it was being prepared', async () => {
+		const sharedPath = 'content://media/pic.jpg';
+		let finishCopy = () => {};
+		(copyAsync as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishCopy = resolve;
+				})
+		);
+		const sent = send(rid, { ...file(), path: sharedPath }, undefined, server, user);
+		await flush();
+		await cancelUpload(mockRows.get(getUploadPath(sharedPath, rid)) as any, rid);
+		finishCopy();
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockSends).toHaveLength(0);
+		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
+	});
+
+	it('keeps an upload whose file is still being prepared from being marked failed', async () => {
+		const sharedPath = 'content://media/pic.jpg';
+		let finishCopy = () => {};
+		(copyAsync as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishCopy = resolve;
+				})
+		);
+		const sent = send(rid, { ...file(), path: sharedPath }, undefined, server, user);
+		await flush();
+		const row = mockRows.get(getUploadPath(sharedPath, rid));
+		await markStaleUploadsAsError([{ ...row, path: sharedPath } as any], rid);
+		expect(row?.error).toBe(false);
+
+		finishCopy();
+		await flush();
+		latestSend().resolve(acceptedResponse);
+		await expect(sent).resolves.toBeUndefined();
+	});
+
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {
 		const sharedPath = 'content://media/pic.jpg';
 		const copyError = new Error('copy failed');
@@ -220,5 +262,17 @@ describe.each([
 		latestSend().resolve(acceptedResponse);
 		await expect(second).resolves.toBeUndefined();
 		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
+	});
+});
+
+describe('sendFileMessageV2 confirm step', () => {
+	it('marks the row failed when the server rejects the media confirmation', async () => {
+		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).rejects.toThrow('rooms.mediaConfirm failed with status 500');
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
 	});
 });

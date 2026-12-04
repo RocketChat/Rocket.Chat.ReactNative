@@ -1,16 +1,20 @@
+import { type Database } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
-import isEmpty from 'lodash/isEmpty';
 import { Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { getUploadByPath } from '~/lib/database/services/Upload';
 import { type IUpload, type TUploadModel } from '~/definitions/IUpload';
 import i18n from '~/i18n';
 import database from '~/lib/database';
 import log from '../helpers/log';
 import { type IFileUpload } from '../helpers/fileUpload/definitions';
 
-export const uploadQueue: { [index: string]: IFileUpload } = {};
+export interface IUploadAttempt {
+	start: (upload: IFileUpload) => void;
+	cancel: () => void;
+}
+
+export const uploadQueue: { [index: string]: IUploadAttempt } = {};
 
 export const getUploadPath = (path: string, rid: string) => `${path}-${rid}`;
 
@@ -18,25 +22,31 @@ export function isUploadActive(path: string, rid: string): boolean {
 	return !!uploadQueue[getUploadPath(path, rid)];
 }
 
-export const isUploadCancelled = (uploadPath: string | null, upload: IFileUpload): boolean =>
-	!uploadPath || uploadQueue[uploadPath] !== upload;
+export const beginUploadAttempt = (uploadPath: string): IUploadAttempt => {
+	let fileUpload: IFileUpload | undefined;
+	const attempt: IUploadAttempt = {
+		start: upload => {
+			fileUpload = upload;
+		},
+		cancel: () => fileUpload?.cancel()
+	};
+	uploadQueue[uploadPath] = attempt;
+	return attempt;
+};
 
-export const endUpload = (uploadPath: string | null, upload: IFileUpload): void => {
-	if (uploadPath && uploadQueue[uploadPath] === upload) {
+export const isAttemptCancelled = (uploadPath: string, attempt: IUploadAttempt): boolean => uploadQueue[uploadPath] !== attempt;
+
+export const endUploadAttempt = (uploadPath: string, attempt: IUploadAttempt): void => {
+	if (uploadQueue[uploadPath] === attempt) {
 		delete uploadQueue[uploadPath];
 	}
 };
 
 export async function cancelUpload(item: TUploadModel, rid: string): Promise<void> {
 	const uploadPath = getUploadPath(item.path, rid);
-	if (!isEmpty(uploadQueue[uploadPath])) {
-		try {
-			await uploadQueue[uploadPath].cancel();
-		} catch {
-			// Do nothing
-		}
-		delete uploadQueue[uploadPath];
-	}
+	const attempt = uploadQueue[uploadPath];
+	delete uploadQueue[uploadPath];
+	attempt?.cancel();
 	if (item.id) {
 		try {
 			const db = database.active;
@@ -49,22 +59,39 @@ export async function cancelUpload(item: TUploadModel, rid: string): Promise<voi
 	}
 }
 
-export const persistUploadError = async (path: string, rid: string) => {
-	try {
-		const db = database.active;
-		const uploadRecord = await getUploadByPath(getUploadPath(path, rid));
-		if (!uploadRecord) {
+export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: string): Promise<void> => {
+	const staleUploads = uploads.filter(upload => !upload.error && !isUploadActive(upload.path, rid));
+	await Promise.all(staleUploads.map(markUploadAsError));
+};
+
+export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, isCancelled: () => boolean) => {
+	let writtenProgress = uploadRecord.progress ?? 0;
+	return async (loaded: number, total: number): Promise<void> => {
+		const progress = Math.floor((loaded / total) * 100);
+		if (progress === writtenProgress || isCancelled()) {
 			return;
 		}
-		await db.write(async () => {
+		writtenProgress = progress;
+		try {
+			await db.write(async () => {
+				await uploadRecord.update(u => {
+					u.progress = progress;
+				});
+			});
+		} catch (e) {
+			log(e);
+		}
+	};
+};
+
+export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
+	database.active
+		.write(async () => {
 			await uploadRecord.update(u => {
 				u.error = true;
 			});
-		});
-	} catch {
-		// Do nothing
-	}
-};
+		})
+		.catch(log);
 
 export const createUploadRecord = async ({
 	rid,
@@ -93,6 +120,12 @@ export const createUploadRecord = async ({
 				await uploadRecord?.update(u => {
 					u.error = false;
 					u.progress = 0;
+					u.ts = new Date();
+					u.tmid = tmid;
+					u.msg = fileInfo.msg;
+					u.description = fileInfo.description;
+					u.width = fileInfo.width;
+					u.height = fileInfo.height;
 				});
 			});
 		}
@@ -102,6 +135,7 @@ export const createUploadRecord = async ({
 				uploadRecord = await uploadsCollection.create(u => {
 					u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
 					Object.assign(u, fileInfo);
+					u.ts = new Date();
 					if (tmid) {
 						u.tmid = tmid;
 					}

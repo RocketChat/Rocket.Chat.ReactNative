@@ -73,7 +73,8 @@ const baseArgs = {
 	showMessageInMainThread: true,
 	hideSystemMessages: [] as string[],
 	serverVersion: '3.0.0' as string | null,
-	t: 'c' as RoomType
+	t: 'c' as RoomType,
+	pendingMessages: { sending: [] as TAnyMessageModel[], failed: [] as TAnyMessageModel[] }
 };
 
 const msg = (overrides: Partial<TAnyMessageModel> & { id: string }): TAnyMessageModel =>
@@ -226,6 +227,32 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 		await waitFor(() => {
 			expect(result.current[1].current).toEqual(['p', 'q']);
+		});
+	});
+
+	it('puts pending upload messages at the Live Tail, ids included', async () => {
+		emittedRows = [msg({ id: 'p' })];
+		const pendingMessages = { sending: [msg({ id: 'upload-1' })], failed: [] };
+		const { result } = renderUseMessages({ pendingMessages });
+		await waitFor(() => {
+			expect(result.current[1].current).toEqual(['upload-1', 'p']);
+		});
+	});
+
+	it('leaves pending upload messages out of an Anchored Window', async () => {
+		emittedRows = [msg({ id: 'p' })];
+		const pendingMessages = { sending: [msg({ id: 'upload-1' })], failed: [] };
+		const { result } = renderUseMessages({ pendingMessages });
+		await waitFor(() => {
+			expect(result.current[0].map(m => m.id)).toEqual(['upload-1', 'p']);
+		});
+
+		act(() => {
+			result.current[3].setHighTs(1500);
+		});
+
+		await waitFor(() => {
+			expect(result.current[0].map(m => m.id)).toEqual(['p']);
 		});
 	});
 

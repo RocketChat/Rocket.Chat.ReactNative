@@ -12,6 +12,7 @@ export interface IUpload {
 	store?: string;
 	progress?: number;
 	error?: boolean;
+	ts?: Date;
 	subscription?: { id: string };
 	msg?: string;
 	width?: number;

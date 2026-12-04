@@ -1,7 +1,7 @@
 type Video = 'v1' | 'v2';
 type Request = 'v1x' | 'v1y' | 'v2x' | 'v2y';
 type DownloadStatus = 'notDownloaded' | 'loading' | 'downloaded';
-type VideoType = 'video/mp4' | 'video/webm' | 'none';
+type VideoType = 'video/mp4' | 'video/webm';
 type EntryState = 'none' | 'pending' | 'ready' | 'failed';
 type VideoVersion = 'null' | 'partial' | 'encrypted' | 'complete';
 type PreviousFailure = VideoVersion | 'noFailure';
@@ -17,7 +17,7 @@ const MAX_EFFECTS = 3;
 
 let status!: Record<Video, DownloadStatus>;
 let encrypted!: Record<Video, boolean>;
-let underDocumentDirectory!: Record<Video, boolean>;
+let localTitleLink!: Record<Video, boolean>;
 let videoType!: Record<Video, VideoType>;
 let videoFile!: Record<Video, VideoFile>;
 let downloading!: Record<Video, boolean>;
@@ -68,13 +68,11 @@ const getVideoVersion = (v: Video): VideoVersion => (videoFile[v] === 'absent' ?
 
 const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) => first === second;
 
-const isPlayable = (v: Video) => videoType[v] === 'none' || videoType[v] === 'video/mp4';
+const isPlayable = (v: Video) => videoType[v] === 'video/mp4';
 
-const getThumbnailSource = (v: Video) =>
-	underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);
+const getThumbnailSource = (v: Video) => localTitleLink[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);
 
-const isEligible = (v: Video) =>
-	videoFile[v] !== 'absent' && !encrypted[v] && underDocumentDirectory[v] && videoType[v] !== 'video/webm';
+const isEligible = (v: Video) => videoFile[v] !== 'absent' && !encrypted[v] && localTitleLink[v] && videoType[v] !== 'video/webm';
 
 /** @initially */
 export const consistentStart = () =>
@@ -235,14 +233,14 @@ export const downloadFinishes = (v: Video) => {
 	downloading[v] = false;
 	changeVideoFile(v, encrypted[v] ? 'encrypted' : 'complete');
 	status[v] = 'downloaded';
-	underDocumentDirectory[v] = true;
+	localTitleLink[v] = true;
 };
 
 export const messageRemountsOnCachedFile = (v: Video) => {
 	if (videoFile[v] === 'absent' || encrypted[v]) return;
-	if (status[v] === 'downloaded' && underDocumentDirectory[v]) return;
+	if (status[v] === 'downloaded' && localTitleLink[v]) return;
 	status[v] = 'downloaded';
-	underDocumentDirectory[v] = true;
+	localTitleLink[v] = true;
 };
 
 const resetVideoThumbnails = () => {
@@ -260,7 +258,7 @@ export const mediaCacheCleared = () => {
 	thumbnailOnDisk = { v1: false, v2: false };
 	downloading = { v1: false, v2: false };
 	status = { v1: 'notDownloaded', v2: 'notDownloaded' };
-	underDocumentDirectory = { v1: false, v2: false };
+	localTitleLink = { v1: false, v2: false };
 	owedCompleteFileThumbnail = { v1: false, v2: false };
 	resetVideoThumbnails();
 };
@@ -277,7 +275,7 @@ export const otherCopyMountsDuringDecryption = (v: Video) => {
 	if (videoFile[v] !== 'encrypted' || !encrypted[v]) return;
 	encrypted[v] = false;
 	status[v] = 'downloaded';
-	underDocumentDirectory[v] = true;
+	localTitleLink[v] = true;
 };
 
 export const messageScrollsOnOrOffScreen = (v: Video) => {
@@ -371,7 +369,7 @@ export const loadNeverRejects = () => !loadRejected;
 export const subscribersNotifiedOnSettle = () =>
 	subscribersSeeReady.v1 === (entries.v1 === 'ready') && subscribersSeeReady.v2 === (entries.v2 === 'ready');
 
-/** A frame is extracted only from a video file on disk that is decrypted, in the app's document directory and of a supported type. */
+/** A frame is extracted only from a video file on disk that is decrypted, local (title_link is a file:// URI) and of a supported type. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
 
 /** A message shows a video thumbnail only when the thumbnail file is on disk, also after Clear cache deleted it. */

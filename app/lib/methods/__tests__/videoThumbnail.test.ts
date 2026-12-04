@@ -1,4 +1,6 @@
 jest.mock('expo-file-system/legacy', () => ({
+	documentDirectory: 'file:///documents/',
+	cacheDirectory: 'file:///cache/',
 	getInfoAsync: jest.fn(),
 	moveAsync: jest.fn()
 }));
@@ -60,6 +62,22 @@ describe('videoThumbnail', () => {
 		expect(mockGetThumbnailAsync).toHaveBeenCalledWith(VIDEO_A, expect.objectContaining({ time: 0 }));
 		expect(mockMoveAsync).toHaveBeenCalledWith({ from: expect.any(String), to: `${VIDEO_A}.thumbnail.jpg` });
 		expect(getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+	});
+
+	it('keeps the frame of a video the app may not write beside in the cache directory', async () => {
+		const pickedVideo = 'file:///tmp/picker/picked.mp4';
+		const thumbnailPath = expect.stringMatching(/^file:\/\/\/cache\/[0-9a-f]{64}\.thumbnail\.jpg$/);
+
+		await expect(loadThumbnail(pickedVideo)).resolves.toEqual(thumbnailPath);
+
+		expect(mockMoveAsync).toHaveBeenCalledWith({ from: expect.any(String), to: thumbnailPath });
+	});
+
+	it('gives same-named videos from different folders their own cached frame', async () => {
+		const first = await loadThumbnail('file:///tmp/folder-a/video.mp4');
+		const second = await loadThumbnail('file:///tmp/folder-b/video.mp4');
+
+		expect(first).not.toBe(second);
 	});
 
 	it('checks the disk and extracts once for concurrent and later callers', async () => {

@@ -21,6 +21,7 @@ import {
 import { readThreads } from '~/lib/services/restApi';
 import { MAX_AUTO_LOADS, QUERY_SIZE } from '../constants';
 import { buildVisibleSystemTypesClause, isHiddenSystemMessage, isLoaderMessage } from '../visibleSystemMessages';
+import { type IPendingMessages, mergePendingMessages } from '../mergePendingMessages';
 import { roomHistoryRequest } from '~/actions/room';
 import { isNewerLoader, raiseOrRelease } from '~/views/RoomView/services/anchorResolver';
 import { findNewerLoaderAbove } from '~/views/RoomView/services/getLocalAnchor';
@@ -40,7 +41,8 @@ export const useMessages = ({
 	showMessageInMainThread,
 	serverVersion,
 	hideSystemMessages,
-	t
+	t,
+	pendingMessages
 }: {
 	rid: string;
 	tmid?: string;
@@ -48,19 +50,21 @@ export const useMessages = ({
 	serverVersion: string | null;
 	hideSystemMessages: string[];
 	t: RoomType;
+	pendingMessages: IPendingMessages;
 }) => {
 	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(EMPTY_WINDOW);
 	const olderThreadMessagesMissing = useSyncExternalStore(
 		subscribeThreadLoaded,
 		() => !!tmid && areOlderThreadMessagesMissing(tmid)
 	);
-	const messages = useMemo(() => {
-		const { rows, threadParent } = observedWindow;
-		return threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
-	}, [observedWindow, olderThreadMessagesMissing]);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [highTs, setHighTsState] = useState<number | null>(null);
+	const messages = useMemo(() => {
+		const { rows, threadParent } = observedWindow;
+		const windowRows = threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
+		return highTs == null ? mergePendingMessages(pendingMessages, windowRows) : windowRows;
+	}, [observedWindow, olderThreadMessagesMissing, highTs, pendingMessages]);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);

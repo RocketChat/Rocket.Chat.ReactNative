@@ -5,7 +5,6 @@ import { createUploadRecord, copyFileToCacheDirectoryIfNeeded, getUploadPath, is
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ t: (k: string) => k }));
 jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('~/lib/database/services/Upload', () => ({ getUploadByPath: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache', copyAsync: jest.fn(() => Promise.resolve()) }));
 
@@ -91,6 +90,16 @@ describe('createUploadRecord', () => {
 		expect(record).toBe(stale);
 	});
 
+	it('refreshes the reused record with the new send details', async () => {
+		const stale: any = { id: uploadPath, tmid: 'old-thread', msg: 'old caption', error: true };
+		stale.update = jest.fn((cb: (u: any) => void) => cb(stale));
+		mockFind.mockResolvedValue(stale);
+
+		await createUploadRecord({ rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: 'new-thread' });
+
+		expect(stale).toMatchObject({ tmid: 'new-thread', msg: 'new caption', error: false });
+	});
+
 	it('reuses the existing record when force-retry', async () => {
 		const existing: any = { id: uploadPath, update: jest.fn((cb: (u: any) => void) => cb(existing)) };
 		mockFind.mockResolvedValue(existing);
@@ -106,9 +115,9 @@ describe('createUploadRecord', () => {
 	it('creates a new record when none exists', async () => {
 		mockFind.mockRejectedValue(new Error('not found'));
 		const created = { id: uploadPath };
+		const createdFields: any = {};
 		mockCreate.mockImplementation((cb: (u: any) => void) => {
-			const u: any = {};
-			cb(u);
+			cb(createdFields);
 			return created;
 		});
 
@@ -116,5 +125,6 @@ describe('createUploadRecord', () => {
 
 		expect(path).toBe(uploadPath);
 		expect(record).toBe(created);
+		expect(createdFields.ts).toBeInstanceOf(Date);
 	});
 });
