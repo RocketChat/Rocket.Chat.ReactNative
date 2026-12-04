@@ -201,11 +201,8 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 	}
 
 	radio_button(element: IElement, context: BlockContext): ReactElement {
-		const [{ loading, value }, action] = useBlockContext(
-			{ ...element, actionId: element.actionId || '', initialValue: element.initialValue || element.initialOption?.value },
-			context
-		);
-		return <RadioButton element={element} value={value} loading={loading} onChange={action} />;
+		const [{ loading, value }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
+		return <RadioButton key={element.actionId} element={element} value={value} loading={loading} onChange={action} />;
 	}
 
 	selectInput(element: IElement, context: BlockContext): ReactElement {

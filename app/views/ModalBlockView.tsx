@@ -1,6 +1,7 @@
 import { Component, Fragment, type ReactElement } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type RouteProp } from '@react-navigation/native';
 import { connect } from 'react-redux';
@@ -10,7 +11,7 @@ import EventEmitter from '../lib/methods/helpers/events';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
-import { textParser } from '../containers/UIKit/utils';
+import { getInitialValue, textParser } from '../containers/UIKit/utils';
 import { type MasterDetailInsideStackParamList } from '../stacks/MasterDetailStack/types';
 import { ContainerTypes, ModalActions, type TModalAction } from '../containers/UIKit/interfaces';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
@@ -65,10 +66,8 @@ const groupStateByBlockIdMap = (obj: any, [key, { blockId, value }]: TElementToS
 	return obj;
 };
 const groupStateByBlockId = (obj: { [key: string]: any }) => Object.entries(obj).reduce(groupStateByBlockIdMap, {});
-const getInitialValue = (element: any) => element.initialValue || element.initialOption?.value;
-
 const filterInputFields = ({ element, elements = [] }: { element: any; elements?: any[] }) => {
-	if (element && getInitialValue(element)) {
+	if (element && getInitialValue(element) !== undefined) {
 		return true;
 	}
 	if (elements.length && elements.map(e => ({ element: e })).filter(filterInputFields).length) {
@@ -90,8 +89,10 @@ const reduceState = (obj: any, el: any) =>
 
 const InsetScrollView = ({ children }: { children: ReactElement }) => {
 	const { bottom } = useSafeAreaInsets();
+	const isKeyboardVisible = useKeyboardState(state => state.isVisible);
 	return (
-		<ScrollView contentContainerStyle={[styles.content, { paddingBottom: styles.content.padding + bottom }]}>
+		<ScrollView
+			contentContainerStyle={[styles.content, { paddingBottom: styles.content.padding + (isKeyboardVisible ? 0 : bottom) }]}>
 			{children}
 		</ScrollView>
 	);

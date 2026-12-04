@@ -4,6 +4,7 @@ import {
 	clearTriggers,
 	handlePayloadUserInteraction,
 	triggerAppActionButton,
+	triggerUserDropdownAction,
 	triggerBlockAction,
 	triggerSubmitView,
 	withTriggerId
@@ -296,12 +297,24 @@ describe('actions', () => {
 			});
 		});
 
+		it('shows an error toast when the app action fails', async () => {
+			mockedFetch.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+
+			await triggerAppActionButton({ button: { ...button, context: 'roomAction' }, rid: 'room-id' });
+
+			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
+		});
+	});
+
+	describe('triggerUserDropdownAction', () => {
+		const button = { appId: 'app-id', actionId: 'action-id', labelI18n: 'label', context: 'userDropdownAction' as const };
+
 		it('posts a user dropdown action button without a room', async () => {
 			mockedFetch.mockResolvedValueOnce(reply());
 
-			await triggerAppActionButton({ button: { ...button, context: 'userDropdownAction' } });
+			await triggerUserDropdownAction(button);
 
-			expect(postedInteraction()).toEqual({
+			expect(JSON.parse(mockedFetch.mock.calls[0][1]?.body as string)).toEqual({
 				type: 'actionButton',
 				actionId: 'action-id',
 				triggerId,
@@ -309,17 +322,10 @@ describe('actions', () => {
 			});
 		});
 
-		it('shows an error toast when a room button has no room', async () => {
-			await triggerAppActionButton({ button: { ...button, context: 'roomAction' } });
-
-			expect(mockedFetch).not.toHaveBeenCalled();
-			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
-		});
-
 		it('shows an error toast when the app action fails', async () => {
 			mockedFetch.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
 
-			await triggerAppActionButton({ button: { ...button, context: 'roomAction' }, rid: 'room-id' });
+			await triggerUserDropdownAction(button);
 
 			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
 		});

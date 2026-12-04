@@ -1,0 +1,29 @@
+diff --git a/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt b/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt
+index c4913c9..410994f 100644
+--- a/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt
++++ b/node_modules/expo-font/android/src/main/java/expo/modules/font/FontLoaderModule.kt
+@@ -39,6 +39,24 @@ open class FontLoaderModule : Module() {
+     }
+ 
+     AsyncFunction("loadAsync") { fontFamilyName: String, localUri: String ->
++      if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.O) {
++        // Only run this if it's a raw asset name (no protocol, not absolute)
++        if (!localUri.contains(":") && !localUri.startsWith("/")) {
++            val assetCandidates = listOf(
++                if (localUri.startsWith("fonts/")) localUri else "fonts/$localUri",
++                localUri.removePrefix("fonts/")
++            ).distinct()
++
++            for (candidate in assetCandidates) {
++                val typeface = runCatching { Typeface.createFromAsset(context.assets, candidate) }.getOrNull()
++                if (typeface != null) {
++                    registerTypeface(fontFamilyName, typeface)
++                    return@AsyncFunction // Exit early if we successfully loaded the font
++                }
++            }
++        }
++      }
++
+       registerTypeface(fontFamilyName, loadSingleFaceTypeface(fontFamilyName, localUri))
+     }
+ 

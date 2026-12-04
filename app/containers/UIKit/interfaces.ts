@@ -57,7 +57,7 @@ export interface IElement {
 	placeholder?: IText;
 	actionId?: string;
 	initialValue?: any;
-	initialOption?: Option;
+	initialOption?: Option | Option[];
 	options?: Option[];
 	text?: IText;
 	value?: any;
@@ -198,7 +198,7 @@ export interface IContext extends Block {
 export interface IDatePicker {
 	element: IElement;
 	language: string;
-	action: (params: { value: unknown }) => Promise<void>;
+	action: (params: { value: unknown }) => Promise<boolean>;
 	context: BlockContext;
 	loading: boolean;
 	value: string;
@@ -228,7 +228,7 @@ export interface IRadioButton {
 	element: IElement;
 	value?: Option['value'];
 	loading: boolean;
-	onChange: (params: { value: Option['value'] }) => void;
+	onChange: (params: { value: Option['value'] }) => Promise<boolean>;
 }
 
 export interface IThumb {
@@ -242,7 +242,7 @@ export interface IImage {
 
 export interface IOverflow {
 	element: IElement;
-	action: (params: { value: unknown }) => Promise<void>;
+	action: (params: { value: unknown }) => Promise<boolean>;
 	loading: boolean;
 	parser: IParser;
 	context: BlockContext;

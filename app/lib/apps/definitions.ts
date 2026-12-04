@@ -42,6 +42,23 @@ export interface IAppActionButton {
 	category?: TAppActionButtonCategory;
 }
 
+export type TAppActionButtonOf<C extends TUIActionButtonContext> = IAppActionButton & { context: C };
+
+export type TRoomActionButton = TAppActionButtonOf<
+	typeof UIActionButtonContext.ROOM_ACTION | typeof UIActionButtonContext.MESSAGE_BOX_ACTION
+>;
+
+export interface IAppActionButtonItem<B extends IAppActionButton = IAppActionButton> {
+	id: string;
+	label: string;
+	button: B;
+}
+
+export const hasContext =
+	<C extends TUIActionButtonContext>(context: C) =>
+	(item: IAppActionButtonItem): item is IAppActionButtonItem<TAppActionButtonOf<C>> =>
+		item.button.context === context;
+
 export interface IAppActionButtonRoom {
 	t?: string;
 	teamMain?: boolean;
