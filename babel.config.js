@@ -31,6 +31,9 @@ module.exports = {
 		}
 	],
 	env: {
+		test: {
+			plugins: [['react-native-worklets/plugin', { ...workletsPluginOptions, bundleMode: false }]]
+		},
 		production: {
 			plugins: ['transform-remove-console']
 		}
