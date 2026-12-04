@@ -44,6 +44,7 @@ public class Ejson {
 
     String tmid;
     Content content;
+    String imageUrl;
 
     private MMKV getMMKV() {
         String encryptionKey = MMKVKeyManager.getEncryptionKey();

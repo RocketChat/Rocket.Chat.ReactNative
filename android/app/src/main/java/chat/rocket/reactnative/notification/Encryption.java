@@ -10,6 +10,7 @@ import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.WritableMap;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import com.google.gson.annotations.SerializedName;
 import chat.rocket.mobilecrypto.algorithms.AESCrypto;
 import chat.rocket.mobilecrypto.algorithms.RSACrypto;
 import chat.rocket.mobilecrypto.algorithms.CryptoUtils;
@@ -17,6 +18,7 @@ import com.nozbe.watermelondb.WMDatabase;
 
 import java.security.SecureRandom;
 import java.util.Arrays;
+import java.util.List;
 
 @Keep
 class Message {
@@ -39,11 +41,68 @@ class FallbackMessage {
 class DecryptedContent {
     String msg;
     String text;
+    List<DecryptedAttachment> attachments;
 
     DecryptedContent(String msg, String text) {
         this.msg = msg;
         this.text = text;
     }
+
+    String message() {
+        return msg != null ? msg : text;
+    }
+
+    EncryptedImage encryptedImage() {
+        if (attachments == null || attachments.isEmpty()) {
+            return null;
+        }
+        DecryptedAttachment attachment = attachments.get(0);
+        if (attachment == null
+                || attachment.imageUrl == null
+                || attachment.imageType == null
+                || !attachment.imageType.startsWith("image/")
+                || attachment.encryption == null
+                || attachment.encryption.key == null
+                || attachment.encryption.key.k == null
+                || attachment.encryption.iv == null
+                || attachment.hashes == null
+                || attachment.hashes.sha256 == null) {
+            return null;
+        }
+        return new EncryptedImage(
+                attachment.imageUrl,
+                attachment.imageType,
+                attachment.encryption.key.k,
+                attachment.encryption.iv,
+                attachment.hashes.sha256
+        );
+    }
+}
+
+@Keep
+class DecryptedAttachment {
+    @SerializedName("image_url")
+    String imageUrl;
+    @SerializedName("image_type")
+    String imageType;
+    FileEncryption encryption;
+    FileHashes hashes;
+}
+
+@Keep
+class FileKey {
+    String k;
+}
+
+@Keep
+class FileEncryption {
+    FileKey key;
+    String iv;
+}
+
+@Keep
+class FileHashes {
+    String sha256;
 }
 
 @Keep
@@ -345,7 +404,7 @@ class Encryption {
         return new RoomKeyResult(decryptedKey, algorithm);
     }
 
-    private String decryptContent(Ejson.Content content, String e2eKey) throws Exception {
+    private DecryptedContent decryptContent(Ejson.Content content, String e2eKey) throws Exception {
         ParsedMessage parsed = parseMessage(content);
         
         String ivHex = CryptoUtils.INSTANCE.bytesToHex(parsed.iv);
@@ -364,16 +423,15 @@ class Encryption {
         
         // Try to parse as DecryptedContent first
         try {
-            DecryptedContent m = gson.fromJson(decryptedText, DecryptedContent.class);
-            return m.msg != null ? m.msg : m.text;
+            return gson.fromJson(decryptedText, DecryptedContent.class);
         } catch (Exception e) {
             // Fallback to FallbackMessage format
             FallbackMessage m = gson.fromJson(decryptedText, FallbackMessage.class);
-            return m.text;
+            return new DecryptedContent(null, m.text);
         }
     }
 
-    public String decryptMessage(final Ejson ejson, final Context context) {
+    public DecryptedContent decryptMessage(final Ejson ejson, final Context context) {
         try {
             if (context == null) {
                 Log.e(TAG, "Cannot decrypt: context is null");
