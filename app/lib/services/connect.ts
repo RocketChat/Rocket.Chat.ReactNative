@@ -456,21 +456,21 @@ async function getWebsocketInfo({
 
 async function getLoginServices(server: string, signal?: AbortSignal) {
 	try {
-		let loginServices = [];
 		const loginServicesResult = await fetchForWorkspace(server, `${server}/api/v1/settings.oauth`, { signal }).then(response =>
 			response.json()
 		);
 
 		if (loginServicesResult.success && loginServicesResult.services) {
-			const { services } = loginServicesResult;
-			loginServices = services;
-
-			const loginServicesReducer = loginServices.reduce((ret: IServices[], item: IServices) => {
-				const name = item.name || item.buttonLabelText || item.service;
-				ret[name as unknown as number] = { ...item, name, authType: determineAuthType(item) };
-				return ret;
-			}, {});
-			store.dispatch(setLoginServices(loginServicesReducer));
+			const services: IServices[] = loginServicesResult.services;
+			const loginServices = Object.fromEntries(
+				services
+					.filter(service => !isHiddenCustomService(service))
+					.map(service => {
+						const name = service.name || service.buttonLabelText || service.service;
+						return [name, { ...service, name, authType: determineAuthType(service) }];
+					})
+			);
+			store.dispatch(setLoginServices(loginServices));
 		} else {
 			store.dispatch(setLoginServices({}));
 		}
@@ -482,6 +482,8 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 		store.dispatch(setLoginServices({}));
 	}
 }
+
+const isHiddenCustomService = ({ custom, showButton }: IServices) => custom && showButton === false;
 
 function determineAuthType(services: IServices) {
 	const { name, custom, showButton, service } = services;
