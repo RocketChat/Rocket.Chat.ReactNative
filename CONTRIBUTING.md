@@ -20,6 +20,8 @@ npm install -g corepack
 corepack enable
 ```
 
+If `npm install -g corepack` fails with `EEXIST`, a global Yarn or pnpm install owns those binaries: run `npm uninstall -g yarn pnpm` first.
+
 Clone repository and install dependencies:
 ```sh
 git clone git@github.com:RocketChat/Rocket.Chat.ReactNative.git
