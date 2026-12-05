@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import database from '~/lib/database';
 import { store as reduxStore } from '~/lib/store/auxStore';
@@ -80,5 +80,80 @@ describe('usePermissions', () => {
 
 			expect(result.current[0]).toBe(scenario.expected);
 		});
+	});
+});
+
+describe('usePermissions when the Room changes', () => {
+	beforeEach(() => jest.clearAllMocks());
+
+	const subRecord = (roles: string[]) => ({
+		roles,
+		observe: () => ({
+			subscribe: (cb: (sub: any) => void) => {
+				cb({ roles });
+				return { unsubscribe: jest.fn() };
+			}
+		})
+	});
+
+	const configureRoomRoles = (rolesByRid: Record<string, string[]>) => {
+		mockState = { login: { user: { roles: [] } }, permissions: { [PERMISSION]: ['owner'] } };
+		mockGetState.mockReturnValue({ login: { user: { roles: [] } } });
+		mockGetSubscriptionByRoomId.mockImplementation(async (rid: string) => {
+			const roles = rolesByRid[rid];
+			return roles ? subRecord(roles) : null;
+		});
+	};
+
+	const renderPermissions = (rid?: string) =>
+		renderHook(({ currentRid }: { currentRid?: string }) => usePermissions([PERMISSION], currentRid), {
+			initialProps: { currentRid: rid }
+		});
+
+	it('reloads the Subscription roles when rid changes', async () => {
+		configureRoomRoles({ 'rid-1': ['owner'], 'rid-2': ['user'] });
+
+		const { result, rerender } = renderPermissions('rid-1');
+		await waitFor(() => expect(result.current[0]).toBe(true));
+
+		rerender({ currentRid: 'rid-2' });
+
+		await waitFor(() => expect(result.current[0]).toBe(false));
+		expect(mockGetSubscriptionByRoomId).toHaveBeenLastCalledWith('rid-2');
+	});
+
+	it('clears the Subscription roles when rid becomes undefined', async () => {
+		configureRoomRoles({ 'rid-1': ['owner'] });
+
+		const { result, rerender } = renderPermissions('rid-1');
+		await waitFor(() => expect(result.current[0]).toBe(true));
+
+		rerender({ currentRid: undefined });
+
+		await waitFor(() => expect(result.current[0]).toBe(false));
+	});
+
+	it('ignores a Subscription looked up for a previous Room', async () => {
+		configureRoomRoles({ 'rid-2': ['owner'] });
+		let resolvePreviousRoom: (sub: ReturnType<typeof subRecord> | null) => void = () => {};
+		mockGetSubscriptionByRoomId.mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					resolvePreviousRoom = resolve;
+				})
+		);
+
+		const { result, rerender } = renderPermissions('rid-1');
+		await flush();
+
+		rerender({ currentRid: 'rid-2' });
+		await waitFor(() => expect(result.current[0]).toBe(true));
+
+		// The previous Room's lookup resolves late with roles that don't grant the permission
+		await act(async () => {
+			resolvePreviousRoom(subRecord(['user']));
+		});
+
+		expect(result.current[0]).toBe(true);
 	});
 });
