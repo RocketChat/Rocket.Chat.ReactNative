@@ -29,6 +29,7 @@ class VideoConfNotification(private val context: Context) {
 
         const val ACTION_ACCEPT = "chat.rocket.reactnative.ACTION_VIDEO_CONF_ACCEPT"
         const val ACTION_DECLINE = "chat.rocket.reactnative.ACTION_VIDEO_CONF_DECLINE"
+        const val ACTION_FULL_SCREEN = "chat.rocket.reactnative.ACTION_VIDEO_CONF_FULL_SCREEN"
         const val EXTRA_NOTIFICATION_DATA = "notification_data"
 
         /**
@@ -132,6 +133,7 @@ class VideoConfNotification(private val context: Context) {
         // Android fires the full-screen intent by itself on a locked device, so it only brings the app forward.
         val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            action = "${ACTION_FULL_SCREEN}_$notificationId"
         }
 
         val fullScreenPendingIntent = createPendingIntent(notificationId + 3, fullScreenIntent)
