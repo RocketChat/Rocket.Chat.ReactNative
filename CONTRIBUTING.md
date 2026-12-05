@@ -11,13 +11,16 @@ Refer to [React Native environment setup](https://reactnative.dev/docs/set-up-yo
 
 ### How to run
 
-Minimum Node version: 22.14.0
+Node version: 26.14.0, pinned in `package.json#volta`. Node 22.22.3+ and 24.8.0+ also work; Node 26.3.x does not.
 
-This project uses pnpm (pinned via `package.json#packageManager`). On a fresh machine, enable corepack once so the right pnpm version is picked up:
+This project uses pnpm (pinned via `package.json#packageManager`). On a fresh machine, install and enable corepack once so the right pnpm version is picked up (Node 25 and later no longer bundle it):
 
 ```sh
+npm install -g corepack
 corepack enable
 ```
+
+If `npm install -g corepack` fails with `EEXIST`, a global Yarn or pnpm install owns those binaries: run `npm uninstall -g yarn pnpm` first.
 
 Clone repository and install dependencies:
 ```sh

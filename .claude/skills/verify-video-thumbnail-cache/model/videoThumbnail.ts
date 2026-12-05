@@ -1,7 +1,7 @@
 type Video = 'v1' | 'v2';
 type Request = 'v1x' | 'v1y' | 'v2x' | 'v2y';
 type DownloadStatus = 'notDownloaded' | 'loading' | 'downloaded';
-type VideoType = 'video/mp4' | 'video/webm' | 'none';
+type VideoType = 'video/mp4' | 'video/webm';
 type EntryState = 'none' | 'pending' | 'ready' | 'failed';
 type VideoVersion = 'null' | 'partial' | 'encrypted' | 'complete';
 type PreviousFailure = VideoVersion | 'noFailure';
@@ -68,7 +68,7 @@ const getVideoVersion = (v: Video): VideoVersion => (videoFile[v] === 'absent' ?
 
 const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) => first === second;
 
-const isPlayable = (v: Video) => videoType[v] === 'none' || videoType[v] === 'video/mp4';
+const isPlayable = (v: Video) => videoType[v] === 'video/mp4';
 
 const getThumbnailSource = (v: Video) =>
 	underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);
