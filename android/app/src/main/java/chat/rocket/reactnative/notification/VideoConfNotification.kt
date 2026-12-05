@@ -29,6 +29,7 @@ class VideoConfNotification(private val context: Context) {
 
         const val ACTION_ACCEPT = "chat.rocket.reactnative.ACTION_VIDEO_CONF_ACCEPT"
         const val ACTION_DECLINE = "chat.rocket.reactnative.ACTION_VIDEO_CONF_DECLINE"
+        const val ACTION_FULL_SCREEN = "chat.rocket.reactnative.ACTION_VIDEO_CONF_FULL_SCREEN"
         const val EXTRA_NOTIFICATION_DATA = "notification_data"
 
         /**
@@ -121,14 +122,21 @@ class VideoConfNotification(private val context: Context) {
 
         Log.d(TAG, "Intent data - rid: $rid, callerId: $callerId, host: ${ejson.host}, callId: ${ejson.callId}")
 
-        // Full screen intent - opens app when notification is tapped
-        val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
+        val contentIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtras(intentData)
             putExtra("event", "default")
         }
 
-        val fullScreenPendingIntent = createPendingIntent(notificationId, fullScreenIntent)
+        val contentPendingIntent = createPendingIntent(notificationId, contentIntent)
+
+        // Android fires the full-screen intent by itself on a locked device, so it only brings the app forward.
+        val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            action = "${ACTION_FULL_SCREEN}_$notificationId"
+        }
+
+        val fullScreenPendingIntent = createPendingIntent(notificationId + 3, fullScreenIntent)
 
         // Accept action - directly opens MainActivity (Android 12+ blocks trampoline pattern)
         val acceptIntent = Intent(context, MainActivity::class.java).apply {
@@ -175,7 +183,7 @@ class VideoConfNotification(private val context: Context) {
             setAutoCancel(false)
             setOngoing(true)
             setFullScreenIntent(fullScreenPendingIntent, true)
-            setContentIntent(fullScreenPendingIntent)
+            setContentIntent(contentPendingIntent)
             addAction(0, "Decline", declinePendingIntent)
             addAction(0, "Accept", acceptPendingIntent)
             
