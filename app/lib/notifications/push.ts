@@ -11,6 +11,10 @@ import I18n from '~/i18n';
 import NativePushNotificationModule from '../native/NativePushNotificationAndroid';
 
 export const setNotificationsBadgeCount = async (count = 0): Promise<void> => {
+	// On Android expo-notifications treats a badge count of 0 as cancelAll(), which would also remove a ringing call.
+	if (Platform.OS !== 'ios') {
+		return;
+	}
 	try {
 		await Notifications.setBadgeCountAsync(count);
 	} catch (e) {
@@ -20,6 +24,10 @@ export const setNotificationsBadgeCount = async (count = 0): Promise<void> => {
 
 export const removeAllNotifications = async (): Promise<void> => {
 	try {
+		if (Platform.OS === 'android' && NativePushNotificationModule) {
+			await NativePushNotificationModule.dismissNotificationsExceptIncomingCalls();
+			return;
+		}
 		await Notifications.dismissAllNotificationsAsync();
 	} catch (e) {
 		console.log('Failed to dismiss notifications:', e);
