@@ -31,6 +31,8 @@ class VideoConfNotification(private val context: Context) {
         const val ACTION_DECLINE = "chat.rocket.reactnative.ACTION_VIDEO_CONF_DECLINE"
         const val ACTION_FULL_SCREEN = "chat.rocket.reactnative.ACTION_VIDEO_CONF_FULL_SCREEN"
         const val EXTRA_NOTIFICATION_DATA = "notification_data"
+        private const val EXTRA_INCOMING_CALL = "chat.rocket.reactnative.EXTRA_VIDEO_CONF_INCOMING_CALL"
+        private const val RING_TIMEOUT_MS = 30_000L
 
         /**
          * Cancels a video call notification by notification ID.
@@ -46,7 +48,7 @@ class VideoConfNotification(private val context: Context) {
         fun cancelAllExceptIncomingCall(context: Context) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
             manager.activeNotifications
-                .filter { NotificationCompat.getChannelId(it.notification) != CHANNEL_ID }
+                .filter { !it.notification.extras.getBoolean(EXTRA_INCOMING_CALL) }
                 .forEach { manager.cancel(it.tag, it.id) }
         }
     }
@@ -190,6 +192,8 @@ class VideoConfNotification(private val context: Context) {
             setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             setAutoCancel(false)
             setOngoing(true)
+            setTimeoutAfter(RING_TIMEOUT_MS)
+            addExtras(Bundle().apply { putBoolean(EXTRA_INCOMING_CALL, true) })
             setFullScreenIntent(fullScreenPendingIntent, true)
             setContentIntent(contentPendingIntent)
             addAction(0, "Decline", declinePendingIntent)
