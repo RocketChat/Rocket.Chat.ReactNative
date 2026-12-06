@@ -97,6 +97,29 @@ class VoipNotification(private val context: Context) {
             Log.d(TAG, "VoIP notification cancelled with ID: $notificationId")
         }
 
+        /**
+         * Brings back [IncomingCallActivity] when the app returns to the foreground (e.g. the user
+         * unlocked the device) while the incoming call notification is still ringing.
+         */
+        @JvmStatic
+        fun showRingingCallScreen(activity: Activity) {
+            val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val payload = manager.activeNotifications
+                .filter { NotificationCompat.getChannelId(it.notification) == CHANNEL_ID }
+                .firstNotNullOfOrNull { VoipPayload.fromBundle(it.notification.extras) }
+                ?: return
+            val remainingLifetimeMs = payload.getRemainingLifetimeMs()
+            if (!payload.isVoipIncomingCall() || remainingLifetimeMs == null || remainingLifetimeMs <= 0L) {
+                return
+            }
+            activity.startActivity(
+                Intent(activity, IncomingCallActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    putExtras(payload.toBundle())
+                }
+            )
+        }
+
         @JvmStatic
         fun scheduleTimeout(context: Context, payload: VoipPayload) {
             val delayMs = payload.getRemainingLifetimeMs()
@@ -320,7 +343,7 @@ class VoipNotification(private val context: Context) {
                 callId = payload.callId,
                 contractId = deviceId(context),
                 answer = "accept",
-                supportedFeatures = listOf("audio", "hold")
+                supportedFeatures = listOf("audio", "hold", "dialpad", "conference-escalation")
             ) { success ->
                 // Late-success guard: if the handler deadline already fired (finished == true)
                 // and the server accepted the call, we must send a reject so server state
@@ -867,12 +890,7 @@ class VoipNotification(private val context: Context) {
             Log.d(TAG, "Showing incoming call notification for VoIP call from: $caller")
         }
 
-        // Check if we can use full-screen intent (Android 14+)
-        val canUseFullScreen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            notificationManager?.canUseFullScreenIntent() ?: false
-        } else {
-            true // Always available on Android 13 and below
-        }
+        val canUseFullScreen = context.canUseFullScreenIntent()
 
         // Create full-screen intent to IncomingCallActivity
         val fullScreenIntent = Intent(context, IncomingCallActivity::class.java).apply {
@@ -947,6 +965,7 @@ class VoipNotification(private val context: Context) {
             setOngoing(true)
             setOnlyAlertOnce(true)
             setTimeoutAfter(remainingLifetimeMs)
+            addExtras(voipPayload.toBundle())
             addAction(0, context.getString(R.string.incoming_call_reject), declinePendingIntent)
             addAction(0, context.getString(R.string.incoming_call_accept), acceptPendingIntent)
 
@@ -954,15 +973,12 @@ class VoipNotification(private val context: Context) {
                 setLargeIcon(avatarBitmap)
             }
 
-            // Set full-screen intent only if permission is granted
-            if (canUseFullScreen) {
-                setFullScreenIntent(fullScreenPendingIntent, true)
-                if (BuildConfig.DEBUG) {
-                    Log.d(TAG, "Full-screen intent enabled - locked device will show Activity, unlocked will show HUN")
-                }
-            } else {
-                Log.w(TAG, "Full-screen intent permission not granted - showing HUN only (fallback)")
-                // Still set content intent so tapping notification opens the activity
+            // Always request it: when the permission is denied (Android 14+), the system flags the
+            // notification FSI_REQUESTED_BUT_DENIED and keeps the heads-up on screen instead of
+            // collapsing it after a few seconds.
+            setFullScreenIntent(fullScreenPendingIntent, true)
+            if (!canUseFullScreen) {
+                Log.w(TAG, "Full-screen intent permission not granted - showing sticky HUN only (fallback)")
                 setContentIntent(fullScreenPendingIntent)
             }
         }
