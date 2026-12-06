@@ -74,5 +74,15 @@ class PushNotificationModule(reactContext: ReactApplicationContext) : NativePush
             // Ignore errors
         }
     }
+
+    @ReactMethod
+    override fun dismissNotificationsExceptVideoConfCall(promise: Promise) {
+        try {
+            VideoConfNotification.cancelAllExceptIncomingCall(reactApplicationContext)
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("ERROR", e.message, e)
+        }
+    }
 }
 

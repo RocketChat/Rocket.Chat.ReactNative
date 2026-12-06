@@ -41,6 +41,14 @@ class VideoConfNotification(private val context: Context) {
             manager?.cancel(notificationId)
             Log.d(TAG, "Video call notification cancelled with ID: $notificationId")
         }
+
+        @JvmStatic
+        fun cancelAllExceptIncomingCall(context: Context) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            manager.activeNotifications
+                .filter { NotificationCompat.getChannelId(it.notification) != CHANNEL_ID }
+                .forEach { manager.cancel(it.tag, it.id) }
+        }
     }
 
     private val notificationManager: NotificationManager? =
