@@ -78,7 +78,7 @@ ANCHORS=(
 	"app/lib/methods/handleMediaDownload.ts|await FileSystem.deleteAsync(path, { idempotent: true });"
 	"app/lib/methods/helpers/formatAttachmentUrl.ts|export const toFileUri = (path: string): string => (path.startsWith('/') ? \`file://\${path}\` : path);"
 	"app/views/RoomView/List/uploadToTempMessage.ts|const uri = toFileUri(upload.path);"
-	"app/lib/methods/sendFileMessage/performUpload.ts|const cachedFileUri = uploadedFile.url"
+	"app/lib/methods/sendFileMessage/performUpload.ts|const cachedFileUri = uploadedFile?.url"
 	"app/lib/methods/sendFileMessage/performUpload.ts|? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {"
 	"app/lib/methods/sendFileMessage/performUpload.ts|await saveUploadedFile(record, { fileId: uploadedFile._id, cachedFileUri });"
 	"app/views/RoomView/List/uploadToTempMessage.ts|...(upload.cachedFileUri ? { title_link: upload.cachedFileUri } : {})"
