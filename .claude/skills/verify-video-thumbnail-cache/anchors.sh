@@ -69,7 +69,8 @@ ANCHORS=(
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (result?.exists && !isEncrypted) {"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isCached = await checkCache();"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isPendingUpload = !!originalUrl && isLocalFileUri(originalUrl);"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (cachedUriAtMount || isPendingUpload) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (isSourceReady) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isSourceReady = !!source.cachedUri || isPendingUpload;"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const currentFile = isPendingUpload ? { ...file, title_link: url } : { ...file, ...fileOverrides };"
 	"app/lib/methods/handleMediaDownload.ts|downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {"
 	"app/lib/methods/handleMediaDownload.ts|const file = await getFileInfoAsync(filePath);"
@@ -87,8 +88,11 @@ ANCHORS=(
 	"app/lib/methods/handleMediaDownload.ts|await partialFile.move(new File(filePath), { overwrite: true });"
 	"app/lib/methods/handleMediaDownload.ts|return new File(filePath).exists ? filePath : null;"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|isPendingUpload || file.e2e === 'pending' || isImageBase64(url)"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|cachedUriAtMount || isPendingUpload ? 'downloaded' : 'to-download'"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|cachedUriAtMount ? { title_link: cachedUriAtMount } : null"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|source.cachedUri || isPendingUpload ? 'downloaded' : 'to-download'"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (source.originalUrl !== originalUrl) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|dispatchDownloadEvent(cachedUri || isPendingUpload ? 'cache_hit' : 'source_changed');"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|source.cachedUri ? { title_link: source.cachedUri } : null"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|setFileOverrides(cachedUri ? { title_link: cachedUri } : null);"
 	"app/lib/methods/videoThumbnail.ts|if (source?.state !== 'ready' || entries.has(toVideoUri)) {"
 	"app/lib/methods/videoThumbnail.ts|if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {"
 	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|await copyVideoThumbnail(pickedFileUri, cachedFileUri);"
@@ -118,7 +122,7 @@ check_anchors() {
 		STATUS=1
 	fi
 
-	if ! grep -A1 -F "if (cachedUriAtMount || isPendingUpload) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "return;"; then
+	if ! grep -A1 -F "if (isSourceReady) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "return;"; then
 		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a pending upload no longer skips the cache check and the download"
 		STATUS=1
 	fi
