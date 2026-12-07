@@ -1,5 +1,5 @@
 import { Alert, Platform } from 'react-native';
-import { fireEvent, render, within } from '@testing-library/react-native';
+import { fireEvent, render, waitFor, within } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
 
@@ -377,7 +377,7 @@ describe('CallView/CallView', () => {
 		expect(getByTestId('call-view-more').props.accessibilityState?.disabled).toBe(true);
 	});
 
-	it('should end the voice call and start a video conference once confirmed', () => {
+	it('should end the voice call and start a video conference once confirmed', async () => {
 		mockVideoConf.callEnabled = true;
 		const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 		const endCall = jest.fn();
@@ -395,8 +395,8 @@ describe('CallView/CallView', () => {
 
 		const buttons = alert.mock.calls[0][2]!;
 		buttons.find(button => button.style !== 'cancel')!.onPress!();
+		await waitFor(() => expect(mockVideoConf.startCall).toHaveBeenCalledTimes(1));
 		expect(endCall).toHaveBeenCalledTimes(1);
-		expect(mockVideoConf.startCall).toHaveBeenCalledTimes(1);
 		alert.mockRestore();
 	});
 
