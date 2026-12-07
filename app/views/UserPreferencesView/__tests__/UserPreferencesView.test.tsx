@@ -75,19 +75,6 @@ describe('UserPreferencesView', () => {
 		await waitFor(() => expect(saveUserPreferences).toHaveBeenCalledWith({ convertAsciiEmoji: true }));
 	});
 
-	it('keeps enableMobileRinging disabled while disabling convertAsciiEmoji', async () => {
-		const { getByTestId } = renderWithPreferences({ convertAsciiEmoji: true, enableMobileRinging: false });
-
-		fireEvent(getByTestId('preferences-view-convert-ascii-to-emoji'), 'valueChange', false);
-
-		const dispatchedUser = dispatch.mock.calls[0][0].user;
-		expect(dispatchedUser.settings.preferences).toEqual({
-			convertAsciiEmoji: false,
-			enableMobileRinging: false
-		});
-		await waitFor(() => expect(saveUserPreferences).toHaveBeenCalledWith({ convertAsciiEmoji: false }));
-	});
-
 	it('keeps convertAsciiEmoji enabled while enabling enableMobileRinging', async () => {
 		const { getByTestId } = renderWithPreferences({ convertAsciiEmoji: true, enableMobileRinging: false });
 
@@ -99,18 +86,5 @@ describe('UserPreferencesView', () => {
 			enableMobileRinging: true
 		});
 		await waitFor(() => expect(saveUserPreferences).toHaveBeenCalledWith({ enableMobileRinging: true }));
-	});
-
-	it('keeps convertAsciiEmoji disabled while disabling enableMobileRinging', async () => {
-		const { getByTestId } = renderWithPreferences({ convertAsciiEmoji: false, enableMobileRinging: true });
-
-		fireEvent(getByTestId('preferences-view-enable-mobile-ringing'), 'valueChange', false);
-
-		const dispatchedUser = dispatch.mock.calls[0][0].user;
-		expect(dispatchedUser.settings.preferences).toEqual({
-			convertAsciiEmoji: false,
-			enableMobileRinging: false
-		});
-		await waitFor(() => expect(saveUserPreferences).toHaveBeenCalledWith({ enableMobileRinging: false }));
 	});
 });

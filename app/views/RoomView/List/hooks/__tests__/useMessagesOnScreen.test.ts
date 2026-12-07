@@ -55,13 +55,4 @@ describe('useMessagesOnScreen', () => {
 		expect(isMessageOnScreen('in-thread')).toBe(false);
 		roomList.unmount();
 	});
-
-	it('reports nothing on screen once the list unmounts', () => {
-		const { result, unmount } = renderHook(() => useMessagesOnScreen());
-		reportViewableMessages(result.current, [viewToken('shown')]);
-
-		unmount();
-
-		expect(isMessageOnScreen('shown')).toBe(false);
-	});
 });

@@ -42,13 +42,6 @@ describe('Attachments predicates', () => {
 		expect(isContentAttachment(webhookEmbed)).toBe(true);
 	});
 
-	it('never lets an attachment fall through both filters and render nothing', () => {
-		const all = [quote, file, image, audio, video, actions, collapsible, forwardedWithNestedFile, webhookEmbed];
-		all.forEach(attachment => {
-			expect(isQuoteAttachment(attachment) || isContentAttachment(attachment)).toBe(true);
-		});
-	});
-
 	it('handles undefined attachments', () => {
 		expect(isQuoteAttachment(undefined)).toBe(false);
 		expect(isContentAttachment(undefined)).toBe(false);

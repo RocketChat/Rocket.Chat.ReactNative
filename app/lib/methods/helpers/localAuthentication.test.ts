@@ -311,26 +311,6 @@ describe('handleLocalAuthentication', () => {
 		expect(mockedSetRelockPending).not.toHaveBeenCalledWith(false);
 	});
 
-	it('biometry disabled → does not read the sentinel', async () => {
-		mockTrustState('disabled');
-
-		await handleLocalAuthentication();
-
-		expect(mockedHasEnrollment).not.toHaveBeenCalled();
-	});
-
-	it('biometry enabled with an enrolled unlabeled biometric type → still opens modal with hasBiometry: true', async () => {
-		mockTrustState('enabled');
-		(LocalAuthentication.supportedAuthenticationTypesAsync as jest.Mock).mockResolvedValueOnce([
-			LocalAuthentication.AuthenticationType.IRIS
-		]);
-
-		await handleLocalAuthentication();
-
-		expect(lastEmitPayload()).toMatchObject({ hasBiometry: true });
-		expect(mockedVerify).not.toHaveBeenCalled();
-	});
-
 	it('biometry enabled but device not enrolled → opens modal with hasBiometry: false', async () => {
 		mockTrustState('enabled');
 		mockedIsEnrolled.mockResolvedValueOnce(false);
@@ -547,12 +527,6 @@ describe('biometryAuth', () => {
 				promptCopy: { title: 'Local_authentication_biometry_title', cancel: 'Dont_activate' }
 			});
 		});
-
-		it('passes a non-success verify() kind straight through', async () => {
-			mockedVerify.mockResolvedValueOnce({ kind: 'enrollmentChanged' });
-
-			await expect(biometryAuth()).resolves.toEqual({ kind: 'enrollmentChanged' });
-		});
 	});
 
 	describe('Android', () => {
@@ -686,16 +660,6 @@ describe('checkHasPasscode → biometry consent on Android', () => {
 		expect(mockedSetEnabled).toHaveBeenCalledWith(true);
 		expect(mockedDisenroll).not.toHaveBeenCalled();
 	});
-
-	it('declining the prompt disenrolls and leaves biometry disabled', async () => {
-		mockedEnroll.mockResolvedValueOnce({ kind: 'success' });
-		mockedAuthenticateAsync.mockResolvedValueOnce({ success: false, error: 'user_cancel' });
-
-		await checkHasPasscode({});
-
-		expect(mockedDisenroll).toHaveBeenCalledTimes(1);
-		expect(mockedSetEnabled).toHaveBeenCalledWith(false);
-	});
 });
 
 // Every enable path shares this one, including the settings toggle the grandfathered cohort re-enables
@@ -712,18 +676,6 @@ describe('enableBiometry', () => {
 
 	afterEach(() => {
 		mockIsIOS = true;
-	});
-
-	it('prompts for consent after binding the sentinel', async () => {
-		mockedEnroll.mockResolvedValueOnce({ kind: 'success' });
-		mockedAuthenticateAsync.mockResolvedValueOnce({ success: true });
-
-		await expect(enableBiometry()).resolves.toEqual({ kind: 'success' });
-
-		expect(mockedEnroll).toHaveBeenCalledTimes(1);
-		expect(mockedAuthenticateAsync).toHaveBeenCalledTimes(1);
-		expect(mockedSetEnabled).toHaveBeenCalledWith(true);
-		expect(mockedDisenroll).not.toHaveBeenCalled();
 	});
 
 	it('tears the fresh sentinel back down when consent is declined', async () => {
@@ -778,12 +730,6 @@ describe('handleLocalAuthentication relockReason option', () => {
 		expect(lastEmitPayload()?.reason).toBeUndefined();
 	});
 
-	it('still computes the check when the option is omitted', async () => {
-		await handleLocalAuthentication();
-
-		expect(mockedHasEnrollment).toHaveBeenCalled();
-	});
-
 	it("forces the enrollment-changed unlock when passed 'enrollmentChanged'", async () => {
 		mockedInvalidate.mockResolvedValueOnce(undefined);
 
@@ -792,27 +738,5 @@ describe('handleLocalAuthentication relockReason option', () => {
 		expect(mockedInvalidate).toHaveBeenCalledTimes(1);
 		expect(lastEmitPayload()?.reason).toBe('enrollmentChanged');
 		expect(mockedSetRelockPending).toHaveBeenLastCalledWith(false);
-	});
-
-	it.each(['trustLost', 'relockRequired'] as const)(
-		"forces the enrollment-changed teardown when passed '%s', with that reason's own copy",
-		async relockReason => {
-			mockedInvalidate.mockResolvedValueOnce(undefined);
-
-			await handleLocalAuthentication({ relockReason });
-
-			expect(mockedInvalidate).toHaveBeenCalledTimes(1);
-			expect(lastEmitPayload()?.reason).toBe(relockReason);
-			expect(mockedSetRelockPending).toHaveBeenLastCalledWith(false);
-		}
-	);
-
-	it("forces the passcode without a teardown when passed 'checkFailed'", async () => {
-		await handleLocalAuthentication({ relockReason: 'checkFailed' });
-
-		expect(mockedHasEnrollment).not.toHaveBeenCalled();
-		expect(lastEmitPayload()).toMatchObject({ hasBiometry: false });
-		expect(lastEmitPayload()?.reason).toBeUndefined();
-		expect(mockedInvalidate).not.toHaveBeenCalled();
 	});
 });

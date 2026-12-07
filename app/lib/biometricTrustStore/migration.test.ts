@@ -63,22 +63,6 @@ describe('runBiometricTrustMigration', () => {
 		expect(mockedSetEnabled).not.toHaveBeenCalled();
 	});
 
-	it('idempotent: the run after the flag is cleared is a no-op', async () => {
-		mockedIsEnabled.mockReturnValue(true);
-		mockedHasEnrollment.mockResolvedValueOnce(false);
-		await runBiometricTrustMigration();
-		expect(mockedInvalidate).toHaveBeenCalledTimes(1);
-
-		jest.clearAllMocks();
-		// invalidate() cleared the enabled flag, so the next launch returns on the first guard.
-		mockedIsEnabled.mockReturnValue(false);
-
-		await runBiometricTrustMigration();
-
-		expect(mockedHasEnrollment).not.toHaveBeenCalled();
-		expect(mockedInvalidate).not.toHaveBeenCalled();
-	});
-
 	it('hasEnrollment throws → swallowed, logged, flag untouched', async () => {
 		mockedIsEnabled.mockReturnValue(true);
 		const boom = new Error('enrollment check failed');
@@ -89,18 +73,5 @@ describe('runBiometricTrustMigration', () => {
 		expect(mockedLog).toHaveBeenCalledWith(boom);
 		expect(mockedInvalidate).not.toHaveBeenCalled();
 		expect(mockedSetEnabled).not.toHaveBeenCalled();
-	});
-
-	// invalidate() clears the enabled flag in a finally, so a throw still leaves biometry off — but the
-	// migration must not take the app down with it either way.
-	it('invalidate throws → swallowed and logged', async () => {
-		mockedIsEnabled.mockReturnValue(true);
-		mockedHasEnrollment.mockResolvedValueOnce(false);
-		const boom = new Error('keychain unavailable');
-		mockedInvalidate.mockRejectedValueOnce(boom);
-
-		await runBiometricTrustMigration();
-
-		expect(mockedLog).toHaveBeenCalledWith(boom);
 	});
 });

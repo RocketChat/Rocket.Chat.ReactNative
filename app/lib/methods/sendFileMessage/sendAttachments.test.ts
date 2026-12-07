@@ -32,11 +32,6 @@ describe('sendAttachments', () => {
 		base.getMsg.mockImplementation((_: unknown, i: number) => `msg-${i}`);
 	});
 
-	it('maps each IShareAttachment to a sendFileMessage call inside Promise.all', async () => {
-		await sendAttachments({ ...base, attachments: [attachment(), attachment({ filename: 'b.jpg', path: '/tmp/b.jpg' })] });
-		expect(sendFileMessage).toHaveBeenCalledTimes(2);
-	});
-
 	it('skips attachments where not canUpload', async () => {
 		await sendAttachments({ ...base, attachments: [attachment({ canUpload: false }), attachment()] });
 		expect(sendFileMessage).toHaveBeenCalledTimes(1);

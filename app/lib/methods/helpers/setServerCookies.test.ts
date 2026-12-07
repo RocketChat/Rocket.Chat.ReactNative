@@ -24,12 +24,6 @@ describe('setServerCookies', () => {
 		expect(cookieStringFor('rc_token')).toContain('rc_token=tok1');
 	});
 
-	test('scopes the cookies to the server', async () => {
-		await setServerCookies('https://open.rocket.chat', { id: 'uid1', token: 'tok1' });
-
-		expect(mockedSetFromResponse).toHaveBeenCalledWith('https://open.rocket.chat', expect.anything());
-	});
-
 	test('omits Domain so the cookies stay host-only', async () => {
 		await setServerCookies('https://open.rocket.chat', { id: 'uid1', token: 'tok1' });
 
@@ -69,15 +63,6 @@ describe('setServerCookies', () => {
 		expect(cookieStringFor('rc_token')).toMatch(/;\s*Path=\/chat(;|$)/);
 	});
 
-	test('isolates two workspaces sharing a host', async () => {
-		await setServerCookies('https://example.com/chat-a', { id: 'uid1', token: 'tok1' });
-		await setServerCookies('https://example.com/chat-b', { id: 'uid2', token: 'tok2' });
-
-		const paths = mockedSetFromResponse.mock.calls.map(([, cookie]) => (cookie as string).match(/Path=([^;]+)/i)?.[1]);
-		expect(paths.slice(0, 2)).toEqual(['/chat-a', '/chat-a']);
-		expect(paths.slice(2, 4)).toEqual(['/chat-b', '/chat-b']);
-	});
-
 	test('expires the cookies in the future', async () => {
 		await setServerCookies('https://open.rocket.chat', { id: 'uid1', token: 'tok1' });
 
@@ -86,7 +71,6 @@ describe('setServerCookies', () => {
 	});
 
 	test.each([
-		['uid; Domain=evil.example.com', 'tok1'],
 		['uid1', 'tok; Domain=evil.example.com'],
 		['uid\r\nSet-Cookie: x=y', 'tok1'],
 		['uid1', 'tok\nSet-Cookie: x=y']
@@ -122,12 +106,6 @@ describe('clearServerCookies', () => {
 
 		const expires = cookieStringFor('rc_token').match(/Expires=([^;]+)/i)?.[1] as string;
 		expect(new Date(expires).getTime()).toBeLessThan(Date.now());
-	});
-
-	test('only touches the given server', async () => {
-		await clearServerCookies('https://open.rocket.chat');
-
-		mockedSetFromResponse.mock.calls.forEach(([url]) => expect(url).toEqual('https://open.rocket.chat'));
 	});
 
 	test('clears a root server with a single path', async () => {

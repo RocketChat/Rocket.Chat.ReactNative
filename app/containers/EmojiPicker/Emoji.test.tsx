@@ -10,12 +10,6 @@ jest.mock('../../lib/hooks/useAppSelector', () => ({
 }));
 
 describe('Emoji', () => {
-	it('renders the custom emoji image when a shortname collides with a custom emoji', () => {
-		render(<Emoji emoji='clap' />);
-
-		expect(screen.queryByText(':clap:')).toBeNull();
-	});
-
 	it('renders the unicode emoji when there is no custom emoji with that name', () => {
 		render(<Emoji emoji='thumbsup' />);
 

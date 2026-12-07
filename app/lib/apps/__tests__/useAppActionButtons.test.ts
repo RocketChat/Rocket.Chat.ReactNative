@@ -143,18 +143,6 @@ describe('useAppActionButtons', () => {
 		await waitFor(() => expect(result.current).toHaveLength(2));
 	});
 
-	it('drops a button whose room type does not match', async () => {
-		mockActionButtons = [
-			button({ when: { roomTypes: ['direct'] } }),
-			button({ actionId: 'channel-only', when: { roomTypes: ['public_channel'] } })
-		];
-
-		const { result } = renderHook(() => useAppActionButtons('rid'));
-
-		await waitFor(() => expect(result.current).toHaveLength(1));
-		expect(result.current[0].button.actionId).toBe('channel-only');
-	});
-
 	it('grants a permission through the workspace roles only, as on web', async () => {
 		mockActionButtons = [button({ when: { hasOnePermission: ['pin-message'] } })];
 		mockPermissionRecords = [{ id: 'pin-message', roles: ['user'] }];

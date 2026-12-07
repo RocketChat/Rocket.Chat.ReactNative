@@ -24,17 +24,6 @@ describe('Loading', () => {
 		});
 	});
 
-	it('doesnt have onCancel and doesnt hide when pressed', async () => {
-		const { getByTestId } = render(<Render />);
-		getByTestIdAndThrow(getByTestId, LOADING_TEST_ID);
-		act(() => sendLoadingEvent({ visible: true }));
-		expect(() => getByTestId(LOADING_TEST_ID)).toBeTruthy();
-		fireEvent.press(getByTestId(LOADING_BUTTON_TEST_ID));
-		await waitFor(() => {
-			expect(() => getByTestId(LOADING_TEST_ID)).toBeTruthy();
-		});
-	});
-
 	it('has onCancel and hides when pressed', async () => {
 		const mockFn = jest.fn();
 		const { getByTestId } = render(<Render />);

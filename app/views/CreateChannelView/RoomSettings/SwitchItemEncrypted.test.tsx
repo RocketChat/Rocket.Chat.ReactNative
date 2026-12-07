@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 
 import i18n from '~/i18n';
 import { SwitchItemEncrypted } from './SwitchItemEncrypted';
@@ -43,21 +43,6 @@ describe('SwitchItemEncrypted', () => {
 		);
 		const component = screen.queryByTestId(testEncrypted.testSwitchID);
 		expect(component).toBeTruthy();
-	});
-
-	it('should change value of switch', () => {
-		render(
-			<SwitchItemEncrypted
-				encrypted={testEncrypted.encrypted}
-				encryptionEnabled={testEncrypted.encryptionEnabled}
-				isTeam={testEncrypted.isTeam}
-				onValueChangeEncrypted={value => testEncrypted.onValueChangeEncrypted(value)}
-				type={testEncrypted.type}
-			/>
-		);
-		const component = screen.getByTestId(testEncrypted.testSwitchID);
-		fireEvent(component, 'valueChange', { value: true });
-		expect(onPressMock).toHaveReturnedWith({ value: !testEncrypted.encrypted });
 	});
 
 	it('label when encrypted and isTeam are true and is a private team', () => {

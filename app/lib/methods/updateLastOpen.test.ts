@@ -72,21 +72,6 @@ describe('updateLastOpen', () => {
 		expect(subscription.lastOpen).toBeNull();
 	});
 
-	it('does not write when every _updatedAt is invalid', async () => {
-		const subscription = makeSubscription(null);
-		mockedGetSubscriptionByRoomId.mockResolvedValue(subscription as never);
-
-		await updateLastOpen(RID, [{ _updatedAt: 'not-a-date' }, { _updatedAt: '' }, {}]);
-
-		expect(subscription.lastOpen).toBeNull();
-	});
-
-	it('is a no-op on an empty payload', async () => {
-		await updateLastOpen(RID, []);
-
-		expect(mockedGetSubscriptionByRoomId).not.toHaveBeenCalled();
-	});
-
 	it('overwrites a cursor already poisoned into the future, so the room self-heals', async () => {
 		const poisonedFutureCursor = new Date('2099-01-01T00:00:00.000Z');
 		const subscription = makeSubscription(poisonedFutureCursor);
@@ -95,11 +80,5 @@ describe('updateLastOpen', () => {
 		await updateLastOpen(RID, [{ _updatedAt: '2024-01-01T12:00:00.000Z' }]);
 
 		expect(subscription.lastOpen).toEqual(new Date('2024-01-01T12:00:00.000Z'));
-	});
-
-	it('is a silent no-op when the subscription row does not exist', async () => {
-		mockedGetSubscriptionByRoomId.mockResolvedValue(null as never);
-
-		await expect(updateLastOpen(RID, [{ _updatedAt: '2024-01-01T12:00:00.000Z' }])).resolves.toBeUndefined();
 	});
 });

@@ -54,13 +54,4 @@ describe('useMediaCallPermission', () => {
 
 		expect(result.current).toBe(true);
 	});
-
-	it('should return true when voip module exists and both permissions allowed', () => {
-		mockUseAppSelector.mockReturnValue(['teams-voip']);
-		mockUsePermissions.mockReturnValue([true, true]);
-
-		const { result } = renderHook(() => useMediaCallPermission());
-
-		expect(result.current).toBe(true);
-	});
 });

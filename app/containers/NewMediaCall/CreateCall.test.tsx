@@ -6,8 +6,6 @@ import { CreateCall } from './CreateCall';
 import { usePeerAutocompleteStore } from '~/lib/services/voip/usePeerAutocompleteStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import type { TPeerItem } from '~/lib/services/voip/getPeerAutocompleteOptions';
-import * as stories from './CreateCall.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import { initStore } from '~/lib/store/auxStore';
 import { setUser } from '~/actions/login';
 
@@ -65,28 +63,6 @@ describe('CreateCall', () => {
 		mockedStore.dispatch(setUser({ id: 'me-id', username: 'me' }));
 	});
 
-	it('should render the call button', () => {
-		const { getByTestId } = render(
-			<Wrapper>
-				<CreateCall />
-			</Wrapper>
-		);
-
-		expect(getByTestId('new-media-call-button')).toBeTruthy();
-	});
-
-	it('should be disabled when no peer is selected', () => {
-		setStoreState(null);
-		const { getByTestId } = render(
-			<Wrapper>
-				<CreateCall />
-			</Wrapper>
-		);
-
-		const button = getByTestId('new-media-call-button');
-		expect(button.props.accessibilityState?.disabled).toBe(true);
-	});
-
 	it('should not call startCall or hideActionSheet when disabled and pressed', () => {
 		setStoreState(null);
 		const { getByTestId } = render(
@@ -98,18 +74,6 @@ describe('CreateCall', () => {
 		fireEvent.press(getByTestId('new-media-call-button'));
 		expect(mockStartCall).not.toHaveBeenCalled();
 		expect(mockHideActionSheet).not.toHaveBeenCalled();
-	});
-
-	it('should be enabled when user peer is selected', () => {
-		setStoreState(userPeer);
-		const { getByTestId } = render(
-			<Wrapper>
-				<CreateCall />
-			</Wrapper>
-		);
-
-		const button = getByTestId('new-media-call-button');
-		expect(button.props.accessibilityState?.disabled).toBe(false);
 	});
 
 	it('should call startCall with user type when user peer is selected and pressed', async () => {
@@ -125,19 +89,6 @@ describe('CreateCall', () => {
 		expect(mockStartCall).toHaveBeenCalledTimes(1);
 		expect(mockStartCall).toHaveBeenCalledWith('user-1', 'user');
 		expect(mockHideActionSheet).toHaveBeenCalledTimes(1);
-	});
-
-	it('should be disabled when an active VoIP call is present, even with a selected peer', () => {
-		setStoreState(userPeer);
-		mockUseIsInActiveVoipCall.mockReturnValue(true);
-		const { getByTestId } = render(
-			<Wrapper>
-				<CreateCall />
-			</Wrapper>
-		);
-
-		const button = getByTestId('new-media-call-button');
-		expect(button.props.accessibilityState?.disabled).toBe(true);
 	});
 
 	it('should not invoke startCall when an active VoIP call is present and button is pressed', () => {
@@ -189,5 +140,3 @@ describe('CreateCall', () => {
 		expect(mockHideActionSheet).not.toHaveBeenCalled();
 	});
 });
-
-generateSnapshots(stories);

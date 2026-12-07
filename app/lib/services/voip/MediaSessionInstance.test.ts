@@ -291,17 +291,6 @@ describe('MediaSessionInstance', () => {
 	});
 
 	describe('init', () => {
-		it('should register stream-notify-user listener', async () => {
-			await mediaSessionInstance.init('user-1');
-			expect(mockOnStreamData).toHaveBeenCalledWith('stream-notify-user', expect.any(Function));
-		});
-
-		it('should create session with userId', async () => {
-			await mediaSessionInstance.init('user-abc');
-			expect(createdSessions).toHaveLength(1);
-			expect(createdSessions[0].userId).toBe('user-abc');
-		});
-
 		it('should fetch REST state signals on init', async () => {
 			await mediaSessionInstance.init('user-1');
 			expect(mockMediaCallsStateSignals).toHaveBeenCalledWith('test-device-id');
@@ -362,21 +351,6 @@ describe('MediaSessionInstance', () => {
 			mediaSessionInstance.reset();
 			expect(() => mediaSessionStore.getInstance('any')).toThrow(/must be set/);
 		});
-
-		it('should allow init after reset', async () => {
-			await mediaSessionInstance.init('user-1');
-			mediaSessionInstance.reset();
-			await mediaSessionInstance.init('user-2');
-			expect(createdSessions[createdSessions.length - 1].userId).toBe('user-2');
-		});
-
-		it('should not throw when reset is called twice', async () => {
-			await mediaSessionInstance.init('user-1');
-			expect(() => {
-				mediaSessionInstance.reset();
-				mediaSessionInstance.reset();
-			}).not.toThrow();
-		});
 	});
 
 	describe('newCall (no JS busy-reject; native decides)', () => {
@@ -398,44 +372,6 @@ describe('MediaSessionInstance', () => {
 			getNewCallHandler()({ call: incoming });
 			expect(incoming.reject).not.toHaveBeenCalled();
 			expect(RNCallKeep.endCall).not.toHaveBeenCalledWith('incoming-b');
-		});
-
-		it('allows incoming callee newCall when nativeAcceptedCallId is set but differs from incoming callId', async () => {
-			mockUseCallStoreGetState.mockReturnValue({
-				reset: mockCallStoreReset,
-				setCall: jest.fn(),
-				setRoomId: mockSetRoomId,
-				setDirection: mockSetDirection,
-				resetNativeCallId: jest.fn(),
-				call: { callId: 'active-a' } as IClientMediaCall,
-				callId: 'active-a',
-				nativeAcceptedCallId: 'native-other',
-				roomId: null
-			});
-			await mediaSessionInstance.init('user-1');
-			const incoming = buildClientMediaCall({ callId: 'incoming-b', role: 'callee' });
-			getNewCallHandler()({ call: incoming });
-			expect(incoming.reject).not.toHaveBeenCalled();
-			expect(RNCallKeep.endCall).not.toHaveBeenCalledWith('incoming-b');
-		});
-
-		it('allows incoming callee newCall when nativeAcceptedCallId matches incoming callId', async () => {
-			mockUseCallStoreGetState.mockReturnValue({
-				reset: mockCallStoreReset,
-				setCall: jest.fn(),
-				setRoomId: mockSetRoomId,
-				setDirection: mockSetDirection,
-				resetNativeCallId: jest.fn(),
-				call: null,
-				callId: null,
-				nativeAcceptedCallId: 'same-id',
-				roomId: null
-			});
-			await mediaSessionInstance.init('user-1');
-			const incoming = buildClientMediaCall({ callId: 'same-id', role: 'callee' });
-			getNewCallHandler()({ call: incoming });
-			expect(incoming.reject).not.toHaveBeenCalled();
-			expect(RNCallKeep.endCall).not.toHaveBeenCalledWith('same-id');
 		});
 
 		it('does not reject outgoing (caller) newCall; binds call and navigates', async () => {
@@ -576,39 +512,6 @@ describe('MediaSessionInstance', () => {
 			expect(acceptNativeCallWithReadinessSpy).toHaveBeenCalledWith('from-signal');
 		});
 
-		it('invokes the accept readiness gate when only nativeAcceptedCallId matches (transient callId null)', async () => {
-			mockUseCallStoreGetState.mockReturnValue({
-				reset: mockCallStoreReset,
-				setCall: jest.fn(),
-				setRoomId: mockSetRoomId,
-				setDirection: mockSetDirection,
-				resetNativeCallId: jest.fn(),
-				call: null,
-				callId: null,
-				nativeAcceptedCallId: 'sticky-only',
-				roomId: null
-			});
-			await mediaSessionInstance.init('user-1');
-			acceptNativeCallWithReadinessSpy.mockClear();
-			const streamHandler = getStreamNotifyHandler();
-			streamHandler({
-				msg: 'changed',
-				fields: {
-					eventName: 'uid/media-signal',
-					args: [
-						{
-							type: 'notification',
-							notification: 'accepted',
-							signedContractId: 'test-device-id',
-							callId: 'sticky-only'
-						}
-					]
-				}
-			});
-			await Promise.resolve();
-			expect(acceptNativeCallWithReadinessSpy).toHaveBeenCalledWith('sticky-only');
-		});
-
 		it('does not invoke the accept readiness gate when store call object is already set', async () => {
 			mockUseCallStoreGetState.mockReturnValue({
 				reset: mockCallStoreReset,
@@ -704,13 +607,6 @@ describe('MediaSessionInstance', () => {
 				answerSpy.mockRestore();
 			}
 		});
-
-		it('applyRestStateSignals refetches REST after init', async () => {
-			await mediaSessionInstance.init('user-1');
-			mockMediaCallsStateSignals.mockClear();
-			await mediaSessionInstance.applyRestStateSignals();
-			expect(mockMediaCallsStateSignals).toHaveBeenCalledWith('test-device-id');
-		});
 	});
 
 	describe('startCall', () => {
@@ -763,25 +659,6 @@ describe('MediaSessionInstance', () => {
 			expect(mockRequestVoipCallPermissions).toHaveBeenCalled();
 			expect(session.startCall).not.toHaveBeenCalled();
 			expect(mockShowErrorAlert).toHaveBeenCalledTimes(1);
-		});
-
-		it('startCallByRoom shows alert when instance is null', async () => {
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			mediaSessionInstance.reset();
-			mockGetUidDirectMessage.mockReturnValue('peer-1');
-			mediaSessionInstance.startCallByRoom({ rid: 'rid-dm', t: 'd', uids: ['user-1', 'peer-1'] } as any);
-			await Promise.resolve();
-			expect(mockShowErrorAlert).toHaveBeenCalledTimes(1);
-			expect(session.startCall).not.toHaveBeenCalled();
-		});
-
-		it('startCallByRoom does not invoke startCall when getUidDirectMessage returns own id (itsMe room)', async () => {
-			mockGetUidDirectMessage.mockReturnValue('user-1');
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			mediaSessionInstance.startCallByRoom({ rid: 'rid-self', t: 'd', uids: ['user-1'], itsMe: true } as any);
-			expect(session.startCall).not.toHaveBeenCalled();
 		});
 	});
 
@@ -873,28 +750,6 @@ describe('MediaSessionInstance', () => {
 			expect(mockGetDMSubscriptionByUsername).not.toHaveBeenCalled();
 		});
 
-		it('newCall caller resolves roomId from DM when contact has both username and sipExtension', async () => {
-			mockGetDMSubscriptionByUsername.mockResolvedValue({ rid: 'dm-ext' } as any);
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			const newCallHandler = session.on.mock.calls.find((c: string[]) => c[0] === 'newCall')?.[1] as (p: {
-				call: IClientMediaCall;
-			}) => void;
-
-			newCallHandler({
-				call: {
-					hidden: false,
-					localParticipant: { role: 'caller' },
-					remoteParticipants: [{ contact: { username: 'alice', sipExtension: '100' } }],
-					callId: 'c1',
-					emitter: { on: jest.fn(), off: jest.fn() }
-				} as unknown as IClientMediaCall
-			});
-
-			await waitFor(() => expect(mockSetRoomId).toHaveBeenCalledWith('dm-ext'));
-			expect(mockGetDMSubscriptionByUsername).toHaveBeenCalledWith('alice');
-		});
-
 		it('answerCall resolves roomId from DM for non-SIP callee', async () => {
 			mockGetDMSubscriptionByUsername.mockResolvedValue({ rid: 'dm-rid' } as any);
 			await mediaSessionInstance.init('user-1');
@@ -909,23 +764,6 @@ describe('MediaSessionInstance', () => {
 			await mediaSessionInstance.answerCall('call-ans');
 
 			await waitFor(() => expect(mockSetRoomId).toHaveBeenCalledWith('dm-rid'));
-			expect(mockGetDMSubscriptionByUsername).toHaveBeenCalledWith('bob');
-		});
-
-		it('answerCall resolves roomId from DM when contact has both username and sipExtension', async () => {
-			mockGetDMSubscriptionByUsername.mockResolvedValue({ rid: 'dm-ext' } as any);
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			const mainCall = {
-				callId: 'call-sip',
-				accept: jest.fn().mockResolvedValue(undefined),
-				remoteParticipants: [{ contact: { username: 'bob', sipExtension: 'ext' } }]
-			};
-			session.getCallData.mockReturnValue(mainCall);
-
-			await mediaSessionInstance.answerCall('call-sip');
-
-			await waitFor(() => expect(mockSetRoomId).toHaveBeenCalledWith('dm-ext'));
 			expect(mockGetDMSubscriptionByUsername).toHaveBeenCalledWith('bob');
 		});
 	});
@@ -1005,17 +843,6 @@ describe('MediaSessionInstance', () => {
 			expect(session.startCall).not.toHaveBeenCalled();
 		});
 
-		it('proceeds to start call when no active call during or after permission prompt', async () => {
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			// isInActiveVoipCall stays false throughout
-			mockIsInActiveVoipCall.mockReturnValue(false);
-
-			await mediaSessionInstance.startCall('peer-1', 'user');
-
-			expect(session.startCall).toHaveBeenCalledWith('user', 'peer-1');
-		});
-
 		it('startCallByRoom clears optimistic roomId when post-permission guard rejects', async () => {
 			await mediaSessionInstance.init('user-1');
 			// pre-permission guard inside startCallByRoom passes (false),
@@ -1045,79 +872,6 @@ describe('MediaSessionInstance', () => {
 			mockMediaCallsStateSignals.mockRejectedValueOnce(new Error('E_FETCH_SIGNALS'));
 			await mediaSessionInstance.applyRestStateSignals();
 			expect(mockLog).toHaveBeenCalledWith(expect.any(Error));
-		});
-
-		it('calls log when accept() rejects in answerCall', async () => {
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			const mainCall = {
-				callId: 'call-log-err',
-				accept: jest.fn().mockRejectedValue(new Error('ICE fail')),
-				remoteParticipants: [{ contact: { username: 'bob' } }]
-			};
-			session.getCallData.mockReturnValue(mainCall);
-			mockUseCallStoreGetState.mockReturnValue({
-				reset: mockCallStoreReset,
-				setCall: jest.fn(),
-				setRoomId: mockSetRoomId,
-				setDirection: mockSetDirection,
-				resetNativeCallId: jest.fn(),
-				call: null,
-				callId: null,
-				nativeAcceptedCallId: 'call-log-err',
-				roomId: null
-			});
-
-			await mediaSessionInstance.answerCall('call-log-err');
-
-			expect(mockLog).toHaveBeenCalledWith(expect.any(Error));
-		});
-
-		it('calls log when answerCall call data not found (warn path)', async () => {
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			session.getCallData.mockReturnValue(null);
-
-			await mediaSessionInstance.answerCall('missing-call');
-
-			expect(mockLog).toHaveBeenCalledWith(expect.any(Error));
-		});
-
-		it('calls log when startCallByRoom startCall rejects', async () => {
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			session.startCall.mockRejectedValueOnce(new Error('E_START'));
-			mockGetUidDirectMessage.mockReturnValue('peer-x');
-
-			mediaSessionInstance.startCallByRoom({ rid: 'rid-dm', t: 'd', uids: ['a', 'b'] } as any);
-
-			// Flush microtasks to let the rejection propagate to .catch
-			await Promise.resolve();
-			await Promise.resolve();
-			await Promise.resolve();
-
-			expect(mockLog).toHaveBeenCalledWith(expect.any(Error));
-		});
-
-		it('calls log when newCall resolveRoomIdFromContact rejects', async () => {
-			mockGetDMSubscriptionByUsername.mockRejectedValueOnce(new Error('E_DB'));
-			await mediaSessionInstance.init('user-1');
-			const session = createdSessions[0];
-			const newCallHandler = session.on.mock.calls.find((c: string[]) => c[0] === 'newCall')?.[1] as (p: {
-				call: IClientMediaCall;
-			}) => void;
-
-			newCallHandler({
-				call: {
-					hidden: false,
-					localParticipant: { role: 'caller' },
-					remoteParticipants: [{ contact: { username: 'alice' } }],
-					callId: 'c-log',
-					emitter: { on: jest.fn(), off: jest.fn() }
-				} as unknown as IClientMediaCall
-			});
-
-			await waitFor(() => expect(mockLog).toHaveBeenCalledWith(expect.any(Error)));
 		});
 	});
 

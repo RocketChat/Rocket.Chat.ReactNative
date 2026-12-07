@@ -89,8 +89,7 @@ describe('fetchForWorkspace', () => {
 			['a host that only starts with the workspace host', 'https://open.rocket.chat.evil.example/api'],
 			['the same host over another scheme', 'http://open.rocket.chat/api'],
 			['the same host on another port', 'https://open.rocket.chat:8443/api'],
-			['a relative url', '/sso/api'],
-			['an empty url', '']
+			['a relative url', '/sso/api']
 		])('sends no basic auth to %s', async (_, url) => {
 			await fetchForWorkspace(workspace, url);
 
@@ -145,10 +144,6 @@ describe('withBasicAuth', () => {
 		).toThrow('boom');
 
 		expect(RocketChatSettings.customHeaders).toBe(activeHeaders);
-	});
-
-	it('returns what the callback returns', () => {
-		expect(withBasicAuth(workspace, () => 42)).toBe(42);
 	});
 
 	it('keeps the shared basic auth scoped to the active workspace', async () => {

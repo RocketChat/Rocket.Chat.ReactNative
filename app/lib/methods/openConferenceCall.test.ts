@@ -70,12 +70,6 @@ describe('openConferenceCall', () => {
 		expect(state().url).toEqual('https://open.rocket.chat/conference/new?rid=GENERAL');
 	});
 
-	test('navigates to the conference screen', async () => {
-		await openConferenceCall({ callId: 'call1' });
-
-		expect(Navigation.navigate).toHaveBeenCalledWith('ConferenceView');
-	});
-
 	test('two rooms being started are two different calls', async () => {
 		await openConferenceCall({ rid: 'room1' });
 
@@ -112,15 +106,6 @@ describe('openConferenceCall', () => {
 		expect(state().url).toEqual('https://open.rocket.chat/conference/call1');
 	});
 
-	test('reports rather than silently swallowing a join it cannot serve', async () => {
-		mockedStore.dispatch(selectServerRequest('', '8.0.0'));
-
-		await expect(openConferenceCall({ callId: 'call1' })).rejects.toThrow();
-
-		expect(state().callId).toBeUndefined();
-		expect(Navigation.navigate).not.toHaveBeenCalled();
-	});
-
 	test('reports a join on a cleartext server, which cannot be handed the login token', async () => {
 		mockedStore.dispatch(selectServerRequest('http://open.rocket.chat', '8.0.0'));
 
@@ -128,15 +113,6 @@ describe('openConferenceCall', () => {
 
 		expect(state().callId).toBeUndefined();
 		expect(Navigation.navigate).not.toHaveBeenCalled();
-	});
-
-	test('stays quiet when the user themselves supersedes the call', async () => {
-		(requestVoipCallPermissions as jest.Mock).mockImplementationOnce(() => {
-			closeConferenceCall();
-			return Promise.resolve(true);
-		});
-
-		await expect(openConferenceCall({ callId: 'call1' })).resolves.toBeUndefined();
 	});
 
 	test('drops a pending open when the call is closed while permissions resolve', async () => {

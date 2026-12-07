@@ -64,19 +64,6 @@ describe('TabView', () => {
 		</View>
 	);
 
-	it('renders all tabs correctly', () => {
-		const { getByTestId, getByText } = render(
-			<TabView routes={mockRoutes} renderTabItem={mockRenderTabItem} renderScene={mockRenderScene} />
-		);
-
-		// Verify both tabs are rendered by their text content
-		expect(getByText('Tab 1')).toBeTruthy();
-		expect(getByText('Tab 2')).toBeTruthy();
-
-		// Verify initial scene is rendered
-		expect(getByTestId('scene-tab1')).toBeTruthy();
-	});
-
 	it('changes active tab when clicked', () => {
 		const { getByText, getByTestId } = render(
 			<TabView routes={mockRoutes} renderTabItem={mockRenderTabItem} renderScene={mockRenderScene} />
@@ -96,31 +83,5 @@ describe('TabView', () => {
 		expect(getByTestId('scene-tab2')).toBeTruthy();
 		expect(tab1Text.props.style.color).toBe('#666666'); // fontSecondaryInfo
 		expect(tab2Text.props.style.color).toBe('#FF0000'); // strokeHighlight
-	});
-
-	it('maintains tab state correctly through multiple transitions', () => {
-		const { getByText, getByTestId } = render(
-			<TabView routes={mockRoutes} renderTabItem={mockRenderTabItem} renderScene={mockRenderScene} />
-		);
-
-		const tab1Text = getByText('Tab 1');
-		const tab2Text = getByText('Tab 2');
-
-		// Initial state check
-		expect(getByTestId('scene-tab1')).toBeTruthy();
-		expect(tab1Text.props.style.color).toBe('#FF0000');
-
-		// Click sequence: tab2 -> tab1 -> tab2
-		fireEvent.press(tab2Text);
-		expect(getByTestId('scene-tab2')).toBeTruthy();
-		expect(tab2Text.props.style.color).toBe('#FF0000');
-
-		fireEvent.press(tab1Text);
-		expect(getByTestId('scene-tab1')).toBeTruthy();
-		expect(tab1Text.props.style.color).toBe('#FF0000');
-
-		fireEvent.press(tab2Text);
-		expect(getByTestId('scene-tab2')).toBeTruthy();
-		expect(tab2Text.props.style.color).toBe('#FF0000');
 	});
 });

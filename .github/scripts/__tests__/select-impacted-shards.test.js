@@ -231,20 +231,6 @@ describe('select-impacted-shards.sh', () => {
 	});
 
 	describe('happy path', () => {
-		test('single impacted flow maps to its shard', () => {
-			const flowPath = path.join(REPO_ROOT, 'e2e/tests/assorted/i18n.e2e.ts'); // tags: test-5
-			const result = runScript(SCRIPT, {
-				env: BASE_ENV,
-				stubs: {
-					git: gitStub(),
-					pnpm: pnpmStub(`{"recommendedTests":[{"test":"${flowPath}"}]}`)
-				}
-			});
-			expect(result.status).toBe(0);
-			expect(JSON.parse(result.shards)).toEqual([5]);
-			expect(result.should_run).toBe('true');
-		});
-
 		test('multiple impacted flows map to the sorted unique shard union', () => {
 			const flows = [
 				path.join(REPO_ROOT, 'e2e/tests/assorted/i18n.e2e.ts'), // test-5

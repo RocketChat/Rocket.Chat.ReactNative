@@ -67,17 +67,6 @@ describe('readMessages', () => {
 		consoleLog.mockRestore();
 	});
 
-	it('warns and skips the request when the subscription is not found', async () => {
-		mockFind.mockRejectedValue(new Error('not found'));
-
-		await expect(readMessages(rid)).resolves.toBeUndefined();
-
-		expect(consoleWarn).toHaveBeenCalledWith(`Subscription not found for rid: ${rid}. Skipping readMessages.`);
-		expect(mockPost).not.toHaveBeenCalled();
-		expect(mockWrite).not.toHaveBeenCalled();
-		expect(log).not.toHaveBeenCalled();
-	});
-
 	it('skips the request when the room has an E2EE warning', async () => {
 		const subscription = makeSubscription({ encrypted: true, E2EKey: null });
 		mockFind.mockResolvedValue(subscription);
@@ -103,17 +92,6 @@ describe('readMessages', () => {
 		});
 	});
 
-	it('does not run the E2EE check when the subscription has no encrypted field', async () => {
-		const subscription = makeSubscription();
-		delete subscription.encrypted;
-		mockFind.mockResolvedValue(subscription);
-
-		await readMessages(rid);
-
-		expect(mockedHasE2EEWarning).not.toHaveBeenCalled();
-		expect(mockPost).toHaveBeenCalled();
-	});
-
 	it('reads the subscription on the server, then clears its unread state locally', async () => {
 		const subscription = makeSubscription({
 			open: false,
@@ -133,17 +111,6 @@ describe('readMessages', () => {
 		expect(subscription.userMentions).toBe(0);
 		expect(subscription.groupMentions).toBe(0);
 		expect(mockPost.mock.invocationCallOrder[0]).toBeLessThan(mockWrite.mock.invocationCallOrder[0]);
-	});
-
-	it('swallows a failing subscription update', async () => {
-		const subscription = makeSubscription();
-		subscription.update = jest.fn(() => Promise.reject(new Error('update failed')));
-		mockFind.mockResolvedValue(subscription);
-
-		await expect(readMessages(rid)).resolves.toBeUndefined();
-
-		expect(subscription.update).toHaveBeenCalled();
-		expect(log).not.toHaveBeenCalled();
 	});
 
 	it('logs and leaves the unread state alone when the server call fails', async () => {

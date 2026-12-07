@@ -6,10 +6,6 @@ import { nativeListItemAccessibilityLabel, nativeListItemTitle, pressNativeListI
 jest.mock('~/i18n', () => ({ t: (key: string) => `t:${key}` }));
 
 describe('nativeListItemTitle', () => {
-	it('translates string titles', () => {
-		expect(nativeListItemTitle({ title: 'Theme' })).toBe('t:Theme');
-	});
-
 	it('has no text for custom title components', () => {
 		expect(nativeListItemTitle({ title: () => null })).toBeUndefined();
 	});

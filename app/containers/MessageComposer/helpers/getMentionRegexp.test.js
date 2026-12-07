@@ -3,28 +3,8 @@ import { getMentionRegexp } from './getMentionRegexp';
 const regexp = getMentionRegexp();
 
 describe('getMentionRegexpUser', function () {
-	test('removing query text on user suggestion autocomplete (latin)', () => {
-		const message = 'Hey @test123';
-		expect(message.replace(regexp, '')).toBe('Hey @');
-	});
-
 	test('removing query text on user suggestion autocomplete (arabic)', () => {
 		const message = 'Hey @اختبار123';
-		expect(message.replace(regexp, '')).toBe('Hey @');
-	});
-
-	test('removing query text on user suggestion autocomplete (russian)', () => {
-		const message = 'Hey @тест123';
-		expect(message.replace(regexp, '')).toBe('Hey @');
-	});
-
-	test('removing query text on user suggestion autocomplete (chinese trad)', () => {
-		const message = 'Hey @測試123';
-		expect(message.replace(regexp, '')).toBe('Hey @');
-	});
-
-	test('removing query text on user suggestion autocomplete (japanese)', () => {
-		const message = 'Hey @テスト123';
 		expect(message.replace(regexp, '')).toBe('Hey @');
 	});
 

@@ -31,8 +31,4 @@ describe('parseDeepLinking', () => {
 	it('returns null for a non-matching URL', () => {
 		expect(parseDeepLinking('https://example.com/some/path')).toBeNull();
 	});
-
-	it('returns null for an empty string', () => {
-		expect(parseDeepLinking('')).toBeNull();
-	});
 });

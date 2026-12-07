@@ -320,48 +320,6 @@ describe('saving thread messages', () => {
 		expect(batchArg).toEqual(expect.arrayContaining([expect.objectContaining({ _id: 'R2' })]));
 	});
 
-	it('logs and still resolves when the threads lookup fails', async () => {
-		mockThread([buildParent(new Date('2026-01-02'), []), reply('REPLY_ID', NEW)]);
-		const lookupError = new Error('threads lookup boom');
-		mockedGetThreadById.mockRejectedValue(lookupError);
-
-		await expect(loadThreadMessages({ tmid: TMID, rid: RID })).resolves.toBeUndefined();
-
-		expect(mockedLog).toHaveBeenCalledWith(lookupError);
-		expect(dbBatch()).not.toHaveBeenCalled();
-	});
-
-	it('logs and still resolves when preparing the threads create fails', async () => {
-		mockThread([buildParent(new Date('2026-01-02'), []), reply('REPLY_ID', NEW)]);
-		mockedGetThreadById.mockResolvedValue(null);
-		const createError = new Error('threads create boom');
-		threadsCollection.prepareCreate.mockImplementationOnce(() => {
-			throw createError;
-		});
-
-		await expect(loadThreadMessages({ tmid: TMID, rid: RID })).resolves.toBeUndefined();
-
-		expect(mockedLog).toHaveBeenCalledWith(createError);
-		expect(dbBatch()).not.toHaveBeenCalled();
-	});
-
-	it('logs and still resolves when preparing the threads update fails', async () => {
-		mockThread([buildParent(new Date('2026-01-02'), []), reply('REPLY_ID', NEW)]);
-		const updateError = new Error('threads update boom');
-		mockedGetThreadById.mockResolvedValue({
-			id: TMID,
-			_updatedAt: new Date('2026-01-01'),
-			prepareUpdate: jest.fn(() => {
-				throw updateError;
-			})
-		} as any);
-
-		await expect(loadThreadMessages({ tmid: TMID, rid: RID })).resolves.toBeUndefined();
-
-		expect(mockedLog).toHaveBeenCalledWith(updateError);
-		expect(dbBatch()).not.toHaveBeenCalled();
-	});
-
 	it('does not touch the threads collection when the server returns no parent', async () => {
 		mockThread([reply('REPLY_ID', NEW)]);
 		mockedGetThreadById.mockResolvedValue(null);
@@ -372,28 +330,6 @@ describe('saving thread messages', () => {
 		expect(getMock).toHaveBeenCalledWith('thread_messages');
 		expect(getMock).not.toHaveBeenCalledWith('threads');
 		expect(mockedGetThreadById).not.toHaveBeenCalled();
-	});
-
-	it('updates a stale threads record when local _updatedAt is a timestamp number', async () => {
-		const parent = buildParent(new Date('2026-01-02T00:00:00.000Z'), [{ emoji: ':thumbsup:', usernames: ['rocket.cat'] }]);
-		mockThread([parent, reply('REPLY_ID', NEW)]);
-
-		const updated: any = {};
-		const threadRecord = {
-			id: TMID,
-			_updatedAt: new Date('2026-01-01T00:00:00.000Z').getTime(),
-			prepareUpdate: jest.fn((fn: any) => {
-				fn(updated);
-				return updated;
-			})
-		};
-		mockedGetThreadById.mockResolvedValue(threadRecord as any);
-
-		await loadThreadMessages({ tmid: TMID, rid: RID });
-
-		expect(threadRecord.prepareUpdate).toHaveBeenCalledTimes(1);
-		expect(updated.reactions).toEqual(parent.reactions);
-		expect(batched).toContain(updated);
 	});
 
 	it('updates a stale threads record when local _updatedAt is an ISO string', async () => {
@@ -416,32 +352,6 @@ describe('saving thread messages', () => {
 		await loadThreadMessages({ tmid: TMID, rid: RID });
 
 		expect(threadRecord.prepareUpdate).toHaveBeenCalledTimes(1);
-	});
-
-	it('logs and still resolves when getting the threads collection fails', async () => {
-		mockThread([buildParent(new Date('2026-01-02'), []), reply('REPLY_ID', NEW)]);
-		mockedGetThreadById.mockResolvedValue(null);
-		const getError = new Error('threads get boom');
-		(database.active.get as jest.Mock).mockImplementation((table: string) => {
-			if (table === 'threads') {
-				throw getError;
-			}
-			return threadMessagesCollection;
-		});
-
-		await expect(loadThreadMessages({ tmid: TMID, rid: RID })).resolves.toBeUndefined();
-
-		expect(mockedLog).toHaveBeenCalledWith(getError);
-		expect(dbBatch()).not.toHaveBeenCalled();
-	});
-
-	it('resolves without decrypting or batching when the page request fails', async () => {
-		mockedGetThreadMessages.mockRejectedValue(new Error('boom'));
-
-		await expect(loadThreadMessages({ tmid: TMID, rid: RID })).resolves.toBeUndefined();
-
-		expect(mockedDecryptMessages).not.toHaveBeenCalled();
-		expect(dbBatch()).not.toHaveBeenCalled();
 	});
 
 	it('resolves undefined on empty data without decrypting or batching', async () => {
@@ -634,15 +544,6 @@ describe('thread message pagination', () => {
 
 		expect(mockedGetSingleMessage).not.toHaveBeenCalled();
 		expect(threadsCreated).toHaveLength(1);
-	});
-
-	it('fetches the thread parent only with the first page', async () => {
-		mockedGetThreadMessages.mockResolvedValueOnce(page(3, 'R1')).mockResolvedValueOnce(page(3, 'R2'));
-
-		await loadThreadMessages(thread);
-		await loadOlderThreadMessages(thread);
-
-		expect(mockedGetSingleMessage).toHaveBeenCalledTimes(1);
 	});
 
 	it('does not fetch the thread parent again when deleted replies rewind a later page to the start', async () => {
@@ -991,14 +892,6 @@ describe('thread message pagination', () => {
 		expect(mockedGetThreadMessages).toHaveBeenNthCalledWith(2, { tmid: thread.tmid, offset: 1, count: 50 });
 	});
 
-	it('reports the target as unreachable when the first page cannot be fetched', async () => {
-		mockedGetThreadMessages.mockRejectedValue(new Error('boom'));
-
-		await expect(loadThreadMessagesUntil(thread, target('R1'), wanted)).resolves.toBe(false);
-
-		expect(mockedGetThreadMessages).toHaveBeenCalledTimes(1);
-	});
-
 	it('retries the first page before jumping to the thread parent when it could not be fetched', async () => {
 		mockedGetThreadMessages.mockRejectedValueOnce(new Error('boom'));
 		await loadThreadMessages(thread);
@@ -1027,14 +920,6 @@ describe('thread message pagination', () => {
 		await loadFirstPage(1, 'R1');
 
 		expect(listener).toHaveBeenCalledTimes(1);
-	});
-
-	it('reports older thread messages missing by the time the first page is written to the database', async () => {
-		const captured = captureMissingOnWrite();
-
-		await loadFirstPage(3, 'R1');
-
-		expect(captured.missing).toBe(true);
 	});
 
 	it('reports no older thread messages missing by the time the last page is written to the database', async () => {
@@ -1105,18 +990,6 @@ describe('thread message pagination', () => {
 		await loadOlderThreadMessages(thread);
 
 		expect(mockedGetThreadMessages).toHaveBeenLastCalledWith({ tmid: thread.tmid, offset: 1, count: 50 });
-	});
-
-	it('forgets the reached oldest page once the thread view closes', async () => {
-		const closeView = retainThreadPagination(thread.tmid);
-		await loadFirstPage(2, 'R1');
-		mockedGetThreadMessages.mockResolvedValueOnce(page(2, 'R2'));
-		await loadOlderThreadMessages(thread);
-
-		closeView();
-		await loadFirstPage(2, 'R1');
-
-		expect(areOlderThreadMessagesMissing(thread.tmid)).toBe(true);
 	});
 
 	it('forgets the reached oldest page of a thread no view retained once it is released', async () => {

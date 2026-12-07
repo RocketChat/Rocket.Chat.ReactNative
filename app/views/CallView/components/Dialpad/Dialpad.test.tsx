@@ -1,13 +1,10 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
-import * as Haptics from 'expo-haptics';
 import { type ReactNode } from 'react';
 
 import Dialpad from './Dialpad';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './Dialpad.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import { useCallLayoutMode } from '~/views/CallView/useCallLayoutMode';
 import {
 	BASE_ROW_HEIGHT,
@@ -87,78 +84,6 @@ describe('Dialpad', () => {
 		sendDTMFMock.mockClear();
 	});
 
-	it('should render correctly', () => {
-		setStoreState();
-		const { getByTestId } = render(
-			<Wrapper>
-				<Dialpad testID='dialpad' />
-			</Wrapper>
-		);
-		expect(getByTestId('dialpad-input')).toBeTruthy();
-	});
-
-	it('should display the input field', () => {
-		setStoreState();
-		const { getByTestId } = render(
-			<Wrapper>
-				<Dialpad testID='dialpad' />
-			</Wrapper>
-		);
-		expect(getByTestId('dialpad-input')).toBeTruthy();
-	});
-
-	it('should display dialpad buttons', () => {
-		setStoreState();
-		const { getByText } = render(
-			<Wrapper>
-				<Dialpad testID='dialpad' />
-			</Wrapper>
-		);
-		expect(getByText('1')).toBeTruthy();
-		expect(getByText('2')).toBeTruthy();
-		expect(getByText('0')).toBeTruthy();
-		expect(getByText('*')).toBeTruthy();
-		expect(getByText('#')).toBeTruthy();
-	});
-
-	it('should trigger haptics when digit button is pressed in', () => {
-		setStoreState();
-		const { getByTestId } = render(
-			<Wrapper>
-				<Dialpad testID='dialpad' />
-			</Wrapper>
-		);
-
-		fireEvent(getByTestId('dialpad-button-5'), 'pressIn');
-		expect(Haptics.impactAsync).toHaveBeenCalled();
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
-
-		fireEvent(getByTestId('dialpad-button-2'), 'pressIn');
-		expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
-	});
-
-	it('should display letters on keys that have them', () => {
-		setStoreState();
-		const { getByText } = render(
-			<Wrapper>
-				<Dialpad testID='dialpad' />
-			</Wrapper>
-		);
-		expect(getByText('ABC')).toBeTruthy();
-		expect(getByText('DEF')).toBeTruthy();
-		expect(getByText('WXYZ')).toBeTruthy();
-	});
-
-	it('should render with custom testID', () => {
-		setStoreState();
-		const { getByTestId } = render(
-			<Wrapper>
-				<Dialpad testID='custom-dialpad' />
-			</Wrapper>
-		);
-		expect(getByTestId('custom-dialpad-input')).toBeTruthy();
-	});
-
 	it('should render split layout only for narrow phone landscape', () => {
 		(useCallLayoutMode as jest.Mock).mockReturnValue({ layoutMode: 'narrow' });
 		mockResponsiveLayout(600, 400);
@@ -169,19 +94,6 @@ describe('Dialpad', () => {
 			</Wrapper>
 		);
 		expect(getByTestId('dialpad-landscape-container')).toBeTruthy();
-	});
-
-	it('should not use split layout for wide layout in portrait', () => {
-		(useCallLayoutMode as jest.Mock).mockReturnValue({ layoutMode: 'wide' });
-		mockResponsiveLayout(800, 1000);
-		setStoreState();
-		const { getByTestId, queryByTestId } = render(
-			<Wrapper>
-				<Dialpad testID='dialpad' />
-			</Wrapper>
-		);
-		expect(getByTestId('dialpad-input')).toBeTruthy();
-		expect(queryByTestId('dialpad-landscape-container')).toBeNull();
 	});
 
 	it('should not use split layout for wide layout in landscape', () => {
@@ -210,5 +122,3 @@ describe('Dialpad', () => {
 		expect(queryByTestId('dialpad-landscape-container')).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

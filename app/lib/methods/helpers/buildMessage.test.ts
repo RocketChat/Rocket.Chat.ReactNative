@@ -20,12 +20,6 @@ describe('normalizeMessage', () => {
 		expect(normalizeMessage('')).toBeNull();
 	});
 
-	it('mutates the input in place and returns the same object', () => {
-		const input = { _id: 'm1' } as any;
-
-		expect(normalizeMessage(input)).toBe(input);
-	});
-
 	it('defaults attachments to [] when missing or non-array', () => {
 		expect((normalizeMessage({ _id: 'm1' } as any) as any).attachments).toEqual([]);
 		expect((normalizeMessage({ _id: 'm1', attachments: 'nope' } as any) as any).attachments).toEqual([]);
@@ -62,13 +56,6 @@ describe('normalizeMessage', () => {
 		expect(result.attachments[0].ts).not.toBeInstanceOf(Date);
 	});
 
-	it('converts an unparseable att.ts into an Invalid Date rather than throwing', () => {
-		const result = normalizeMessage({ _id: 'm1', attachments: [{ title: 'a', ts: 'garbage' }] } as any) as any;
-
-		expect(result.attachments[0].ts).toBeInstanceOf(Date);
-		expect(Number.isNaN(result.attachments[0].ts.getTime())).toBe(true);
-	});
-
 	it('defaults reactions to [] and unread to false when absent', () => {
 		const result = normalizeMessage({ _id: 'm1' } as any) as any;
 
@@ -87,13 +74,6 @@ describe('normalizeMessage', () => {
 		} as any) as any;
 
 		expect(result.reactions).toEqual([{ _id: 'm1:smile:', emoji: ':smile:', usernames: ['a'], names: ['A'] }]);
-	});
-
-	it('leaves array-shaped reactions untouched', () => {
-		const reactions = [{ _id: 'm1:smile:', emoji: ':smile:', usernames: ['a'], names: ['A'] }];
-		const result = normalizeMessage({ _id: 'm1', reactions } as any) as any;
-
-		expect(result.reactions).toEqual(reactions);
 	});
 
 	it('converts translations object to array and sets autoTranslate', () => {

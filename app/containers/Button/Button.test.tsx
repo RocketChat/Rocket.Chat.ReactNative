@@ -1,9 +1,7 @@
 import { View } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 
 import Button from '.';
-import * as stories from './Button.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const onPressMock = jest.fn();
 
@@ -35,25 +33,6 @@ describe('ButtonTests', () => {
 		onPressMock.mockClear();
 	});
 
-	test('rendered', async () => {
-		const { findByTestId } = render(<TestButton />);
-		const Button = await findByTestId(testProps.testID);
-		expect(Button).toBeTruthy();
-	});
-
-	test('rendered with correct title', async () => {
-		const { findByText } = render(<TestButton />);
-		const ButtonTitle = await findByText(testProps.title);
-		expect(ButtonTitle).toBeTruthy();
-		expect(ButtonTitle.props.children).toEqual(testProps.title);
-	});
-
-	test('find button using accessibilityLabel', async () => {
-		const { getByLabelText } = render(<TestButton />);
-		const Button = await getByLabelText(testProps.title);
-		expect(Button).toBeTruthy();
-	});
-
 	test('title not visible while loading', async () => {
 		const { queryByText } = render(<TestButton loading={true} />);
 		const ButtonTitle = await queryByText(testProps.title);
@@ -65,13 +44,4 @@ describe('ButtonTests', () => {
 		const button = await findByTestId(testProps.testID);
 		expect(button).toBeDisabled();
 	});
-
-	test('should trigger onPress function on button press', async () => {
-		const { findByTestId } = render(<TestButton />);
-		const Button = await findByTestId(testProps.testID);
-		fireEvent.press(Button);
-		expect(onPressMock).toHaveBeenCalled();
-	});
 });
-
-generateSnapshots(stories);

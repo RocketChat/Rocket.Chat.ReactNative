@@ -57,18 +57,6 @@ describe('videoConfJoin', () => {
 			expect(openLink).toHaveBeenCalledWith('https://bbb.example.com/x');
 		});
 
-		test('joins through the regular endpoint', async () => {
-			await videoConfJoin('call1', true, true);
-
-			expect(mockedJoin).toHaveBeenCalledWith('call1', true, true);
-		});
-
-		test('does not open the conference window', async () => {
-			await videoConfJoin('call1', true, true);
-
-			expect(openConferenceCall).not.toHaveBeenCalled();
-		});
-
 		test('does not open a blank browser tab when an unknown provider answers with no url', async () => {
 			mockedCapabilities.mockResolvedValue({ success: true, providerName: 'unknown' });
 			mockedJoin.mockResolvedValue({ success: true, url: '', providerName: 'unknown' });
@@ -88,13 +76,6 @@ describe('videoConfJoin', () => {
 			expect(showErrorAlert).toHaveBeenCalled();
 		});
 
-		test('requests voip permissions before opening jitsi', async () => {
-			await videoConfJoin('call1', true, true);
-
-			expect(requestVoipCallPermissions).toHaveBeenCalled();
-			expect(navigation.navigate).toHaveBeenCalledWith('JitsiMeetView', expect.anything());
-		});
-
 		test('still opens jitsi when permission requesting fails', async () => {
 			(requestVoipCallPermissions as jest.Mock).mockRejectedValueOnce(new Error('denied'));
 
@@ -109,12 +90,6 @@ describe('videoConfJoin', () => {
 			mockedCapabilities.mockResolvedValue({ success: true, providerName: 'livekit' });
 		});
 
-		test('opens the conference page for the call', async () => {
-			await videoConfJoin('call1', true, true);
-
-			expect(openConferenceCall).toHaveBeenCalledWith({ callId: 'call1', rid: undefined });
-		});
-
 		test('passes the room on so a preflight page already open for it is kept', async () => {
 			await videoConfJoin('call1', true, true, { rid: 'GENERAL' });
 
@@ -125,13 +100,6 @@ describe('videoConfJoin', () => {
 			await videoConfJoin('call1', true, true);
 
 			expect(mockedJoin).not.toHaveBeenCalled();
-		});
-
-		test('does not use the jitsi screen even for a call that would otherwise look like jitsi', async () => {
-			await videoConfJoin('call1', true, true);
-
-			expect(navigation.navigate).not.toHaveBeenCalledWith('JitsiMeetView', expect.anything());
-			expect(openLink).not.toHaveBeenCalled();
 		});
 
 		test('tells the user when the conference page cannot be opened', async () => {

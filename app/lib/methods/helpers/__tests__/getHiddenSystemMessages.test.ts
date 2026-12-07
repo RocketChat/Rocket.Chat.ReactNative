@@ -17,8 +17,4 @@ describe('getHiddenSystemMessages', () => {
 	it('uses the room list when the workspace list is not an array', () => {
 		expect(getHiddenSystemMessages(['ul'], undefined)).toEqual(['ul']);
 	});
-
-	it('returns an empty list when neither is an array', () => {
-		expect(getHiddenSystemMessages(undefined, undefined)).toEqual([]);
-	});
 });

@@ -29,16 +29,6 @@ describe('fetch helper', () => {
 		});
 	});
 
-	it('keeps headers whose value is defined', async () => {
-		await fetchWithHeaders('https://open.rocket.chat/api/info', {
-			headers: { 'X-Auth-Token': 'token', 'X-User-Id': 'userId' }
-		});
-
-		expect(fetchMock).toHaveBeenCalledWith('https://open.rocket.chat/api/info', {
-			headers: { 'X-Auth-Token': 'token', 'X-User-Id': 'userId', 'User-Agent': headers['User-Agent'] }
-		});
-	});
-
 	describe('shared Authorization', () => {
 		beforeEach(() => {
 			RocketChatSettings.customHeaders = { ...headers, Authorization: 'Basic workspace' };

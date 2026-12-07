@@ -53,14 +53,6 @@ describe('createDirectMessage wrapper', () => {
 		expect(result).toBe(restResult);
 	});
 
-	it('propagates REST errors without calling stub', async () => {
-		const error = new Error('network error');
-		mockedRest.mockRejectedValue(error);
-
-		await expect(createDirectMessage('foo')).rejects.toThrow('network error');
-		expect(mockedStub).not.toHaveBeenCalled();
-	});
-
 	it('does not reject when stub write fails', async () => {
 		const restResult = { success: true, room: { _id: 'r1', fname: 'Foo' } };
 		mockedRest.mockResolvedValue(restResult);

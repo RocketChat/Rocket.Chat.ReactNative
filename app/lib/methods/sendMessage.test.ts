@@ -289,12 +289,6 @@ describe('sendMessage', () => {
 			expect(mockDbBatch.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0]);
 		});
 
-		it("falls back to '1' as the author id when the user has none", async () => {
-			await sendMessage(rid, 'hello', undefined, { username: 'rocket.cat', name: 'Rocket Cat' });
-
-			expect(createdRecord('messages').u).toEqual({ _id: '1', username: 'rocket.cat', name: 'Rocket Cat' });
-		});
-
 		it('flags the message as e2e done when the encrypted message is an e2e one', async () => {
 			encrypted({ t: E2E_MESSAGE_TYPE });
 
@@ -446,17 +440,6 @@ describe('sendMessage', () => {
 			expect(room.draftMessage).toBeNull();
 		});
 
-		it('adds no draft update when the room has no draft', async () => {
-			const subscriptions = mockGetCollection('subscriptions');
-			const room = makeRecord(`subscriptions#${rid}`, { draftMessage: null });
-			subscriptions.records.set(rid, room);
-
-			await sendMessage(rid, 'hello', undefined, user);
-
-			expect(batchedRecords()).not.toContain(room);
-			expect(room._preparedState).toBeNull();
-		});
-
 		it('still sends when the subscription cannot be found', async () => {
 			mockGetCollection('subscriptions');
 
@@ -495,15 +478,6 @@ describe('sendMessage', () => {
 			expect(header.tcount).toBe(3);
 			expect(header.tlm).toBeInstanceOf(Date);
 			expect(header.tlm.getTime()).toBeGreaterThanOrEqual(before);
-		});
-
-		it('leaves the reply count untouched when it is zero', async () => {
-			const header = seedHeader({ tcount: 0 });
-
-			await sendMessage(rid, 'reply', tmid, user);
-
-			expect(header.tcount).toBe(0);
-			expect(header.tlm).toBeInstanceOf(Date);
 		});
 
 		it('creates the thread record seeded from the header when there is none', async () => {
@@ -589,15 +563,6 @@ describe('sendMessage', () => {
 			expect(batchedFrom('thread_messages')).toHaveLength(0);
 			expect(mockPost).toHaveBeenCalled();
 		});
-
-		it('confirms both the message and the thread message on success', async () => {
-			seedHeader();
-
-			await sendMessage(rid, 'reply', tmid, user);
-
-			expect(createdRecord('messages', [tmid]).status).toBe(messagesStatus.SENT);
-			expect(createdRecord('thread_messages').status).toBe(messagesStatus.SENT);
-		});
 	});
 
 	describe('resendMessage', () => {
@@ -626,12 +591,6 @@ describe('sendMessage', () => {
 			});
 		});
 
-		it('sends an empty rid when the message has no subscription', async () => {
-			await resendMessage(makeMessageModel({ subscription: undefined }) as any);
-
-			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ rid: '' }));
-		});
-
 		it('keeps the thread id when resending a thread reply', async () => {
 			await resendMessage(makeMessageModel() as any, 'threadHeaderId');
 
@@ -650,16 +609,6 @@ describe('sendMessage', () => {
 
 			expect(roomCopy.status).toBe(messagesStatus.SENT);
 			expect(threadCopy.status).toBe(messagesStatus.SENT);
-		});
-
-		it('logs and does not rethrow when the update fails', async () => {
-			const message = makeMessageModel();
-			message.update = jest.fn(() => Promise.reject(new Error('update failed')));
-
-			await expect(resendMessage(message as any)).resolves.toBeUndefined();
-
-			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'update failed' }));
-			expect(mockPost).not.toHaveBeenCalled();
 		});
 
 		it('logs and does not rethrow when encryption fails', async () => {

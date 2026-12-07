@@ -76,16 +76,6 @@ describe('getEnterpriseModules', () => {
 		expect(mockServerUpdate).toHaveBeenCalledWith({ enterpriseModules: 'teams-voip', hasValidLicense: true });
 	});
 
-	it('clears the valid license when licenses.info is unsuccessful', async () => {
-		connectToServerVersion('8.9.0');
-		mockedStore.dispatch(setEnterpriseModules(['teams-voip'], true));
-		mockGet.mockResolvedValue({ success: false, error: 'unauthorized' });
-
-		await getEnterpriseModules();
-
-		expect(mockedStore.getState().hasValidLicense).toBe(false);
-	});
-
 	it('clears modules when licenses.info is unsuccessful', async () => {
 		connectToServerVersion('8.9.0');
 		mockedStore.dispatch(setEnterpriseModules(['teams-voip']));

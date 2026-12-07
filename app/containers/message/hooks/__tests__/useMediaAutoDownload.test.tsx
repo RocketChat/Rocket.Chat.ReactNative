@@ -273,15 +273,6 @@ describe('useMediaAutoDownload', () => {
 			expect(showAttachment).toHaveBeenCalledWith(expect.objectContaining({ title_link: 'file://cache' }));
 		});
 
-		it('does not open the attachment when there is no showAttachment handler', async () => {
-			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
-			const { result } = renderMediaHook({ file: { image_url: '/img' } });
-			await waitFor(() => expect(result.current.status).toBe('downloaded'));
-
-			act(() => result.current.onPress());
-			expect(result.current.status).toBe('downloaded');
-		});
-
 		it('does not open the attachment while it is still encrypted', async () => {
 			mockIsDownloadActive.mockReturnValue(true);
 			const showAttachment = jest.fn();

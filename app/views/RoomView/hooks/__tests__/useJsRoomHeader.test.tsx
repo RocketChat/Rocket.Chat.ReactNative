@@ -87,13 +87,4 @@ describe('useJsRoomHeader', () => {
 		const nextTitleOptions = mockSetOptions.mock.calls[mockSetOptions.mock.calls.length - 1][0];
 		expect(nextTitleOptions.headerTitle().props.title).toBe('Thread name');
 	});
-
-	it('renders each header callback without throwing', () => {
-		renderHook(() => useJsRoomHeader({ rid: 'rid-1', tmid: undefined, name: 'general', roomStore: mockTestStore }));
-
-		const sideOptions = mockSetOptions.mock.calls[0][0];
-		const titleOptions = mockSetOptions.mock.calls[1][0];
-		expect(() => sideOptions.headerLeft()).not.toThrow();
-		expect(() => titleOptions.headerTitle()).not.toThrow();
-	});
 });

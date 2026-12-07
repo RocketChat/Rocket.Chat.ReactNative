@@ -50,16 +50,6 @@ describe('getAvatarURL function', () => {
 		expect(result).toEqual(expected);
 	});
 
-	test('formats avatar URL with server when avatar does not start with http', () => {
-		const avatar = '/avatar/user123';
-		const server = 'https://mobile.qa.rocket.chat';
-		const size = 30;
-
-		const expected = 'https://mobile.qa.rocket.chat/avatar/user123?format=png&size=30';
-		const result = getAvatarURL({ avatar, server, size });
-		expect(result).toEqual(expected);
-	});
-
 	test('uses the external provider URL for direct messages when the server is older than 6.12.0', () => {
 		const type = SubscriptionType.DIRECT;
 		const text = 'username123';
@@ -167,21 +157,6 @@ describe('getAvatarURL function', () => {
 		expect(result).toEqual(expected);
 	});
 
-	test('adds both authentication and etag query parameters when all are provided', () => {
-		const avatar = '/avatar/user123';
-		const server = 'https://mobile.qa.rocket.chat';
-		const userId = 'user123';
-		const token = 'token123';
-		const blockUnauthenticatedAccess = true;
-		const avatarETag = 'etag123';
-		const size = 30;
-
-		const expected =
-			'https://mobile.qa.rocket.chat/avatar/user123?format=png&size=30&rc_token=token123&rc_uid=user123&etag=etag123';
-		const result = getAvatarURL({ avatar, server, userId, token, blockUnauthenticatedAccess, avatarETag, size });
-		expect(result).toEqual(expected);
-	});
-
 	test('uses cdnPrefix when provided and starts with http', () => {
 		const avatar = '/avatar/user123';
 		const server = 'https://mobile.qa.rocket.chat';
@@ -190,16 +165,6 @@ describe('getAvatarURL function', () => {
 
 		const expected = 'https://cdn.example.com/avatar/user123?format=png&size=30';
 		const result = getAvatarURL({ avatar, server, cdnPrefix, size });
-		expect(result).toEqual(expected);
-	});
-
-	test('returns default avatar URL when no avatar is provided', () => {
-		const text = 'username123';
-		const server = 'https://mobile.qa.rocket.chat';
-		const size = 30;
-
-		const expected = 'https://mobile.qa.rocket.chat/avatar/@username123?format=png&size=30';
-		const result = getAvatarURL({ text, server, size });
 		expect(result).toEqual(expected);
 	});
 

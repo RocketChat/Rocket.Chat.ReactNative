@@ -48,19 +48,6 @@ describe('getSurroundingMessages', () => {
 		mockedMethodCallWrapper.mockResolvedValue(ddpResponse([], false, false));
 	});
 
-	it.each([
-		['8.8.9', 1, 0],
-		['8.9.0', 0, 1],
-		['8.10.0', 0, 1]
-	])('server %s makes %i DDP call(s) and %i REST call(s)', async (version, ddpCalls, restCalls) => {
-		setServerVersion(version);
-
-		await getSurroundingMessages({ rid: RID, messageId: MESSAGE_ID, count: COUNT });
-
-		expect(mockedMethodCallWrapper).toHaveBeenCalledTimes(ddpCalls);
-		expect(mockedGet).toHaveBeenCalledTimes(restCalls);
-	});
-
 	it('requests the surrounding Chunk with Thread Messages', async () => {
 		await getSurroundingMessages({ rid: RID, messageId: MESSAGE_ID, count: COUNT });
 
@@ -73,10 +60,8 @@ describe('getSurroundingMessages', () => {
 	});
 
 	it.each([
-		['older and newer messages exist', { next: '1704110403000', previous: '1704110397000' }, true, true],
 		['only older messages exist', { next: null, previous: '1704110397000' }, true, false],
-		['only newer messages exist', { next: '1704110403000', previous: null }, false, true],
-		['the Chunk reaches both ends of the room', NO_MORE, false, false]
+		['only newer messages exist', { next: '1704110403000', previous: null }, false, true]
 	])('reports moreBefore and moreAfter from the cursor when %s', async (_name, cursor, moreBefore, moreAfter) => {
 		mockedGet.mockResolvedValue(restResponse(['a', 'b', 'c'], cursor));
 

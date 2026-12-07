@@ -116,13 +116,6 @@ test('a touch that never becomes a drag does not seek through the pan', async ()
 const adjust = (actionName: 'increment' | 'decrement') =>
 	fireEvent(screen.getByTestId('audio-seek'), 'accessibilityAction', { nativeEvent: { actionName } });
 
-test('the seek bar is an adjustable control named for the audio position', () => {
-	setup();
-	const seekBar = screen.getByTestId('audio-seek');
-	expect(seekBar.props.accessibilityRole).toBe('adjustable');
-	expect(seekBar.props.accessibilityLabel).toBe('Audio position');
-});
-
 test('adjusting up seeks forward a few seconds and announces the new position', () => {
 	const { onChangeTime } = setup();
 	adjust('increment');

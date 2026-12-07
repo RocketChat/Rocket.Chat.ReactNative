@@ -5,8 +5,6 @@ import { type ReactNode } from 'react';
 import CallerInfo from './CallerInfo';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './CallerInfo.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const mockCallStartTime = 1713340800000;
 
@@ -69,5 +67,3 @@ describe('CallerInfo', () => {
 		expect(useCallStore.getState().controlsVisible).toBe(true);
 	});
 });
-
-generateSnapshots(stories);

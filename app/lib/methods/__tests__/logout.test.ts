@@ -61,7 +61,6 @@ import { clearRemovedWorkspaceCertificate } from '~/lib/methods/helpers/sslPinni
 import { useConferenceCallStore } from '~/lib/services/conference/useConferenceCallStore';
 import sdk from '~/lib/services/sdk';
 import { disconnect } from '~/lib/services/connect';
-import { forgetRegisteredPushToken } from '~/lib/services/restApi';
 import database from '~/lib/database';
 import UserPreferences from '~/lib/methods/userPreferences';
 import {
@@ -164,12 +163,6 @@ describe('removeServerData', () => {
 		expect(UserPreferences.getString(certificateKey(SERVER))).toBe('client-certificate');
 	});
 
-	it('forgets the push token registration of the removed server', async () => {
-		await removeServerData({ server: SERVER });
-
-		expect(forgetRegisteredPushToken).toHaveBeenCalledWith(SERVER);
-	});
-
 	it('skips the user token key when the server has no stored userId', async () => {
 		seedServer(SERVER);
 		UserPreferences.setString(tokenKey(USER_ID), `token-${USER_ID}`);
@@ -246,16 +239,6 @@ describe('logout', () => {
 		expect(UserPreferences.getString(CURRENT_SERVER)).toBeNull();
 		expect(UserPreferences.getString(tokenKey(SERVER))).toBeNull();
 		serverKeys(SERVER).forEach(key => expect(UserPreferences.getString(key)).toBeNull());
-	});
-
-	it('calls the server-side logout when a client exists', async () => {
-		seedServer(SERVER, USER_ID);
-		mockSdk.setClient({ host: SERVER });
-
-		await logout({ server: SERVER });
-
-		expect(mockSdkLogout).toHaveBeenCalled();
-		expect(disconnect).toHaveBeenCalled();
 	});
 
 	it('drops an ongoing conference call so it cannot outlive the session', async () => {

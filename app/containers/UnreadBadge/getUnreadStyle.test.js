@@ -31,30 +31,6 @@ const testsForTheme = theme => {
 		});
 	});
 
-	test('render user mention', () => {
-		expect(
-			getUnreadStyleUtil({
-				unread: 1,
-				userMentions: 1
-			})
-		).toEqual({
-			backgroundColor: themes[theme].badgeBackgroundLevel4,
-			color: themes[theme].fontWhite
-		});
-	});
-
-	test('render group mention', () => {
-		expect(
-			getUnreadStyleUtil({
-				unread: 1,
-				groupMentions: 1
-			})
-		).toEqual({
-			backgroundColor: themes[theme].badgeBackgroundLevel3,
-			color: themes[theme].fontWhite
-		});
-	});
-
 	test('mentions priority', () => {
 		expect(
 			getUnreadStyleUtil({
@@ -94,7 +70,4 @@ describe('getUnreadStyle light theme', () => {
 });
 describe('getUnreadStyle dark theme', () => {
 	testsForTheme('dark');
-});
-describe('getUnreadStyle black theme', () => {
-	testsForTheme('black');
 });

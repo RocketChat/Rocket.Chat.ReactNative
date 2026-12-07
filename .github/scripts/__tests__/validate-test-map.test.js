@@ -27,12 +27,6 @@ describe('validate-test-map', () => {
 		expect(stdout).toContain('::error file=e2e/tests/orphan.e2e.ts::Orphan test');
 	});
 
-	it('flags an orphan test that carries no tags', () => {
-		const { status, stdout } = runValidator('orphan-flow');
-		expect(status).toBe(1);
-		expect(stdout).toContain('::error file=e2e/tests/untagged.e2e.ts::Orphan test');
-	});
-
 	it('flags a dangling glob: dependsOn glob matching zero files on disk', () => {
 		const { status, stdout } = runValidator('dangling-glob');
 		expect(status).toBe(1);

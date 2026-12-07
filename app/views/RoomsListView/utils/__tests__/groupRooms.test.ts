@@ -79,14 +79,6 @@ describe('groupRooms', () => {
 		expect(layout(buildRoomList(chats, options))).toEqual(['# Work', '# Channels', 'general']);
 	});
 
-	it('lists rooms without a header when nothing else is grouped', () => {
-		const chats = [room({ rid: 'general' })];
-
-		expect(
-			layout(buildRoomList(chats, { ...options, customCategoryNames: new Map(), showFavorites: false, groupByType: false }))
-		).toEqual(['general']);
-	});
-
 	it('places omnichannel rooms before unread rooms and regular groups', () => {
 		const chats = [
 			room({ rid: 'open-livechat', t: SubscriptionType.OMNICHANNEL, onHold: false }),

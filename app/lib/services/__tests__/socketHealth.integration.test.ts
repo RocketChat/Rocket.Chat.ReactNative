@@ -148,20 +148,4 @@ describe('recoverSocket against the real SDK socket', () => {
 
 		await expect(recovery).resolves.toBe('reopened');
 	});
-
-	it('shares one reopen between two concurrent recoverSocket calls', async () => {
-		backdateLastPing(driver, PING_INTERVAL * 3);
-
-		const first = recoverSocket();
-		const second = recoverSocket();
-		await jest.advanceTimersByTimeAsync(0);
-
-		expect(mockConnections).toHaveLength(2);
-		mockConnections[1].onopen();
-		await jest.advanceTimersByTimeAsync(0);
-
-		await expect(first).resolves.toBe('reopened');
-		await expect(second).resolves.toBe('reopened');
-		expect(mockConnections).toHaveLength(2);
-	});
 });

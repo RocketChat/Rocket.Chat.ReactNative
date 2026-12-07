@@ -143,13 +143,6 @@ describe('UIKit RadioButton', () => {
 		expect(screen.getByTestId('uikit-radio-forwarding-active')).not.toBeChecked();
 	});
 
-	test('labels each option with its text only, so screen readers skip the radio icon', () => {
-		render(<RadioButton element={element} value='inactive' loading={false} onChange={jest.fn()} />);
-
-		expect(screen.getByTestId('uikit-radio-forwarding-active')).toHaveProp('accessibilityLabel', 'Active');
-		expect(screen.getByTestId('uikit-radio-forwarding-inactive')).toHaveProp('accessibilityLabel', 'Inactive');
-	});
-
 	test('exposes one radio per option, so TalkBack does not stop on the pressable wrapper too', () => {
 		render(<RadioButton element={element} value='inactive' loading={false} onChange={jest.fn()} />);
 

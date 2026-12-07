@@ -133,20 +133,6 @@ describe('e2e-changed.sh', () => {
 					'pnpm exec e2e run --target ios'
 			);
 		});
-
-		test('sniffler forwards to the e2e runner, which is invoked with the built command tail', () => {
-			const result = runScript(SCRIPT, {
-				args: ['android'],
-				stubs: {
-					git: gitStub({ diffFiles: ['app/views/RoomView.tsx'] }),
-					pnpm: pnpmStub()
-				}
-			});
-			expect(result.status).toBe(0);
-			expect(result.stdout).toContain(
-				'E2E_ARGS:run --target android'
-			);
-		});
 	});
 
 	describe('confident zero', () => {

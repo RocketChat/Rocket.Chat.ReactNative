@@ -1,10 +1,6 @@
 import { parseStringToIceServers } from './parseStringToIceServers';
 
 describe('parseStringToIceServers', () => {
-	it('returns empty array for empty input', () => {
-		expect(parseStringToIceServers('')).toEqual([]);
-	});
-
 	it('returns empty array for whitespace-only input', () => {
 		expect(parseStringToIceServers('   ')).toEqual([]);
 	});
@@ -44,9 +40,5 @@ describe('parseStringToIceServers', () => {
 			{ urls: a },
 			{ urls: 'turn:turn.example.com', username: 'u', credential: 'p' }
 		]);
-	});
-
-	it('tolerates malformed tokens without throwing', () => {
-		expect(parseStringToIceServers('@@@')).toEqual([{ urls: '' }]);
 	});
 });

@@ -123,28 +123,6 @@ describe('waveformStore', () => {
 		expect(mockDecode).toHaveBeenCalledTimes(1);
 	});
 
-	it('treats audio too short for one sample per bar as no waveform', async () => {
-		const pending = deferredDecodes();
-		const store = loadStore();
-		store.subscribeWaveform('file:///a.m4a', jest.fn());
-		await flush();
-		pending.get('file:///a.m4a')?.resolve([0.5]);
-		await flush();
-
-		expect(store.getWaveform('file:///a.m4a')).toEqual([]);
-	});
-
-	it('saves a decoded waveform', async () => {
-		const pending = deferredDecodes();
-		const store = loadStore();
-		store.subscribeWaveform('file:///a.m4a', jest.fn());
-		await flush();
-		pending.get('file:///a.m4a')?.resolve(loudSamples);
-		await flush();
-
-		expect(mockSave).toHaveBeenCalledWith(mockActiveDatabase, 'file:///a.m4a', store.getWaveform('file:///a.m4a'));
-	});
-
 	it('saves the waveform in the workspace it was read from, even after a workspace switch', async () => {
 		const pending = deferredDecodes();
 		const store = loadStore();

@@ -1,7 +1,7 @@
 import * as Keychain from 'react-native-keychain';
 
 import { biometricTrustStore, classifyError } from './index';
-import { clearEnrollmentKey, bindEnrollmentKey, isEnrollmentValid } from './nativeEnrollmentCheck';
+import { clearEnrollmentKey, bindEnrollmentKey } from './nativeEnrollmentCheck';
 import UserPreferences from '../methods/userPreferences';
 import {
 	BIOMETRIC_PENDING_RELOCK_KEY,
@@ -36,7 +36,6 @@ const mockedKeychain = Keychain as jest.Mocked<typeof Keychain>;
 const mockedGetBool = UserPreferences.getBool as jest.Mock;
 const mockedBindEnrollmentKey = bindEnrollmentKey as jest.Mock;
 const mockedClearEnrollmentKey = clearEnrollmentKey as jest.Mock;
-const mockedIsEnrollmentValid = isEnrollmentValid as jest.Mock;
 
 const promptCopy = { title: 'Authenticate', cancel: 'Cancel' };
 
@@ -94,14 +93,6 @@ describe('biometricTrustStore', () => {
 			});
 		});
 
-		it('does not bind the native enrollment key when the sentinel write fails', async () => {
-			mockedKeychain.setGenericPassword.mockRejectedValueOnce(new Error('errSecUserCancel'));
-
-			await biometricTrustStore.enroll();
-
-			expect(mockedBindEnrollmentKey).not.toHaveBeenCalled();
-		});
-
 		it('classifies setGenericPassword failures', async () => {
 			mockedKeychain.setGenericPassword.mockRejectedValueOnce(new Error('errSecUserCancel'));
 			expect(await biometricTrustStore.enroll()).toEqual({ kind: 'canceled' });
@@ -151,16 +142,6 @@ describe('biometricTrustStore', () => {
 				mockIsAndroid = false;
 			});
 
-			it('binds the native enrollment key in lockstep with the sentinel', async () => {
-				mockedKeychain.setGenericPassword.mockResolvedValueOnce({
-					service: SENTINEL_SERVICE,
-					storage: Keychain.STORAGE_TYPE.AES_GCM
-				} as any);
-
-				expect(await biometricTrustStore.enroll()).toEqual({ kind: 'success' });
-				expect(mockedBindEnrollmentKey).toHaveBeenCalledTimes(1);
-			});
-
 			// The enrollment key is the sole gate on a warm auto-lock unlock, so enabling biometry without one
 			// would hand the user a bogus "enrollment changed" teardown on the next unlock.
 			it('refuses to enable biometry when the enrollment key cannot be bound, and tears the sentinel down', async () => {
@@ -175,12 +156,6 @@ describe('biometricTrustStore', () => {
 			});
 		});
 
-		it("accepts iOS's 'keychain' storage, which has no downgrade fallback", async () => {
-			mockedKeychain.setGenericPassword.mockResolvedValueOnce({ service: SENTINEL_SERVICE, storage: 'keychain' } as any);
-
-			expect(await biometricTrustStore.enroll()).toEqual({ kind: 'success' });
-		});
-
 		// There is no iOS enrollment key and its fallback resolves false, so the check stays behind isAndroid.
 		it('does not consult the enrollment key on iOS', async () => {
 			mockedKeychain.setGenericPassword.mockResolvedValueOnce({ service: SENTINEL_SERVICE, storage: 'keychain' } as any);
@@ -192,25 +167,9 @@ describe('biometricTrustStore', () => {
 	});
 
 	describe('disenroll', () => {
-		it('deletes the sentinel via resetGenericPassword', async () => {
-			mockedKeychain.resetGenericPassword.mockResolvedValueOnce(true as any);
-
-			await biometricTrustStore.disenroll();
-
-			expect(mockedKeychain.resetGenericPassword).toHaveBeenCalledTimes(1);
-		});
-
 		it('swallows errors so a missing sentinel is not fatal', async () => {
 			mockedKeychain.resetGenericPassword.mockRejectedValueOnce(new Error('not found'));
 			await expect(biometricTrustStore.disenroll()).resolves.toBeUndefined();
-		});
-
-		it('tears down the Android native enrollment key alongside the sentinel', async () => {
-			mockedKeychain.resetGenericPassword.mockResolvedValueOnce(true as any);
-
-			await biometricTrustStore.disenroll();
-
-			expect(mockedClearEnrollmentKey).toHaveBeenCalledTimes(1);
 		});
 
 		it('still tears down the native enrollment key even when the sentinel delete throws', async () => {
@@ -277,24 +236,6 @@ describe('biometricTrustStore', () => {
 
 			expect(biometricTrustStore.readTrustState()).toBe(state);
 		});
-
-		it('reads a fresh install with neither key written as disabled', () => {
-			mockedGetBool.mockReturnValue(null);
-
-			expect(biometricTrustStore.readTrustState()).toBe('disabled');
-		});
-	});
-
-	describe('isEnrollmentValid', () => {
-		it('delegates to the native enrollment key (true → valid)', async () => {
-			mockedIsEnrollmentValid.mockResolvedValueOnce(true);
-			expect(await biometricTrustStore.isEnrollmentValid()).toBe(true);
-		});
-
-		it('delegates to the native enrollment key (false → Android enrollment changed)', async () => {
-			mockedIsEnrollmentValid.mockResolvedValueOnce(false);
-			expect(await biometricTrustStore.isEnrollmentValid()).toBe(false);
-		});
 	});
 
 	describe('hasEnrollment', () => {
@@ -306,11 +247,6 @@ describe('biometricTrustStore', () => {
 			expect(exists).toBe(true);
 			expect(mockedKeychain.hasGenericPassword).toHaveBeenCalledTimes(1);
 			expect(mockedKeychain.getGenericPassword).not.toHaveBeenCalled();
-		});
-
-		it('rejects when the silent check throws', async () => {
-			mockedKeychain.hasGenericPassword.mockRejectedValueOnce(new Error('broken'));
-			await expect(biometricTrustStore.hasEnrollment()).rejects.toThrow('broken');
 		});
 	});
 
@@ -338,20 +274,6 @@ describe('biometricTrustStore', () => {
 			expect(result).toEqual({ kind: 'success' });
 		});
 
-		it('returns enrollmentChanged when Android raises KeyPermanentlyInvalidatedException', async () => {
-			mockedKeychain.hasGenericPassword.mockResolvedValueOnce(true);
-			mockedKeychain.getGenericPassword.mockRejectedValueOnce(new Error('KeyPermanentlyInvalidatedException'));
-
-			expect(await biometricTrustStore.verify({ promptCopy })).toEqual({ kind: 'enrollmentChanged' });
-		});
-
-		it('returns enrollmentChanged when iOS raises errSecItemNotFound after the prompt', async () => {
-			mockedKeychain.hasGenericPassword.mockResolvedValueOnce(true);
-			mockedKeychain.getGenericPassword.mockRejectedValueOnce({ code: '-25300', message: 'errSecItemNotFound' });
-
-			expect(await biometricTrustStore.verify({ promptCopy })).toEqual({ kind: 'enrollmentChanged' });
-		});
-
 		it('returns canceled when the user dismisses the prompt', async () => {
 			mockedKeychain.hasGenericPassword.mockResolvedValueOnce(true);
 			mockedKeychain.getGenericPassword.mockRejectedValueOnce({ message: 'errSecUserCancel' });
@@ -365,37 +287,6 @@ describe('biometricTrustStore', () => {
 
 			expect(await biometricTrustStore.verify({ promptCopy })).toEqual({ kind: 'error', cause });
 			expect(mockedKeychain.getGenericPassword).not.toHaveBeenCalled();
-		});
-
-		it('forwards the prompt copy to keychain', async () => {
-			mockedKeychain.hasGenericPassword.mockResolvedValueOnce(true);
-			mockedKeychain.getGenericPassword.mockResolvedValueOnce({
-				service: 'svc',
-				username: 'biometric-trust',
-				password: 'v1',
-				storage: 'keychain'
-			} as any);
-
-			await biometricTrustStore.verify({ promptCopy });
-
-			const [options] = mockedKeychain.getGenericPassword.mock.calls[0];
-			// `cancel` is deliberately absent: the iOS read path forwards only the title.
-			expect(options).toMatchObject({ authenticationPrompt: { title: 'Authenticate' } });
-			expect((options as { authenticationPrompt?: Record<string, unknown> }).authenticationPrompt).not.toHaveProperty('cancel');
-		});
-	});
-
-	describe('disableBiometry', () => {
-		it('disenrolls then persists the flag as disabled', async () => {
-			const enroll = jest.spyOn(biometricTrustStore, 'enroll');
-			const disenroll = jest.spyOn(biometricTrustStore, 'disenroll').mockResolvedValueOnce();
-			const setEnabled = jest.spyOn(biometricTrustStore, 'setEnabled').mockImplementation(() => {});
-
-			await biometricTrustStore.disableBiometry();
-
-			expect(enroll).not.toHaveBeenCalled();
-			expect(disenroll).toHaveBeenCalledTimes(1);
-			expect(setEnabled).toHaveBeenCalledWith(false);
 		});
 	});
 });

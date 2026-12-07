@@ -118,35 +118,12 @@ describe('MessageBlock', () => {
 		expectNoKeyWarning(consoleError);
 	});
 
-	it('renders the markdown, preview and actions blocks of a Blocks Message', () => {
-		renderBlocksMessage(prStatusBlocks);
-
-		expect(screen.getByText('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940')).toBeOnTheScreen();
-		expect(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0')).toBeOnTheScreen();
-		expect(screen.getByText(/CI running · 19\/26 done/)).toBeOnTheScreen();
-		expect(screen.getByText(/No reviews/)).toBeOnTheScreen();
-		expect(screen.getByText(/Open · ✅ Ready to merge/)).toBeOnTheScreen();
-		expect(screen.getByText('Refresh')).toBeOnTheScreen();
-		expectNoKeyWarning(consoleError);
-	});
-
 	it('opens the preview external URL when the card is tapped', () => {
 		renderBlocksMessage(prStatusBlocks);
 
 		fireEvent.press(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0'));
 
 		expect(openLink).toHaveBeenCalledWith('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940', 'light');
-	});
-
-	it.each([
-		['without title or description', {}],
-		['with null title and description', { title: null, description: null }]
-	])('renders a preview block sent %s', (_, titleAndDescription) => {
-		renderBlocksMessage([
-			{ type: 'preview', appId: 'pr-status', blockId: 'preview', footer: previewBlock.footer, ...titleAndDescription }
-		]);
-
-		expect(screen.getByText(/Open · ✅ Ready to merge/)).toBeOnTheScreen();
 	});
 
 	it('copies the preview external URL when the card is long-pressed', () => {

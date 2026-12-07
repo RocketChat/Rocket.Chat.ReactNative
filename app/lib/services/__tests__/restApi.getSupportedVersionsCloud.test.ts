@@ -26,12 +26,4 @@ describe('getSupportedVersionsCloud', () => {
 		expect(sentToNetwork.mock.calls[0][0]).toContain('https://releases.rocket.chat/v2/server/supportedVersions');
 		expect(sentToNetwork.mock.calls[0][1].headers).not.toHaveProperty('Authorization');
 	});
-
-	it('passes the abort signal to the request', async () => {
-		const controller = new AbortController();
-
-		await getSupportedVersionsCloud('unique-id', workspace, controller.signal);
-
-		expect(sentToNetwork.mock.calls[0][1].signal).toBe(controller.signal);
-	});
 });

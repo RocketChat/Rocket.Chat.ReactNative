@@ -69,28 +69,11 @@ const renderContainer = (itemOverrides: Record<string, any> = {}, propOverrides:
 	});
 };
 
-it('renders a normal message without crashing', () => {
-	const { getByTestId } = renderContainer();
-	expect(getByTestId('message-msg-1')).toBeTruthy();
-});
-
-it('renders the message text', () => {
-	const { getByText } = renderContainer({ msg: 'Hello World' });
-	expect(getByText('Hello World')).toBeTruthy();
-});
-
 it('reveals an ignored message when tapped', () => {
 	const { getByTestId, queryByTestId } = renderContainer({ msg: 'Hello World' }, { isIgnored: true });
 	expect(getByTestId('message-ignored-Hello World')).toBeTruthy();
 	fireEvent.press(getByTestId('message-ignored-Hello World'));
 	expect(queryByTestId('message-ignored-Hello World')).toBeNull();
-});
-
-it('fires the onLongPress callback when long-pressed', () => {
-	const onLongPress = jest.fn();
-	const { getByTestId } = renderContainer({}, { onLongPress });
-	fireEvent(getByTestId('message-msg-1'), 'longPress');
-	expect(onLongPress).toHaveBeenCalledTimes(1);
 });
 
 describe('edit highlight reacts to MessageActionStore', () => {

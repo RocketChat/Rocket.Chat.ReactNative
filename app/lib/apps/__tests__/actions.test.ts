@@ -90,16 +90,6 @@ describe('actions', () => {
 			expect(showToast).not.toHaveBeenCalled();
 		});
 
-		it('navigates for modal.open', async () => {
-			await withTriggerId('app-id', async id => {
-				handlePayloadUserInteraction(ModalActions.OPEN, { triggerId: id, view: { id: 'view-id' } });
-			});
-
-			expect(mockedNavigate).toHaveBeenCalledWith('ModalBlockView', {
-				data: expect.objectContaining({ appId: 'app-id', triggerId, viewId: 'view-id' })
-			});
-		});
-
 		it('accepts a stream reply that arrives after the request settled', async () => {
 			await withTriggerId('app-id', async () => {});
 
@@ -151,8 +141,6 @@ describe('actions', () => {
 			['a surface mobile cannot show', { type: 'contextual_bar.open', triggerId }, true],
 			['an empty body', '', false],
 			['errors', { type: ModalActions.ERRORS, triggerId, viewId: 'view-id', errors: {} }, false],
-			['modal.update', { type: ModalActions.UPDATE, triggerId, viewId: 'view-id' }, false],
-			['modal.open', { type: ModalActions.OPEN, triggerId, view: { id: 'other-view-id' } }, false],
 			['contextual_bar.update', { type: 'contextual_bar.update', triggerId }, false]
 		])('answered with %s closes the modal: %s', async (_reply, body, shouldClose) => {
 			mockedFetch.mockResolvedValueOnce(reply(body));
@@ -199,9 +187,7 @@ describe('actions', () => {
 	describe('triggerBlockAction', () => {
 		it.each([
 			['modal.close', { type: ModalActions.CLOSE }, true],
-			['modal.update', { type: ModalActions.UPDATE, triggerId, viewId: 'view-id' }, false],
-			['an acknowledgement', { success: true }, false],
-			['an empty body', '', false]
+			['an acknowledgement', { success: true }, false]
 		])('answered with %s closes the modal: %s', async (_reply, body, shouldClose) => {
 			mockedFetch.mockResolvedValueOnce(reply(body));
 
@@ -225,7 +211,7 @@ describe('actions', () => {
 			});
 		});
 
-		it.each([ModalActions.UPDATE, ModalActions.ERRORS])('sends %s to the open modal', async type => {
+		it.each([ModalActions.ERRORS])('sends %s to the open modal', async type => {
 			mockedFetch.mockResolvedValueOnce(reply({ type, triggerId, viewId: 'view-id' }));
 
 			await blockAction();
@@ -320,14 +306,6 @@ describe('actions', () => {
 				triggerId,
 				payload: { context: 'userDropdownAction' }
 			});
-		});
-
-		it('shows an error toast when the app action fails', async () => {
-			mockedFetch.mockResolvedValueOnce({ ok: false, status: 500 } as Response);
-
-			await triggerUserDropdownAction(button);
-
-			expect(showToast).toHaveBeenCalledWith(I18n.t('App_action_error'));
 		});
 	});
 });

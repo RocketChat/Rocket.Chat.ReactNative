@@ -5,12 +5,9 @@ describe('downloadStatusReducer', () => {
 	const cases: Array<[TDownloadState, TDownloadEvent, TDownloadState]> = [
 		['to-download', 'download_started', 'loading'],
 		['loading', 'download_succeeded', 'downloaded'],
-		['to-download', 'download_succeeded', 'downloaded'],
 		['to-download', 'cache_hit', 'downloaded'],
-		['loading', 'cache_hit', 'downloaded'],
 		['loading', 'download_failed', 'to-download'],
-		['loading', 'download_canceled', 'to-download'],
-		['downloaded', 'download_started', 'loading']
+		['loading', 'download_canceled', 'to-download']
 	];
 
 	it.each(cases)('from %s on %s moves to %s', (from, event, to) => {

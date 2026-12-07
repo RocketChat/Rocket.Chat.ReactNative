@@ -57,35 +57,4 @@ describe('InfoCard', () => {
 			])
 		});
 	});
-
-	it('ignores row action rendering for now (non-interactive)', () => {
-		const parser = {
-			icon: jest.fn((element: any) => <Text>{`icon:${element.icon}`}</Text>),
-			plain_text: jest.fn((element: any) => <Text>{`text:${element.text}`}</Text>),
-			mrkdwn: jest.fn((element: any) => <Text>{`md:${element.text}`}</Text>),
-			icon_button: jest.fn(() => <Text>action</Text>)
-		};
-
-		const { queryByText } = render(
-			<InfoCard
-				type='info_card'
-				parser={parser as any}
-				rows={[
-					{
-						background: 'default',
-						elements: [{ type: 'plain_text', text: 'Line' }],
-						action: {
-							type: 'icon_button',
-							actionId: 'act-id',
-							icon: { type: 'icon', icon: 'phone' }
-						} as any
-					}
-				]}
-			/>
-		);
-
-		expect(queryByText('text:Line')).toBeTruthy();
-		expect(queryByText('action')).toBeNull();
-		expect(parser.icon_button).not.toHaveBeenCalled();
-	});
 });

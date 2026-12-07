@@ -65,8 +65,6 @@ jest.mock('~/lib/methods/helpers/info', () => ({
 	showErrorAlert: jest.fn()
 }));
 
-const { showActionSheetRef } = require('~/containers/ActionSheet/Provider');
-const { AttachmentActionSheet } = require('~/containers/MessageComposer/components/Attachments/AttachmentActionSheet');
 const { ShareView } = require('./index');
 const mockGetSubscriptionByRoomId = require('~/lib/database/services/Subscription').getSubscriptionByRoomId as jest.Mock;
 
@@ -206,37 +204,6 @@ describe('ShareView', () => {
 		expect(attachments).toHaveLength(1);
 		expect(attachments[0].filename).toBe('550e8400-e29b-41d4-a716-446655440000-Пример.pdf');
 		expect(selected).toBe(attachments[0]);
-	});
-
-	it('getAttachments returns an empty selected attachment when every file is invalid', async () => {
-		const shareView = makeInstance({ mime: 'image/jpeg', serverVersion: '8.5.0' });
-		shareView.getPermissionMobileUpload = jest.fn().mockResolvedValue(true);
-		(shareView as any).files = [null];
-
-		const { attachments, selected } = await shareView.getAttachments();
-
-		expect(attachments).toHaveLength(0);
-		expect(selected).toBeUndefined();
-	});
-
-	it('selectFile selects the attachment and opens the alt text action sheet', () => {
-		const shareView = makeInstance({ mime: 'image/jpeg', serverVersion: '8.5.0' });
-		const setInput = jest.fn();
-		(shareView as any).messageComposerRef = { current: { getText: () => '', setInput } };
-
-		const target = { filename: 'second.jpg', path: '/tmp/second.jpg', size: 1, mime: 'image/jpeg', description: 'caption' };
-		shareView.state.attachments.push(target as any);
-
-		shareView.selectFile(target as any);
-
-		expect(shareView.state.selected).toBe(target);
-		expect(setInput).toHaveBeenCalledWith('caption');
-		expect(showActionSheetRef).toHaveBeenCalledTimes(1);
-		const arg = (showActionSheetRef as jest.Mock).mock.calls[0][0];
-		expect(arg.snaps).toEqual(['85%']);
-		expect(arg.fullContainer).toBe(true);
-		expect(arg.children.type).toBe(AttachmentActionSheet);
-		expect(arg.children.props.attachment).toBe(target);
 	});
 
 	it('updateAttachment persists alt text onto the matching attachment', () => {

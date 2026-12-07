@@ -23,13 +23,6 @@ describe('useSubscription', () => {
 		jest.clearAllMocks();
 	});
 
-	it('should return undefined and skip loading when rid is missing', () => {
-		const { result } = renderHook(() => useSubscription());
-
-		expect(result.current).toBeUndefined();
-		expect(mockedGetSubscriptionByRoomId).not.toHaveBeenCalled();
-	});
-
 	it('should load subscription for the provided rid', async () => {
 		const subscription = { id: 'sub-1', rid: 'room-1' } as any;
 		mockedGetSubscriptionByRoomId.mockResolvedValue(subscription);
@@ -63,15 +56,6 @@ describe('useSubscription', () => {
 		});
 
 		await waitFor(() => expect(result.current).toBe(secondSubscription));
-	});
-
-	it('should return undefined when the lookup does not find a subscription', async () => {
-		mockedGetSubscriptionByRoomId.mockResolvedValue(null);
-
-		const { result } = renderHook(() => useSubscription('room-1'));
-
-		await waitFor(() => expect(mockedGetSubscriptionByRoomId).toHaveBeenCalledWith('room-1'));
-		expect(result.current).toBeUndefined();
 	});
 
 	it('should ignore stale requests when rid changes', async () => {

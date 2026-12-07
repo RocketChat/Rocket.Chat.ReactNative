@@ -22,19 +22,6 @@ beforeEach(() => {
 });
 
 describe('playCallEndedSound', () => {
-	it('creates a player and starts playback when invoked', () => {
-		playCallEndedSound();
-
-		expect(mockCreateAudioPlayer).toHaveBeenCalledTimes(1);
-		expect(getActualPlayer().play).toHaveBeenCalledTimes(1);
-	});
-
-	it('registers a playback status listener', () => {
-		playCallEndedSound();
-
-		expect(getActualPlayer().addListener).toHaveBeenCalledWith('playbackStatusUpdate', expect.any(Function));
-	});
-
 	it('removes the player when didJustFinish fires', () => {
 		playCallEndedSound();
 

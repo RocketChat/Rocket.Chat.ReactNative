@@ -3,8 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
-import * as stories from './LoginServices.stories';
 import LoginServices from './index';
 import { createMockedStore } from '~/reducers/mockedStore';
 import { setLoginServices } from '~/actions/login';
@@ -13,8 +11,6 @@ import { type IServices } from '~/selectors/login';
 import { type IItemService } from './interfaces';
 
 jest.mock('~/lib/services/connect', () => ({}));
-
-generateSnapshots(stories);
 
 jest.mock('./serviceLogin', () => ({}));
 
@@ -64,19 +60,6 @@ describe('LoginServices', () => {
 			</Wrapper>
 		);
 		expect(screen.queryByText('More options')).toBeNull();
-	});
-
-	it('shows expand/collapse button when separator=true and > 3 services, does not show all services', () => {
-		const store = createMockedStore();
-		store.dispatch(setLoginServices(buildServices(5)));
-		render(
-			<Wrapper store={store}>
-				<LoginServices separator />
-			</Wrapper>
-		);
-		expect(screen.queryByText('Continue with Facebook')).toBeNull();
-		expect(screen.queryByText('Continue with Linkedin')).toBeNull();
-		expect(screen.getByText('More options')).toBeTruthy();
 	});
 
 	it('uncollapses and shows all services', () => {

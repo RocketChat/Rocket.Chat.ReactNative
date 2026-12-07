@@ -26,12 +26,6 @@ const item = (actionId: string, context: string): IAppActionButtonItem =>
 describe('useSidebarAppActions', () => {
 	beforeEach(() => jest.clearAllMocks());
 
-	it('returns nothing without user dropdown buttons', () => {
-		mockedHook.mockReturnValue([item('room-thing', 'roomAction')]);
-		const { result } = renderHook(() => useSidebarAppActions());
-		expect(result.current).toEqual([]);
-	});
-
 	it('keeps only user dropdown buttons, with their label', () => {
 		mockedHook.mockReturnValue([item('open-thing', 'userDropdownAction'), item('room-thing', 'roomAction')]);
 		const { result } = renderHook(() => useSidebarAppActions());

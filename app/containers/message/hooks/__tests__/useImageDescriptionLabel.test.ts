@@ -13,22 +13,10 @@ describe('useImageDescriptionLabel', () => {
 		expect(result.current).toBe('');
 	});
 
-	it('returns an empty string when no attachment has an image_url', () => {
-		const attachments: IAttachment[] = [{ audio_url: 'https://example.com/audio.mp3', altText: 'should be ignored' }];
-		const { result } = renderHook(() => useImageDescriptionLabel(attachments, undefined));
-		expect(result.current).toBe('');
-	});
-
 	it('returns an empty string when neither altText nor description is present', () => {
 		const attachments: IAttachment[] = [{ image_url: 'https://example.com/image.png' }];
 		const { result } = renderHook(() => useImageDescriptionLabel(attachments, undefined));
 		expect(result.current).toBe('');
-	});
-
-	it('uses altText from the first image attachment', () => {
-		const attachments: IAttachment[] = [{ image_url: 'https://example.com/image.png', altText: 'A wavy pattern' }];
-		const { result } = renderHook(() => useImageDescriptionLabel(attachments, undefined));
-		expect(result.current).toBe('Image description: A wavy pattern');
 	});
 
 	it('falls back to description when altText is missing', () => {

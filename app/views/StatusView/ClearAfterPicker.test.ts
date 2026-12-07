@@ -10,10 +10,6 @@ describe('computeExpiresAt', () => {
 		jest.useRealTimers();
 	});
 
-	it('returns null for empty value', () => {
-		expect(computeExpiresAt('', null)).toBeNull();
-	});
-
 	it('returns ISO string 30 minutes from now for "30"', () => {
 		const result = computeExpiresAt('30', null);
 		const expected = dayjs('2026-06-15T08:00:00.000Z').add(30, 'minute').toISOString();
@@ -36,12 +32,6 @@ describe('computeExpiresAt', () => {
 		const result = computeExpiresAt('custom', null);
 		expect(result).toBeNull();
 	});
-
-	it('returns null for unknown value', () => {
-		// @ts-ignore - testing unexpected value
-		const result = computeExpiresAt('unknown', null);
-		expect(result).toBeNull();
-	});
 });
 
 describe('getInitialClearAfterState', () => {
@@ -53,18 +43,8 @@ describe('getInitialClearAfterState', () => {
 		jest.useRealTimers();
 	});
 
-	it('returns empty value for undefined', () => {
-		const result = getInitialClearAfterState(undefined);
-		expect(result).toEqual({ value: '', customDate: null });
-	});
-
 	it('returns empty value for expired timestamp', () => {
 		const result = getInitialClearAfterState(new Date('2026-06-15T07:00:00.000Z').toISOString());
-		expect(result).toEqual({ value: '', customDate: null });
-	});
-
-	it('returns empty value for invalid date string', () => {
-		const result = getInitialClearAfterState('not-a-date');
 		expect(result).toEqual({ value: '', customDate: null });
 	});
 

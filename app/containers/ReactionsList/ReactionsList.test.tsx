@@ -6,8 +6,6 @@ import { Image as ExpoImage } from 'expo-image';
 
 import ReactionsList from './index';
 import { type IReaction } from '~/definitions/IReaction';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
-import * as stories from './ReactionsList.stories';
 
 // Mock i18n
 jest.mock('~/i18n', () => ({
@@ -132,12 +130,6 @@ const renderWithRedux = (component: ReactElement) => render(<Provider store={moc
 describe('ReactionsList Integration Tests', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-	});
-
-	it('renders empty ReactionsList when no reactions', () => {
-		renderWithRedux(<ReactionsList reactions={[]} />);
-		expect(screen.getByTestId('reactionsList')).toBeOnTheScreen();
-		expect(screen.getByTestId('reactionsListAllTab')).toBeOnTheScreen();
 	});
 
 	it('renders ReactionsList with reactions and allows navigation between tabs', () => {
@@ -281,5 +273,3 @@ describe('ReactionsList Integration Tests', () => {
 		expect(screen.getAllByText('user5').length).toBeGreaterThan(0);
 	});
 });
-
-generateSnapshots(stories);

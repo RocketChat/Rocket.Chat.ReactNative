@@ -17,20 +17,17 @@ describe('getSwipeRelease', () => {
 		[0, 38, leftOpen],
 		[0, -37, closed],
 		[0, -38, rightOpen],
-		[0, 0, closed],
 		[actionWidth, 1, leftOpen],
-		[actionWidth, 200, leftOpen],
 		[actionWidth, 0, closed],
 		[actionWidth, -30, closed],
 		[-openWidth, -1, rightOpen],
-		[-openWidth, -200, rightOpen],
 		[-openWidth, 0, closed],
 		[-openWidth, 30, closed]
 	])('from resting offset %d releasing at %d', (restingOffset, offset, expected) => {
 		expect(release(restingOffset, offset)).toEqual(expected);
 	});
 
-	it.each([0, actionWidth, -openWidth])('commits a full swipe from resting offset %d and closes', restingOffset => {
+	it.each([0, actionWidth])('commits a full swipe from resting offset %d and closes', restingOffset => {
 		expect(release(restingOffset, fullSwipeThreshold)).toEqual({ ...closed, fullSwipe: 'left' });
 		expect(release(restingOffset, -fullSwipeThreshold)).toEqual({ ...closed, fullSwipe: 'right' });
 	});

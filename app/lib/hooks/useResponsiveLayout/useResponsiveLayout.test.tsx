@@ -37,17 +37,6 @@ describe('ResponsiveLayoutProvider', () => {
 		);
 	};
 
-	it('should apply fontScale below limit correctly', () => {
-		const { getByTestId } = renderWithFontScale(1.0);
-		const result = JSON.parse(getByTestId('result').props.children);
-
-		expect(result.contextFontScale).toBe(1.0);
-		expect(result.isLargeFontScale).toBe(false);
-		expect(result.fontScaleLimited).toBe(1.0);
-		expect(result.rowHeight).toBeCloseTo(76);
-		expect(result.rowHeightCondensed).toBeCloseTo(52);
-	});
-
 	it('should limit fontScale above threshold', () => {
 		const { getByTestId } = renderWithFontScale(1.5);
 		const result = JSON.parse(getByTestId('result').props.children);

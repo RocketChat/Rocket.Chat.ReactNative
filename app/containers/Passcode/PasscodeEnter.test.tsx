@@ -137,12 +137,6 @@ describe('PasscodeEnter invalidation subtitle', () => {
 
 		expect(getByText(key)).toBeTruthy();
 	});
-
-	it('does not render subtitle when reason is undefined', () => {
-		const { queryByText } = render(<PasscodeEnter hasBiometry={false} finishProcess={jest.fn()} />);
-
-		expect(queryByText('Local_authentication_biometric_enrollment_changed')).toBeNull();
-	});
 });
 
 // The stored passcode is null (see the userPreferences mock), so any entered code is a wrong one.

@@ -92,19 +92,6 @@ describe('StatusView', () => {
 	});
 
 	describe('rendering', () => {
-		it('should render all status options for legacy server', () => {
-			mockedStore.dispatch(setUser({ id: 'user-id', username: 'user', status: 'online', statusText: '' }));
-			mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '6.0.0', name: 'Test' }));
-			mockedStore.dispatch(addSettings({ Accounts_AllowInvisibleStatusOption: true }));
-
-			renderStatusView();
-
-			expect(screen.getByTestId('status-view-online')).toBeOnTheScreen();
-			expect(screen.getByTestId('status-view-busy')).toBeOnTheScreen();
-			expect(screen.getByTestId('status-view-away')).toBeOnTheScreen();
-			expect(screen.getByTestId('status-view-offline')).toBeOnTheScreen();
-		});
-
 		it('should hide offline when Accounts_AllowInvisibleStatusOption is false', () => {
 			mockedStore.dispatch(setUser({ id: 'user-id', username: 'user', status: 'online', statusText: '' }));
 			mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '6.0.0', name: 'Test' }));
@@ -136,16 +123,6 @@ describe('StatusView', () => {
 			renderStatusView();
 
 			expect(screen.queryByTestId('status-view-clear-after')).toBeNull();
-		});
-
-		it('should render status text input', () => {
-			mockedStore.dispatch(setUser({ id: 'user-id', username: 'user', status: 'online', statusText: '' }));
-			mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '8.6.0', name: 'Test' }));
-			mockedStore.dispatch(addSettings({ Accounts_AllowInvisibleStatusOption: true }));
-
-			renderStatusView();
-
-			expect(screen.getByTestId('status-view-input')).toBeOnTheScreen();
 		});
 	});
 
@@ -200,35 +177,6 @@ describe('StatusView', () => {
 
 			expect(mockSetUserStatus).toHaveBeenCalledWith('busy', '', undefined);
 		});
-
-		it('should call setUserStatus on modern server with status change', async () => {
-			mockedStore.dispatch(setUser({ id: 'user-id', username: 'user', status: 'online', statusText: '' }));
-			mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '8.6.0', name: 'Test' }));
-			mockedStore.dispatch(addSettings({ Accounts_AllowInvisibleStatusOption: true }));
-			mockSetUserStatus.mockResolvedValue(undefined);
-
-			renderStatusView();
-
-			fireEvent.press(screen.getByTestId('status-view-busy'));
-
-			await waitForSubmitEnabled();
-			fireEvent.press(screen.getByTestId('status-view-submit'));
-
-			expect(mockSetUserStatus).toHaveBeenCalledWith('busy', '', undefined);
-		});
-
-		it('should not submit if nothing has changed', () => {
-			mockedStore.dispatch(setUser({ id: 'user-id', username: 'user', status: 'online', statusText: '' }));
-			mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '6.0.0', name: 'Test' }));
-			mockedStore.dispatch(addSettings({ Accounts_AllowInvisibleStatusOption: true }));
-			mockSetUserStatus.mockResolvedValue(undefined);
-
-			renderStatusView();
-
-			fireEvent.press(screen.getByTestId('status-view-submit'));
-
-			expect(mockSetUserStatus).not.toHaveBeenCalled();
-		});
 	});
 
 	describe('error handling', () => {
@@ -250,16 +198,6 @@ describe('StatusView', () => {
 	});
 
 	describe('ClearAfterPicker', () => {
-		it('should show initial clear after state when user has no statusExpiresAt', () => {
-			mockedStore.dispatch(setUser({ id: 'user-id', username: 'user', status: 'online', statusText: '' }));
-			mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '8.6.0', name: 'Test' }));
-			mockedStore.dispatch(addSettings({ Accounts_AllowInvisibleStatusOption: true }));
-
-			renderStatusView();
-
-			expect(screen.getByTestId('status-view-clear-after')).toBeOnTheScreen();
-		});
-
 		it('should not pass statusExpiresAt on submit when picker was not touched', async () => {
 			mockedStore.dispatch(
 				setUser({

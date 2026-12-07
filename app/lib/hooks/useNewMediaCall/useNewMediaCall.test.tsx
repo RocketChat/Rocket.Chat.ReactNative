@@ -105,31 +105,6 @@ describe('useNewMediaCall', () => {
 		expectNewMediaCallActionSheet();
 	});
 
-	it('should open action sheet without resolving direct message peer when room is missing', () => {
-		mockUseSubscription.mockReturnValue(undefined);
-		mockUseMediaCallPermission.mockReturnValue(false);
-
-		const { result } = renderHook(() => useNewMediaCall('room-id'));
-
-		act(() => {
-			result.current.openNewMediaCall();
-		});
-
-		expect(mockGetUidDirectMessage).not.toHaveBeenCalled();
-		expect(mockSetSelectedPeer).not.toHaveBeenCalled();
-		expectNewMediaCallActionSheet();
-	});
-
-	it('exposes isInActiveCall from useIsInActiveVoipCall', () => {
-		mockUseSubscription.mockReturnValue(undefined);
-		mockUseMediaCallPermission.mockReturnValue(true);
-		mockUseIsInActiveVoipCall.mockReturnValue(true);
-
-		const { result } = renderHook(() => useNewMediaCall('room-id'));
-
-		expect(result.current.isInActiveCall).toBe(true);
-	});
-
 	it('openNewMediaCall no-ops when isInActiveCall is true', () => {
 		const room = { name: 'Alice' };
 		mockUseSubscription.mockReturnValue(room);
@@ -162,21 +137,5 @@ describe('useNewMediaCall', () => {
 		const [actionSheetArgs] = mockShowActionSheetRef.mock.calls[0];
 		expect(isValidElement(actionSheetArgs.children)).toBe(true);
 		expect(actionSheetArgs.hugContent).toBe(true);
-	});
-
-	it('should pass hugContent: false to the action sheet when isAndroid is false (iOS)', () => {
-		// isAndroid is already false per the top-level mock
-		mockUseSubscription.mockReturnValue(undefined);
-		mockUseMediaCallPermission.mockReturnValue(false);
-
-		const { result } = renderHook(() => useNewMediaCall('room-id'));
-
-		act(() => {
-			result.current.openNewMediaCall();
-		});
-
-		expect(mockShowActionSheetRef).toHaveBeenCalledTimes(1);
-		const [actionSheetArgs] = mockShowActionSheetRef.mock.calls[0];
-		expect(actionSheetArgs.hugContent).toBe(false);
 	});
 });

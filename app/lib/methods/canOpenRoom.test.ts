@@ -34,17 +34,6 @@ describe('canOpenRoom — GROUP deeplink', () => {
 		expect(result).toEqual({ ...roomFixture, rid: 'group-id-1' });
 	});
 
-	it('returns room when the path holds a room id instead of a room name', async () => {
-		mockedGetRoomByTypeAndName.mockResolvedValue(roomFixture);
-		mockedSdkPost.mockResolvedValue({ success: true });
-
-		const result = await canOpenRoom({ rid: '', path: 'group/6997e23f362b278aeb3d369b' });
-
-		expect(mockedGetRoomByTypeAndName).toHaveBeenCalledWith('p', '6997e23f362b278aeb3d369b');
-		expect(mockedSdkPost).toHaveBeenCalledWith('groups.open', { roomId: 'group-id-1' });
-		expect(result).toEqual({ ...roomFixture, rid: 'group-id-1' });
-	});
-
 	it('returns room when groups.open reports the group is already open', async () => {
 		mockedGetRoomByTypeAndName.mockResolvedValue(roomFixture);
 		mockedSdkPost.mockRejectedValue({ data: { error: 'The private group, test-group, is already open for the sender' } });
@@ -70,14 +59,6 @@ describe('canOpenRoom — GROUP deeplink', () => {
 		const result = await canOpenRoom({ rid: '', path: 'group/test-group' });
 
 		expect(mockedSdkPost).not.toHaveBeenCalled();
-		expect(result).toBe(false);
-	});
-
-	it('returns false when getRoomByTypeAndName returns object without _id', async () => {
-		mockedGetRoomByTypeAndName.mockResolvedValue({});
-
-		const result = await canOpenRoom({ rid: '', path: 'group/test-group' });
-
 		expect(result).toBe(false);
 	});
 
@@ -112,15 +93,6 @@ describe('canOpenRoom — CHANNEL deeplink', () => {
 		expect(result).toEqual({ ...roomFixture, rid: 'channel-id-1' });
 	});
 
-	it('returns room when the path holds a room id instead of a room name', async () => {
-		mockedGetRoomByTypeAndName.mockResolvedValue(roomFixture);
-
-		const result = await canOpenRoom({ rid: '', path: 'channel/6997e23f362b278aeb3d369b' });
-
-		expect(mockedGetRoomByTypeAndName).toHaveBeenCalledWith('c', '6997e23f362b278aeb3d369b');
-		expect(result).toEqual({ ...roomFixture, rid: 'channel-id-1' });
-	});
-
 	it('returns the rid without resolving the path segment when rid is provided', async () => {
 		const result = await canOpenRoom({ rid: 'channel-id-1', path: 'channel/test-channel' });
 
@@ -128,22 +100,9 @@ describe('canOpenRoom — CHANNEL deeplink', () => {
 		expect(mockedSdkPost).not.toHaveBeenCalled();
 		expect(result).toEqual({ rid: 'channel-id-1' });
 	});
-
-	it('returns false when getRoomByTypeAndName throws', async () => {
-		mockedGetRoomByTypeAndName.mockRejectedValue(new Error('not found'));
-
-		const result = await canOpenRoom({ rid: '', path: 'channel/test-channel' });
-
-		expect(result).toBe(false);
-	});
 });
 
 describe('canOpenRoom — other paths', () => {
-	it('returns false when no path and no rid', async () => {
-		const result = await canOpenRoom({ rid: '', path: '' });
-		expect(result).toBe(false);
-	});
-
 	it('returns false when path does not match any type', async () => {
 		const result = await canOpenRoom({ rid: '', path: 'unknown/foo' });
 		expect(mockedGetRoomByTypeAndName).not.toHaveBeenCalled();

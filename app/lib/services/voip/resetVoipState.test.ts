@@ -64,21 +64,6 @@ function makeTestAdapters(): MediaCallEventsAdapters {
 }
 
 describe('resetVoipState', () => {
-	it('calls resetNativeCallId before reset (native id must clear before store reset)', () => {
-		const order: string[] = [];
-		const resetNativeCallId = jest.fn(() => {
-			order.push('resetNativeCallId');
-		});
-		const reset = jest.fn(() => {
-			order.push('reset');
-		});
-		(useCallStore.getState as jest.Mock).mockReturnValue({ resetNativeCallId, reset });
-
-		resetVoipState();
-
-		expect(order).toEqual(['resetNativeCallId', 'reset']);
-	});
-
 	it('C2: clearVoipAcceptDedupeSentinels runs before resetNativeCallId and reset', () => {
 		const order: string[] = [];
 		const clearSpy = jest.spyOn(

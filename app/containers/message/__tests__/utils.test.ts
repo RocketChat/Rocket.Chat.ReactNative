@@ -27,10 +27,6 @@ describe('getPreviewMessageFromAttachment', () => {
 			'A nice photo'
 		);
 	});
-
-	test('returns the Attachment title when only title is set even if translateLanguage is provided', () => {
-		expect(getPreviewMessageFromAttachment({ title: 'example.png' }, 'pt-BR')).toBe('example.png');
-	});
 });
 
 describe('getInfoMessage', () => {

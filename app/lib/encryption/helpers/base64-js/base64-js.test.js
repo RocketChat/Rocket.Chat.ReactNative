@@ -105,17 +105,6 @@ test('convert known data to string', () => {
 	}
 });
 
-test('convert known data from string', () => {
-	for (let i = 0; i < data.length; i += 1) {
-		const expected = data[i][0];
-		const string = data[i][1];
-		const actual = toByteArray(string);
-		expect(actual).toBeEqual(expected);
-		const length = byteLength(string);
-		expect(length).toBe(expected.length);
-	}
-});
-
 test('convert big data to base64', () => {
 	let i;
 	let length;

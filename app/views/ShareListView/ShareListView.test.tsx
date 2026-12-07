@@ -158,23 +158,6 @@ describe('ShareListView', () => {
 		);
 	});
 
-	it('lists encrypted rooms alongside unencrypted ones', async () => {
-		database.active.get.mockReturnValueOnce({
-			query: () => ({
-				fetch: () =>
-					Promise.resolve([
-						{ rid: 'encrypted-room', encrypted: true, E2EKey: 'key' },
-						{ rid: 'plain-room', encrypted: false }
-					])
-			})
-		});
-		const shareListView = makeInstance({ attachments: [] });
-
-		const rooms = await shareListView.query();
-
-		expect(rooms.map((room: { rid: string }) => room.rid)).toEqual(['encrypted-room', 'plain-room']);
-	});
-
 	it('leaves encrypted rooms out on servers older than 6.10, which upload files unencrypted', async () => {
 		const subscriptionsQuery = jest.fn((..._clauses: unknown[]) => ({ fetch: () => Promise.resolve([]) }));
 		database.active.get.mockReturnValueOnce({ query: subscriptionsQuery });

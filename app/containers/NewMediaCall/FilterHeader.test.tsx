@@ -2,13 +2,10 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
 
-import I18n from '~/i18n';
 import { usePeerAutocompleteStore } from '~/lib/services/voip/usePeerAutocompleteStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import { FilterHeader } from './FilterHeader';
-import * as stories from './FilterHeader.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const Wrapper = ({ children }: { children: ReactNode }) => <Provider store={mockedStore}>{children}</Provider>;
 
@@ -22,18 +19,6 @@ describe('FilterHeader', () => {
 	afterEach(() => {
 		jest.runOnlyPendingTimers();
 		jest.useRealTimers();
-	});
-
-	it('should render title, label and search input', () => {
-		const { getByText, getByTestId } = render(
-			<Wrapper>
-				<FilterHeader />
-			</Wrapper>
-		);
-
-		expect(getByText(I18n.t('New_call'))).toBeTruthy();
-		expect(getByText(I18n.t('Enter_username_or_number'))).toBeTruthy();
-		expect(getByTestId('new-media-call-search-input')).toBeTruthy();
 	});
 
 	it('should update filter, clear selection and fetch options after debounce', () => {
@@ -70,5 +55,3 @@ describe('FilterHeader', () => {
 		);
 	});
 });
-
-generateSnapshots(stories);

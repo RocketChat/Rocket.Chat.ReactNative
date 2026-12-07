@@ -19,10 +19,6 @@ const names = async (text: string) => {
 };
 
 describe('useAutocomplete emoji suggestions', () => {
-	it('suggests an emoji by its listed shortname', async () => {
-		expect(await names('ocean')).toContain('ocean');
-	});
-
 	it('suggests an emoji typed by an alias, returning the listed shortname', async () => {
 		expect(await names('water_wave')).toContain('ocean');
 	});

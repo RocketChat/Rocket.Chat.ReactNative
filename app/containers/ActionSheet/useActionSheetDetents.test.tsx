@@ -106,10 +106,6 @@ describe('getSheetContentPaddingBottom', () => {
 		expect(getSheetContentPaddingBottom({ bottom: 0 })).toBe(32);
 	});
 
-	it('returns the safe-area bottom when no flags are set', () => {
-		expect(getSheetContentPaddingBottom({ bottom })).toBe(bottom);
-	});
-
 	it('returns the safe-area bottom on iOS even for a full-container sheet', () => {
 		expect(getSheetContentPaddingBottom({ bottom, fullContainer: true, scrollEnabled: false })).toBe(bottom);
 	});

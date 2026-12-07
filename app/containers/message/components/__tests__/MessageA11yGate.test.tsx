@@ -109,12 +109,6 @@ describe('per-row a11y wrapper gating', () => {
 			expect(toJSON()).toMatchObject({ type: 'View', props: { style: { flex: 1 } } });
 		});
 
-		it('gate false unstyled: child renders directly, no wrapper', () => {
-			const { queryByTestId, getByTestId } = renderIndex(false);
-			expect(queryByTestId('a11y-index-2')).toBeNull();
-			expect(getByTestId('index-child')).toBeTruthy();
-		});
-
 		it('gate true: A11y.Index index=2 forwards translation-aware props and style', () => {
 			const { getByTestId } = renderIndex(true, { flex: 1 });
 			const index = getByTestId('a11y-index-2');

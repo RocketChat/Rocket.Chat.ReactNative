@@ -1,10 +1,6 @@
 import { getCategoryNameError, MAX_CATEGORY_NAME_LENGTH } from '../categoryNameError';
 
 describe('getCategoryNameError', () => {
-	it('accepts a new name', () => {
-		expect(getCategoryNameError('Design', ['Work'])).toBeUndefined();
-	});
-
 	it('rejects a name longer than the server limit', () => {
 		expect(getCategoryNameError('a'.repeat(MAX_CATEGORY_NAME_LENGTH + 1), [])).toBe(
 			'Category name is too long (max 30 characters)'

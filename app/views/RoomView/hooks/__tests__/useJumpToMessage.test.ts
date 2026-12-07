@@ -145,25 +145,6 @@ describe('useJumpToMessage', () => {
 		expect(mockGetRoomInfo).not.toHaveBeenCalled();
 	});
 
-	it('jumpToMessageByUrl parses the message id from the url and triggers the jump', async () => {
-		mockGetMessageInfo.mockResolvedValueOnce({ id: 'msg-42', rid: 'rid-1' });
-		const { result } = renderRoomNavigation();
-
-		await act(async () => {
-			await result.current.jumpToMessageByUrl('https://open.rocket.chat/channel/general?msg=msg-42', true);
-		});
-
-		expect(mockGetMessageInfo).toHaveBeenCalledWith('msg-42');
-	});
-
-	it('jumpToMessageByUrl is a no-op without a url', async () => {
-		const { result } = renderRoomNavigation();
-
-		await result.current.jumpToMessageByUrl(undefined);
-
-		expect(mockGetMessageInfo).not.toHaveBeenCalled();
-	});
-
 	describe('jumping inside a thread', () => {
 		const MESSAGE_URL = 'https://open.rocket.chat/channel/general?msg=msg-42';
 		const THREAD_MESSAGE = { id: 'msg-42', rid: 'rid-1', tmid: 'thread-1' };

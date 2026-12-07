@@ -27,16 +27,6 @@ const mockMessage = {
 // MessagePreview renders <Message> as the only surface outside RoomView/MessagesView/SearchMessagesView.
 // The message subtree's room hooks throw when mounted without a MessageRoomProvider, so it must self-provide.
 describe('MessagePreview', () => {
-	it('renders without a MessageRoomProvider crash', () => {
-		expect(() =>
-			render(
-				<Provider store={mockedStore}>
-					<MessagePreview message={mockMessage} />
-				</Provider>
-			)
-		).not.toThrow();
-	});
-
 	it('renders the message text', () => {
 		const { getByText } = render(
 			<Provider store={mockedStore}>

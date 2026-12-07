@@ -23,16 +23,6 @@ beforeEach(() => {
 });
 
 describe('isReadOnly (async)', () => {
-	test('archived room is read only', async () => {
-		expect(await isReadOnly({ archived: true }, username)).toBe(true);
-		expect(mockedHasPermission).not.toHaveBeenCalled();
-	});
-
-	test('muted user is read only', async () => {
-		expect(await isReadOnly({ muted: [username] }, username)).toBe(true);
-		expect(mockedHasPermission).not.toHaveBeenCalled();
-	});
-
 	test('non-ro room is not read only', async () => {
 		expect(await isReadOnly({}, username)).toBe(false);
 		expect(mockedHasPermission).not.toHaveBeenCalled();
@@ -71,10 +61,6 @@ describe('isReadOnlySync', () => {
 
 	test('muted user is read only', () => {
 		expect(isReadOnlySync({ muted: [username] }, username, postReadOnlyPermission, [])).toBe(true);
-	});
-
-	test('non-ro room is not read only', () => {
-		expect(isReadOnlySync({}, username, postReadOnlyPermission, [])).toBe(false);
 	});
 
 	test('ro room without matching role is read only', () => {

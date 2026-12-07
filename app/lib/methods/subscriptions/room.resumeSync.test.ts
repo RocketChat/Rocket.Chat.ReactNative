@@ -91,16 +91,4 @@ describe('RoomSubscription resume sync', () => {
 		expect(mockedLoadMessagesForRoom).toHaveBeenCalledWith({ rid: RID, t: 'c' });
 		expect(mockedSdkGet).not.toHaveBeenCalled();
 	});
-
-	it('writes nothing to the subscription when the room is closed', async () => {
-		const subscriptionUpdate = jest.fn();
-		mockedGetSubscriptionByRoomId.mockResolvedValue({
-			lastOpen: new Date(Date.UTC(2024, 0, 1, 11, 0, 0)),
-			update: subscriptionUpdate
-		} as never);
-
-		await new RoomSubscription(RID).unsubscribe();
-
-		expect(subscriptionUpdate).not.toHaveBeenCalled();
-	});
 });

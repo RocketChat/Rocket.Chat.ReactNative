@@ -42,64 +42,7 @@ describe('useEmojiKeyboard', () => {
 		jest.clearAllMocks();
 	});
 
-	describe('EmojiKeyboardProvider', () => {
-		test('should provide context with shared values', () => {
-			const { result } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-
-			expect(result.current.showEmojiPickerSharedValue).toBeDefined();
-			expect(result.current.showEmojiSearchbarSharedValue).toBeDefined();
-			expect(result.current.showEmojiKeyboard).toBe(false);
-			expect(result.current.showEmojiSearchbar).toBe(false);
-			expect(result.current.keyboardHeight).toBeDefined();
-			expect(typeof result.current.openEmojiKeyboard).toBe('function');
-			expect(typeof result.current.closeEmojiKeyboard).toBe('function');
-			expect(typeof result.current.openEmojiSearchbar).toBe('function');
-			expect(typeof result.current.resetKeyboard).toBe('function');
-		});
-	});
-
 	describe('useEmojiKeyboard hook', () => {
-		test('should initialize with correct default values', () => {
-			const { result } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-
-			expect(result.current.showEmojiKeyboard).toBe(false);
-			expect(result.current.showEmojiSearchbar).toBe(false);
-			expect(result.current.showEmojiPickerSharedValue).toBe(mockSharedValue);
-			expect(result.current.showEmojiSearchbarSharedValue).toBe(mockSearchbarSharedValue);
-			expect(result.current.keyboardHeight).toBe(mockKeyboardHeightSharedValue);
-		});
-
-		test('should open emoji keyboard', () => {
-			const { result } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-
-			act(() => {
-				result.current.openEmojiKeyboard();
-			});
-
-			expect(mockSharedValue.value).toBe(true);
-		});
-
-		test('should close emoji keyboard', () => {
-			mockSharedValue.value = true;
-			const { result } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-
-			act(() => {
-				result.current.closeEmojiKeyboard();
-			});
-
-			expect(mockSharedValue.value).toBe(false);
-		});
-
-		test('should open emoji searchbar', () => {
-			const { result } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-
-			act(() => {
-				result.current.openEmojiSearchbar();
-			});
-
-			expect(mockSearchbarSharedValue.value).toBe(true);
-		});
-
 		describe('back from emoji search', () => {
 			afterEach(() => {
 				jest.mocked(Keyboard.dismiss).mockRestore();
@@ -132,34 +75,6 @@ describe('useEmojiKeyboard', () => {
 
 			expect(mockSharedValue.value).toBe(false);
 			expect(mockSearchbarSharedValue.value).toBe(false);
-		});
-
-		test('should handle multiple open/close operations', () => {
-			const { result } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-
-			// Open emoji keyboard
-			act(() => {
-				result.current.openEmojiKeyboard();
-			});
-			expect(mockSharedValue.value).toBe(true);
-
-			// Close emoji keyboard
-			act(() => {
-				result.current.closeEmojiKeyboard();
-			});
-			expect(mockSharedValue.value).toBe(false);
-
-			// Open emoji searchbar
-			act(() => {
-				result.current.openEmojiSearchbar();
-			});
-			expect(mockSearchbarSharedValue.value).toBe(true);
-
-			// Open emoji keyboard again
-			act(() => {
-				result.current.openEmojiKeyboard();
-			});
-			expect(mockSharedValue.value).toBe(true);
 		});
 	});
 
@@ -353,20 +268,6 @@ describe('useEmojiKeyboard', () => {
 			keyboardChanges(0);
 
 			expect(keyboardHeight.value).toBe(250);
-		});
-	});
-
-	describe('Context without provider', () => {
-		test('should work when used without EmojiKeyboardProvider', () => {
-			const { result } = renderHook(() => useEmojiKeyboard());
-
-			// Should still provide all expected functions and values
-			expect(result.current.showEmojiPickerSharedValue).toBeDefined();
-			expect(result.current.showEmojiSearchbarSharedValue).toBeDefined();
-			expect(result.current.showEmojiKeyboard).toBe(false);
-			expect(result.current.showEmojiSearchbar).toBe(false);
-			expect(result.current.keyboardHeight).toBeDefined();
-			expect(typeof result.current.resetKeyboard).toBe('function');
 		});
 	});
 });

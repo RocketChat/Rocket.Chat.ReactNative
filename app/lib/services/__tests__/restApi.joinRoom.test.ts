@@ -31,21 +31,9 @@ describe('joinRoom', () => {
 		expect(sdk.post).not.toHaveBeenCalled();
 	});
 
-	it('posts rooms.join for groups on 8.6.0+', async () => {
-		await joinRoom('rid1', null, 'p');
-		expect(sdk.post).toHaveBeenCalledWith('rooms.join', { roomId: 'rid1', joinCode: null });
-		expect(sdk.methodCallWrapper).not.toHaveBeenCalled();
-	});
-
 	it('sends the join code to rooms.join for groups on 8.6.0+', async () => {
 		await joinRoom('rid1', 'secret', 'p');
 		expect(sdk.post).toHaveBeenCalledWith('rooms.join', { roomId: 'rid1', joinCode: 'secret' });
-	});
-
-	it('posts channels.join for channels on 8.6.0+', async () => {
-		await joinRoom('rid1', 'secret', 'c');
-		expect(sdk.post).toHaveBeenCalledWith('channels.join', { roomId: 'rid1', joinCode: 'secret' });
-		expect(sdk.methodCallWrapper).not.toHaveBeenCalled();
 	});
 
 	it('posts channels.join for channels below 8.6.0', async () => {

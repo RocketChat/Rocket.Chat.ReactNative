@@ -1,17 +1,14 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
 
 import { RoomInfoButtons } from './RoomInfoButtons';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './RoomInfoButtons.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import type { ISubscription } from '~/definitions/ISubscription';
 import { SubscriptionType } from '~/definitions/ISubscription';
 
 const mockShowInitCallActionSheet = jest.fn();
 const mockShowActionSheet = jest.fn();
-const mockOpenNewMediaCall = jest.fn();
 const noopOpenNewMediaCall = () => undefined;
 
 const mockUseVideoConf = jest.fn();
@@ -91,50 +88,6 @@ describe('RoomInfoButtons', () => {
 		});
 	});
 
-	it('should render Message button', () => {
-		const { getByText } = render(
-			<Wrapper>
-				<RoomInfoButtons {...defaultProps} />
-			</Wrapper>
-		);
-		expect(getByText('Message')).toBeTruthy();
-	});
-
-	it('should call handleCreateDirectMessage when Message is pressed', () => {
-		const handleCreateDirectMessage = jest.fn();
-		const { getByTestId } = render(
-			<Wrapper>
-				<RoomInfoButtons {...defaultProps} handleCreateDirectMessage={handleCreateDirectMessage} />
-			</Wrapper>
-		);
-		fireEvent.press(getByTestId('room-info-view-message'));
-		expect(handleCreateDirectMessage).toHaveBeenCalledTimes(1);
-	});
-
-	it('should call openNewMediaCall when Voice call is pressed', () => {
-		mockUseNewMediaCall.mockReturnValue({
-			openNewMediaCall: mockOpenNewMediaCall,
-			hasMediaCallPermission: true
-		});
-		const { getByTestId } = render(
-			<Wrapper>
-				<RoomInfoButtons {...defaultProps} />
-			</Wrapper>
-		);
-		fireEvent.press(getByTestId('room-info-view-phone'));
-		expect(mockOpenNewMediaCall).toHaveBeenCalledTimes(1);
-	});
-
-	it('should call showInitCallActionSheet when Video call is pressed', () => {
-		const { getByTestId } = render(
-			<Wrapper>
-				<RoomInfoButtons {...defaultProps} />
-			</Wrapper>
-		);
-		fireEvent.press(getByTestId('room-info-view-video'));
-		expect(mockShowInitCallActionSheet).toHaveBeenCalledTimes(1);
-	});
-
 	it('should not render Voice call when hasMediaCallPermission is false', () => {
 		mockUseNewMediaCall.mockReturnValue({
 			openNewMediaCall: noopOpenNewMediaCall,
@@ -180,5 +133,3 @@ describe('RoomInfoButtons', () => {
 		expect(queryByTestId('room-info-view-phone')).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

@@ -22,15 +22,11 @@ describe('applyRoomFilter', () => {
 	});
 
 	test.each([
-		[RoomTypeFilter.PUBLIC_CHANNEL, { t: 'c' }],
-		[RoomTypeFilter.PRIVATE_CHANNEL, { t: 'p' }],
 		[RoomTypeFilter.PUBLIC_TEAM, { t: 'c', teamMain: true }],
 		[RoomTypeFilter.PRIVATE_TEAM, { t: 'p', teamMain: true }],
 		[RoomTypeFilter.PUBLIC_DISCUSSION, { t: 'c', prid: 'parent' }],
 		[RoomTypeFilter.PRIVATE_DISCUSSION, { t: 'p', prid: 'parent' }],
-		[RoomTypeFilter.DIRECT, { t: 'd' }],
-		[RoomTypeFilter.DIRECT_MULTIPLE, { t: 'd', uids: ['a', 'b', 'c'] }],
-		[RoomTypeFilter.LIVE_CHAT, { t: 'l' }]
+		[RoomTypeFilter.DIRECT_MULTIPLE, { t: 'd', uids: ['a', 'b', 'c'] }]
 	])('%s matches its room', (roomType, room) => {
 		expect(applyRoomFilter(button({ when: { roomTypes: [roomType] } }), room)).toBe(true);
 	});

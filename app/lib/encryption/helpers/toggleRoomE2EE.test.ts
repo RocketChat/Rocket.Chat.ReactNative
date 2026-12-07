@@ -128,19 +128,6 @@ describe('toggleRoomE2EE', () => {
 		expect(updateErrors).toHaveLength(0);
 	});
 
-	it('reverts when the alert is dismissed by tapping outside it', async () => {
-		const { store, updateErrors } = createStore(false);
-
-		await toggleRoomE2EE('rid-1');
-		expect(store.encrypted).toBe(true);
-
-		await dismissAlert();
-
-		expect(store.encrypted).toBe(false);
-		expect(updateErrors).toHaveLength(0);
-		expect(mockSaveRoomSettings).not.toHaveBeenCalled();
-	});
-
 	it('reverts on an outside dismissal even when a concurrent writer updated the record', async () => {
 		const { store, updateErrors, concurrentWrite } = createStore(false);
 

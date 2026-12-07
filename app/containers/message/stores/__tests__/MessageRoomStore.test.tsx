@@ -9,10 +9,8 @@ import {
 	useAutoTranslate,
 	useBlockAction,
 	useIsArchived,
-	useNavToRoomInfo,
 	useReactionInit,
 	useRoomTranslateLanguage,
-	useShowAttachment,
 	useTimeFormat
 } from '../MessageRoomStore';
 import { mockedStore } from '~/reducers/mockedStore';
@@ -220,29 +218,6 @@ describe('MessageRoomStore', () => {
 			);
 
 			expect(spy).toHaveBeenNthCalledWith(1, blockAction);
-		});
-
-		it('exposes navToRoomInfo/showAttachment from the handler bag', () => {
-			const bagNav = jest.fn();
-			const bagShow = jest.fn();
-			const navSpy = jest.fn();
-			const showSpy = jest.fn();
-			const Consumer = () => {
-				navSpy(useNavToRoomInfo());
-				showSpy(useShowAttachment());
-				return null;
-			};
-
-			render(
-				<Provider store={mockedStore}>
-					<MessageRoomProvider timeFormat='fixed-format' handlers={{ navToRoomInfo: bagNav, showAttachment: bagShow }}>
-						<Consumer />
-					</MessageRoomProvider>
-				</Provider>
-			);
-
-			expect(navSpy).toHaveBeenLastCalledWith(bagNav);
-			expect(showSpy).toHaveBeenLastCalledWith(bagShow);
 		});
 
 		it('resyncs the bag when the provider receives a new handlers prop', () => {

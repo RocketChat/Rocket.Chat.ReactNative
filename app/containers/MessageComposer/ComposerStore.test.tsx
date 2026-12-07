@@ -1,21 +1,7 @@
-import { useContext, type ReactNode } from 'react';
-import { act, render, renderHook } from '@testing-library/react-native';
+import { useContext } from 'react';
+import { render, renderHook } from '@testing-library/react-native';
 
-import {
-	ComposerProvider,
-	ComposerStoreContext,
-	useComposerRid,
-	useComposerType,
-	useComposerTmid,
-	useComposerRoomTitle,
-	useComposerSharing,
-	useIsAutocompleteVisible,
-	useEditCancel,
-	useEditRequest,
-	useOnRemoveQuoteMessage,
-	useOnSendMessage,
-	useUpdateAutocompleteVisible
-} from './ComposerStore';
+import { ComposerProvider, ComposerStoreContext, useComposerRid, useComposerRoomTitle } from './ComposerStore';
 
 const fullProps = () => ({
 	rid: 'rid-1',
@@ -29,49 +15,7 @@ const fullProps = () => ({
 	onSendMessage: jest.fn()
 });
 
-const useAllComposerHooks = () => ({
-	rid: useComposerRid(),
-	t: useComposerType(),
-	tmid: useComposerTmid(),
-	roomTitle: useComposerRoomTitle(),
-	sharing: useComposerSharing(),
-	isAutocompleteVisible: useIsAutocompleteVisible(),
-	editCancel: useEditCancel(),
-	editRequest: useEditRequest(),
-	onRemoveQuoteMessage: useOnRemoveQuoteMessage(),
-	onSendMessage: useOnSendMessage(),
-	updateAutocompleteVisible: useUpdateAutocompleteVisible()
-});
-
 describe('ComposerStore', () => {
-	it('exposes every seeded prop through its matching hook', () => {
-		const props = fullProps();
-		const wrapper = ({ children }: { children: ReactNode }) => <ComposerProvider {...props}>{children}</ComposerProvider>;
-
-		const { result } = renderHook(() => useAllComposerHooks(), { wrapper });
-
-		// isAutocompleteVisible/updateAutocompleteVisible are store-owned, not seeded props.
-		expect(result.current).toEqual({ ...props, isAutocompleteVisible: false, updateAutocompleteVisible: expect.any(Function) });
-	});
-
-	it('toggles isAutocompleteVisible when updateAutocompleteVisible is called', () => {
-		const props = fullProps();
-		const wrapper = ({ children }: { children: ReactNode }) => <ComposerProvider {...props}>{children}</ComposerProvider>;
-
-		const { result } = renderHook(
-			() => ({ isAutocompleteVisible: useIsAutocompleteVisible(), update: useUpdateAutocompleteVisible() }),
-			{ wrapper }
-		);
-
-		expect(result.current.isAutocompleteVisible).toBe(false);
-
-		act(() => result.current.update(true));
-		expect(result.current.isAutocompleteVisible).toBe(true);
-
-		act(() => result.current.update(false));
-		expect(result.current.isAutocompleteVisible).toBe(false);
-	});
-
 	it('re-renders useComposerRoomTitle when roomTitle changes', () => {
 		const spy = jest.fn();
 

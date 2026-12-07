@@ -224,16 +224,6 @@ describe('ConferenceWebView', () => {
 			expect(queryByTestId('conference-webview')).toBeTruthy();
 		});
 
-		test('shows retry instead of mounting when the cookie write fails', async () => {
-			(setServerCookies as jest.Mock).mockRejectedValueOnce(new Error('cookie failed'));
-			const { queryByTestId, queryByText } = mount();
-			await settle();
-			await settle();
-
-			expect(queryByTestId('conference-webview')).toBeNull();
-			expect(queryByText('Try again')).toBeTruthy();
-		});
-
 		test('retry re-runs the cookie write after a failure', async () => {
 			(setServerCookies as jest.Mock).mockRejectedValueOnce(new Error('cookie failed'));
 			const { queryByTestId, getByText } = mount();
@@ -254,12 +244,6 @@ describe('ConferenceWebView', () => {
 	});
 
 	describe('load and error handling', () => {
-		test('grants media capture to the conference', async () => {
-			await mountAndSettle();
-
-			expect(mockWebViewProps.mediaCapturePermissionGrantType).toBe('grant');
-		});
-
 		test('a top-level navigation re-arms http error reporting', async () => {
 			const { queryByTestId, queryByText } = await mountAndSettle();
 

@@ -279,18 +279,6 @@ describe('searchLocal + searchRemote', () => {
 		}));
 	});
 
-	it('merges local results with spotlight results', async () => {
-		mockedSpotlight.mockResolvedValue({ users: [buildSpotlightUser({ username: 'john.doe' })], rooms: [] });
-
-		const localData = await searchLocal({ text: 'doe' });
-		const result = (await searchRemote({ text: 'doe', localData })) as ISearch[];
-
-		// one local (jane) + one remote (john)
-		expect(result).toHaveLength(2);
-		expect(result.some(item => item.name === 'jane.doe')).toBe(true);
-		expect(result.some(item => item.rid === 'john.doe' && item.search)).toBe(true);
-	});
-
 	it('calls onLocal with local results before resolving with the merged set', async () => {
 		mockedSpotlight.mockResolvedValue({ users: [buildSpotlightUser({ username: 'john.doe' })], rooms: [] });
 

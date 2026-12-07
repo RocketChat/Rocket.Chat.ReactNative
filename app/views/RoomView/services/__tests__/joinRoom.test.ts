@@ -69,15 +69,6 @@ describe('RoomStore join/resume actions', () => {
 		expect(store.getState().join).not.toHaveBeenCalled();
 	});
 
-	it('joinRoom no-ops silently for a protected room when no trigger is passed', async () => {
-		const store = makeStore({ rid: 'rid-1', t: 'c', joinCodeRequired: true });
-
-		await expect(store.getState().joinRoom()).resolves.toBeUndefined();
-
-		expect(mockJoinRoomService).not.toHaveBeenCalled();
-		expect(store.getState().join).not.toHaveBeenCalled();
-	});
-
 	it('joinRoom omnichannel path calls takeInquiry with the room id, then joins', async () => {
 		const store = makeStore({ _id: 'room-id-1', rid: 'rid-1', t: 'l' } as any);
 

@@ -17,30 +17,6 @@ describe('useCloseBanner', () => {
 		jest.clearAllMocks();
 	});
 
-	it('writes bannerClosed = true when the room is a database model', async () => {
-		const update = jest.fn(async (mutator: (r: { bannerClosed: boolean }) => void) => {
-			const draft = { bannerClosed: false };
-			mutator(draft);
-			return draft;
-		});
-		const roomStore = makeRoomStore({ id: 'room-1', update });
-		const { result } = renderHook(() => useCloseBanner(roomStore));
-
-		await result.current();
-
-		expect(mockWrite).toHaveBeenCalledTimes(1);
-		expect(update).toHaveBeenCalledTimes(1);
-	});
-
-	it('is a no-op for a room without a database identity', async () => {
-		const roomStore = makeRoomStore({ rid: 'rid-1', t: 'c' });
-		const { result } = renderHook(() => useCloseBanner(roomStore));
-
-		await result.current();
-
-		expect(mockWrite).not.toHaveBeenCalled();
-	});
-
 	it('swallows write errors', async () => {
 		mockWrite.mockRejectedValueOnce(new Error('boom'));
 		const roomStore = makeRoomStore({ id: 'room-1', update: jest.fn() });

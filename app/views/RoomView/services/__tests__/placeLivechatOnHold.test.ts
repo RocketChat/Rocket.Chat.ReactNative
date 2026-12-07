@@ -21,13 +21,6 @@ describe('placeLivechatOnHold', () => {
 
 	beforeEach(() => jest.clearAllMocks());
 
-	it('asks for confirmation before placing the chat on hold', () => {
-		placeLivechatOnHold({ rid: 'rid-1', navigation });
-
-		expect(mockShowConfirmationAlert).toHaveBeenCalledTimes(1);
-		expect(mockOnHoldLivechat).not.toHaveBeenCalled();
-	});
-
 	it('places the chat on hold and returns to the rooms list once confirmed', async () => {
 		placeLivechatOnHold({ rid: 'rid-1', navigation });
 

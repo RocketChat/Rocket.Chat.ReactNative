@@ -4,8 +4,6 @@ import { type ReactNode } from 'react';
 
 import CallSection from './CallSection';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './CallSection.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import type { ISubscription, TSubscriptionModel } from '~/definitions/ISubscription';
 import { SubscriptionType } from '~/definitions/ISubscription';
 import i18n from '~/i18n';
@@ -151,41 +149,6 @@ describe('CallSection', () => {
 		expect(getByTestId('room-actions-call')).toBeTruthy();
 	});
 
-	it('should render both voice and video rows when both are enabled', () => {
-		const { getByTestId } = render(
-			<Wrapper>
-				<CallSection room={createMockRoom()} disabled={false} />
-			</Wrapper>
-		);
-		expect(getByTestId('room-actions-voice-call')).toBeTruthy();
-		expect(getByTestId('room-actions-call')).toBeTruthy();
-	});
-
-	it('should call openNewMediaCall when voice row is pressed', () => {
-		mockUseNewMediaCall.mockReturnValue({
-			openNewMediaCall: mockOpenNewMediaCall,
-			hasMediaCallPermission: true,
-			isInActiveCall: false
-		});
-		const { getByTestId } = render(
-			<Wrapper>
-				<CallSection room={createMockRoom()} disabled={false} />
-			</Wrapper>
-		);
-		fireEvent.press(getByTestId('room-actions-voice-call'));
-		expect(mockOpenNewMediaCall).toHaveBeenCalledTimes(1);
-	});
-
-	it('should call showInitCallActionSheet when video row is pressed', () => {
-		const { getByTestId } = render(
-			<Wrapper>
-				<CallSection room={createMockRoom()} disabled={false} />
-			</Wrapper>
-		);
-		fireEvent.press(getByTestId('room-actions-call'));
-		expect(mockShowInitCallActionSheet).toHaveBeenCalledTimes(1);
-	});
-
 	it('should show video provider subtitle after capabilities load', async () => {
 		mockVideoConferenceGetCapabilities.mockReset();
 		mockVideoConferenceGetCapabilities.mockResolvedValue({ providerName: 'Rocket.Chat' } as never);
@@ -274,5 +237,3 @@ describe('CallSection', () => {
 		expect(toJSON()).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

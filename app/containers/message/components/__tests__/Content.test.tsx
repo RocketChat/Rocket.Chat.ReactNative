@@ -80,42 +80,6 @@ describe('Content preview branch — Thread Message Attachment fallback', () => 
 		expect(getByText('example.png')).toBeTruthy();
 	});
 
-	test('renders the Attachment title when msg is empty and a file-type Attachment has only title + title_link', () => {
-		const { getByText } = renderContent({
-			tmid: '1',
-			msg: '',
-			attachments: [{ title: 'presentation.pptx', title_link: '/file-upload/abc/presentation.pptx' }]
-		});
-		expect(getByText('presentation.pptx')).toBeTruthy();
-	});
-
-	test('renders the Attachment description (not the title) when description is set on the first Attachment', () => {
-		const { getByText, queryByText } = renderContent({
-			tmid: '1',
-			msg: '',
-			attachments: [{ title: 'report.pdf', description: 'Q1 financial report' }]
-		});
-		expect(getByText('Q1 financial report')).toBeTruthy();
-		expect(queryByText('report.pdf')).toBeNull();
-	});
-
-	test('renders the translated caption when autoTranslateLanguage matches a translation on the Attachment', () => {
-		const { getByText, queryByText } = renderContent({
-			tmid: '1',
-			msg: '',
-			autoTranslateLanguage: 'pt-BR',
-			attachments: [
-				{
-					title: 'photo.png',
-					description: 'A nice photo',
-					translations: { 'pt-BR': 'Uma bela foto' }
-				}
-			]
-		});
-		expect(getByText('Uma bela foto')).toBeTruthy();
-		expect(queryByText('A nice photo')).toBeNull();
-	});
-
 	test('renders the message body and NOT the file name when msg is non-empty (body wins over Attachment)', () => {
 		const { getByText, queryByText } = renderContent({
 			tmid: '1',

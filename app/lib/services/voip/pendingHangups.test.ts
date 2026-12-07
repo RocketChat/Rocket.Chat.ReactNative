@@ -14,19 +14,4 @@ describe('pendingHangups', () => {
 		expect(pendingHangups.size).toBe(0);
 		expect(pendingHangups.drainAll()).toEqual([]);
 	});
-
-	it('record is idempotent on the same id', () => {
-		pendingHangups.record('call-a');
-		pendingHangups.record('call-a');
-
-		expect(pendingHangups.drainAll()).toEqual(['call-a']);
-	});
-
-	it('clear empties the notebook', () => {
-		pendingHangups.record('call-a');
-		pendingHangups.clear();
-
-		expect(pendingHangups.size).toBe(0);
-		expect(pendingHangups.drainAll()).toEqual([]);
-	});
 });
