@@ -140,6 +140,26 @@ const getFolderPath = (fileUrl: string) => {
 	return folderPath;
 };
 
+export const getCachedMediaUri = ({
+	type,
+	mimeType,
+	urlToCache
+}: {
+	type: MediaTypes;
+	mimeType?: string;
+	urlToCache?: string;
+}): string | null => {
+	const filePath = getFilePath({ type, mimeType, urlToCache });
+	if (!filePath) {
+		return null;
+	}
+	try {
+		return new File(filePath).exists ? filePath : null;
+	} catch {
+		return null;
+	}
+};
+
 export const getFileInfoAsync = async (filePath: string) => {
 	const file = await FileSystem.getInfoAsync(filePath);
 	return file;
@@ -182,10 +202,10 @@ export const copyToMediaCache = async ({
 	mimeType?: string;
 	urlToCache: string;
 	sourceUri: string;
-}): Promise<void> => {
+}): Promise<string | null> => {
 	const filePath = getFilePath({ type, mimeType, urlToCache });
 	if (!filePath) {
-		return;
+		return null;
 	}
 	await ensureDirAsync(getFolderPath(urlToCache));
 	const partialFile = new File(`${filePath}.partial`);
@@ -198,6 +218,7 @@ export const copyToMediaCache = async ({
 		}
 		throw error;
 	}
+	return filePath;
 };
 
 export const deleteMediaFiles = async (serverUrl: string): Promise<void> => {

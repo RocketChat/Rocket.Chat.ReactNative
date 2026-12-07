@@ -14,9 +14,12 @@ import ImageBadge from './ImageBadge';
 import log from '~/lib/methods/helpers/log';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 
-export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType }: IMessageImage) => {
+export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType, knownDimensions }: IMessageImage) => {
 	const { colors } = useTheme();
-	const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
+	const [imageDimensions, setImageDimensions] = useState({
+		width: knownDimensions?.width ?? 0,
+		height: knownDimensions?.height ?? 0
+	});
 	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
 	const maxSize = useContext(WidthAwareContext);
 	const showImage = isValidUrl(uri) && imageDimensions.width && status === 'downloaded';

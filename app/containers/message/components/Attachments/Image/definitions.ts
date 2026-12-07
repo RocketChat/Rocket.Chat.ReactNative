@@ -17,4 +17,5 @@ export interface IMessageImage {
 	encrypted: boolean;
 	imagePreview?: string;
 	imageType?: string;
+	knownDimensions?: IAttachment['image_dimensions'];
 }

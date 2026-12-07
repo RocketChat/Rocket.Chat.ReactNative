@@ -26,4 +26,19 @@ describe('MessageImage', () => {
 			expect(image.props.accessible).toBeUndefined();
 		});
 	});
+
+	it('shows the image on its first render when the message carries its dimensions', () => {
+		const { UNSAFE_queryAllByType } = render(
+			<WidthAwareContext.Provider value={200}>
+				<MessageImage
+					uri='file:///documents/server/file-id/image.png'
+					status='downloaded'
+					encrypted={false}
+					knownDimensions={{ width: 400, height: 300 }}
+				/>
+			</WidthAwareContext.Provider>
+		);
+
+		expect(UNSAFE_queryAllByType(ExpoImage)[0].props.style).toEqual({ width: 200, height: 150 });
+	});
 });

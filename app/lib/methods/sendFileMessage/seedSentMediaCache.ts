@@ -3,6 +3,7 @@ import { type IUser } from '~/definitions/IUser';
 import { copyToMediaCache } from '../handleMediaDownload';
 import { formatAttachmentUrl, toFileUri } from '../helpers/formatAttachmentUrl';
 import { getMediaTypeFromMimeType } from '../helpers/getMediaTypeFromMimeType';
+import { copyVideoThumbnail } from '../videoThumbnail';
 
 export const seedSentMediaCache = async ({
 	fileInfo,
@@ -19,10 +20,14 @@ export const seedSentMediaCache = async ({
 	if (!type) {
 		return;
 	}
-	await copyToMediaCache({
+	const pickedFileUri = toFileUri(fileInfo.path);
+	const cachedFileUri = await copyToMediaCache({
 		type,
 		mimeType: fileInfo.type,
 		urlToCache: formatAttachmentUrl(fileUrl, user.id ?? '', user.token ?? '', server),
-		sourceUri: toFileUri(fileInfo.path)
+		sourceUri: pickedFileUri
 	});
+	if (type === 'video' && cachedFileUri) {
+		await copyVideoThumbnail(pickedFileUri, cachedFileUri);
+	}
 };

@@ -2,7 +2,8 @@ jest.mock('expo-file-system/legacy', () => ({
 	documentDirectory: 'file:///documents/',
 	cacheDirectory: 'file:///cache/',
 	getInfoAsync: jest.fn(),
-	moveAsync: jest.fn()
+	moveAsync: jest.fn(),
+	copyAsync: jest.fn()
 }));
 
 jest.mock('expo-video-thumbnails', () => ({
@@ -45,7 +46,43 @@ describe('videoThumbnail', () => {
 		videoThumbnail = require('../videoThumbnail');
 		mockGetInfoAsync.mockResolvedValue({ exists: false });
 		mockMoveAsync.mockResolvedValue(undefined);
+		require('expo-file-system/legacy').copyAsync.mockResolvedValue(undefined);
 		mockGetThumbnailAsync.mockImplementation(() => Promise.resolve({ uri: 'file:///cache/frame.jpg' }));
+	});
+
+	it('gives the cached copy of a picked video the frame already taken from the picked file', async () => {
+		const pickedVideo = 'file:///picker/clip.mp4';
+		const pickedFrame = await loadThumbnail(pickedVideo);
+		mockGetThumbnailAsync.mockClear();
+
+		await videoThumbnail.copyVideoThumbnail(pickedVideo, VIDEO_A);
+
+		expect(require('expo-file-system/legacy').copyAsync).toHaveBeenCalledWith({
+			from: pickedFrame,
+			to: `${VIDEO_A}.thumbnail.jpg`
+		});
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+		expect(mockGetThumbnailAsync).not.toHaveBeenCalled();
+	});
+
+	it('copies no frame when the picked video has none yet', async () => {
+		await videoThumbnail.copyVideoThumbnail('file:///picker/clip.mp4', VIDEO_A);
+
+		expect(require('expo-file-system/legacy').copyAsync).not.toHaveBeenCalled();
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBeNull();
+	});
+
+	it('drops a copied frame when Clear cache runs during the copy', async () => {
+		await loadThumbnail('file:///picker/clip.mp4');
+		const copy = deferred<void>();
+		require('expo-file-system/legacy').copyAsync.mockReturnValueOnce(copy.promise);
+
+		const copying = videoThumbnail.copyVideoThumbnail('file:///picker/clip.mp4', VIDEO_A);
+		videoThumbnail.resetVideoThumbnails();
+		copy.resolve();
+		await copying;
+
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBeNull();
 	});
 
 	it('reuses the thumbnail on disk without extracting a frame', async () => {

@@ -7,6 +7,7 @@ import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import {
 	cancelDownload,
 	downloadMediaFile,
+	getCachedMediaUri,
 	getMediaCache,
 	isDownloadActive,
 	type MediaTypes,
@@ -79,19 +80,26 @@ export const useMediaAutoDownload = ({
 	const id = useMessageId();
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
-	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, 'to-download');
-	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(null);
-	const currentFile = fileOverrides ? { ...file, ...fileOverrides } : file;
 	const originalUrl = getOriginalURL(file);
 	const url = formatAttachmentUrl(
-		file.title_link || getFileProperty(currentFile, fileType, 'url'),
+		file.title_link || getFileProperty(file, fileType, 'url'),
 		user.id,
 		user.token,
 		baseUrl,
 		originalUrl
 	);
-	const isEncrypted = currentFile.e2e === 'pending';
 	const isPendingUpload = !!originalUrl && isLocalFileUri(originalUrl);
+	const [cachedUriAtMount] = useState(() =>
+		isPendingUpload || file.e2e === 'pending' || isImageBase64(url)
+			? null
+			: getCachedMediaUri({ type: fileType, mimeType: getFileProperty(file, fileType, 'type'), urlToCache: url })
+	);
+	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, cachedUriAtMount ? 'downloaded' : 'to-download');
+	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(
+		cachedUriAtMount ? { title_link: cachedUriAtMount } : null
+	);
+	const currentFile = fileOverrides ? { ...file, ...fileOverrides } : file;
+	const isEncrypted = currentFile.e2e === 'pending';
 
 	const resumeDownload = () => {
 		dispatchDownloadEvent('download_started');
@@ -167,6 +175,9 @@ export const useMediaAutoDownload = ({
 				await tryAutoDownload();
 			}
 		};
+		if (cachedUriAtMount) {
+			return;
+		}
 		if (fileType === 'image' && isImageBase64(url)) {
 			dispatchDownloadEvent('cache_hit');
 		} else if (isPendingUpload) {

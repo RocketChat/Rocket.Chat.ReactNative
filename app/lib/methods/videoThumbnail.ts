@@ -118,6 +118,19 @@ const resolveThumbnail = async (
 	);
 };
 
+export const copyVideoThumbnail = async (fromVideoUri: string, toVideoUri: string): Promise<void> => {
+	const source = entries.get(fromVideoUri);
+	if (source?.state !== 'ready' || entries.has(toVideoUri)) {
+		return;
+	}
+	const requestGeneration = cacheGeneration;
+	const thumbnailPath = getVideoThumbnailPath(toVideoUri);
+	await FileSystem.copyAsync({ from: source.uri, to: thumbnailPath });
+	if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {
+		setEntry(toVideoUri, { state: 'ready', uri: thumbnailPath });
+	}
+};
+
 export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 	const entry = entries.get(videoUri);
 	return entry?.state === 'ready' ? entry.uri : null;

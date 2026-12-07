@@ -2,6 +2,7 @@ import { makeDirectoryAsync } from 'expo-file-system/legacy';
 
 import { getMediaCache } from '../../handleMediaDownload';
 import { seedSentMediaCache } from '../seedSentMediaCache';
+import { copyVideoThumbnail } from '../../videoThumbnail';
 
 jest.mock('expo-file-system/legacy', () => ({
 	documentDirectory: 'file:///documents/',
@@ -46,6 +47,7 @@ jest.mock('expo-file-system', () => ({
 jest.mock('~/lib/store/auxStore', () => ({
 	store: { getState: () => ({ server: { server: 'https://server.com' }, settings: { FileUpload_ProtectFiles: true } }) }
 }));
+jest.mock('../../videoThumbnail', () => ({ copyVideoThumbnail: jest.fn(() => Promise.resolve()) }));
 jest.mock('~/lib/database', () => ({ __esModule: true, default: { active: {} } }));
 jest.mock('~/lib/encryption', () => ({ Encryption: {} }));
 jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn() }));
@@ -109,5 +111,19 @@ describe('seedSentMediaCache', () => {
 		).rejects.toBe(copyError);
 
 		expect(mockFiles.size).toBe(0);
+	});
+
+	it('hands the picked video frame to the cached copy', async () => {
+		await seedSentMediaCache({
+			fileInfo: { path: '/private/tmp/clip.mp4', type: 'video/mp4', size: 1 },
+			fileUrl: '/file-upload/file-id/clip.mp4',
+			server,
+			user
+		});
+
+		expect(copyVideoThumbnail).toHaveBeenCalledWith(
+			'file:///private/tmp/clip.mp4',
+			expect.stringMatching(/\/file-id\/clip\.mp4$/)
+		);
 	});
 });

@@ -10,7 +10,13 @@ import { setUser } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage';
-import { cancelDownload, downloadMediaFile, getMediaCache, isDownloadActive } from '~/lib/methods/handleMediaDownload';
+import {
+	cancelDownload,
+	downloadMediaFile,
+	getCachedMediaUri,
+	getMediaCache,
+	isDownloadActive
+} from '~/lib/methods/handleMediaDownload';
 import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
 import { emitter } from '~/lib/methods/helpers/emitter';
@@ -22,6 +28,7 @@ jest.mock('~/lib/store/auxStore', () => ({
 
 jest.mock('~/lib/methods/handleMediaDownload', () => ({
 	downloadMediaFile: jest.fn(),
+	getCachedMediaUri: jest.fn(),
 	getMediaCache: jest.fn(),
 	isDownloadActive: jest.fn(),
 	cancelDownload: jest.fn()
@@ -110,6 +117,7 @@ describe('useMediaAutoDownload', () => {
 		mockGetState.mockReturnValue({ settings: { FileUpload_ProtectFiles: false } });
 		mockIsImageBase64.mockReturnValue(false);
 		mockGetMediaCache.mockResolvedValue({ exists: false });
+		(getCachedMediaUri as jest.Mock).mockReturnValue(null);
 		mockIsDownloadActive.mockReturnValue(false);
 		mockFetchAutoDownloadEnabled.mockReturnValue(false);
 		mockDownloadMediaFile.mockResolvedValue('file://downloaded');
@@ -182,6 +190,28 @@ describe('useMediaAutoDownload', () => {
 			await flushMount();
 			expect(mockGetMediaCache).toHaveBeenCalled();
 			expect(result.current.status).toBe('to-download');
+		});
+
+		it('shows a file already in the media cache on the first render, without checking again or downloading', () => {
+			(getCachedMediaUri as jest.Mock).mockReturnValue('file://cache/sent.png');
+			const { result } = renderMediaHook({ file: { image_url: '/file-upload/file-id/sent.png', image_type: 'image/png' } });
+
+			expect(result.current.status).toBe('downloaded');
+			expect(result.current.currentFile.title_link).toBe('file://cache/sent.png');
+			expect(getCachedMediaUri).toHaveBeenCalledWith(
+				expect.objectContaining({ type: 'image', mimeType: 'image/png', urlToCache: result.current.url })
+			);
+			expect(mockGetMediaCache).not.toHaveBeenCalled();
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
+		it('does not take an encrypted file from the media cache at mount', async () => {
+			(getCachedMediaUri as jest.Mock).mockReturnValue('file://cache/sent.png');
+			const { result } = renderMediaHook({ file: { image_url: '/img', e2e: 'pending' } });
+			await flushMount();
+
+			expect(getCachedMediaUri).not.toHaveBeenCalled();
+			expect(result.current.status).not.toBe('downloaded');
 		});
 
 		it('marks the file downloaded and updates title_link when a non-encrypted cache exists', async () => {
