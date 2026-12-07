@@ -69,14 +69,17 @@ ANCHORS=(
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (result?.exists && !isEncrypted) {"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isCached = await checkCache();"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|const isPendingUpload = !!originalUrl && isLocalFileUri(originalUrl);"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|} else if (isPendingUpload) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|if (cachedUriAtMount || isPendingUpload) {"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|const currentFile = isPendingUpload ? { ...file, title_link: url } : { ...file, ...fileOverrides };"
 	"app/lib/methods/handleMediaDownload.ts|downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {"
 	"app/lib/methods/handleMediaDownload.ts|const file = await getFileInfoAsync(filePath);"
 	"app/lib/methods/handleMediaDownload.ts|await FileSystem.deleteAsync(path, { idempotent: true });"
 	"app/lib/methods/helpers/formatAttachmentUrl.ts|export const toFileUri = (path: string): string => (path.startsWith('/') ? \`file://\${path}\` : path);"
 	"app/views/RoomView/List/uploadToTempMessage.ts|const uri = toFileUri(upload.path);"
-	"app/lib/methods/sendFileMessage/performUpload.ts|if (!isEncrypted && uploadedFile.url) {"
-	"app/lib/methods/sendFileMessage/performUpload.ts|await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(log);"
+	"app/lib/methods/sendFileMessage/performUpload.ts|!isEncrypted && uploadedFile.url"
+	"app/lib/methods/sendFileMessage/performUpload.ts|? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {"
+	"app/lib/methods/sendFileMessage/performUpload.ts|await saveUploadedFile(record, { fileId: uploadedFile._id, cachedFileUri });"
+	"app/views/RoomView/List/uploadToTempMessage.ts|...(upload.cachedFileUri ? { title_link: upload.cachedFileUri } : {})"
 	"app/lib/methods/sendFileMessage/sendFileMessageV2.ts|isEncrypted: !!fileContent,"
 	"app/lib/methods/sendFileMessage/sendFileMessage.ts|getUploadedFile: ({ message }) => (message?.file ? { _id: message.file._id } : undefined),"
 	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|urlToCache: formatAttachmentUrl(fileUrl, user.id ?? '', user.token ?? '', server),"
@@ -84,11 +87,12 @@ ANCHORS=(
 	"app/lib/methods/handleMediaDownload.ts|await partialFile.move(new File(filePath), { overwrite: true });"
 	"app/lib/methods/handleMediaDownload.ts|return new File(filePath).exists ? filePath : null;"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|isPendingUpload || file.e2e === 'pending' || isImageBase64(url)"
-	"app/containers/message/hooks/useMediaAutoDownload.tsx|const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, cachedUriAtMount ? 'downloaded' : 'to-download');"
+	"app/containers/message/hooks/useMediaAutoDownload.tsx|cachedUriAtMount || isPendingUpload ? 'downloaded' : 'to-download'"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|cachedUriAtMount ? { title_link: cachedUriAtMount } : null"
 	"app/lib/methods/videoThumbnail.ts|if (source?.state !== 'ready' || entries.has(toVideoUri)) {"
 	"app/lib/methods/videoThumbnail.ts|if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {"
 	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|await copyVideoThumbnail(pickedFileUri, cachedFileUri);"
+	"app/lib/methods/videoThumbnail.ts|setEntry(toVideoUri, { state: 'ready', uri: source.uri });"
 	"app/views/RoomView/List/uploadToTempMessage.ts|return { ...base, video_url: uri, video_type: upload.type, video_size: upload.size };"
 	"app/lib/methods/clearCache.ts|await deleteMediaFiles(server);"
 	"app/lib/methods/clearCache.ts|resetVideoThumbnails();"
@@ -114,8 +118,8 @@ check_anchors() {
 		STATUS=1
 	fi
 
-	if ! grep -A1 -F "} else if (isPendingUpload) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "updateCurrentFile(url);"; then
-		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a pending upload no longer goes straight to updateCurrentFile(url)"
+	if ! grep -A1 -F "if (cachedUriAtMount || isPendingUpload) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "return;"; then
+		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a pending upload no longer skips the cache check and the download"
 		STATUS=1
 	fi
 }
