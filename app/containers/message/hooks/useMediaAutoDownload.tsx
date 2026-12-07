@@ -50,7 +50,13 @@ const getOriginalURL = (file: IAttachment): string | null => {
 	return null;
 };
 
-export type TDownloadEvent = 'download_started' | 'download_succeeded' | 'download_failed' | 'download_canceled' | 'cache_hit';
+export type TDownloadEvent =
+	| 'download_started'
+	| 'download_succeeded'
+	| 'download_failed'
+	| 'download_canceled'
+	| 'cache_hit'
+	| 'source_changed';
 
 export const downloadStatusReducer = (state: TDownloadState, event: TDownloadEvent): TDownloadState => {
 	switch (event) {
@@ -61,6 +67,7 @@ export const downloadStatusReducer = (state: TDownloadState, event: TDownloadEve
 			return 'downloaded';
 		case 'download_failed':
 		case 'download_canceled':
+		case 'source_changed':
 			return 'to-download';
 		default:
 			return state;
@@ -89,18 +96,25 @@ export const useMediaAutoDownload = ({
 		originalUrl
 	);
 	const isPendingUpload = !!originalUrl && isLocalFileUri(originalUrl);
-	const [cachedUriAtMount] = useState(() =>
+	const lookUpCachedUri = () =>
 		isPendingUpload || file.e2e === 'pending' || isImageBase64(url)
 			? null
-			: getCachedMediaUri({ type: fileType, mimeType: getFileProperty(file, fileType, 'type'), urlToCache: url })
-	);
+			: getCachedMediaUri({ type: fileType, mimeType: getFileProperty(file, fileType, 'type'), urlToCache: url });
+	const [source, setSource] = useState(() => ({ originalUrl, cachedUri: lookUpCachedUri() }));
 	const [status, dispatchDownloadEvent] = useReducer(
 		downloadStatusReducer,
-		cachedUriAtMount || isPendingUpload ? 'downloaded' : 'to-download'
+		source.cachedUri || isPendingUpload ? 'downloaded' : 'to-download'
 	);
 	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(
-		cachedUriAtMount ? { title_link: cachedUriAtMount } : null
+		source.cachedUri ? { title_link: source.cachedUri } : null
 	);
+	if (source.originalUrl !== originalUrl) {
+		const cachedUri = lookUpCachedUri();
+		setSource({ originalUrl, cachedUri });
+		setFileOverrides(cachedUri ? { title_link: cachedUri } : null);
+		dispatchDownloadEvent(cachedUri || isPendingUpload ? 'cache_hit' : 'source_changed');
+	}
+	const isSourceReady = !!source.cachedUri || isPendingUpload;
 	const currentFile = isPendingUpload ? { ...file, title_link: url } : { ...file, ...fileOverrides };
 	const isEncrypted = currentFile.e2e === 'pending';
 
@@ -178,7 +192,7 @@ export const useMediaAutoDownload = ({
 				await tryAutoDownload();
 			}
 		};
-		if (cachedUriAtMount || isPendingUpload) {
+		if (isSourceReady) {
 			return;
 		}
 		if (fileType === 'image' && isImageBase64(url)) {
@@ -190,7 +204,7 @@ export const useMediaAutoDownload = ({
 		return () => {
 			emitter.off(`downloadMedia${url}`, downloadMediaListener);
 		};
-	}, []);
+	}, [originalUrl, isSourceReady]);
 
 	const onPress = () => {
 		if (status === 'loading') {

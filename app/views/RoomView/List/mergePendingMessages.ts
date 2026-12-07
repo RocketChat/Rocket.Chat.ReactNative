@@ -34,22 +34,14 @@ const mergeByTs = (failed: TAnyMessageModel[], rows: TAnyMessageModel[]): TAnyMe
 
 const UPLOADED_FILE_ID = /\/file-upload\/([^/]+)\//;
 
-const getUploadedFileId = (message: TAnyMessageModel): string | undefined => message.file?._id;
+export const getUploadedFileId = (message: TAnyMessageModel): string | undefined => message.file?._id;
 
-const collectSentFileIds = (rows: TAnyMessageModel[]): Set<string> => {
-	const fileIds = new Set<string>();
-	rows.forEach(row =>
-		row.attachments?.forEach(({ title_link, image_url, video_url, audio_url }) =>
-			[title_link, image_url, video_url, audio_url].forEach(url => {
-				const fileId = url?.match(UPLOADED_FILE_ID)?.[1];
-				if (fileId) {
-					fileIds.add(fileId);
-				}
-			})
-		)
+export const getSentFileIds = (message: TAnyMessageModel): string[] =>
+	(message.attachments ?? []).flatMap(({ title_link, image_url, video_url, audio_url }) =>
+		[title_link, image_url, video_url, audio_url].flatMap(url => url?.match(UPLOADED_FILE_ID)?.[1] ?? [])
 	);
-	return fileIds;
-};
+
+const collectSentFileIds = (rows: TAnyMessageModel[]): Set<string> => new Set(rows.flatMap(getSentFileIds));
 
 const withoutSent = ({ sending, failed }: IPendingMessages, rows: TAnyMessageModel[]): IPendingMessages => {
 	if (![...sending, ...failed].some(getUploadedFileId)) {

@@ -52,7 +52,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 		if (file.image_url) {
 			return (
 				<Image
-					key={file.image_url}
+					key={`image-${index}`}
 					file={file}
 					showAttachment={showAttachment}
 					author={author}

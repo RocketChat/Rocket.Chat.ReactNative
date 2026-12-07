@@ -1,4 +1,5 @@
 import { act, render } from '@testing-library/react-native';
+import { of } from 'rxjs';
 
 import database from '~/lib/database';
 import { createObservableRecord } from '../testUtils/observableDatabase';
@@ -43,13 +44,19 @@ jest.mock('react-redux', () => ({
 	useDispatch: () => jest.fn()
 }));
 const mockMessage = jest.fn();
-jest.mock('~/containers/message', () => ({
-	__esModule: true,
-	default: (props: unknown) => {
+const mockMessageMount = jest.fn();
+const mockUploadStatus = jest.fn();
+jest.mock('~/containers/message', () => {
+	const { useContext, useState } = require('react');
+	const { UploadStatusContext } = require('~/containers/message/components/UploadStatus');
+	const MockMessage = (props: unknown) => {
+		useState(mockMessageMount);
+		mockUploadStatus(useContext(UploadStatusContext));
 		mockMessage(props);
 		return null;
-	}
-}));
+	};
+	return { __esModule: true, default: MockMessage };
+});
 jest.mock('../LoadMore', () => ({ __esModule: true, default: () => null }));
 
 const mockGet = database.active.get as jest.Mock;
@@ -124,6 +131,34 @@ describe('MessageRow', () => {
 		act(() => emit(sub));
 		expect(mockMessage).toHaveBeenCalledTimes(2);
 		expect(mockMessage).toHaveBeenLastCalledWith(expect.objectContaining({ threadBadgeColor: undefined }));
+		cleanup();
+	});
+
+	it('keeps the message mounted when its upload row turns into the sent row', async () => {
+		setupObserve();
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: { id: 'sub-1', rid: 'rid-1', t: 'c' } as any });
+		const cleanup = observeRoom('rid-1', store);
+		await act(async () => {});
+		const temp: any = { id: 'upload-1', ts: new Date('2024-01-01T10:00:00Z'), u: { _id: 'author-1' } };
+		const sent: any = { id: 'msg-1', ts: new Date('2024-01-01T10:00:01Z'), u: { _id: 'author-1' } };
+		const upload: any = { id: 'upload-1', progress: 40, error: false, observe: () => of({ progress: 40 }) };
+		const onLongPress = jest.fn();
+		const renderRow = (props: { item: any; upload?: any }) => (
+			<RoomStoreContext.Provider value={store}>
+				<RoomScreenContext.Provider value={{ loading: false, lastSeen: null, clearLastSeen: jest.fn() }}>
+					<MessageRow previousItem={undefined as any} onLongPress={onLongPress} {...props} />
+				</RoomScreenContext.Provider>
+			</RoomStoreContext.Provider>
+		);
+
+		const { rerender } = render(renderRow({ item: temp, upload }));
+		expect(mockUploadStatus).toHaveBeenLastCalledWith(expect.objectContaining({ progress: 40, error: false }));
+		expect(mockMessage).toHaveBeenLastCalledWith(expect.not.objectContaining({ onLongPress }));
+
+		rerender(renderRow({ item: sent }));
+		expect(mockUploadStatus).toHaveBeenLastCalledWith(null);
+		expect(mockMessage).toHaveBeenLastCalledWith(expect.objectContaining({ item: sent, onLongPress }));
+		expect(mockMessageMount).toHaveBeenCalledTimes(1);
 		cleanup();
 	});
 });

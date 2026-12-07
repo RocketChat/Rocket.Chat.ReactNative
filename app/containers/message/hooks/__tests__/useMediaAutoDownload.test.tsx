@@ -193,6 +193,33 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.currentFile.title_link).toBe('file:///documents/file-id/pic.jpg');
 		});
 
+		it('keeps the cached copy when a pending upload turns into the sent file', async () => {
+			const { result, rerender } = renderMediaHook({
+				file: { image_url: 'file:///tmp/pic.jpg', title_link: 'file:///documents/file-id/pic.jpg' },
+				author: { _id: USER.id }
+			});
+			(getCachedMediaUri as jest.Mock).mockReturnValue('file:///documents/file-id/pic.jpg');
+
+			rerender({ file: { image_url: '/file-upload/file-id/pic.jpg' }, author: { _id: USER.id } });
+			await flushMount();
+
+			expect(result.current.status).toBe('downloaded');
+			expect(result.current.currentFile.title_link).toBe('file:///documents/file-id/pic.jpg');
+			expect(mockGetMediaCache).not.toHaveBeenCalled();
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
+		it('downloads the sent file when a pending upload turns into a file missing from the media cache', async () => {
+			const { result, rerender } = renderMediaHook({ file: { image_url: 'file:///tmp/pic.jpg' }, author: { _id: USER.id } });
+
+			rerender({ file: { image_url: '/file-upload/file-id/pic.jpg' }, author: { _id: USER.id } });
+
+			await waitFor(() => expect(result.current.currentFile.title_link).toBe('file://downloaded'));
+			expect(mockDownloadMediaFile).toHaveBeenCalledWith(
+				expect.objectContaining({ downloadUrl: result.current.url, type: 'image' })
+			);
+		});
+
 		it('checks the cache for a sent file whose saved local path may be gone', async () => {
 			mockGetMediaCache.mockResolvedValue({ exists: false });
 			const { result } = renderMediaHook({
