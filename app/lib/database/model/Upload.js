@@ -38,6 +38,8 @@ export default class Upload extends Model {
 
 	@field('height') height;
 
+	@field('file_id') fileId;
+
 	asPlain() {
 		return {
 			id: this.id,

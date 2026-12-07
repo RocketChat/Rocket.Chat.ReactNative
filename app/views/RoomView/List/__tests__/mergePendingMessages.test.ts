@@ -1,8 +1,15 @@
+import { type IAttachment } from '~/definitions/IAttachment';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { mergePendingMessages } from '../mergePendingMessages';
 
 const at = (id: string, minute: number): TAnyMessageModel =>
 	({ id, ts: new Date(Date.UTC(2026, 0, 1, 12, minute)) }) as TAnyMessageModel;
+
+const uploadOf = (id: string, minute: number, fileId: string): TAnyMessageModel =>
+	({ ...at(id, minute), file: { _id: fileId } }) as TAnyMessageModel;
+
+const sentWith = (id: string, minute: number, attachment: IAttachment): TAnyMessageModel =>
+	({ ...at(id, minute), attachments: [attachment] }) as TAnyMessageModel;
 
 const ids = (messages: TAnyMessageModel[]) => messages.map(message => message.id);
 
@@ -56,5 +63,29 @@ describe('mergePendingMessages', () => {
 			'sending',
 			'failed'
 		]);
+	});
+
+	it('drops an upload once its sent message is in the window, in the same list', () => {
+		const sending = [uploadOf('upload-1', 3, 'file-1')];
+		const rows = [sentWith('sent', 4, { title_link: '/file-upload/file-1/pic.jpg' }), at('a', 1)];
+
+		expect(ids(mergePendingMessages({ sending, failed: [] }, rows))).toEqual(['sent', 'a']);
+	});
+
+	it('matches a sent message by its media url when its title link points at the downloaded copy', () => {
+		const failed = [uploadOf('upload-1', 2, 'file-1')];
+		const rows = [
+			sentWith('sent', 4, { title_link: 'file:///documents/pic.jpg', video_url: '/file-upload/file-1/clip.mp4' }),
+			at('a', 1)
+		];
+
+		expect(ids(mergePendingMessages({ sending: [], failed }, rows))).toEqual(['sent', 'a']);
+	});
+
+	it('keeps uploads whose file is not in any sent message', () => {
+		const sending = [uploadOf('upload-2', 3, 'file-2'), at('upload-1', 2)];
+		const rows = [sentWith('sent', 4, { title_link: '/file-upload/file-1/pic.jpg' })];
+
+		expect(ids(mergePendingMessages({ sending, failed: [] }, rows))).toEqual(['upload-2', 'upload-1', 'sent']);
 	});
 });

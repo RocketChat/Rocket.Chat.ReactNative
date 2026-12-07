@@ -3,7 +3,9 @@ import { copyAsync } from 'expo-file-system/legacy';
 
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { cancelUpload, getUploadPath, isUploadActive, markStaleUploadsAsError, uploadQueue } from '../utils';
+import { cancelUpload, getUploadPath, isUploadActive, settleInactiveUploads, uploadQueue } from '../utils';
+import { hasFileMessage, waitForFileMessage } from '../fileMessage';
+import { seedSentMediaCache } from '../seedSentMediaCache';
 import fetch from '../../helpers/fetch';
 
 type UploadRow = {
@@ -11,6 +13,7 @@ type UploadRow = {
 	path: string;
 	error: boolean;
 	progress: number;
+	fileId?: string | null;
 	update: (change: (row: UploadRow) => void) => Promise<void>;
 	destroyPermanently: () => Promise<void>;
 };
@@ -21,7 +24,11 @@ const mockRows = new Map<string, UploadRow>();
 const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 
-jest.mock('../waitForSentMessage', () => ({ waitForSentMessage: jest.fn(() => Promise.resolve()) }));
+jest.mock('../fileMessage', () => ({
+	hasFileMessage: jest.fn(() => Promise.resolve(false)),
+	waitForFileMessage: jest.fn(() => Promise.resolve(false))
+}));
+jest.mock('../seedSentMediaCache', () => ({ seedSentMediaCache: jest.fn(() => Promise.resolve()) }));
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
@@ -111,6 +118,8 @@ beforeEach(() => {
 	mockCancelledSends.length = 0;
 	Object.keys(uploadQueue).forEach(key => delete uploadQueue[key]);
 	(Alert.alert as jest.Mock).mockClear();
+	(fetch as jest.Mock).mockClear();
+	(seedSentMediaCache as jest.Mock).mockClear();
 	jest.spyOn(console, 'error').mockImplementation(() => {});
 	jest.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -238,13 +247,45 @@ describe.each([
 		const sent = send(rid, { ...file(), path: sharedPath }, undefined, server, user);
 		await flush();
 		const row = mockRows.get(getUploadPath(sharedPath, rid));
-		await markStaleUploadsAsError([{ ...row, path: sharedPath } as any], rid);
+		await settleInactiveUploads([{ ...row, path: sharedPath } as any], rid);
 		expect(row?.error).toBe(false);
 
 		finishCopy();
 		await flush();
 		latestSend().resolve(acceptedResponse);
 		await expect(sent).resolves.toBeUndefined();
+	});
+
+	it('ignores Try again while the same upload is still running', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+
+		const retry = send(rid, file(), undefined, server, user, true);
+		const secondTap = send(rid, file(), undefined, server, user, true);
+		await expect(secondTap).resolves.toBeUndefined();
+		await flush();
+		expect(mockSends).toHaveLength(2);
+		expect(Alert.alert).not.toHaveBeenCalled();
+
+		latestSend().resolve(acceptedResponse);
+		await expect(retry).resolves.toBeUndefined();
+	});
+
+	it('removes a failed upload on Try again when its sent message is already stored, without sending it again', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 500 });
+		await expect(first).rejects.toEqual({ status: 500 });
+		mockRows.get(uploadPath)!.fileId = 'file-id';
+		(hasFileMessage as jest.Mock).mockResolvedValueOnce(true);
+
+		await expect(send(rid, file(), undefined, server, user, true)).resolves.toBeUndefined();
+
+		expect(hasFileMessage).toHaveBeenCalledWith(expect.anything(), { rid, fileId: 'file-id' });
+		expect(mockSends).toHaveLength(1);
+		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {
@@ -266,6 +307,46 @@ describe.each([
 });
 
 describe('sendFileMessageV2 confirm step', () => {
+	it('stores the uploaded file id and fills the media cache before confirming', async () => {
+		let fileIdAtConfirm: string | null | undefined;
+		(fetch as jest.Mock).mockImplementationOnce(() => {
+			fileIdAtConfirm = mockRows.get(uploadPath)?.fileId;
+			return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+		});
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
+		await expect(sent).resolves.toBeUndefined();
+
+		expect(fileIdAtConfirm).toBe('file-id');
+		expect(seedSentMediaCache).toHaveBeenCalledWith(
+			expect.objectContaining({ fileUrl: '/file-upload/file-id/pic.jpg', server, user })
+		);
+		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), rid, 'file-id');
+	});
+
+	it('does not confirm a file whose upload was cancelled once its bytes were sent', async () => {
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		await cancelUpload(mockRows.get(uploadPath) as any, rid);
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(fetch).not.toHaveBeenCalled();
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('removes the row instead of failing it when the confirmation errors but the message arrives', async () => {
+		(fetch as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+		(waitForFileMessage as jest.Mock).mockResolvedValueOnce(true);
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
 	it('marks the row failed when the server rejects the media confirmation', async () => {
 		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });
 		const sent = sendFileMessageV2(rid, file(), undefined, server, user);

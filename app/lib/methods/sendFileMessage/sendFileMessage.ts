@@ -11,15 +11,16 @@ export async function sendFileMessage(
 	tmid: string | undefined,
 	server: string,
 	user: Partial<Pick<IUser, 'id' | 'token'>>,
-	isForceTryAgain?: boolean
+	isRetry?: boolean
 ): Promise<void> {
 	fileInfo.rid = rid;
 	await performUpload<TRoomsUploadResponse>({
 		rid,
 		fileInfo,
 		tmid,
+		server,
 		user,
-		isForceTryAgain,
+		isRetry,
 		prepareRequest: async () => {
 			const fileUri = await copyFileToCacheDirectoryIfNeeded(fileInfo.path, fileInfo.name);
 
@@ -44,7 +45,9 @@ export async function sendFileMessage(
 			return {
 				url: `${server}/api/v1/rooms.upload/${rid}`,
 				formData,
-				confirm: response => Promise.resolve(response.message?._id)
+				isEncrypted: false,
+				getUploadedFile: ({ message }) => (message?.file ? { _id: message.file._id } : undefined),
+				confirm: () => Promise.resolve()
 			};
 		}
 	});

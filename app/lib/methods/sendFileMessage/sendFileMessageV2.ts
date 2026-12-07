@@ -1,6 +1,6 @@
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 import { type IUser } from '~/definitions/IUser';
-import { type TRoomsMediaResponse, type TRoomsUploadResponse } from '~/definitions/rest/v1/rooms';
+import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
 import { Encryption } from '~/lib/encryption';
 import { copyFileToCacheDirectoryIfNeeded } from './utils';
 import { performUpload } from './performUpload';
@@ -13,14 +13,15 @@ export async function sendFileMessageV2(
 	tmid: string | undefined,
 	server: string,
 	user: Partial<Pick<IUser, 'id' | 'token'>>,
-	isForceTryAgain?: boolean
+	isRetry?: boolean
 ): Promise<void> {
 	await performUpload<TRoomsMediaResponse>({
 		rid,
 		fileInfo,
 		tmid,
+		server,
 		user,
-		isForceTryAgain,
+		isRetry,
 		prepareRequest: async headers => {
 			const { file, getContent, fileContent } = await Encryption.encryptFile(rid, fileInfo);
 			const fileUri = await copyFileToCacheDirectoryIfNeeded(file.path, file.name);
@@ -33,6 +34,8 @@ export async function sendFileMessageV2(
 			return {
 				url: `${server}/api/v1/rooms.media/${rid}`,
 				formData,
+				isEncrypted: !!fileContent,
+				getUploadedFile: response => response.file,
 				confirm: async response => {
 					const content = getContent ? await getContent(response.file._id, response.file.url) : undefined;
 					const confirmResponse = await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {
@@ -49,8 +52,6 @@ export async function sendFileMessageV2(
 					if (!confirmResponse.ok) {
 						throw new Error(`rooms.mediaConfirm failed with status ${confirmResponse.status}`);
 					}
-					const confirmed: TRoomsUploadResponse = await confirmResponse.json();
-					return confirmed.message?._id;
 				}
 			};
 		}

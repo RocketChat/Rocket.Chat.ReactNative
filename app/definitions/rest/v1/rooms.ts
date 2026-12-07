@@ -86,5 +86,5 @@ export type TRoomsMediaResponse = {
 };
 
 export type TRoomsUploadResponse = {
-	message?: { _id: string };
+	message?: Pick<IMessage, '_id' | 'file'>;
 };

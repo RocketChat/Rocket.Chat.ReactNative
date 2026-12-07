@@ -2,21 +2,16 @@ import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage';
 import { type IUpload } from '~/definitions/IUpload';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
+import { getMediaTypeFromMimeType } from '~/lib/methods/helpers/getMediaTypeFromMimeType';
+import { toFileUri } from '~/lib/methods/helpers/formatAttachmentUrl';
 
 const APP_START_TIME = new Date();
-
-const toFileUri = (path: string): string => (path.startsWith('/') ? `file://${path}` : path);
-
-const getMediaKind = (type?: string): 'image' | 'video' | 'audio' | null => {
-	const kind = type?.split('/')[0];
-	return kind === 'image' || kind === 'video' || kind === 'audio' ? kind : null;
-};
 
 const toAttachment = (upload: IUpload): IAttachment => {
 	const uri = toFileUri(upload.path);
 	const base: IAttachment = { title: upload.name, description: upload.description, size: upload.size };
 
-	switch (getMediaKind(upload.type)) {
+	switch (getMediaTypeFromMimeType(upload.type)) {
 		case 'image':
 			return {
 				...base,
@@ -45,5 +40,6 @@ export const uploadToTempMessage = (upload: IUpload & { id: string }, author: IU
 		u: author,
 		status: messagesStatus.TEMP,
 		unread: true,
-		attachments: [toAttachment(upload)]
+		attachments: [toAttachment(upload)],
+		...(upload.fileId ? { file: { _id: upload.fileId } } : {})
 	}) as unknown as TAnyMessageModel;

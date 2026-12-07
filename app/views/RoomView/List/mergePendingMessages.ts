@@ -32,7 +32,39 @@ const mergeByTs = (failed: TAnyMessageModel[], rows: TAnyMessageModel[]): TAnyMe
 	return [...merged, ...visibleFailed.slice(failedIndex)];
 };
 
-export const mergePendingMessages = ({ sending, failed }: IPendingMessages, rows: TAnyMessageModel[]): TAnyMessageModel[] => {
+const UPLOADED_FILE_ID = /\/file-upload\/([^/]+)\//;
+
+const getUploadedFileId = (message: TAnyMessageModel): string | undefined => message.file?._id;
+
+const collectSentFileIds = (rows: TAnyMessageModel[]): Set<string> => {
+	const fileIds = new Set<string>();
+	rows.forEach(row =>
+		row.attachments?.forEach(({ title_link, image_url, video_url, audio_url }) =>
+			[title_link, image_url, video_url, audio_url].forEach(url => {
+				const fileId = url?.match(UPLOADED_FILE_ID)?.[1];
+				if (fileId) {
+					fileIds.add(fileId);
+				}
+			})
+		)
+	);
+	return fileIds;
+};
+
+const withoutSent = ({ sending, failed }: IPendingMessages, rows: TAnyMessageModel[]): IPendingMessages => {
+	if (![...sending, ...failed].some(getUploadedFileId)) {
+		return { sending, failed };
+	}
+	const sentFileIds = collectSentFileIds(rows);
+	const isUnsent = (message: TAnyMessageModel) => {
+		const fileId = getUploadedFileId(message);
+		return !fileId || !sentFileIds.has(fileId);
+	};
+	return { sending: sending.filter(isUnsent), failed: failed.filter(isUnsent) };
+};
+
+export const mergePendingMessages = (pendingMessages: IPendingMessages, rows: TAnyMessageModel[]): TAnyMessageModel[] => {
+	const { sending, failed } = withoutSent(pendingMessages, rows);
 	const withFailed = mergeByTs(failed, rows);
 	return sending.length ? [...sending, ...withFailed] : withFailed;
 };

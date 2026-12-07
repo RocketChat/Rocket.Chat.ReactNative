@@ -4,8 +4,10 @@ import { createProgressWriter } from '../utils';
 
 const mockWrite = jest.fn((work: () => Promise<void>) => work());
 
-jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
-jest.mock('~/i18n', () => ({ t: (k: string) => k }));
+jest.mock('../fileMessage', () => ({
+	hasFileMessage: jest.fn(() => Promise.resolve(false)),
+	waitForFileMessage: jest.fn(() => Promise.resolve(false))
+}));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }));

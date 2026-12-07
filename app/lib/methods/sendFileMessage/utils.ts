@@ -1,13 +1,12 @@
 import { type Database } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
-import { Alert } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { type IUpload, type TUploadModel } from '~/definitions/IUpload';
-import i18n from '~/i18n';
 import database from '~/lib/database';
 import log from '../helpers/log';
 import { type IFileUpload } from '../helpers/fileUpload/definitions';
+import { hasFileMessage, waitForFileMessage } from './fileMessage';
 
 export interface IUploadAttempt {
 	start: (upload: IFileUpload) => void;
@@ -59,9 +58,24 @@ export async function cancelUpload(item: TUploadModel, rid: string): Promise<voi
 	}
 }
 
-export const markStaleUploadsAsError = async (uploads: TUploadModel[], rid: string): Promise<void> => {
-	const staleUploads = uploads.filter(upload => !upload.error && !isUploadActive(upload.path, rid));
-	await Promise.all(staleUploads.map(markUploadAsError));
+export const destroyUploadRecord = (uploadRecord: TUploadModel): Promise<void> =>
+	database.active.write(async () => {
+		await uploadRecord.destroyPermanently();
+	});
+
+const settleInactiveUpload = async (upload: TUploadModel, rid: string): Promise<void> => {
+	if (await waitForFileMessage(database.active, rid, upload.fileId)) {
+		await destroyUploadRecord(upload);
+		return;
+	}
+	if (!upload.error && !isUploadActive(upload.path, rid)) {
+		await markUploadAsError(upload);
+	}
+};
+
+export const settleInactiveUploads = async (uploads: TUploadModel[], rid: string): Promise<void> => {
+	const inactiveUploads = uploads.filter(upload => !isUploadActive(upload.path, rid));
+	await Promise.all(inactiveUploads.map(upload => settleInactiveUpload(upload, rid).catch(log)));
 };
 
 export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, isCancelled: () => boolean) => {
@@ -84,6 +98,13 @@ export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, i
 	};
 };
 
+export const saveUploadedFileId = (uploadRecord: TUploadModel, fileId: string): Promise<void> =>
+	database.active.write(async () => {
+		await uploadRecord.update(u => {
+			u.fileId = fileId;
+		});
+	});
+
 export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
 	database.active
 		.write(async () => {
@@ -93,62 +114,64 @@ export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
 		})
 		.catch(log);
 
+const findUploadRecord = async (uploadPath: string): Promise<TUploadModel | null> => {
+	try {
+		return await database.active.get('uploads').find(uploadPath);
+	} catch {
+		return null;
+	}
+};
+
+const resetUploadRecord = async (uploadRecord: TUploadModel, fileInfo: IUpload, tmid: string | undefined): Promise<void> => {
+	await database.active.write(async () => {
+		await uploadRecord.update(u => {
+			u.error = false;
+			u.progress = 0;
+			u.fileId = null;
+			u.ts = new Date();
+			u.tmid = tmid;
+			u.msg = fileInfo.msg;
+			u.description = fileInfo.description;
+			u.width = fileInfo.width;
+			u.height = fileInfo.height;
+		});
+	});
+};
+
 export const createUploadRecord = async ({
 	rid,
 	fileInfo,
-	tmid,
-	isForceTryAgain
+	tmid
 }: {
 	rid: string;
 	fileInfo: IUpload;
 	tmid: string | undefined;
-	isForceTryAgain?: boolean;
-}) => {
+}): Promise<TUploadModel | null> => {
 	const db = database.active;
-	const uploadsCollection = db.get('uploads');
 	const uploadPath = getUploadPath(fileInfo.path, rid);
-	let uploadRecord: TUploadModel | null = null;
-	try {
-		uploadRecord = await uploadsCollection.find(uploadPath);
-		if (uploadRecord.id) {
-			if (isUploadActive(fileInfo.path, rid) && !isForceTryAgain) {
-				Alert.alert(i18n.t('FileUpload_Error'), i18n.t('Upload_in_progress'));
-				return [null, null];
-			}
-			// Record left behind by a crashed or failed upload: reset and reuse it.
-			await db.write(async () => {
-				await uploadRecord?.update(u => {
-					u.error = false;
-					u.progress = 0;
-					u.ts = new Date();
-					u.tmid = tmid;
-					u.msg = fileInfo.msg;
-					u.description = fileInfo.description;
-					u.width = fileInfo.width;
-					u.height = fileInfo.height;
-				});
-			});
+	const existingRecord = await findUploadRecord(uploadPath);
+	if (existingRecord) {
+		if (existingRecord.fileId && (await hasFileMessage(db, { rid, fileId: existingRecord.fileId }))) {
+			await destroyUploadRecord(existingRecord);
+			return null;
 		}
-	} catch (error) {
-		try {
-			await db.write(async () => {
-				uploadRecord = await uploadsCollection.create(u => {
-					u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
-					Object.assign(u, fileInfo);
-					u.ts = new Date();
-					if (tmid) {
-						u.tmid = tmid;
-					}
-					if (u.subscription) {
-						u.subscription.id = rid;
-					}
-				});
-			});
-		} catch (e) {
-			throw e;
-		}
+		await resetUploadRecord(existingRecord, fileInfo, tmid);
+		return existingRecord;
 	}
-	return [uploadPath, uploadRecord] as const;
+	const uploadsCollection = db.get('uploads');
+	return db.write(() =>
+		uploadsCollection.create((u: TUploadModel) => {
+			u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
+			Object.assign(u, fileInfo);
+			u.ts = new Date();
+			if (tmid) {
+				u.tmid = tmid;
+			}
+			if (u.subscription) {
+				u.subscription.id = rid;
+			}
+		})
+	);
 };
 
 export const copyFileToCacheDirectoryIfNeeded = async (path: string, name?: string) => {

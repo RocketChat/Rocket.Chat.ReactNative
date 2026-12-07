@@ -171,6 +171,25 @@ export const getMediaCache = async ({
 	}
 };
 
+export const copyToMediaCache = async ({
+	type,
+	mimeType,
+	urlToCache,
+	sourceUri
+}: {
+	type: MediaTypes;
+	mimeType?: string;
+	urlToCache: string;
+	sourceUri: string;
+}): Promise<void> => {
+	const filePath = getFilePath({ type, mimeType, urlToCache });
+	if (!filePath) {
+		return;
+	}
+	await ensureDirAsync(getFolderPath(urlToCache));
+	await FileSystem.copyAsync({ from: sourceUri, to: filePath });
+};
+
 export const deleteMediaFiles = async (serverUrl: string): Promise<void> => {
 	try {
 		const serverUrlParsed = serverUrlParsedAsPath(serverUrl);

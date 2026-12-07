@@ -13,6 +13,8 @@ function setParamInUrl({ url, token, userId }: { url: string; token: string; use
 
 export const isLocalFileUri = (uri: string): boolean => uri.startsWith('file://') || uri.startsWith('content://');
 
+export const toFileUri = (path: string): string => (path.startsWith('/') ? `file://${path}` : path);
+
 export const encodeAttachmentUrl = (url: string): string => {
 	try {
 		return new URL(url).toString();

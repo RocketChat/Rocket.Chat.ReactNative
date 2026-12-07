@@ -76,4 +76,9 @@ describe('uploadToTempMessage', () => {
 
 		expect(attachment).toMatchObject({ type: 'file', title: 'doc.pdf', title_link: 'file:///tmp/a' });
 	});
+
+	it('carries the uploaded file id once the server returned it', () => {
+		expect(uploadToTempMessage(upload({ type: 'image/png', fileId: 'file-1' }), author).file).toEqual({ _id: 'file-1' });
+		expect(uploadToTempMessage(upload({ type: 'image/png' }), author).file).toBeUndefined();
+	});
 });

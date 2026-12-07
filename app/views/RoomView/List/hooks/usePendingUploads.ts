@@ -8,7 +8,7 @@ import database from '~/lib/database';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useObservable } from '~/lib/hooks/useObservable';
 import log from '~/lib/methods/helpers/log';
-import { markStaleUploadsAsError } from '~/lib/methods/sendFileMessage/utils';
+import { settleInactiveUploads } from '~/lib/methods/sendFileMessage/utils';
 import { getUserSelector } from '~/selectors/login';
 import { type IPendingMessages, newestFirst } from '../mergePendingMessages';
 import { uploadToTempMessage } from '../uploadToTempMessage';
@@ -25,13 +25,13 @@ const useUploadAuthor = (): IUserMessage =>
 		return { _id: id, username, name };
 	}, shallowEqual);
 
-const useMarkStaleUploads = (rid: string) => {
+const useSettleInactiveUploads = (rid: string) => {
 	useEffect(() => {
 		database.active
 			.get('uploads')
 			.query(Q.where('rid', rid))
 			.fetch()
-			.then(uploads => markStaleUploadsAsError(uploads as TUploadModel[], rid))
+			.then(uploads => settleInactiveUploads(uploads as TUploadModel[], rid))
 			.catch(log);
 	}, [rid]);
 };
@@ -49,9 +49,9 @@ const toPendingMessages = (uploads: TUploadModel[], author: IUserMessage): IPend
 };
 
 export const usePendingUploads = ({ rid, tmid }: { rid: string; tmid?: string }) => {
-	useMarkStaleUploads(rid);
+	useSettleInactiveUploads(rid);
 	const observable = useMemo(
-		() => queryRoomUploads(rid, tmid).observeWithColumns(['error', 'ts', 'msg', 'description']),
+		() => queryRoomUploads(rid, tmid).observeWithColumns(['error', 'ts', 'msg', 'description', 'file_id']),
 		[rid, tmid]
 	);
 	const uploads = useObservable(observable) as TUploadModel[] | undefined;

@@ -248,7 +248,8 @@ export default appSchema({
 				{ name: 'ts', type: 'number', isOptional: true },
 				{ name: 'msg', type: 'string', isOptional: true },
 				{ name: 'width', type: 'number', isOptional: true },
-				{ name: 'height', type: 'number', isOptional: true }
+				{ name: 'height', type: 'number', isOptional: true },
+				{ name: 'file_id', type: 'string', isOptional: true }
 			]
 		}),
 		tableSchema({
