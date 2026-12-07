@@ -215,7 +215,7 @@ run_job() {
 collect() {
 	local index
 	for ((index = 0; index < JOBS; index++)); do echo "$index"; done |
-		xargs -P "$PARALLEL" -I{} env WORK="$WORK" SKILL_DIR="$SKILL_DIR" WORKERS=1 bash "$0" --run-job {}
+		xargs -P "$PARALLEL" -I{} env WORK="$WORK" SKILL_DIR="$SKILL_DIR" WORKERS=1 bash "$0" --run-job {} || STATUS=1
 	for ((index = 0; index < JOBS; index++)); do
 		cat "$WORK/job-$index.txt"
 		if [ "$(cat "$WORK/job-$index.txt.code" 2>/dev/null)" != 0 ]; then STATUS=1; fi
