@@ -5,12 +5,12 @@ import styles from './styles';
 import I18n from '~/i18n';
 import { type IServicesSeparator } from './interfaces';
 
-const ServicesSeparator = ({ separator, collapsible, collapsed, onPress, totalServices }: IServicesSeparator) => {
+const ServicesSeparator = ({ collapsible, collapsed, onPress }: IServicesSeparator) => {
 	const { colors } = useTheme();
 
-	if (collapsible) {
-		return (
-			<>
+	return (
+		<>
+			{collapsible ? (
 				<Button
 					title={collapsed ? I18n.t('Onboarding_more_options') : I18n.t('Onboarding_less_options')}
 					type='secondary'
@@ -18,14 +18,10 @@ const ServicesSeparator = ({ separator, collapsible, collapsed, onPress, totalSe
 					style={styles.options}
 					color={colors.fontHint}
 				/>
-				<OrSeparator />
-			</>
-		);
-	}
-	if (totalServices > 0 && separator) {
-		return <OrSeparator />;
-	}
-	return null;
+			) : null}
+			<OrSeparator />
+		</>
+	);
 };
 
 export default ServicesSeparator;

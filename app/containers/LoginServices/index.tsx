@@ -55,13 +55,9 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 	return (
 		<>
 			{collapsible ? <Animated.View style={animatedStyle}>{serviceList}</Animated.View> : serviceList}
-			<ServicesSeparator
-				totalServices={totalServices}
-				separator={separator}
-				collapsible={collapsible}
-				collapsed={collapsed}
-				onPress={onPressButtonSeparator}
-			/>
+			{separator && totalServices > 0 ? (
+				<ServicesSeparator collapsible={collapsible} collapsed={collapsed} onPress={onPressButtonSeparator} />
+			) : null}
 		</>
 	);
 };

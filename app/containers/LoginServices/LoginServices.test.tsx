@@ -119,6 +119,8 @@ describe('LoginServices', () => {
 			</Wrapper>
 		);
 
+		expect(screen.getByText('Continue with Github')).toBeTruthy();
+		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
 		expect(screen.queryByText('Continue with Facebook')).toBeNull();
 		expect(screen.queryByText('More options')).toBeNull();
 		expect(screen.getByText('Login on web')).toBeTruthy();
@@ -139,25 +141,6 @@ describe('LoginServices', () => {
 		expect(screen.getByText('Login on web')).toBeTruthy();
 		expect(screen.queryByText(/Nextcloud/)).toBeNull();
 		expect(screen.queryByText('More options')).toBeNull();
-	});
-
-	it('shows native buttons and Login on web when a service is not supported natively', () => {
-		const store = createMockedStore();
-		const services = {
-			...buildServices(2),
-			drupal: makeWebOnlyService('drupal')
-		} as unknown as IServices;
-		store.dispatch(setLoginServices(services));
-		render(
-			<Wrapper store={store}>
-				<LoginServices separator />
-			</Wrapper>
-		);
-
-		expect(screen.getByText('Login on web')).toBeTruthy();
-		expect(screen.getByText('Continue with Github')).toBeTruthy();
-		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
-		expect(screen.queryByText(/drupal/i)).toBeNull();
 	});
 
 	it('keeps the collapsed list at three rows when Login on web shows above native buttons', () => {
