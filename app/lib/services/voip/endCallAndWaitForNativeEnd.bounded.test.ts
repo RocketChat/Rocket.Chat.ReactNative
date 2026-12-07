@@ -100,7 +100,12 @@ function scheduleEvents(e: TEvent): ReturnType<typeof setTimeout>[] {
 }
 
 /** Expected outcome straight from the contract. `resolveAt: null` = resolves with no timer advance at all. */
-function expected(platform: TPlatform, id: TId, getCalls: TGetCalls, event: TEvent): { waits: boolean; resolveAt: number | null } {
+function expected(
+	platform: TPlatform,
+	id: TId,
+	getCalls: TGetCalls,
+	event: TEvent
+): { waits: boolean; resolveAt: number | null } {
 	const known = getCalls === 'match' || getCalls === 'uppercase-match';
 	const waits = platform === 'ios' && id !== 'none' && known;
 	if (!waits) {

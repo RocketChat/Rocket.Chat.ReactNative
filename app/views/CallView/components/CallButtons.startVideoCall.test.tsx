@@ -78,9 +78,9 @@ describe('CallButtons — Start video call waits for CallKit to end the voice ca
 			subs.push(sub);
 			return sub;
 		}) as any);
-		jest.mocked(RNCallKeep.getCalls as unknown as jest.Mock).mockResolvedValue([
-			{ callUUID: VOICE_UUID.toUpperCase(), hasEnded: false }
-		]);
+		jest
+			.mocked(RNCallKeep.getCalls as unknown as jest.Mock)
+			.mockResolvedValue([{ callUUID: VOICE_UUID.toUpperCase(), hasEnded: false }]);
 
 		useCallStore.getState().reset();
 		useCallStore.setState({

@@ -15,7 +15,9 @@ jest.mock('~/containers/ActionSheet/Provider', () => ({
 	useActionSheet: () => ({ showActionSheet: jest.fn(), hideActionSheet: jest.fn() })
 }));
 jest.mock('~/lib/services/restApi', () => ({
-	videoConferenceStart: jest.fn(() => Promise.resolve({ success: true, data: { type: 'direct', calleeId: 'peer', callId: 'vc-2' } })),
+	videoConferenceStart: jest.fn(() =>
+		Promise.resolve({ success: true, data: { type: 'direct', calleeId: 'peer', callId: 'vc-2' } })
+	),
 	videoConferenceCancel: jest.fn(() => Promise.resolve({ success: true })),
 	notifyUser: jest.fn(() => Promise.resolve(true)),
 	mediaCallsStateSignals: jest.fn()
@@ -82,9 +84,9 @@ describe('escalating an incoming (CallKit-known) voice call to video from CallVi
 			subs.push(sub);
 			return sub;
 		}) as any);
-		jest.mocked(RNCallKeep.getCalls as unknown as jest.Mock).mockResolvedValue([
-			{ callUUID: VOICE_UUID.toUpperCase(), hasEnded: false }
-		]);
+		jest
+			.mocked(RNCallKeep.getCalls as unknown as jest.Mock)
+			.mockResolvedValue([{ callUUID: VOICE_UUID.toUpperCase(), hasEnded: false }]);
 	});
 
 	it('AC1: the video ring is not cancelled when CallKit reports the voice call ended after the user confirmed', async () => {
