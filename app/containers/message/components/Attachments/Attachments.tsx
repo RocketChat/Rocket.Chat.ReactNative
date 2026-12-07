@@ -68,7 +68,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 		}
 
 		if (file.video_url) {
-			return <Video key={file.video_url} file={file} showAttachment={showAttachment} author={author} msg={msg} />;
+			return <Video key={`video-${index}`} file={file} showAttachment={showAttachment} author={author} msg={msg} />;
 		}
 
 		if (file.actions && file.actions.length > 0) {
