@@ -22,12 +22,15 @@ const useSubscriptionRoles = (rid?: string): TSubscriptionModel['roles'] => {
 	const subscriptionRoleRef = useRef<TSubscriptionModel['roles']>([]);
 
 	useEffect(() => {
+		subscriptionRoleRef.current = [];
+		setSubscriptionRoles([]);
 		if (!rid) {
 			return;
 		}
+		let cancelled = false;
 		let subSubscription: Subscription;
 		getSubscriptionByRoomId(rid).then(sub => {
-			if (!sub) {
+			if (cancelled || !sub) {
 				return;
 			}
 			const observable = sub.observe();
@@ -41,11 +44,12 @@ const useSubscriptionRoles = (rid?: string): TSubscriptionModel['roles'] => {
 		});
 
 		return () => {
+			cancelled = true;
 			if (subSubscription && subSubscription?.unsubscribe) {
 				subSubscription.unsubscribe();
 			}
 		};
-	}, []);
+	}, [rid]);
 
 	return subscriptionRoles;
 };

@@ -53,6 +53,40 @@ const flush = () => act(() => Promise.resolve());
 describe('usePermissions', () => {
 	beforeEach(() => jest.clearAllMocks());
 
+	it('updates subscription roles when the room changes', async () => {
+		mockState = {
+			login: { user: { roles: [] } },
+			permissions: { [PERMISSION]: ['owner'] }
+		};
+		mockGetState.mockReturnValue({ login: { user: { roles: [] } } });
+		mockGetSubscriptionByRoomId.mockImplementation(async (rid: string) => {
+			const roles = rid === 'room-1' ? ['moderator'] : ['owner'];
+			const subRecord = {
+				roles,
+				observe: () => ({
+					subscribe: (cb: (sub: { roles: string[] }) => void) => {
+						cb({ roles });
+						return { unsubscribe: jest.fn() };
+					}
+				})
+			};
+			return subRecord;
+		});
+
+		const { result, rerender } = renderHook(({ rid }) => usePermissions([PERMISSION], rid), {
+			initialProps: { rid: 'room-1' }
+		});
+		await flush();
+		expect(result.current[0]).toBe(false);
+
+		rerender({ rid: 'room-2' });
+		await flush();
+
+		expect(mockGetSubscriptionByRoomId).toHaveBeenNthCalledWith(1, 'room-1');
+		expect(mockGetSubscriptionByRoomId).toHaveBeenNthCalledWith(2, 'room-2');
+		expect(result.current[0]).toBe(true);
+	});
+
 	const scenarios = [
 		{ name: 'user role grants the permission', userRoles: ['admin'], subRoles: [], permissionRoles: ['admin'], expected: true },
 		{
