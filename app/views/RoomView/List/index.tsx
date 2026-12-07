@@ -7,10 +7,11 @@ import { MessageRow } from '../components/MessageRow';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
+import { toListData } from './listOrder';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
-	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, flatListRef, serverVersion }, ref) => {
-		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages }] = useMessages({
+	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
+		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey }] = useMessages({
 			rid,
 			tmid,
 			showMessageInMainThread,
@@ -18,16 +19,8 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			t,
 			serverVersion
 		});
-		const {
-			jumpToBottom,
-			jumpToMessage,
-			cancelJumpToMessage,
-			handleScrollToIndexFailed,
-			handleDragStart,
-			highlightedMessageId,
-			isReleasing
-		} = useScroll({
-			flatListRef,
+		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId } = useScroll({
+			listRef,
 			messages,
 			messagesIds,
 			highTs,
@@ -36,9 +29,9 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			tmid
 		});
 
-		const onEndReached = useDebounce(loadOlderMessages, 300);
+		const onStartReached = useDebounce(loadOlderMessages, 300);
 
-		useEffect(() => onEndReached.cancel, [onEndReached]);
+		useEffect(() => onStartReached.cancel, [onStartReached]);
 
 		useImperativeHandle(ref, () => ({
 			jumpToMessage,
@@ -46,10 +39,12 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false
 		}));
 
+		const listData = toListData(messages);
+
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (
 			<MessageRow
 				item={item}
-				previousItem={messages[index + 1]}
+				previousItem={listData[index - 1]}
 				highlightedMessage={highlightedMessageId ?? undefined}
 				onLongPress={onLongPress}
 			/>
@@ -59,22 +54,14 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			<>
 				<EmptyRoom rid={rid} length={messages.length} />
 				<List
-					flatListRef={flatListRef}
-					data={messages}
+					listRef={listRef}
+					data={listData}
+					dataKey={windowKey}
 					renderItem={renderItem}
-					onEndReached={onEndReached}
-					onScrollToIndexFailed={handleScrollToIndexFailed}
-					onDragStart={handleDragStart}
+					onStartReached={onStartReached}
+					onDragStart={cancelJumpToMessage}
 					jumpToBottom={jumpToBottom}
 					isAnchored={highTs != null}
-					maintainVisibleContentPosition={
-						isReleasing
-							? undefined
-							: {
-									minIndexForVisible: 0,
-									autoscrollToTopThreshold: 0
-								}
-					}
 				/>
 			</>
 		);

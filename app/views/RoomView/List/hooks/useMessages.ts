@@ -61,6 +61,7 @@ export const useMessages = ({
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [highTs, setHighTsState] = useState<number | null>(null);
+	const [windowKey, setWindowKey] = useState(0);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
@@ -218,6 +219,7 @@ export const useMessages = ({
 		// Fresh anchor (jump / jump-to-bottom): clear the boundary-loader tracking so the first emit of
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
+		setWindowKey(key => key + 1);
 		setHighTsState(next);
 	}, []);
 
@@ -284,5 +286,5 @@ export const useMessages = ({
 		}
 	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages }] as const;
+	return [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey }] as const;
 };

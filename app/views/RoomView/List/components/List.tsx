@@ -1,40 +1,34 @@
-import { useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import { useContext, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { AnimatedLegendList } from '@legendapp/list/reanimated';
+import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { useIsScreenReaderEnabled } from '~/lib/hooks/useIsScreenReaderEnabled';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
-import scrollPersistTaps from '~/lib/methods/helpers/scrollPersistTaps';
-import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
-import { MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID } from '~/lib/constants/accessibility';
-import InvertedScrollView from './InvertedScrollView';
 import NavBottomFAB from './NavBottomFAB';
-import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { type IListProps } from '~/views/RoomView/definitions';
 import { SCROLL_LIMIT } from '../constants';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
-import { useRoomListInsets } from '../hooks/useRoomListInsets';
-
-const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<TAnyMessageModel>);
+import { useKeepBottomOnResize } from '../hooks/useKeepBottomOnResize';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const styles = StyleSheet.create({
 	list: {
 		flex: 1
 	},
 	contentContainer: {
-		paddingTop: 10
+		paddingBottom: 10
 	}
 });
 
-const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: IListProps) => {
+const List = ({ listRef, data, dataKey, renderItem, onStartReached, jumpToBottom, onDragStart, isAnchored }: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
-	const { topInset, scrollViewTop, contentTopInset } = useRoomListInsets();
+	const topInset = useContext(RoomTopInsetContext);
 	const wasScrolledPastLimit = useSharedValue(false);
+	const onLayout = useKeepBottomOnResize(listRef);
 	const {
 		ts,
 		opacity: floatingDateOpacity,
@@ -54,7 +48,8 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 		onEndDrag,
 		onMomentumEnd,
 		onScroll: event => {
-			const isPastLimit = event.contentOffset.y > SCROLL_LIMIT;
+			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
+			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
 			if (isPastLimit !== wasScrolledPastLimit.get()) {
 				wasScrolledPastLimit.set(isPastLimit);
 				scheduleOnRN(setScrolledPastLimit, isPastLimit);
@@ -63,38 +58,38 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 	});
 
 	// Anchored window: loaded rows' bottom edge isn't the Live Tail, so force the FAB visible to keep a path back to live.
-	const visible = scrolledPastLimit || !!isAnchored;
+	const visible = scrolledPastLimit || isAnchored;
 
-	const isScreenReaderEnabled = useIsScreenReaderEnabled();
-
-	const renderScrollComponent = !isIOS && (isScreenReaderEnabled || isExternalKeyboardConnected());
 	return (
-		<View style={styles.list}>
-			<AnimatedFlatList
+		<View style={styles.list} onLayout={onLayout}>
+			<AnimatedLegendList
 				accessibilityElementsHidden={isAutocompleteVisible}
 				importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
 				testID='room-view-messages'
-				ref={flatListRef}
+				ref={listRef}
+				data={data}
+				dataKey={dataKey}
+				renderItem={renderItem}
 				keyExtractor={item => item.id}
-				contentContainerStyle={[styles.contentContainer, { paddingBottom: contentTopInset }]}
-				style={[styles.list, { marginTop: scrollViewTop }]}
-				inverted
+				style={styles.list}
+				contentContainerStyle={styles.contentContainer}
+				contentInset={{ top: topInset }}
+				scrollIndicatorInsets={{ top: topInset }}
+				contentInsetAdjustmentBehavior='never'
 				automaticallyAdjustsScrollIndicatorInsets={false}
-				scrollIndicatorInsets={{ bottom: contentTopInset }}
-				renderScrollComponent={
-					renderScrollComponent
-						? props => <InvertedScrollView {...props} exitFocusNativeId={MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID} />
-						: undefined
-				}
-				removeClippedSubviews={!isIOS}
-				initialNumToRender={20}
-				onEndReachedThreshold={0.5}
-				maxToRenderPerBatch={5}
-				windowSize={10}
+				alignItemsAtEnd
+				initialScrollAtEnd
+				recycleItems={false}
+				maintainScrollAtEnd
+				maintainVisibleContentPosition
+				onStartReached={onStartReached}
+				onStartReachedThreshold={0.5}
+				estimatedItemSize={80}
+				drawDistance={500}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}
-				{...props}
-				{...scrollPersistTaps}
+				keyboardShouldPersistTaps='handled'
+				keyboardDismissMode='interactive'
 				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
 			/>
 			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} topOffset={topInset} />
