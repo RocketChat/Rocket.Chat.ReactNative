@@ -6,6 +6,7 @@ import { AccessibilityInfo } from 'react-native';
 import { VIDEO_CONF } from '../actions/actionsTypes';
 import { removeVideoConfCall, setCalling, setVideoConfCall, type TCallProps } from '../actions/videoConf';
 import { hideActionSheetRef } from '../containers/ActionSheet/Provider';
+import { START_A_CALL_SHEET_ID } from '../lib/constants/videoConf';
 import { INAPP_NOTIFICATION_EMITTER } from '../lib/constants/notifications';
 import IncomingCallNotification from '../containers/InAppNotification/IncomingCallNotification';
 import i18n from '../i18n';
@@ -100,7 +101,7 @@ function* onDirectCallAccepted({ callId, rid, uid, action }: ICallInfo) {
 function* onDirectCallRejected() {
 	yield call(cancelCall, {});
 	showToast(i18n.t('Call_rejected'));
-	yield call(hideActionSheetRef);
+	yield call(hideActionSheetRef, START_A_CALL_SHEET_ID);
 }
 
 function* onDirectCallConfirmed(payload: ICallInfo) {
@@ -108,7 +109,7 @@ function* onDirectCallConfirmed(payload: ICallInfo) {
 	const currentCall = calls.find(c => c.callId === payload.callId);
 	if (currentCall) {
 		yield put(removeVideoConfCall(currentCall));
-		yield call(hideActionSheetRef);
+		yield call(hideActionSheetRef, START_A_CALL_SHEET_ID);
 		if (currentCall.action === 'accepted') {
 			videoConfJoin(payload.callId, false, true, { rid: payload.rid });
 		} else {
@@ -123,7 +124,7 @@ function* onDirectCallJoined(payload: ICallInfo) {
 	if (currentCall && (currentCall.action === 'accepted' || currentCall.action === 'calling')) {
 		yield put(setCalling(false));
 		yield put(removeVideoConfCall(currentCall));
-		yield call(hideActionSheetRef);
+		yield call(hideActionSheetRef, START_A_CALL_SHEET_ID);
 		videoConfJoin(payload.callId, false, true, { rid: payload.rid });
 	}
 }
@@ -185,7 +186,7 @@ function* initCall({ payload: { mic, cam, direct, rid } }: { payload: TCallProps
 					yield call(callUser, { rid, uid: videoConfResponse.data.calleeId, callId: videoConfResponse.data.callId });
 				} else {
 					videoConfJoin(videoConfResponse.data.callId, cam, mic, { rid });
-					yield call(hideActionSheetRef);
+					yield call(hideActionSheetRef, START_A_CALL_SHEET_ID);
 					yield put(setCalling(false));
 				}
 			}
@@ -245,7 +246,7 @@ function* callUser({ rid, uid, callId }: { rid: string; uid: string; callId: str
 				yield call(notifyUser, `${uid}/video-conference`, { action: 'call', params: { uid: userId, rid, callId } });
 				yield delay(CALL_INTERVAL);
 			} else {
-				hideActionSheetRef();
+				hideActionSheetRef(START_A_CALL_SHEET_ID);
 				yield call(giveUp, { uid, rid, callId });
 				break;
 			}
