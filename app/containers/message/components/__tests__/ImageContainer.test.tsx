@@ -16,17 +16,20 @@ jest.mock('~/containers/markdown', () => {
 	return ({ msg }: { msg?: string }) => <Text>{msg}</Text>;
 });
 
+const mockCurrentFile = { title_link: undefined as string | undefined };
 jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
 	useMediaAutoDownload: jest.fn(() => ({
 		status: 'downloaded',
 		onPress: jest.fn(),
 		url: 'https://open.rocket.chat/image.png',
-		isEncrypted: false
+		isEncrypted: false,
+		currentFile: mockCurrentFile
 	}))
 }));
 
+const mockMessageImage = jest.fn((_props: { uri: string }) => null);
 jest.mock('../Attachments/Image/Image', () => ({
-	MessageImage: () => null
+	MessageImage: (props: { uri: string }) => mockMessageImage(props)
 }));
 
 const mockUseAltTextSupported = jest.fn();
@@ -54,6 +57,24 @@ const renderImageContainer = (props?: Partial<ComponentProps<typeof ImageContain
 describe('ImageContainer', () => {
 	beforeEach(() => {
 		mockUseAltTextSupported.mockReset();
+		mockMessageImage.mockClear();
+		mockCurrentFile.title_link = undefined;
+	});
+
+	it('shows the image from the media cache once it is found there', () => {
+		mockCurrentFile.title_link = 'file:///documents/server/file-id/image.png';
+		renderImageContainer();
+
+		expect(mockMessageImage).toHaveBeenLastCalledWith(
+			expect.objectContaining({ uri: 'file:///documents/server/file-id/image.png' })
+		);
+	});
+
+	it('shows the image from the server while it is not in the media cache', () => {
+		mockCurrentFile.title_link = '/file-upload/file-id/image.png';
+		renderImageContainer();
+
+		expect(mockMessageImage).toHaveBeenLastCalledWith(expect.objectContaining({ uri: 'https://open.rocket.chat/image.png' }));
 	});
 
 	it('sets the accessibility label on the pressable when alt text is supported', () => {

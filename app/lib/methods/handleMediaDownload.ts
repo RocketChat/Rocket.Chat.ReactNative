@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import * as mime from 'react-native-mime-types';
 import isEmpty from 'lodash/isEmpty';
 import { type Model } from '@nozbe/watermelondb';
@@ -187,7 +188,16 @@ export const copyToMediaCache = async ({
 		return;
 	}
 	await ensureDirAsync(getFolderPath(urlToCache));
-	await FileSystem.copyAsync({ from: sourceUri, to: filePath });
+	const partialFile = new File(`${filePath}.partial`);
+	try {
+		await new File(sourceUri).copy(partialFile, { overwrite: true });
+		await partialFile.move(new File(filePath), { overwrite: true });
+	} catch (error) {
+		if (partialFile.exists) {
+			partialFile.delete();
+		}
+		throw error;
+	}
 };
 
 export const deleteMediaFiles = async (serverUrl: string): Promise<void> => {

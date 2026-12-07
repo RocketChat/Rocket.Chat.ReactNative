@@ -1,4 +1,4 @@
-import { copyAsync, makeDirectoryAsync } from 'expo-file-system/legacy';
+import { makeDirectoryAsync } from 'expo-file-system/legacy';
 
 import { getMediaCache } from '../../handleMediaDownload';
 import { seedSentMediaCache } from '../seedSentMediaCache';
@@ -10,6 +10,38 @@ jest.mock('expo-file-system/legacy', () => ({
 	),
 	makeDirectoryAsync: jest.fn(() => Promise.resolve()),
 	copyAsync: jest.fn(() => Promise.resolve())
+}));
+const mockFiles = new Map<string, number>();
+const mockCopies: { from: string; to: string }[] = [];
+const mockCopyResult = { error: undefined as Error | undefined };
+jest.mock('expo-file-system', () => ({
+	File: class {
+		uri: string;
+
+		constructor(mockUri: string) {
+			this.uri = mockUri;
+		}
+
+		get exists() {
+			return mockFiles.has(this.uri);
+		}
+
+		copy(destination: { uri: string }) {
+			mockCopies.push({ from: this.uri, to: destination.uri });
+			mockFiles.set(destination.uri, mockCopyResult.error ? 0 : 1);
+			return mockCopyResult.error ? Promise.reject(mockCopyResult.error) : Promise.resolve();
+		}
+
+		move(destination: { uri: string }) {
+			mockFiles.set(destination.uri, mockFiles.get(this.uri) ?? 0);
+			mockFiles.delete(this.uri);
+			return Promise.resolve();
+		}
+
+		delete() {
+			mockFiles.delete(this.uri);
+		}
+	}
 }));
 jest.mock('~/lib/store/auxStore', () => ({
 	store: { getState: () => ({ server: { server: 'https://server.com' }, settings: { FileUpload_ProtectFiles: true } }) }
@@ -24,7 +56,9 @@ const user = { id: 'user-id', token: 'token' };
 const server = 'https://server.com';
 
 beforeEach(() => {
-	(copyAsync as jest.Mock).mockClear();
+	mockFiles.clear();
+	mockCopies.length = 0;
+	mockCopyResult.error = undefined;
 	(makeDirectoryAsync as jest.Mock).mockClear();
 });
 
@@ -45,7 +79,8 @@ describe('seedSentMediaCache', () => {
 		});
 		expect(sentMessageCache).toEqual({ exists: false });
 		const checkedPath = (require('expo-file-system/legacy').getInfoAsync as jest.Mock).mock.calls.at(-1)[0];
-		expect(copyAsync).toHaveBeenCalledWith({ from: 'file:///private/tmp/my pic.jpg', to: checkedPath });
+		expect(mockCopies).toEqual([{ from: 'file:///private/tmp/my pic.jpg', to: `${checkedPath}.partial` }]);
+		expect([...mockFiles.keys()]).toEqual([checkedPath]);
 		expect(checkedPath).toMatch(/^file:\/\/\/documents\/.+\/file-id\/.+\.jpg$/);
 	});
 
@@ -57,6 +92,22 @@ describe('seedSentMediaCache', () => {
 			user
 		});
 
-		expect(copyAsync).not.toHaveBeenCalled();
+		expect(mockCopies).toHaveLength(0);
+	});
+
+	it('leaves nothing in the cache when the copy fails, so the sent message downloads the file instead', async () => {
+		const copyError = new Error('No such device');
+		mockCopyResult.error = copyError;
+
+		await expect(
+			seedSentMediaCache({
+				fileInfo: { path: 'file:///sdcard/.transforms/synthetic/picker/0/media/94.mp4', type: 'video/mp4', size: 1 },
+				fileUrl: '/file-upload/file-id/94.mp4',
+				server,
+				user
+			})
+		).rejects.toBe(copyError);
+
+		expect(mockFiles.size).toBe(0);
 	});
 });
