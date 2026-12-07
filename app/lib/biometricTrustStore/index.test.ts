@@ -1,7 +1,7 @@
 import * as Keychain from 'react-native-keychain';
 
 import { biometricTrustStore, classifyError } from './index';
-import { clearEnrollmentKey, bindEnrollmentKey } from './nativeEnrollmentCheck';
+import { clearEnrollmentKey, bindEnrollmentKey, isEnrollmentValid } from './nativeEnrollmentCheck';
 import UserPreferences from '../methods/userPreferences';
 import {
 	BIOMETRIC_PENDING_RELOCK_KEY,
@@ -36,6 +36,7 @@ const mockedKeychain = Keychain as jest.Mocked<typeof Keychain>;
 const mockedGetBool = UserPreferences.getBool as jest.Mock;
 const mockedBindEnrollmentKey = bindEnrollmentKey as jest.Mock;
 const mockedClearEnrollmentKey = clearEnrollmentKey as jest.Mock;
+const mockedIsEnrollmentValid = isEnrollmentValid as jest.Mock;
 
 const promptCopy = { title: 'Authenticate', cancel: 'Cancel' };
 
@@ -236,6 +237,19 @@ describe('biometricTrustStore', () => {
 
 			expect(biometricTrustStore.readTrustState()).toBe(state);
 		});
+
+		it('reads a fresh install with neither key written as disabled', () => {
+			mockedGetBool.mockReturnValue(null);
+
+			expect(biometricTrustStore.readTrustState()).toBe('disabled');
+		});
+	});
+
+	describe('isEnrollmentValid', () => {
+		it('delegates to the native enrollment key (true → valid)', async () => {
+			mockedIsEnrollmentValid.mockResolvedValueOnce(true);
+			expect(await biometricTrustStore.isEnrollmentValid()).toBe(true);
+		});
 	});
 
 	describe('hasEnrollment', () => {
@@ -287,6 +301,36 @@ describe('biometricTrustStore', () => {
 
 			expect(await biometricTrustStore.verify({ promptCopy })).toEqual({ kind: 'error', cause });
 			expect(mockedKeychain.getGenericPassword).not.toHaveBeenCalled();
+		});
+
+		it('forwards the prompt copy to keychain', async () => {
+			mockedKeychain.hasGenericPassword.mockResolvedValueOnce(true);
+			mockedKeychain.getGenericPassword.mockResolvedValueOnce({
+				service: 'svc',
+				username: 'biometric-trust',
+				password: 'v1',
+				storage: 'keychain'
+			} as any);
+
+			await biometricTrustStore.verify({ promptCopy });
+
+			const [options] = mockedKeychain.getGenericPassword.mock.calls[0];
+			expect(options).toMatchObject({ authenticationPrompt: { title: 'Authenticate' } });
+			expect((options as { authenticationPrompt?: Record<string, unknown> }).authenticationPrompt).not.toHaveProperty('cancel');
+		});
+	});
+
+	describe('disableBiometry', () => {
+		it('disenrolls then persists the flag as disabled', async () => {
+			const enroll = jest.spyOn(biometricTrustStore, 'enroll');
+			const disenroll = jest.spyOn(biometricTrustStore, 'disenroll').mockResolvedValueOnce();
+			const setEnabled = jest.spyOn(biometricTrustStore, 'setEnabled').mockImplementation(() => {});
+
+			await biometricTrustStore.disableBiometry();
+
+			expect(enroll).not.toHaveBeenCalled();
+			expect(disenroll).toHaveBeenCalledTimes(1);
+			expect(setEnabled).toHaveBeenCalledWith(false);
 		});
 	});
 });
