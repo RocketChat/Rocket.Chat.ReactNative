@@ -285,12 +285,25 @@ describe('updateMessages', () => {
 
 		it('destroys the loaderItem it was handed', async () => {
 			const loaderItem = makeFakeRecord('messages#loaderItem', { t: 'load_more' });
+			setRecords('messages', [loaderItem]);
 			const destroy = jest.spyOn(loaderItem as any, 'prepareDestroyPermanently');
 
 			await updateMessages({ rid, update: [{ _id: 'm1', rid, msg: 'hi' } as any], loaderItem: loaderItem as any });
 
 			expect(destroy).toHaveBeenCalled();
 			expect(batched()).toContain(loaderItem);
+		});
+
+		it('writes nothing when the loaderItem it was handed is no longer stored', async () => {
+			const loaderItem = makeFakeRecord('messages#loaderItem', { t: 'load_more' });
+			setRecords('messages', []);
+
+			await expect(
+				updateMessages({ rid, update: [{ _id: 'm1', rid, msg: 'hi' } as any], loaderItem: loaderItem as any })
+			).resolves.toBe(0);
+
+			expect(mockDbBatch).not.toHaveBeenCalled();
+			expect(collections.messages.created).toHaveLength(0);
 		});
 	});
 
