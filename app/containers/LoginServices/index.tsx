@@ -58,6 +58,7 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 			<ServicesSeparator
 				totalServices={totalServices}
 				separator={separator}
+				collapsible={collapsible}
 				collapsed={collapsed}
 				onPress={onPressButtonSeparator}
 			/>

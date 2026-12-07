@@ -57,6 +57,7 @@ export interface IServiceList {
 export interface IServicesSeparator {
 	totalServices: number;
 	separator: boolean;
+	collapsible: boolean;
 	collapsed: boolean;
 	onPress(): void;
 }

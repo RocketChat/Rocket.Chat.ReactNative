@@ -66,8 +66,8 @@ export default {
 
 export const Separators = () => (
 	<>
-		<ServicesSeparator collapsed onPress={() => {}} separator totalServices={4} />
-		<ServicesSeparator collapsed={false} onPress={() => {}} separator totalServices={4} />
+		<ServicesSeparator collapsible collapsed onPress={() => {}} separator totalServices={4} />
+		<ServicesSeparator collapsible collapsed={false} onPress={() => {}} separator totalServices={4} />
 	</>
 );
 
