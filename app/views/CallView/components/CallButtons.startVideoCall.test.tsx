@@ -120,4 +120,37 @@ describe('CallButtons — Start video call waits for CallKit to end the voice ca
 		expect(endCall).toHaveBeenCalledTimes(1);
 		expect(endCall.mock.invocationCallOrder[0]).toBeLessThan(mockStartCall.mock.invocationCallOrder[0]);
 	});
+
+	const openConfirm = () => {
+		const { getByTestId } = render(<CallButtons />, { wrapper: Wrapper });
+		fireEvent.press(getByTestId('call-view-more'));
+		const { options } = jest.mocked(showActionSheetRef).mock.calls[0][0] as {
+			options: { testID: string; onPress: () => void }[];
+		};
+		act(() => options.find(o => o.testID === 'call-view-more-video')!.onPress());
+		return jest.mocked(showConfirmationAlert).mock.calls[0][0] as { onPress: () => void };
+	};
+
+	it('two confirm presses: startVideoCall never before the native end, then once per press', async () => {
+		const { onPress } = openConfirm();
+		act(() => onPress());
+		act(() => onPress());
+		await flush();
+		expect(mockStartCall).not.toHaveBeenCalled();
+		fireNativeEndCall(VOICE_UUID);
+		await flush();
+		expect(mockStartCall).toHaveBeenCalledTimes(2);
+	});
+
+	it('an unrelated uuid event does not release startVideoCall', async () => {
+		const { onPress } = openConfirm();
+		act(() => onPress());
+		await flush();
+		fireNativeEndCall('ffffffff-0000-4000-8000-000000000002');
+		await flush();
+		expect(mockStartCall).not.toHaveBeenCalled();
+		fireNativeEndCall(VOICE_UUID);
+		await flush();
+		expect(mockStartCall).toHaveBeenCalledTimes(1);
+	});
 });

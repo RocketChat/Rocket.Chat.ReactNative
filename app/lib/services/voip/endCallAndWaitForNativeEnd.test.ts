@@ -1,6 +1,9 @@
 import RNCallKeep from 'react-native-callkeep';
 
+import log from '~/lib/methods/helpers/log';
 import { endCallAndWaitForNativeEnd } from './endCallAndWaitForNativeEnd';
+
+jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
 let mockIsIOS = true;
 jest.mock('~/lib/methods/helpers/deviceInfo', () => {
@@ -27,6 +30,7 @@ type TSub = { event: string; handler: (data: { callUUID: string }) => void; remo
 let subs: TSub[] = [];
 
 const endCallSubs = () => subs.filter(s => s.event === 'endCall');
+const liveSubs = () => endCallSubs().filter(s => !s.removed);
 const fireEndCall = (callUUID: string) => {
 	endCallSubs()
 		.filter(s => !s.removed)
@@ -61,6 +65,7 @@ const knownCall = (callUUID = UUID.toUpperCase(), hasEnded = false) => [{ callUU
 beforeEach(() => {
 	jest.useFakeTimers();
 	mockIsIOS = true;
+	jest.mocked(log).mockClear();
 	mockState.callId = UUID;
 	mockState.nativeAcceptedCallId = null;
 	mockState.endCall = jest.fn();
@@ -265,6 +270,143 @@ describe('endCallAndWaitForNativeEnd — edges', () => {
 		await flush();
 		expect(s.settled).toBe(false);
 		fireEndCall(UUID);
+		await flush();
+		expect(s.settled).toBe(true);
+	});
+});
+
+describe('endCallAndWaitForNativeEnd — malformed CallKit data, re-entrancy and store changes', () => {
+	it.each([
+		['entry without callUUID', [{ hasEnded: false }]],
+		['null entry', [null]],
+		['numeric callUUID', [{ callUUID: 42, hasEnded: false }]],
+		['getCalls returns an object', { callUUID: UUID }],
+		['getCalls returns null', null]
+	])('getCalls malformed (%s): unknown -> endCall once, resolves, no wait', async (_n, value) => {
+		getCallsMock().mockResolvedValue(value);
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(s.rejected).toBe(false);
+		expect(s.settled).toBe(true);
+		expect(mockState.endCall).toHaveBeenCalledTimes(1);
+		expect(liveSubs()).toHaveLength(0);
+	});
+
+	it('the endCall event arriving twice: resolves once, listener removed, timer cleared', async () => {
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		const sub = liveSubs()[0];
+		sub.handler({ callUUID: UUID });
+		sub.handler({ callUUID: UUID });
+		await flush();
+		expect(s.settled).toBe(true);
+		expect(sub.removed).toBe(true);
+		expect(jest.getTimerCount()).toBe(0);
+	});
+
+	it('nativeAcceptedCallId uppercase when callId is null matches case-insensitively', async () => {
+		mockState.callId = null;
+		mockState.nativeAcceptedCallId = UUID.toUpperCase();
+		getCallsMock().mockResolvedValue([{ callUUID: UUID.toUpperCase(), hasEnded: false }]);
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(s.settled).toBe(false);
+		fireEndCall(UUID);
+		await flush();
+		expect(s.settled).toBe(true);
+		expect(mockState.endCall).toHaveBeenCalledTimes(1);
+	});
+
+	it('nativeAcceptedCallId-only but unknown to CallKit: no wait', async () => {
+		mockState.callId = null;
+		mockState.nativeAcceptedCallId = UUID;
+		getCallsMock().mockResolvedValue([]);
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(s.settled).toBe(true);
+		expect(mockState.endCall).toHaveBeenCalledTimes(1);
+	});
+
+	it('uuid is read before ending: endCall clearing both ids does not change what we wait for', async () => {
+		mockState.endCall = jest.fn(() => {
+			mockState.callId = null;
+			mockState.nativeAcceptedCallId = null;
+		});
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(s.settled).toBe(false);
+		fireEndCall(UUID);
+		await flush();
+		expect(s.settled).toBe(true);
+	});
+
+	it('store callId changing during the getCalls round trip: waits for the uuid read at the start', async () => {
+		let resolveCalls: (v: unknown) => void = () => undefined;
+		getCallsMock().mockReturnValue(new Promise(r => (resolveCalls = r)));
+		const s = track(endCallAndWaitForNativeEnd());
+		mockState.callId = OTHER_UUID; // second voice call bound while the CallKit query is pending
+		resolveCalls([{ callUUID: UUID, hasEnded: false }]);
+		await flush();
+		expect(s.settled).toBe(false);
+		fireEndCall(OTHER_UUID);
+		await flush();
+		expect(s.settled).toBe(false);
+		fireEndCall(UUID);
+		await flush();
+		expect(s.settled).toBe(true);
+	});
+
+	it('two confirms in a row (re-entrancy): both settle on the single event, no leaked listeners/timers', async () => {
+		const a = track(endCallAndWaitForNativeEnd());
+		const b = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(liveSubs()).toHaveLength(2);
+		fireEndCall(UUID);
+		await flush();
+		expect(a.settled).toBe(true);
+		expect(b.settled).toBe(true);
+		expect(liveSubs()).toHaveLength(0);
+		expect(jest.getTimerCount()).toBe(0);
+	});
+
+	it('second confirm after the first emptied the store: resolves immediately, no wait', async () => {
+		mockState.endCall = jest.fn(() => {
+			mockState.callId = null;
+		});
+		const a = track(endCallAndWaitForNativeEnd());
+		await flush();
+		const b = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(b.settled).toBe(true);
+		expect(a.settled).toBe(false);
+		fireEndCall(UUID);
+		await flush();
+		expect(a.settled).toBe(true);
+	});
+
+	it('hasEnded=true entry for the uuid is unknown: no wait, nothing listening', async () => {
+		getCallsMock().mockResolvedValue([{ callUUID: UUID, hasEnded: true }]);
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(s.settled).toBe(true);
+		expect(liveSubs()).toHaveLength(0);
+	});
+
+	it('getCalls rejection is logged, then endCall once and resolve', async () => {
+		const err = new Error('nope');
+		getCallsMock().mockRejectedValue(err);
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		expect(log).toHaveBeenCalledWith(err);
+		expect(s.settled).toBe(true);
+		expect(mockState.endCall).toHaveBeenCalledTimes(1);
+	});
+
+	it('mixed-case uuid in the store is lowercased for the event match', async () => {
+		mockState.callId = UUID.toUpperCase();
+		const s = track(endCallAndWaitForNativeEnd());
+		await flush();
+		fireEndCall(UUID.toUpperCase());
 		await flush();
 		expect(s.settled).toBe(true);
 	});
