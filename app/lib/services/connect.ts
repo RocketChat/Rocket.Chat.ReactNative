@@ -39,8 +39,8 @@ import { fetchForWorkspace, withBasicAuth } from '../methods/serverBasicAuth';
 interface IServices {
 	[index: string]: string | boolean | undefined;
 	name: string;
-	custom: boolean;
-	showButton: boolean;
+	custom?: boolean;
+	showButton?: boolean;
 	buttonLabelText: string;
 	service: string;
 	hideButtonOnMobile?: boolean;

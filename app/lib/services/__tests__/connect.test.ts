@@ -763,6 +763,18 @@ describe('getLoginServices', () => {
 		);
 	});
 
+	it('keeps a custom provider that does not say whether its button shows', async () => {
+		respondWith([{ _id: 'custom', name: 'internal-sso', service: 'internal-sso', custom: true }]);
+
+		await getLoginServices(SERVER);
+
+		expect(mockStoreDispatch).toHaveBeenCalledWith(
+			setLoginServices({
+				'internal-sso': { _id: 'custom', name: 'internal-sso', service: 'internal-sso', custom: true, authType: 'oauth_custom' }
+			})
+		);
+	});
+
 	it('drops Apple on Android, where the server never hands it to the web', async () => {
 		respondWith([{ _id: 'apple', name: 'apple', service: 'apple', hideButtonOnMobile: false }]);
 
