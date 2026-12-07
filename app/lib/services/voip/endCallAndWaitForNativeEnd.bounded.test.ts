@@ -181,30 +181,26 @@ describe('endCallAndWaitForNativeEnd — bounded enumeration (platform × id × 
 		// endCall is never delayed by the wait: only the getCalls round trip precedes it.
 		expect(mockState.endCall).toHaveBeenCalledTimes(1);
 
-		if (resolveAt === null) {
-			expect(state.settled).toBe(true);
-			expect(state.at).toBe(0);
-		} else {
-			if (resolveAt > 0) {
-				await jest.advanceTimersByTimeAsync(resolveAt - 1);
-				await flush();
-				expect(state.settled).toBe(false);
-				await jest.advanceTimersByTimeAsync(1);
-			} else {
-				await jest.advanceTimersByTimeAsync(0);
-			}
+		const expectedAt = resolveAt ?? 0;
+		let settledEarly = false;
+		if (expectedAt > 0) {
+			await jest.advanceTimersByTimeAsync(expectedAt - 1);
 			await flush();
-			expect(state.settled).toBe(true);
-			expect(state.at).toBe(resolveAt);
+			settledEarly = state.settled;
+			await jest.advanceTimersByTimeAsync(1);
+		} else if (resolveAt !== null) {
+			await jest.advanceTimersByTimeAsync(0);
 		}
+		await flush();
+		expect(settledEarly).toBe(false);
+		expect(state.settled).toBe(true);
+		expect(state.at).toBe(expectedAt);
 		expect(state.rejected).toBe(false);
 		expect(mockState.endCall).toHaveBeenCalledTimes(1);
 
 		// Every subscription made is removed on settle, and the module leaves no timer behind.
 		endCallSubs().forEach(sub => expect(sub.remove).toHaveBeenCalled());
-		if (waits) {
-			expect(endCallSubs()).toHaveLength(1);
-		}
+		expect(endCallSubs()).toHaveLength(waits ? 1 : 0);
 		ownTimers.forEach(t => clearTimeout(t));
 		expect(jest.getTimerCount()).toBe(0);
 	});
