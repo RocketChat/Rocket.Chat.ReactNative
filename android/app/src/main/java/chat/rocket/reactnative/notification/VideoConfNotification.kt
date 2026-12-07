@@ -29,6 +29,7 @@ class VideoConfNotification(private val context: Context) {
 
         const val ACTION_ACCEPT = "chat.rocket.reactnative.ACTION_VIDEO_CONF_ACCEPT"
         const val ACTION_DECLINE = "chat.rocket.reactnative.ACTION_VIDEO_CONF_DECLINE"
+        const val ACTION_FULL_SCREEN = "chat.rocket.reactnative.ACTION_VIDEO_CONF_FULL_SCREEN"
         const val EXTRA_NOTIFICATION_DATA = "notification_data"
 
         /**
@@ -133,6 +134,7 @@ class VideoConfNotification(private val context: Context) {
         // Full screen intent - Android fires it without user action, so it carries no call data
         val fullScreenIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            action = "${ACTION_FULL_SCREEN}_$notificationId" // Unique action so it never matches another call's content intent
         }
 
         val fullScreenPendingIntent = createPendingIntent(notificationId + 3, fullScreenIntent)

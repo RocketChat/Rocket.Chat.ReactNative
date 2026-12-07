@@ -25,14 +25,17 @@ class VideoConfNotificationTest {
     @Before
     fun setUp() {
         context = RuntimeEnvironment.getApplication()
+        notification = showCall("room-1", "caller-1", "call-1")
+    }
 
+    private fun showCall(rid: String, callerId: String, callId: String): Notification {
         val ejson = Ejson().apply {
-            rid = "room-1"
+            this.rid = rid
             host = "https://open.rocket.chat"
-            callId = "call-1"
+            this.callId = callId
             notificationType = "videoconf"
             caller = Ejson.Caller().apply {
-                _id = "caller-1"
+                _id = callerId
                 name = "Caller"
             }
         }
@@ -41,7 +44,8 @@ class VideoConfNotificationTest {
         VideoConfNotification(context).showIncomingCall(bundle, ejson)
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notification = shadowOf(manager).allNotifications.single()
+        val id = (rid + callerId).replace(Regex("[^A-Za-z0-9]"), "").hashCode()
+        return shadowOf(manager).getNotification(id)
     }
 
     @Test
@@ -51,6 +55,18 @@ class VideoConfNotificationTest {
         assertNull(intent.getStringExtra("event"))
         assertNull(intent.getStringExtra("ejson"))
         assertNull(intent.getStringExtra("notificationType"))
+    }
+
+    @Test
+    fun `another call's content intent never fills this call's full-screen intent`() {
+        // "roomAcaller4".hashCode() == "roomAcaller1".hashCode() + 3, the full-screen request code of the first call
+        val first = showCall("roomA", "caller1", "callA")
+        showCall("roomA", "caller4", "callB")
+
+        val intent = shadowOf(first.fullScreenIntent).savedIntent
+
+        assertNull(intent.getStringExtra("event"))
+        assertNull(intent.getStringExtra("callId"))
     }
 
     @Test
