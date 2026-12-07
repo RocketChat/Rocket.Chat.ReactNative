@@ -13,6 +13,8 @@ metadata:
     - app/views/RoomView/List/hooks/useMessagesOnScreen.ts
     - app/views/RoomView/List/components/List.tsx
   check: $SKILL_DIR/check.sh
+  check-model: $SKILL_DIR/check.sh --model
+  check-liveness: $SKILL_DIR/liveness.sh
 ---
 
 # Verify the video thumbnail cache
@@ -70,20 +72,31 @@ Run it when a diff touches a file in `metadata.covers`, adds another caller of `
 From the repo root:
 
 ```sh
-.claude/skills/verify-video-thumbnail-cache/check.sh   # about 25 min; each liveness run of pendingEntrySettles takes about 6
+.claude/skills/verify-video-thumbnail-cache/check.sh             # gate: drift anchors + every invariant on the current code, about 15 s
+.claude/skills/verify-video-thumbnail-cache/check.sh --model     # also the 2024 counter-model and the invariant mutants, about 35 s
+.claude/skills/verify-video-thumbnail-cache/liveness.sh          # pendingEntrySettles and its two mutants, about 35 s
 ```
+
+Times are on a 14-core Mac under heavy load from other work; each mode must finish within 60 s. `JOBS=<n>` caps the TLC processes run at once (default: every core).
 
 The script:
 
 1. Greps the covered files for the lines the model mirrors (the `ANCHORS` list), and checks that `resetVideoThumbnails()` is the line right after `await deleteMediaFiles(server);`. `DRIFT` means one is gone: the code changed under the model.
-2. Copies the model into a fresh `mktemp -d` (printed as `Tool output:`) and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts` once per rule, with that rule alone exported, because TLC stops at the first broken rule.
-3. Expects every rule to hold on the current code, runs the 2024 counter-model against the three rules it must break (the other rules describe a cache the 2024 code does not have), and one mutant per guard. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule.
+2. Splits the worlds into shards by the two videos' `video_type`, writes one copy of the model per shard into a fresh `mktemp -d` (printed as `Tool output:`), and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts` on every shard at once, with the cores split between them. `videoType` never changes, so no world of one shard reaches a world of another. The shards are (`video/mp4`, none), (`video/mp4`, `video/webm`), (none, `video/webm`) and (`video/webm`, `video/webm`): the model treats `v1` and `v2` alike, so a swapped pair repeats one already checked, and `video/mp4` and a missing type take the same path through every function (they differ only in which clause of `isPlayable` accepts them), so the (`video/mp4`, none) shard covers both clauses and also stands for (`video/mp4`, `video/mp4`) and (none, none).
+3. The gate exports the eleven invariants together, one TLC run per shard. `--model` also runs the 2024 counter-model against the three rules it must break (the other rules describe a cache the 2024 code does not have), and one mutant per invariant guard, each with its rule alone exported on the (`video/mp4`, none) shard (`source-ignores-type` on (`video/mp4`, `video/webm`), since it needs an unsupported type). Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule. `liveness.sh` (`check.sh --liveness`) checks `pendingEntrySettles` alone on every shard and its two mutants, with `MAX_EFFECTS = 2` (see Scope and assumptions).
 
-It exits 0 exactly when the output is:
+The gate exits 0 exactly when the drift check is silent and the output is:
 
 ```
-PASS  current code: every rule holds
-KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos
+PASS  current code: every invariant holds (362750 distinct states in 4 shards)
+```
+
+`--model` adds, and exits 0 exactly when every line reads:
+
+```
+CAUGHT  2024 Video.tsx (getThumbnailAsync on every mount, no cache): oneExtractionPerVideoVersion
+CAUGHT  2024 Video.tsx (getThumbnailAsync on every mount, no cache): oneExtractionAtATime
+CAUGHT  2024 Video.tsx (getThumbnailAsync on every mount, no cache): extractsOnlyEligibleVideos
 CAUGHT  mutant no-shared-request: oneExtractionPerVideoVersion
 CAUGHT  mutant retries-unchanged-file: oneExtractionPerVideoVersion
 CAUGHT  mutant failure-recorded-without-version: oneExtractionPerVideoVersion
@@ -101,9 +114,7 @@ CAUGHT  mutant hook-omits-on-screen: extractsOnScreenFirst
 CAUGHT  mutant on-screen-read-when-queued: extractsOnScreenFirst
 CAUGHT  mutant no-next-after-extraction: queueNeverStalls
 CAUGHT  mutant extracting-flag-never-reset: queueNeverStalls
-CAUGHT  mutant rejection-never-settles: pendingEntrySettles
 CAUGHT  mutant no-failure-handler-rejects: loadNeverRejects
-CAUGHT  mutant no-failure-handler-hangs: pendingEntrySettles
 CAUGHT  mutant settle-without-notify: subscribersNotifiedOnSettle
 CAUGHT  mutant source-ignores-download-status: extractsOnlyEligibleVideos
 CAUGHT  mutant source-ignores-encryption: extractsOnlyEligibleVideos
@@ -112,9 +123,17 @@ CAUGHT  mutant source-ignores-type: extractsOnlyEligibleVideos
 CAUGHT  mutant no-exists-check: shownThumbnailIsOnDisk
 ```
 
+`liveness.sh` exits 0 exactly when the output is:
+
+```
+PASS  current code: pendingEntrySettles holds (87741 distinct states in 4 shards)
+CAUGHT  mutant rejection-never-settles: pendingEntrySettles
+CAUGHT  mutant no-failure-handler-hangs: pendingEntrySettles
+```
+
 There are no open bugs: the current code must pass every rule. When `current code` breaks one, replay its path (see Reading a result) before changing the model or the rule.
 
-`FAIL` means a rule's result changed. `MISSED` means a rule can no longer fail. `DEADLOCK` means a mutant stopped in a deadlock before its rule could fail, so it shows nothing about that rule. `STALE` means a mutated text is gone from the model: update the mutant in `check.sh`. `ERROR` means the model did not compile or TLC stopped; read the `tlc.out` it names.
+`FAIL` names the rule the current code breaks and the shard where TLC found it. `MISSED` means a rule can no longer fail. `DEADLOCK` means a mutant stopped in a deadlock before its rule could fail, so it shows nothing about that rule. `STALE` means a mutated text is gone from the model: update the mutant in `check.sh`. `ERROR` means the model did not compile or TLC stopped; read the `tlc.out` it names.
 
 The mutants, as code changes:
 
@@ -153,11 +172,11 @@ If the path replays, the bug is in the code: fix the code, mirror the fix in the
 
 ## Changing the verified code on purpose
 
-When a diff changes covered code, mirror it in the model (each model function is named after the code it mirrors: `loadVideoThumbnail`, `isCurrentRequest`, `getThumbnailAsync`, `getVideoVersion`, `isSameVideoVersion`, `resetVideoThumbnails`, `settleRequest` for the `.catch(...).then(...)` handlers, `getThumbnailSource`, `isPlayable`, `runOnScreenFirst`, `findNextExtractionIndex`, `startNextExtraction`, `waitingExtractions`, `isExtracting` and `isOnScreen` for the extraction queue), update the `ANCHORS` in `check.sh` to the new lines, and update any mutant whose text moved. `isEligible`, `frameTriedOnCurrentFile`, `currentRequestExtractedCurrentFile`, `extractedForOldGeneration`, `owedCompleteFileThumbnail` and `startedOffScreenOverOnScreen` are the rules' bookkeeping, not mirrors: they read the disk, the screen and the history, not the code's state (`startedOffScreenOverOnScreen` reads `messageOnScreen` directly, not through the `isOnScreen` mirror). Change them only when the product decision changes. Then rerun `check.sh` and read every change in its output with `/statechart`.
+When a diff changes covered code, mirror it in the model (each model function is named after the code it mirrors: `loadVideoThumbnail`, `isCurrentRequest`, `getThumbnailAsync`, `getVideoVersion`, `isSameVideoVersion`, `resetVideoThumbnails`, `settleRequest` for the `.catch(...).then(...)` handlers, `getThumbnailSource`, `isPlayable`, `runOnScreenFirst`, `findNextExtractionIndex`, `startNextExtraction`, `waitingExtractions`, `isExtracting` and `isOnScreen` for the extraction queue), update the `ANCHORS` in `check.sh` to the new lines, and update any mutant whose text moved. `isEligible`, `frameTriedOnCurrentFile`, `currentRequestExtractedCurrentFile`, `extractedForOldGeneration`, `owedCompleteFileThumbnail` and `startedOffScreenOverOnScreen` are the rules' bookkeeping, not mirrors: they read the disk, the screen and the history, not the code's state (`startedOffScreenOverOnScreen` reads `messageOnScreen` directly, not through the `isOnScreen` mirror). Change them only when the product decision changes. Then rerun `check.sh --model` and `liveness.sh`, and read every change in their output with `/statechart`.
 
 ## Scope and assumptions
 
-- Bounds: two video URIs, three effect runs in total, two request slots per video, one Clear cache, every outcome of every async call. A pass covers this model, not every number of videos or mounts.
+- Bounds: two video URIs, three effect runs in total, two request slots per video, one Clear cache, every outcome of every async call. A pass covers this model, not every number of videos or mounts. `pendingEntrySettles` is checked with two effect runs (`MAX_EFFECTS = 2`), because TLC's liveness check on three runs takes minutes: two runs still reach a request settling across Clear cache, a retry after a failure, and a request waiting behind a running extraction. A queue that stops with more requests is caught by the invariant `queueNeverStalls` and by `NoDeadlock` at three runs.
 - One step per JS task: a `.then` continuation runs with no other app event in between, as on the JS thread. `extractionStarts` is its own step even though, with an idle queue, the task starts in the same microtask flush as the disk check; that only adds orders, so it cannot hide a bug. Clear cache is one step: the app shows `ROOT_LOADING` from before `deleteMediaFiles` until after the reset, so no message mounts in between.
 - The version read inside the queue and the decoder opening the file are one step: a download or decryption cannot finish between `getVideoVersion` in `extractThumbnail` and `getThumbnailAsync` reading the file. This is an accepted window of one native round trip; inside it, a download that completes leaves a failed decode recorded with the older version, and the next mount decodes the complete file a second time. The wait in the queue is not part of that step: a download can finish there, and `oneExtractionPerVideoVersion` holds across it.
 - One partial version: a partial file that grows but stays partial keeps its version in the model, so a retry on a grown partial file is not explored. Each such retry is on a new version, so it cannot break `oneExtractionPerVideoVersion`.
@@ -166,7 +185,7 @@ When a diff changes covered code, mirror it in the model (each model function is
 - iOS downloads land at the path only when complete; the model's partial file is the Android behavior, a superset of iOS.
 - Listeners are modeled as what subscribers last read (`subscribersSeeReady`), updated by `setEntry` and `resetVideoThumbnails`. Writing `pending` with `entries.set` does not notify, which is safe because `getCachedVideoThumbnail` returns `null` for both `pending` and `failed`.
 - Not covered: React rendering beyond the subscription, several mounts of one message with different views at once (the model keeps the latest mount's view; `otherCopyMountsDuringDecryption` is the one such case modeled), an encrypted file that `decryptFile` deletes on a checksum mismatch, a failed download that leaves an HTTP error body at the path, two different files with the same size and `modificationTime` at one path, and the contents of the extracted frame.
-- On screen: one message per video, so two requests for one video (before and after Clear cache, or from `otherCopyMountsDuringDecryption`) read the same on-screen state; two copies of one message, one on screen and one off, are not modeled. The set that `useMessagesOnScreen` fills is read through `isMessageOnScreen` as one boolean per message; the viewability thresholds, several Room lists tracked at once (`trackMessagesOnScreen`) and the order within the on-screen requests are not checked: `extractsOnScreenFirst` asks only that an on-screen request goes first, not which one.
+- On screen: one message per video, so two requests for one video (before and after Clear cache, or from `otherCopyMountsDuringDecryption`) read the same on-screen state; two copies of one message, one on screen and one off, are not modeled. The set that `useMessagesOnScreen` fills is read through `isMessageOnScreen` as one boolean per message. The Room list is an `AnimatedLegendList` (`@legendapp/list`), which calls each pair's `onViewableItemsChanged` with every viewable item whenever any item enters or leaves view, and keeps a separate viewability state per `viewabilityConfig.id` (`messages-on-screen`, `floating-date`), so the callback's clear-and-refill keeps the set equal to the rows on screen; the viewability thresholds, several Room lists tracked at once (`trackMessagesOnScreen`) and the order within the on-screen requests are not checked: `extractsOnScreenFirst` asks only that an on-screen request goes first, not which one.
 - `isPlayable` is modeled with one supported and one unsupported type; the iOS/Android lists in `SUPPORTED_TYPES` are not enumerated. `_onPress` uses the same `isPlayable` but is not modeled.
 
 ## Coverage record
@@ -175,9 +194,9 @@ When a diff changes covered code, mirror it in the model (each model function is
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app/lib/methods/videoThumbnail.ts`: `loadVideoThumbnail`, `isCurrentRequest`, `resolveThumbnail`, `getVideoVersion`, `isSameVideoVersion`, `runOnScreenFirst`, `findNextExtractionIndex`, `startNextExtraction`, `waitingExtractions`, `isExtracting`, `extractThumbnail`, `resetVideoThumbnails`, `setEntry`, `entries`, `cacheGeneration` | `loadVideoThumbnail`, `isCurrentRequest`, `versionCheckSettles`, `diskCheckSettles`, `extractionStarts`, `extractionSettles`, `settleRequest`, `runOnScreenFirst`, `findNextExtractionIndex`, `startNextExtraction`, `waitingExtractions`, `isExtracting`, `getVideoVersion`, `isSameVideoVersion`, `getThumbnailAsync`, `resetVideoThumbnails` |
 | `app/containers/message/hooks/useVideoThumbnail.ts`: `useVideoThumbnail` effect (with its `isOnScreen` closure) and `useSyncExternalStore`                                                                                                                                                                                                   | `thumbnailEffectRuns`, `isOnScreen`, `subscribersSeeReady`                                                                                                                                                                                                                                                                                      |
-| `app/lib/methods/messagesOnScreen.ts`: `isMessageOnScreen`, `trackMessagesOnScreen`; `app/views/RoomView/List/hooks/useMessagesOnScreen.ts`: `onViewableItemsChanged`; `app/views/RoomView/List/components/List.tsx`: the `viewabilityConfigCallbackPairs` it joins                                                                          | `messageOnScreen`, `messageScrollsOnOrOffScreen`                                                                                                                                                                                                                                                                                                |
+| `app/lib/methods/messagesOnScreen.ts`: `isMessageOnScreen`, `trackMessagesOnScreen`; `app/views/RoomView/List/hooks/useMessagesOnScreen.ts`: `onViewableItemsChanged`; `app/views/RoomView/List/components/List.tsx`: the `viewabilityConfigCallbackPairs` it joins and passes to `AnimatedLegendList`                                       | `messageOnScreen`, `messageScrollsOnOrOffScreen`                                                                                                                                                                                                                                                                                                |
 | `app/containers/message/components/Attachments/Video.tsx`: `getThumbnailSource`, `isPlayable`, `Thumbnail` (its `useMessageId`)                                                                                                                                                                                                              | `getThumbnailSource`, `isPlayable`                                                                                                                                                                                                                                                                                                              |
 | `app/containers/message/hooks/useMediaAutoDownload.tsx`: `isEncrypted`, the `title_link` override after download, `checkCache`                                                                                                                                                                                                               | `encrypted`, `fileDecrypted`, `otherCopyMountsDuringDecryption`, `downloadFinishes`, `messageRemountsOnCachedFile`                                                                                                                                                                                                                              |
 | `app/lib/methods/handleMediaDownload.ts`: `downloadMediaFile` (with the `addFileToDecryptFileQueue` call), `getMediaCache`, `cancelDownload`, `deleteMediaFiles`; `app/lib/methods/clearCache.ts`: `clearCacheAndReconnect`                                                                                                                  | `videoFile`, `downloading`, `thumbnailOnDisk`, `downloadStarts`, `downloadCancelled`, `mediaCacheCleared`                                                                                                                                                                                                                                       |
 
-Sync commit: `379e1f82d2` (fix: extract thumbnails of videos on screen first). Move it forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `6beee543e5` (fix: keep the room scroll indicator within the visible messages on iOS 26), together with the uncommitted change on top of it that moves the Room list from an inverted `FlatList` to `AnimatedLegendList` (`List.tsx`, `useMessagesOnScreen.ts`), read and checked before it was committed. Move it forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.

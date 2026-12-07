@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# Usage: check.sh [--model | --liveness]
+#   (none)      drift anchors, then every invariant on the current model: one TLC process per shard, all shards at once.
+#   --model     also the 2024 counter-model and one mutant per invariant guard, all at once.
+#   --liveness  pendingEntrySettles on the current model and its two mutants (what liveness.sh runs).
+# Exit 0 exactly when every result is the recorded one.
 set -uo pipefail
 
 TLA_TS="tla-ts@0.0.10"
@@ -7,9 +12,26 @@ REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 WORK="$(mktemp -d)"
 STATUS=0
 MODEL="videoThumbnail"
-WORKERS="${WORKERS:-4}"
+JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
 
-RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst pendingEntrySettles"
+case "${1:-}" in
+	"") MODE=gate ;;
+	--model) MODE=model ;;
+	--liveness) MODE=liveness ;;
+	*) echo "usage: $0 [--model | --liveness]" >&2; exit 2 ;;
+esac
+
+INVARIANTS="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst"
+LIVENESS="pendingEntrySettles"
+RULES="$INVARIANTS $LIVENESS"
+
+SHARDS=(
+	"video/mp4|none"
+	"video/mp4|video/webm"
+	"none|video/webm"
+	"video/webm|video/webm"
+)
+MUTANT_SHARD_DEFAULT="video/mp4|none"
 
 echo "Tool output: $WORK"
 
@@ -103,101 +125,163 @@ if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/vid
 	STATUS=1
 fi
 
-variant() {
-	local run="$1" only="$2"
-	shift 2
-	local dir="$WORK/$run"
+
+prepare() {
+	local dir="$1" shard="$2" exported="$3"
+	shift 3
 	mkdir -p "$dir"
-	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$only" "$RULES" "$@" <<'PY' || return 3
+	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$shard" "$exported" "$RULES" "$@" <<'PY' || return 3
 import sys
-source, target, only, rules = sys.argv[1:5]
-edits = sys.argv[5:]
+source, target, shard, exported, rules = sys.argv[1:6]
+edits = sys.argv[6:]
 text = open(source).read()
 for find, replace in zip(edits[0::2], edits[1::2]):
     if find not in text:
         sys.exit(1)
     text = text.replace(find, replace, 1)
 for rule in rules.split():
-    if rule == only:
+    if rule in exported.split():
         continue
     if rule == "pendingEntrySettles":
         text = text.replace("/** @leadsTo entrySettled */\nexport const pendingEntrySettles = ", "const pendingEntrySettles = ", 1)
     else:
         text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
+if shard:
+    first, second = shard.split("|")
+    if "export const consistentStart = () =>\n" not in text:
+        sys.exit(1)
+    text = text.replace(
+        "export const consistentStart = () =>\n",
+        f"export const consistentStart = () =>\n\tvideoType.v1 === '{first}' &&\n\tvideoType.v2 === '{second}' &&\n",
+        1,
+    )
 open(target, "w").write(text)
 PY
-	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$WORKERS" >tlc.out 2>&1)
-	local code=$?
-	if grep -q "Invariant [A-Za-z]* is violated\|Temporal property [A-Za-z]* was violated" "$dir/tlc.out"; then
-		echo "$only"
+	echo "$dir" >>"$WORK/jobs"
+}
+
+run_jobs() {
+	[ -s "$WORK/jobs" ] || return 0
+	local job_count workers
+	job_count="$(wc -l <"$WORK/jobs" | tr -d ' ')"
+	workers=$((JOBS / job_count))
+	[ "$workers" -ge 1 ] || workers=1
+	xargs -P "$JOBS" -I{} sh -c 'cd "$1" && pnpm dlx "$2" "$3.ts" -workers "$4" >tlc.out 2>&1; echo $? >exit_code' _ {} "$TLA_TS" "$MODEL" "$workers" <"$WORK/jobs"
+}
+
+outcome() {
+	local dir="$1" rule
+	rule="$(sed -n 's/.*Invariant \([A-Za-z]*\) is violated.*/\1/p' "$dir/tlc.out" | head -1)"
+	if [ -n "$rule" ]; then
+		echo "$rule"
+	elif grep -q "Temporal properties were violated\|Temporal property [A-Za-z]* was violated" "$dir/tlc.out"; then
+		echo "$LIVENESS"
 	elif grep -q "Deadlock reached" "$dir/tlc.out"; then
 		echo "deadlock"
-	elif [ $code -ne 0 ] || ! grep -q "Model checking completed. No error has been found." "$dir/tlc.out"; then
-		echo "ERROR $run: the model did not check (see $dir/tlc.out)" >&2
-		return 2
+	elif [ "$(cat "$dir/exit_code" 2>/dev/null)" = 0 ] && grep -q "Model checking completed. No error has been found." "$dir/tlc.out"; then
+		echo "holds"
+	else
+		echo "error"
 	fi
 }
 
-broken() {
-	local run="$1"
-	shift
-	local found="" rule out
-	for rule in ${CHECKED_RULES:-$RULES}; do
-		out="$(variant "$run-$rule" "$rule" "$@")" || return $?
-		if [ -n "$out" ]; then found="$found $out"; fi
-	done
-	echo "${found# }"
+distinct_states() {
+	sed -n 's/.* \([0-9,]*\) distinct states found, 0 states left on queue.*/\1/p' "$1/tlc.out" | tr -d , | tail -1
 }
 
-expect() {
-	local label="$1" recorded="$2"
-	shift 2
-	local found
-	found="$(broken "$@")"
-	case $? in
-		0) ;;
-		3) echo "STALE $label: a mutated text is gone from the model"; STATUS=1; return ;;
-		*) STATUS=1; return ;;
-	esac
-	if [ "$found" = "$recorded" ]; then
-		if [ -z "$found" ]; then
-			echo "PASS  $label: every rule holds"
+BOUND_EDITS=()
+CURRENT_DIRS=""
+current() {
+	local exported="$1" shard index=0
+	for shard in "${SHARDS[@]}"; do
+		index=$((index + 1))
+		prepare "$WORK/current-$index" "$shard" "$exported" "${BOUND_EDITS[@]+"${BOUND_EDITS[@]}"}" || return $?
+		CURRENT_DIRS="$CURRENT_DIRS $WORK/current-$index"
+	done
+}
+
+report_current() {
+	local label="$1" dir found total=0 failed=0 index=0
+	for dir in $CURRENT_DIRS; do
+		found="$(outcome "$dir")"
+		if [ "$found" = holds ]; then
+			total=$((total + $(distinct_states "$dir")))
 		else
-			echo "KNOWN $label: breaks $found"
+			failed=1
+			echo "FAIL  current code: $found in shard ${SHARDS[$index]} (see $dir/tlc.out)"
 		fi
+		index=$((index + 1))
+	done
+	if [ $failed = 0 ]; then
+		echo "PASS  current code: $label holds ($total distinct states in ${#SHARDS[@]} shards)"
 	else
-		echo "FAIL  $label: breaks '${found:-nothing}', recorded '${recorded:-nothing}'"
 		STATUS=1
 	fi
+}
+
+EXPECTED=()
+expect_broken() {
+	local label="$1" rule="$2" shard="$3"
+	shift 3
+	local dir="$WORK/$label-$rule"
+	prepare "$dir" "$shard" "$rule" "${BOUND_EDITS[@]+"${BOUND_EDITS[@]}"}" "$@"
+	case $? in
+		0) EXPECTED+=("$label|$rule|$dir") ;;
+		3) echo "STALE   $label: a mutated text is gone from the model"; STATUS=1 ;;
+		*) STATUS=1 ;;
+	esac
 }
 
 mutant() {
 	local label="$1" rule="$2"
 	shift 2
-	local out
-	out="$(variant "mutant-$label" "$rule" "$@")"
-	case $? in
-		0) ;;
-		3) echo "STALE   mutant $label: a mutated text is gone from the model"; STATUS=1; return ;;
-		*) STATUS=1; return ;;
-	esac
-	if [ "$out" = "$rule" ]; then
-		echo "CAUGHT  mutant $label: $rule"
-	elif [ "$out" = "deadlock" ]; then
-		echo "DEADLOCK mutant $label: TLC reached a deadlock before $rule could fail"
-		STATUS=1
-	else
-		echo "MISSED  mutant $label: $rule still holds"
-		STATUS=1
-	fi
+	case " $SELECTED " in *" $rule "*) ;; *) return ;; esac
+	expect_broken "mutant $label" "$rule" "${MUTANT_SHARD:-$MUTANT_SHARD_DEFAULT}" "$@"
 }
 
-expect "current code" "" current
-CODE_2024_RULES="oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos"
-CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" \
-	"$CODE_2024_RULES" \
-	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
+report_expected() {
+	local entry label rule dir found
+	for entry in "${EXPECTED[@]+"${EXPECTED[@]}"}"; do
+		label="${entry%%|*}"
+		rule="${entry#*|}"
+		dir="${rule#*|}"
+		rule="${rule%%|*}"
+		found="$(outcome "$dir")"
+		if [ "$found" = "$rule" ]; then
+			echo "CAUGHT  $label: $rule"
+		elif [ "$found" = deadlock ]; then
+			echo "DEADLOCK $label: TLC reached a deadlock before $rule could fail"
+			STATUS=1
+		elif [ "$found" = holds ]; then
+			echo "MISSED  $label: $rule still holds"
+			STATUS=1
+		else
+			echo "ERROR $label: the model did not check (see $dir/tlc.out)"
+			STATUS=1
+		fi
+	done
+}
 
+case $MODE in
+	gate | model)
+		current "$INVARIANTS"
+		SELECTED="$INVARIANTS"
+		;;
+	liveness)
+		BOUND_EDITS=("const MAX_EFFECTS = 3;" "const MAX_EFFECTS = 2;")
+		current "$LIVENESS"
+		SELECTED="$LIVENESS"
+		;;
+esac
+
+if [ "$MODE" = model ]; then
+	for rule in oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos; do
+		expect_broken "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" "$rule" "$MUTANT_SHARD_DEFAULT" \
+			"const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
+	done
+fi
+
+if [ "$MODE" != gate ]; then
 mutant no-shared-request oneExtractionPerVideoVersion \
 	"if (entries[v] === 'ready' || entries[v] === 'pending') {" "if (entries[v] === 'ready') {"
 mutant retries-unchanged-file oneExtractionPerVideoVersion \
@@ -288,10 +372,15 @@ mutant source-ignores-encryption extractsOnlyEligibleVideos \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "underDocumentDirectory[v] && status[v] === 'downloaded' && isPlayable(v);"
 mutant source-ignores-document-directory extractsOnlyEligibleVideos \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);"
-mutant source-ignores-type extractsOnlyEligibleVideos \
+MUTANT_SHARD="video/mp4|video/webm" mutant source-ignores-type extractsOnlyEligibleVideos \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v];"
 mutant no-exists-check shownThumbnailIsOnDisk \
 	"	if (outcome === 'exists' && !thumbnailOnDisk[videoOf(r)]) return;
 " ""
+fi
+
+run_jobs
+if [ "$MODE" = liveness ]; then report_current "$LIVENESS"; else report_current "every invariant"; fi
+report_expected
 
 exit $STATUS
