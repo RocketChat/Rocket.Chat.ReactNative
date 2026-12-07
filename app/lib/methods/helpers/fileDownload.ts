@@ -9,6 +9,7 @@ import { Encryption } from '~/lib/encryption';
 import { sanitizeFileName } from '../handleMediaDownload';
 import { headers } from './fetch';
 import { isLocalFileUri } from './formatAttachmentUrl';
+import { copyFileToCacheDirectoryIfNeeded } from '../sendFileMessage/utils';
 
 export const getLocalFilePathFromFile = (localPath: string, attachment: IAttachment): string => `${localPath}${attachment.title}`;
 
@@ -24,17 +25,11 @@ export const fileDownload = async (url: string, attachment?: IAttachment, fileNa
 	return file.uri;
 };
 
-const copyContentUriToCache = async (uri: string, attachment: IAttachment): Promise<string> => {
-	const cachedPath = `${FileSystem.cacheDirectory}${sanitizeFileName(attachment.title || 'file')}`;
-	await FileSystem.copyAsync({ from: uri, to: cachedPath });
-	return cachedPath;
-};
-
 export const fileDownloadAndPreview = async (url: string, attachment: IAttachment, messageId: string): Promise<void> => {
 	try {
 		let file = url;
 		if (file.startsWith('content://')) {
-			file = await copyContentUriToCache(file, attachment);
+			file = await copyFileToCacheDirectoryIfNeeded(file, sanitizeFileName(attachment.title || 'file'));
 		} else if (!isLocalFileUri(file)) {
 			file = await fileDownload(file, attachment);
 

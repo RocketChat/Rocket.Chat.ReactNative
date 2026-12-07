@@ -11,12 +11,11 @@ import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { WidthAwareView } from '~/containers/message/components/WidthAwareView';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
 import I18n from '~/i18n';
-import { isLocalFileUri } from '~/lib/methods/helpers/formatAttachmentUrl';
 
 const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, imageType }: IImageContainer): ReactElement | null => {
 	const user = useMessageUser();
-	const { status, onPress, url, isEncrypted, currentFile } = useMediaAutoDownload({ file, author, showAttachment });
-	const imageUri = currentFile.title_link && isLocalFileUri(currentFile.title_link) ? currentFile.title_link : url;
+	const { status, onPress, url, isEncrypted, localUri } = useMediaAutoDownload({ file, author, showAttachment });
+	const imageUri = localUri ?? url;
 	const isAltTextSupported = useAltTextSupported();
 	const altText = file.altText || (isAltTextSupported ? msg : undefined);
 	// When no description and no caption above, fall back to a generic label so screen readers don't announce just "image button".

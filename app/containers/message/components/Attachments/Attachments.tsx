@@ -64,7 +64,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 		}
 
 		if (file.audio_url) {
-			return <Audio key={file.audio_url} file={file} author={author} msg={msg} />;
+			return <Audio key={`audio-${index}`} file={file} author={author} msg={msg} />;
 		}
 
 		if (file.video_url) {

@@ -57,7 +57,8 @@ const renderVideo = ({
 	file?: Partial<IAttachment>;
 }) => {
 	const currentFile = { video_url: REMOTE_VIDEO, video_type: 'video/mp4', title_link: LOCAL_VIDEO, ...file };
-	mockUseMediaAutoDownload.mockReturnValue({ status, isEncrypted, currentFile, url: REMOTE_VIDEO, onPress: jest.fn() });
+	const localUri = currentFile.title_link?.startsWith('file://') ? currentFile.title_link : null;
+	mockUseMediaAutoDownload.mockReturnValue({ status, isEncrypted, currentFile, localUri, url: REMOTE_VIDEO, onPress: jest.fn() });
 	return render(<Video file={currentFile} />);
 };
 

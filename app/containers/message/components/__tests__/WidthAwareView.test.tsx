@@ -4,24 +4,32 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { WidthAwareContext, WidthAwareView } from '../WidthAwareView';
 
-const MeasuredWidth = ({ testID }: { testID: string }) => <Text testID={testID}>{useContext(WidthAwareContext)}</Text>;
+const MeasuredWidth = () => <Text testID='measured-width'>{useContext(WidthAwareContext)}</Text>;
 
-const renderMeasured = (testID: string) =>
+const renderMeasured = () =>
 	render(
 		<WidthAwareView>
-			<MeasuredWidth testID={testID} />
+			<MeasuredWidth />
 		</WidthAwareView>
 	);
 
 describe('WidthAwareView', () => {
-	it('starts a new message at the width the last message measured', () => {
-		renderMeasured('first');
-		expect(screen.getByTestId('first')).toHaveTextContent('0');
+	it('follows later layout changes', () => {
+		renderMeasured();
+		expect(screen.getByTestId('measured-width')).toHaveTextContent('0');
 
-		fireEvent(screen.getByTestId('first').parent!, 'layout', { nativeEvent: { layout: { width: 320.7 } } });
-		expect(screen.getByTestId('first')).toHaveTextContent('320');
+		fireEvent(screen.getByTestId('measured-width').parent!, 'layout', { nativeEvent: { layout: { width: 280.2 } } });
 
-		renderMeasured('second');
-		expect(screen.getByTestId('second')).toHaveTextContent('320');
+		expect(screen.getByTestId('measured-width')).toHaveTextContent('280');
+	});
+
+	it('does not share a width between views', () => {
+		renderMeasured();
+		fireEvent(screen.getByTestId('measured-width').parent!, 'layout', { nativeEvent: { layout: { width: 320 } } });
+		screen.unmount();
+
+		renderMeasured();
+
+		expect(screen.getByTestId('measured-width')).toHaveTextContent('0');
 	});
 });

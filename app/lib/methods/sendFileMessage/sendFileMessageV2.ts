@@ -34,8 +34,7 @@ export async function sendFileMessageV2(
 			return {
 				url: `${server}/api/v1/rooms.media/${rid}`,
 				formData,
-				isEncrypted: !!fileContent,
-				getUploadedFile: response => response.file,
+				getUploadedFile: ({ file: uploadedFile }) => (fileContent ? { _id: uploadedFile._id } : uploadedFile),
 				confirm: async response => {
 					const content = getContent ? await getContent(response.file._id, response.file.url) : undefined;
 					const confirmResponse = await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {

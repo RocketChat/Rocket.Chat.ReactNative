@@ -7,6 +7,8 @@ import { cancelUpload, getUploadPath, isUploadActive, settleInactiveUploads, upl
 import { hasFileMessage, waitForFileMessage } from '../fileMessage';
 import { seedSentMediaCache } from '../seedSentMediaCache';
 import fetch from '../../helpers/fetch';
+import { Encryption } from '~/lib/encryption';
+import log from '../../helpers/log';
 
 type UploadRow = {
 	id: string;
@@ -15,6 +17,8 @@ type UploadRow = {
 	progress: number;
 	fileId?: string | null;
 	cachedFileUri?: string | null;
+	syncStatus: string;
+	database: unknown;
 	update: (change: (row: UploadRow) => void) => Promise<void>;
 	destroyPermanently: () => Promise<void>;
 };
@@ -24,6 +28,8 @@ type PendingSend = { resolve: (response: unknown) => void; reject: (error: unkno
 const mockRows = new Map<string, UploadRow>();
 const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
+const mockLookups: { pending?: Promise<void> } = {};
+const mockDatabases: { switchedTo?: unknown } = {};
 
 jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(() => Promise.resolve(false)),
@@ -67,14 +73,26 @@ jest.mock('../../helpers/fileUpload', () => ({
 }));
 
 jest.mock('~/lib/database', () => {
+	const uploadsDatabase: Record<string, unknown> = {};
 	const createRow = (id: string): UploadRow => {
 		const row: UploadRow = {
 			id,
 			path: '',
 			error: false,
 			progress: 0,
-			update: async change => change(row),
+			syncStatus: 'synced',
+			database: uploadsDatabase,
+			update: async change => {
+				if (row.syncStatus === 'deleted') {
+					throw new Error('Not allowed to change deleted record');
+				}
+				change(row);
+			},
 			destroyPermanently: async () => {
+				if (row.syncStatus === 'deleted') {
+					throw new Error('Not allowed to change deleted record');
+				}
+				row.syncStatus = 'deleted';
 				mockRows.delete(id);
 			}
 		};
@@ -83,6 +101,7 @@ jest.mock('~/lib/database', () => {
 	const uploads = {
 		schema: {},
 		find: async (id: string) => {
+			await mockLookups.pending;
 			const row = mockRows.get(id);
 			if (!row) {
 				throw new Error(`Record uploads#${id} not found`);
@@ -97,9 +116,14 @@ jest.mock('~/lib/database', () => {
 			return row;
 		}
 	};
+	Object.assign(uploadsDatabase, { get: () => uploads, write: (work: () => Promise<unknown>) => work() });
 	return {
 		__esModule: true,
-		default: { active: { get: () => uploads, write: (work: () => Promise<unknown>) => work() } }
+		default: {
+			get active() {
+				return mockDatabases.switchedTo ?? uploadsDatabase;
+			}
+		}
 	};
 });
 
@@ -113,14 +137,37 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 const latestSend = () => mockSends[mockSends.length - 1];
 
+const holdLookups = () => {
+	let release = () => {};
+	mockLookups.pending = new Promise<void>(resolve => {
+		release = resolve;
+	});
+	return () => {
+		mockLookups.pending = undefined;
+		release();
+	};
+};
+
+const otherWorkspaceDatabase = {
+	get: () => {
+		throw new Error('another workspace');
+	},
+	write: () => Promise.reject(new Error('another workspace'))
+};
+
 beforeEach(() => {
+	mockDatabases.switchedTo = undefined;
+	mockLookups.pending = undefined;
+	(log as jest.Mock).mockClear();
 	mockRows.clear();
 	mockSends.length = 0;
 	mockCancelledSends.length = 0;
 	Object.keys(uploadQueue).forEach(key => delete uploadQueue[key]);
 	(Alert.alert as jest.Mock).mockClear();
-	(fetch as jest.Mock).mockClear();
-	(seedSentMediaCache as jest.Mock).mockClear();
+	(fetch as jest.Mock).mockReset().mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+	(seedSentMediaCache as jest.Mock).mockReset().mockResolvedValue(null);
+	(hasFileMessage as jest.Mock).mockReset().mockResolvedValue(false);
+	(waitForFileMessage as jest.Mock).mockReset().mockResolvedValue(false);
 	jest.spyOn(console, 'error').mockImplementation(() => {});
 	jest.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -289,6 +336,62 @@ describe.each([
 		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 
+	it('sends the file again when the message of its failed upload was posted after all', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 500 });
+		await expect(first).rejects.toEqual({ status: 500 });
+		const failedRow = mockRows.get(uploadPath)!;
+		failedRow.fileId = 'file-id';
+		(hasFileMessage as jest.Mock).mockResolvedValueOnce(true);
+
+		const second = send(rid, file(), undefined, server, user);
+		await flush();
+		expect(mockSends).toHaveLength(2);
+		expect(failedRow.syncStatus).toBe('deleted');
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		expect(Alert.alert).not.toHaveBeenCalled();
+
+		latestSend().resolve(acceptedResponse);
+		await expect(second).resolves.toBeUndefined();
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('removes the row it created when the failed row is cancelled while the same file is sent again', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+		const failedRow = mockRows.get(uploadPath);
+
+		const releaseLookup = holdLookups();
+		const second = send(rid, file(), undefined, server, user);
+		await flush();
+		await cancelUpload(failedRow as any, rid);
+		releaseLookup();
+
+		await expect(second).resolves.toBeUndefined();
+		expect(mockSends).toHaveLength(1);
+		expect(mockRows.has(uploadPath)).toBe(false);
+		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
+		expect(log).not.toHaveBeenCalled();
+	});
+
+	it('creates the row in the workspace the upload started in', async () => {
+		const releaseLookup = holdLookups();
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		mockDatabases.switchedTo = otherWorkspaceDatabase;
+		releaseLookup();
+		await flush();
+
+		expect(mockRows.get(uploadPath)?.error).toBe(false);
+		expect(mockSends).toHaveLength(1);
+		latestSend().resolve(acceptedResponse);
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {
 		const sharedPath = 'content://media/pic.jpg';
 		const copyError = new Error('copy failed');
@@ -349,6 +452,79 @@ describe('sendFileMessageV2 confirm step', () => {
 		await expect(sent).resolves.toBeUndefined();
 		expect(mockRows.has(uploadPath)).toBe(false);
 	});
+
+	it('confirms the upload and settles its row after switching workspace while the file was uploading', async () => {
+		(seedSentMediaCache as jest.Mock).mockResolvedValueOnce('file:///documents/file-id/pic.jpg');
+		let recordAtConfirm: Partial<UploadRow> | undefined;
+		(fetch as jest.Mock).mockImplementationOnce(() => {
+			const row = mockRows.get(uploadPath);
+			recordAtConfirm = { fileId: row?.fileId, cachedFileUri: row?.cachedFileUri };
+			return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+		});
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		mockDatabases.switchedTo = otherWorkspaceDatabase;
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(fetch).toHaveBeenCalledWith(`${server}/api/v1/rooms.mediaConfirm/${rid}/file-id`, expect.anything());
+		expect(recordAtConfirm).toEqual({ fileId: 'file-id', cachedFileUri: 'file:///documents/file-id/pic.jpg' });
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('marks the row failed in its own workspace when the confirmation fails after switching workspace', async () => {
+		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		mockDatabases.switchedTo = otherWorkspaceDatabase;
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).rejects.toThrow('rooms.mediaConfirm failed with status 500');
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
+	});
+
+	it('does not cache an encrypted file before confirming it', async () => {
+		(Encryption.encryptFile as jest.Mock).mockImplementationOnce((_rid: string, picked: unknown) =>
+			Promise.resolve({ file: picked, getContent: undefined, fileContent: { algorithm: 'rc.v1.aes-sha2', ciphertext: 'secret' } })
+		);
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(seedSentMediaCache).not.toHaveBeenCalled();
+		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), rid, 'file-id');
+	});
+
+	it.each([
+		['never arrives', false],
+		['arrives', true]
+	])(
+		'settles quietly when the upload is cancelled while waiting for the message of a failed confirmation that %s',
+		async (_arrival, messageArrives) => {
+			(fetch as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+			let finishWaiting: (arrived: boolean) => void = () => {};
+			const waiting = new Promise<void>(startWaiting => {
+				(waitForFileMessage as jest.Mock).mockImplementationOnce(
+					() =>
+						new Promise<boolean>(resolve => {
+							finishWaiting = resolve;
+							startWaiting();
+						})
+				);
+			});
+			const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+			await flush();
+			latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+			await waiting;
+			await cancelUpload(mockRows.get(uploadPath) as any, rid);
+			finishWaiting(messageArrives);
+
+			await expect(sent).resolves.toBeUndefined();
+			expect(mockRows.has(uploadPath)).toBe(false);
+			expect(log).not.toHaveBeenCalled();
+		}
+	);
 
 	it('marks the row failed when the server rejects the media confirmation', async () => {
 		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });

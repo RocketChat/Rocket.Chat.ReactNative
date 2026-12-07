@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
 	}
 });
 
-const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: IListProps) => {
+const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, getRowKey, ...props }: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const wasScrolledPastLimit = useSharedValue(false);
@@ -39,7 +39,7 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 		scrollEvents: { onBeginDrag, onMomentumBegin, onEndDrag, onMomentumEnd },
 		viewabilityConfigCallbackPairs: floatingDateViewabilityPairs
 	} = useFloatingDate();
-	const messagesOnScreenViewabilityPair = useMessagesOnScreen();
+	const messagesOnScreenViewabilityPair = useMessagesOnScreen(getRowKey);
 	const [viewabilityConfigCallbackPairs] = useState(() => [...floatingDateViewabilityPairs, messagesOnScreenViewabilityPair]);
 
 	// Spelled out rather than spread: the worklets babel plugin has to see an object hook's properties statically.

@@ -1,16 +1,25 @@
 import { useCallback } from 'react';
 
 import { type TSendFileMessageFileInfo, type TUploadModel } from '~/definitions/IUpload';
-import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import log from '~/lib/methods/helpers/log';
 import { sendFileMessage } from '~/lib/methods/sendFileMessage';
 import { cancelUpload } from '~/lib/methods/sendFileMessage/utils';
+import { store } from '~/lib/store/auxStore';
 import { getUserSelector } from '~/selectors/login';
 
-export const useUploadActions = (upload: TUploadModel | undefined, rid: string) => {
-	const user = useAppSelector(getUserSelector);
-	const server = useAppSelector(state => state.server.server);
+const retryUpload = (upload: TUploadModel, rid: string) => {
+	const state = store.getState();
+	return sendFileMessage(
+		rid,
+		upload.asPlain() as TSendFileMessageFileInfo,
+		upload.tmid,
+		state.server.server,
+		getUserSelector(state),
+		true
+	);
+};
 
+export const useUploadActions = (upload: TUploadModel | undefined, rid: string) => {
 	const cancel = useCallback(() => {
 		if (!upload) {
 			return;
@@ -22,8 +31,8 @@ export const useUploadActions = (upload: TUploadModel | undefined, rid: string) 
 		if (!upload) {
 			return;
 		}
-		sendFileMessage(rid, upload.asPlain() as TSendFileMessageFileInfo, upload.tmid, server, user, true).catch(log);
-	}, [upload, rid, server, user]);
+		retryUpload(upload, rid).catch(log);
+	}, [upload, rid]);
 
 	return { cancel, retry };
 };

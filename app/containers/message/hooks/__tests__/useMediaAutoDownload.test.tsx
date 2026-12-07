@@ -220,6 +220,14 @@ describe('useMediaAutoDownload', () => {
 			);
 		});
 
+		it('reports the local file to show only when the file is on the device', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache/pic.png' });
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			expect(result.current.localUri).toBeNull();
+
+			await waitFor(() => expect(result.current.localUri).toBe('file://cache/pic.png'));
+		});
+
 		it('checks the cache for a sent file whose saved local path may be gone', async () => {
 			mockGetMediaCache.mockResolvedValue({ exists: false });
 			const { result } = renderMediaHook({

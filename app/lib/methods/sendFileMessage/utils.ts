@@ -3,7 +3,7 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import * as FileSystem from 'expo-file-system/legacy';
 
 import { type IUpload, type TUploadModel } from '~/definitions/IUpload';
-import database from '~/lib/database';
+import { type TAppDatabase } from '~/lib/database/interfaces';
 import log from '../helpers/log';
 import { type IFileUpload } from '../helpers/fileUpload/definitions';
 import { hasFileMessage, waitForFileMessage } from './fileMessage';
@@ -48,24 +48,45 @@ export async function cancelUpload(item: TUploadModel, rid: string): Promise<voi
 	attempt?.cancel();
 	if (item.id) {
 		try {
-			const db = database.active;
-			await db.write(async () => {
-				await item.destroyPermanently();
-			});
+			await destroyUploadRecord(item);
 		} catch (e) {
 			log(e);
 		}
 	}
 }
 
-export const destroyUploadRecord = (uploadRecord: TUploadModel): Promise<void> =>
-	database.active.write(async () => {
+export const destroyUploadRecord = async (uploadRecord: TUploadModel): Promise<void> => {
+	if (uploadRecord.syncStatus === 'deleted') {
+		return;
+	}
+	await uploadRecord.database.write(async () => {
 		await uploadRecord.destroyPermanently();
 	});
+};
+
+export const discardCancelledUploadRecord = async (uploadRecord: TUploadModel, rid: string): Promise<void> => {
+	if (!isUploadActive(uploadRecord.path, rid)) {
+		await destroyUploadRecord(uploadRecord);
+	}
+};
+
+const isFileMessageStored = (db: Database, rid: string, fileId: string | null | undefined): Promise<boolean> =>
+	fileId ? hasFileMessage(db, { rid, fileId }) : Promise.resolve(false);
+
+export const destroyUploadIfMessageSent = async (
+	uploadRecord: TUploadModel,
+	{ rid, fileId, waitForMessage }: { rid: string; fileId: string | null | undefined; waitForMessage: boolean }
+): Promise<boolean> => {
+	const findFileMessage = waitForMessage ? waitForFileMessage : isFileMessageStored;
+	const isSent = await findFileMessage(uploadRecord.database, rid, fileId);
+	if (isSent) {
+		await destroyUploadRecord(uploadRecord);
+	}
+	return isSent;
+};
 
 const settleInactiveUpload = async (upload: TUploadModel, rid: string): Promise<void> => {
-	if (await waitForFileMessage(database.active, rid, upload.fileId)) {
-		await destroyUploadRecord(upload);
+	if (await destroyUploadIfMessageSent(upload, { rid, fileId: upload.fileId, waitForMessage: true })) {
 		return;
 	}
 	if (!upload.error && !isUploadActive(upload.path, rid)) {
@@ -102,7 +123,7 @@ export const saveUploadedFile = (
 	uploadRecord: TUploadModel,
 	{ fileId, cachedFileUri }: { fileId: string; cachedFileUri: string | null }
 ): Promise<void> =>
-	database.active.write(async () => {
+	uploadRecord.database.write(async () => {
 		await uploadRecord.update(u => {
 			u.fileId = fileId;
 			u.cachedFileUri = cachedFileUri;
@@ -110,7 +131,7 @@ export const saveUploadedFile = (
 	});
 
 export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
-	database.active
+	uploadRecord.database
 		.write(async () => {
 			await uploadRecord.update(u => {
 				u.error = true;
@@ -118,16 +139,16 @@ export const markUploadAsError = (uploadRecord: TUploadModel): Promise<void> =>
 		})
 		.catch(log);
 
-const findUploadRecord = async (uploadPath: string): Promise<TUploadModel | null> => {
+const findUploadRecord = async (db: TAppDatabase, uploadPath: string): Promise<TUploadModel | null> => {
 	try {
-		return await database.active.get('uploads').find(uploadPath);
+		return await db.get('uploads').find(uploadPath);
 	} catch {
 		return null;
 	}
 };
 
 const resetUploadRecord = async (uploadRecord: TUploadModel, fileInfo: IUpload, tmid: string | undefined): Promise<void> => {
-	await database.active.write(async () => {
+	await uploadRecord.database.write(async () => {
 		await uploadRecord.update(u => {
 			u.error = false;
 			u.progress = 0;
@@ -143,26 +164,10 @@ const resetUploadRecord = async (uploadRecord: TUploadModel, fileInfo: IUpload, 
 	});
 };
 
-export const createUploadRecord = async ({
-	rid,
-	fileInfo,
-	tmid
-}: {
-	rid: string;
-	fileInfo: IUpload;
-	tmid: string | undefined;
-}): Promise<TUploadModel | null> => {
-	const db = database.active;
-	const uploadPath = getUploadPath(fileInfo.path, rid);
-	const existingRecord = await findUploadRecord(uploadPath);
-	if (existingRecord) {
-		if (existingRecord.fileId && (await hasFileMessage(db, { rid, fileId: existingRecord.fileId }))) {
-			await destroyUploadRecord(existingRecord);
-			return null;
-		}
-		await resetUploadRecord(existingRecord, fileInfo, tmid);
-		return existingRecord;
-	}
+const insertUploadRecord = (
+	db: TAppDatabase,
+	{ uploadPath, rid, fileInfo, tmid }: { uploadPath: string; rid: string; fileInfo: IUpload; tmid: string | undefined }
+): Promise<TUploadModel> => {
 	const uploadsCollection = db.get('uploads');
 	return db.write(() =>
 		uploadsCollection.create((u: TUploadModel) => {
@@ -179,12 +184,44 @@ export const createUploadRecord = async ({
 	);
 };
 
+export const createUploadRecord = async ({
+	db,
+	rid,
+	fileInfo,
+	tmid,
+	isRetry
+}: {
+	db: TAppDatabase;
+	rid: string;
+	fileInfo: IUpload;
+	tmid: string | undefined;
+	isRetry?: boolean;
+}): Promise<TUploadModel | null> => {
+	const uploadPath = getUploadPath(fileInfo.path, rid);
+	const existingRecord = await findUploadRecord(db, uploadPath);
+	if (existingRecord) {
+		const isAlreadySent = await destroyUploadIfMessageSent(existingRecord, {
+			rid,
+			fileId: existingRecord.fileId,
+			waitForMessage: false
+		});
+		if (!isAlreadySent) {
+			await resetUploadRecord(existingRecord, fileInfo, tmid);
+			return existingRecord;
+		}
+		if (isRetry) {
+			return null;
+		}
+	}
+	return insertUploadRecord(db, { uploadPath, rid, fileInfo, tmid });
+};
+
 export const copyFileToCacheDirectoryIfNeeded = async (path: string, name?: string) => {
 	if (!path.startsWith('file://') && name) {
 		if (!FileSystem.cacheDirectory) {
 			throw new Error('No cache dir');
 		}
-		const newPath = `${FileSystem.cacheDirectory}/${name}`;
+		const newPath = `${FileSystem.cacheDirectory}${name}`;
 		await FileSystem.copyAsync({ from: path, to: newPath });
 		return newPath;
 	}

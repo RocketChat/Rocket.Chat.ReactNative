@@ -10,13 +10,11 @@ jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(),
 	waitForFileMessage: jest.fn((_db: unknown, _rid: string, fileId?: string) => Promise.resolve(fileId === 'sent-file'))
 }));
-jest.mock('~/lib/database', () => ({
-	__esModule: true,
-	default: { active: { write: (cb: () => Promise<unknown>) => cb() } }
-}));
+
+const uploadsDatabase = { write: (work: () => Promise<unknown>) => work() };
 
 const row = (path: string, error = false, fileId?: string) => {
-	const record: any = { path, error, fileId };
+	const record: any = { path, error, fileId, database: uploadsDatabase };
 	record.update = jest.fn(async (change: (u: any) => void) => change(record));
 	record.destroyPermanently = jest.fn(() => Promise.resolve());
 	return record;
@@ -81,7 +79,7 @@ describe('settleInactiveUploads', () => {
 
 		await settleInactiveUploads([unconfirmed], 'rid1');
 
-		expect(waitForFileMessage).toHaveBeenCalledWith(expect.anything(), 'rid1', 'unconfirmed-file');
+		expect(waitForFileMessage).toHaveBeenCalledWith(uploadsDatabase, 'rid1', 'unconfirmed-file');
 		expect(unconfirmed.error).toBe(true);
 		expect(unconfirmed.destroyPermanently).not.toHaveBeenCalled();
 	});

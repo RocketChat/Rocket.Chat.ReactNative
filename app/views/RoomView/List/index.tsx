@@ -9,7 +9,7 @@ import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
 import { usePendingUploads } from './hooks/usePendingUploads';
 import { useJumpToBottomOnNewUpload } from './hooks/useJumpToBottomOnNewUpload';
-import { useRowKeyExtractor } from './hooks/useRowKeyExtractor';
+import { useRowKeys } from './hooks/useRowKeys';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, flatListRef, serverVersion }, ref) => {
@@ -42,7 +42,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 		});
 
 		useJumpToBottomOnNewUpload({ isLoaded: uploadsLoaded, uploadsById, jumpToBottom });
-		const keyExtractor = useRowKeyExtractor(pendingMessages, messages);
+		const { keyExtractor, getRowKey } = useRowKeys(pendingMessages, messages);
 
 		const onEndReached = useDebounce(loadOlderMessages, 300);
 
@@ -71,6 +71,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 					flatListRef={flatListRef}
 					data={messages}
 					keyExtractor={keyExtractor}
+					getRowKey={getRowKey}
 					renderItem={renderItem}
 					onEndReached={onEndReached}
 					onScrollToIndexFailed={handleScrollToIndexFailed}

@@ -15,6 +15,7 @@ jest.mock('../utils', () => ({
 	isAttemptCancelled: jest.fn(() => false),
 	endUploadAttempt: jest.fn(),
 	createUploadRecord: jest.fn(),
+	destroyUploadIfMessageSent: jest.fn(() => Promise.resolve(false)),
 	markUploadAsError: jest.fn(),
 	copyFileToCacheDirectoryIfNeeded: jest.fn()
 }));

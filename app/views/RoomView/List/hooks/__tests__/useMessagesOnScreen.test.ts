@@ -64,4 +64,13 @@ describe('useMessagesOnScreen', () => {
 
 		expect(isMessageOnScreen('shown')).toBe(false);
 	});
+	it('reports a sent message as on screen when its row took over the key of an upload on screen', () => {
+		const getRowKey = (messageId: string) => (messageId === 'sent-1' ? 'upload-row' : messageId);
+		const { result, unmount } = renderHook(() => useMessagesOnScreen(getRowKey));
+
+		reportViewableMessages(result.current, [viewToken('upload-row')]);
+
+		expect(isMessageOnScreen('sent-1')).toBe(true);
+		unmount();
+	});
 });

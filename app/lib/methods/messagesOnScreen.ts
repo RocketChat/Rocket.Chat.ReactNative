@@ -1,11 +1,12 @@
-const onScreenMessageIdsByList = new Set<ReadonlySet<string>>();
+type TIsMessageOnScreen = (messageId: string) => boolean;
 
-export const trackMessagesOnScreen = (onScreenMessageIds: ReadonlySet<string>) => {
-	onScreenMessageIdsByList.add(onScreenMessageIds);
+const onScreenChecksByList = new Set<TIsMessageOnScreen>();
+
+export const trackMessagesOnScreen = (isOnScreen: TIsMessageOnScreen) => {
+	onScreenChecksByList.add(isOnScreen);
 	return () => {
-		onScreenMessageIdsByList.delete(onScreenMessageIds);
+		onScreenChecksByList.delete(isOnScreen);
 	};
 };
 
-export const isMessageOnScreen = (messageId: string) =>
-	[...onScreenMessageIdsByList].some(onScreenMessageIds => onScreenMessageIds.has(messageId));
+export const isMessageOnScreen = (messageId: string) => [...onScreenChecksByList].some(isOnScreen => isOnScreen(messageId));

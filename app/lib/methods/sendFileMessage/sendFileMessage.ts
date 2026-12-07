@@ -45,7 +45,6 @@ export async function sendFileMessage(
 			return {
 				url: `${server}/api/v1/rooms.upload/${rid}`,
 				formData,
-				isEncrypted: false,
 				getUploadedFile: ({ message }) => (message?.file ? { _id: message.file._id } : undefined),
 				confirm: () => Promise.resolve()
 			};

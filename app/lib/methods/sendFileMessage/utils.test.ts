@@ -1,23 +1,20 @@
+import { type TAppDatabase } from '~/lib/database/interfaces';
+
 import { hasFileMessage } from './fileMessage';
 import { createUploadRecord, copyFileToCacheDirectoryIfNeeded, getUploadPath, isUploadActive, uploadQueue } from './utils';
 
 jest.mock('./fileMessage', () => ({ hasFileMessage: jest.fn(() => Promise.resolve(false)), waitForFileMessage: jest.fn() }));
 jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
-jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache', copyAsync: jest.fn(() => Promise.resolve()) }));
+jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache/', copyAsync: jest.fn(() => Promise.resolve()) }));
 
 const mockFind = jest.fn();
 const mockCreate = jest.fn();
 
-jest.mock('~/lib/database', () => ({
-	__esModule: true,
-	default: {
-		active: {
-			get: () => ({ find: mockFind, create: mockCreate, schema: {} }),
-			write: (cb: () => Promise<unknown>) => cb()
-		}
-	}
-}));
+const db = {
+	get: () => ({ find: mockFind, create: mockCreate, schema: {} }),
+	write: (work: () => Promise<unknown>) => work()
+} as unknown as TAppDatabase;
 
 const fileInfo = { rid: 'GENERAL', path: '/tmp/pic.jpg', name: 'pic.jpg' } as any;
 const uploadPath = getUploadPath(fileInfo.path, fileInfo.rid);
@@ -66,11 +63,11 @@ describe('copyFileToCacheDirectoryIfNeeded', () => {
 
 describe('createUploadRecord', () => {
 	it('reuses a stale record left by a crashed/failed upload instead of blocking', async () => {
-		const stale: any = { id: uploadPath, update: jest.fn((cb: (u: any) => void) => cb(stale)) };
+		const stale: any = { id: uploadPath, database: db, update: jest.fn((cb: (u: any) => void) => cb(stale)) };
 		mockFind.mockResolvedValue(stale);
 		// uploadQueue is empty -> no live upload -> record is stale
 
-		const record = await createUploadRecord({ rid: 'GENERAL', fileInfo, tmid: undefined });
+		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
 
 		expect(record).toBe(stale);
 	});
@@ -78,6 +75,7 @@ describe('createUploadRecord', () => {
 	it('refreshes the reused record with the new send details', async () => {
 		const stale: any = {
 			id: uploadPath,
+			database: db,
 			tmid: 'old-thread',
 			msg: 'old caption',
 			error: true,
@@ -87,27 +85,52 @@ describe('createUploadRecord', () => {
 		stale.update = jest.fn((cb: (u: any) => void) => cb(stale));
 		mockFind.mockResolvedValue(stale);
 
-		await createUploadRecord({ rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: 'new-thread' });
+		await createUploadRecord({ db, rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: 'new-thread' });
 
 		expect(stale).toMatchObject({ tmid: 'new-thread', msg: 'new caption', error: false, fileId: null, cachedFileUri: null });
 	});
 
-	it('removes a reused record instead of resending when its sent message is stored', async () => {
-		const sent: any = {
+	describe("when the reused record's message is already stored", () => {
+		const sentRecord = (): any => ({
 			id: uploadPath,
+			database: db,
 			fileId: 'file-id',
 			destroyPermanently: jest.fn(() => Promise.resolve()),
 			update: jest.fn()
-		};
-		mockFind.mockResolvedValue(sent);
-		(hasFileMessage as jest.Mock).mockResolvedValueOnce(true);
+		});
 
-		const record = await createUploadRecord({ rid: 'GENERAL', fileInfo, tmid: undefined });
+		beforeEach(() => {
+			(hasFileMessage as jest.Mock).mockResolvedValueOnce(true);
+		});
 
-		expect(record).toBeNull();
-		expect(hasFileMessage).toHaveBeenCalledWith(expect.anything(), { rid: 'GENERAL', fileId: 'file-id' });
-		expect(sent.destroyPermanently).toHaveBeenCalled();
-		expect(sent.update).not.toHaveBeenCalled();
+		it('removes it without sending again on Try again', async () => {
+			const sent = sentRecord();
+			mockFind.mockResolvedValue(sent);
+
+			const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, isRetry: true });
+
+			expect(record).toBeNull();
+			expect(hasFileMessage).toHaveBeenCalledWith(db, { rid: 'GENERAL', fileId: 'file-id' });
+			expect(sent.destroyPermanently).toHaveBeenCalled();
+			expect(sent.update).not.toHaveBeenCalled();
+			expect(mockCreate).not.toHaveBeenCalled();
+		});
+
+		it('replaces it with a new record for a fresh send', async () => {
+			const sent = sentRecord();
+			mockFind.mockResolvedValue(sent);
+			const created = { id: uploadPath };
+			mockCreate.mockImplementation((build: (u: any) => void) => {
+				build({});
+				return created;
+			});
+
+			const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
+
+			expect(record).toBe(created);
+			expect(sent.destroyPermanently).toHaveBeenCalled();
+			expect(sent.update).not.toHaveBeenCalled();
+		});
 	});
 
 	it('creates a new record when none exists', async () => {
@@ -119,7 +142,7 @@ describe('createUploadRecord', () => {
 			return created;
 		});
 
-		const record = await createUploadRecord({ rid: 'GENERAL', fileInfo, tmid: undefined });
+		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
 
 		expect(record).toBe(created);
 		expect(createdFields.ts).toBeInstanceOf(Date);

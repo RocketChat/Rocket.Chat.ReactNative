@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer } from 'react';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
@@ -50,13 +50,7 @@ const getOriginalURL = (file: IAttachment): string | null => {
 	return null;
 };
 
-export type TDownloadEvent =
-	| 'download_started'
-	| 'download_succeeded'
-	| 'download_failed'
-	| 'download_canceled'
-	| 'cache_hit'
-	| 'source_changed';
+export type TDownloadEvent = 'download_started' | 'download_succeeded' | 'download_failed' | 'download_canceled' | 'cache_hit';
 
 export const downloadStatusReducer = (state: TDownloadState, event: TDownloadEvent): TDownloadState => {
 	switch (event) {
@@ -67,8 +61,46 @@ export const downloadStatusReducer = (state: TDownloadState, event: TDownloadEve
 			return 'downloaded';
 		case 'download_failed':
 		case 'download_canceled':
-		case 'source_changed':
 			return 'to-download';
+		default:
+			return state;
+	}
+};
+
+interface IMediaState {
+	originalUrl: string | null;
+	isSourceReady: boolean;
+	status: TDownloadState;
+	fileOverrides: Partial<IAttachment> | null;
+}
+
+type TMediaAction =
+	| { type: 'download_event'; event: TDownloadEvent }
+	| { type: 'file_ready'; uri: string }
+	| { type: 'decrypted' }
+	| { type: 'source_changed'; originalUrl: string | null; cachedUri: string | null; isPendingUpload: boolean };
+
+const startMediaState = (originalUrl: string | null, cachedUri: string | null, isPendingUpload: boolean): IMediaState => ({
+	originalUrl,
+	isSourceReady: !!cachedUri || isPendingUpload,
+	status: cachedUri || isPendingUpload ? 'downloaded' : 'to-download',
+	fileOverrides: cachedUri ? { title_link: cachedUri } : null
+});
+
+export const mediaStateReducer = (state: IMediaState, action: TMediaAction): IMediaState => {
+	switch (action.type) {
+		case 'download_event':
+			return { ...state, status: downloadStatusReducer(state.status, action.event) };
+		case 'file_ready':
+			return {
+				...state,
+				status: downloadStatusReducer(state.status, 'download_succeeded'),
+				fileOverrides: { ...state.fileOverrides, title_link: action.uri }
+			};
+		case 'decrypted':
+			return { ...state, fileOverrides: { ...state.fileOverrides, e2e: 'done' } };
+		case 'source_changed':
+			return startMediaState(action.originalUrl, action.cachedUri, action.isPendingUpload);
 		default:
 			return state;
 	}
@@ -100,22 +132,17 @@ export const useMediaAutoDownload = ({
 		isPendingUpload || file.e2e === 'pending' || isImageBase64(url)
 			? null
 			: getCachedMediaUri({ type: fileType, mimeType: getFileProperty(file, fileType, 'type'), urlToCache: url });
-	const [source, setSource] = useState(() => ({ originalUrl, cachedUri: lookUpCachedUri() }));
-	const [status, dispatchDownloadEvent] = useReducer(
-		downloadStatusReducer,
-		source.cachedUri || isPendingUpload ? 'downloaded' : 'to-download'
+	const [{ originalUrl: trackedOriginalUrl, isSourceReady, status, fileOverrides }, dispatch] = useReducer(
+		mediaStateReducer,
+		null,
+		() => startMediaState(originalUrl, lookUpCachedUri(), isPendingUpload)
 	);
-	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(
-		source.cachedUri ? { title_link: source.cachedUri } : null
-	);
-	if (source.originalUrl !== originalUrl) {
-		const cachedUri = lookUpCachedUri();
-		setSource({ originalUrl, cachedUri });
-		setFileOverrides(cachedUri ? { title_link: cachedUri } : null);
-		dispatchDownloadEvent(cachedUri || isPendingUpload ? 'cache_hit' : 'source_changed');
+	if (trackedOriginalUrl !== originalUrl) {
+		dispatch({ type: 'source_changed', originalUrl, cachedUri: lookUpCachedUri(), isPendingUpload });
 	}
-	const isSourceReady = !!source.cachedUri || isPendingUpload;
+	const dispatchDownloadEvent = (event: TDownloadEvent) => dispatch({ type: 'download_event', event });
 	const currentFile = isPendingUpload ? { ...file, title_link: url } : { ...file, ...fileOverrides };
+	const localUri = currentFile.title_link && isLocalFileUri(currentFile.title_link) ? currentFile.title_link : null;
 	const isEncrypted = currentFile.e2e === 'pending';
 
 	const resumeDownload = () => {
@@ -152,13 +179,12 @@ export const useMediaAutoDownload = ({
 	};
 
 	const updateCurrentFile = (uri: string) => {
-		setFileOverrides(prev => ({ ...prev, title_link: uri }));
-		dispatchDownloadEvent('download_succeeded');
+		dispatch({ type: 'file_ready', uri });
 	};
 
 	const setDecrypted = () => {
 		if (isEncrypted) {
-			setFileOverrides(prev => ({ ...prev, e2e: 'done' }));
+			dispatch({ type: 'decrypted' });
 		}
 	};
 
@@ -227,6 +253,7 @@ export const useMediaAutoDownload = ({
 		url,
 		onPress,
 		currentFile,
+		localUri,
 		isEncrypted
 	};
 };

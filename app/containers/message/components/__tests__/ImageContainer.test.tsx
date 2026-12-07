@@ -23,7 +23,8 @@ jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
 		onPress: jest.fn(),
 		url: 'https://open.rocket.chat/image.png',
 		isEncrypted: false,
-		currentFile: mockCurrentFile
+		currentFile: mockCurrentFile,
+		localUri: mockCurrentFile.title_link?.startsWith('file://') ? mockCurrentFile.title_link : null
 	}))
 }));
 
