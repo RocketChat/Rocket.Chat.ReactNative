@@ -94,11 +94,14 @@ export const useMediaAutoDownload = ({
 			? null
 			: getCachedMediaUri({ type: fileType, mimeType: getFileProperty(file, fileType, 'type'), urlToCache: url })
 	);
-	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, cachedUriAtMount ? 'downloaded' : 'to-download');
+	const [status, dispatchDownloadEvent] = useReducer(
+		downloadStatusReducer,
+		cachedUriAtMount || isPendingUpload ? 'downloaded' : 'to-download'
+	);
 	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(
 		cachedUriAtMount ? { title_link: cachedUriAtMount } : null
 	);
-	const currentFile = fileOverrides ? { ...file, ...fileOverrides } : file;
+	const currentFile = isPendingUpload ? { ...file, title_link: url } : { ...file, ...fileOverrides };
 	const isEncrypted = currentFile.e2e === 'pending';
 
 	const resumeDownload = () => {
@@ -175,13 +178,11 @@ export const useMediaAutoDownload = ({
 				await tryAutoDownload();
 			}
 		};
-		if (cachedUriAtMount) {
+		if (cachedUriAtMount || isPendingUpload) {
 			return;
 		}
 		if (fileType === 'image' && isImageBase64(url)) {
 			dispatchDownloadEvent('cache_hit');
-		} else if (isPendingUpload) {
-			updateCurrentFile(url);
 		} else {
 			handleCache();
 		}

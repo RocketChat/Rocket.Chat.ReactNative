@@ -127,7 +127,7 @@ export const copyVideoThumbnail = async (fromVideoUri: string, toVideoUri: strin
 	const thumbnailPath = getVideoThumbnailPath(toVideoUri);
 	await FileSystem.copyAsync({ from: source.uri, to: thumbnailPath });
 	if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {
-		setEntry(toVideoUri, { state: 'ready', uri: thumbnailPath });
+		setEntry(toVideoUri, { state: 'ready', uri: source.uri });
 	}
 };
 

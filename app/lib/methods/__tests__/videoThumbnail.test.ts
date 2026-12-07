@@ -50,7 +50,7 @@ describe('videoThumbnail', () => {
 		mockGetThumbnailAsync.mockImplementation(() => Promise.resolve({ uri: 'file:///cache/frame.jpg' }));
 	});
 
-	it('gives the cached copy of a picked video the frame already taken from the picked file', async () => {
+	it('saves the picked video frame for the cached copy and keeps showing the same frame file', async () => {
 		const pickedVideo = 'file:///picker/clip.mp4';
 		const pickedFrame = await loadThumbnail(pickedVideo);
 		mockGetThumbnailAsync.mockClear();
@@ -61,7 +61,7 @@ describe('videoThumbnail', () => {
 			from: pickedFrame,
 			to: `${VIDEO_A}.thumbnail.jpg`
 		});
-		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBe(pickedFrame);
 		expect(mockGetThumbnailAsync).not.toHaveBeenCalled();
 	});
 

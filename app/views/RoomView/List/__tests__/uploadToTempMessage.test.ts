@@ -77,6 +77,15 @@ describe('uploadToTempMessage', () => {
 		expect(attachment).toMatchObject({ type: 'file', title: 'doc.pdf', title_link: 'file:///tmp/a' });
 	});
 
+	it('links the cached copy once the upload filled the media cache, keeping the picked file as the image', () => {
+		const [attachment] = uploadToTempMessage(
+			upload({ type: 'image/png', fileId: 'file-1', cachedFileUri: 'file:///documents/file-1/a.png' }),
+			author
+		).attachments!;
+
+		expect(attachment).toMatchObject({ image_url: 'file:///tmp/a', title_link: 'file:///documents/file-1/a.png' });
+	});
+
 	it('carries the uploaded file id once the server returned it', () => {
 		expect(uploadToTempMessage(upload({ type: 'image/png', fileId: 'file-1' }), author).file).toEqual({ _id: 'file-1' });
 		expect(uploadToTempMessage(upload({ type: 'image/png' }), author).file).toBeUndefined();

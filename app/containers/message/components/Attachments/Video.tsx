@@ -135,6 +135,7 @@ const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState
 					source={{ uri: encodeAttachmentUrl(thumbnailUri) }}
 					style={frameStyle}
 					contentFit='cover'
+					cachePolicy='memory-disk'
 					enforceEarlyResizing
 					recyclingKey={thumbnailUri}
 				/>

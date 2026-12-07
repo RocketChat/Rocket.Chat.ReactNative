@@ -18,6 +18,7 @@ export interface IUpload {
 	width?: number;
 	height?: number;
 	fileId?: string | null;
+	cachedFileUri?: string | null;
 }
 
 export type TUploadModel = IUpload &

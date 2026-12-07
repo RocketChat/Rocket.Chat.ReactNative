@@ -73,7 +73,13 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 		<>
 			{showImage ? (
 				<View style={[containerStyle, borderStyle]}>
-					<Image autoplay={autoplayGifs} style={imageStyle} source={{ uri: encodeAttachmentUrl(uri) }} contentFit='cover' />
+					<Image
+						autoplay={autoplayGifs}
+						style={imageStyle}
+						source={{ uri: encodeAttachmentUrl(uri) }}
+						contentFit='cover'
+						cachePolicy='memory-disk'
+					/>
 				</View>
 			) : null}
 			{['loading', 'to-download'].includes(status) || (status === 'downloaded' && !showImage) ? (

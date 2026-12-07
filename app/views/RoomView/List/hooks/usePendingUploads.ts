@@ -51,7 +51,7 @@ const toPendingMessages = (uploads: TUploadModel[], author: IUserMessage): IPend
 export const usePendingUploads = ({ rid, tmid }: { rid: string; tmid?: string }) => {
 	useSettleInactiveUploads(rid);
 	const observable = useMemo(
-		() => queryRoomUploads(rid, tmid).observeWithColumns(['error', 'ts', 'msg', 'description', 'file_id']),
+		() => queryRoomUploads(rid, tmid).observeWithColumns(['error', 'ts', 'msg', 'description', 'file_id', 'cached_file_uri']),
 		[rid, tmid]
 	);
 	const uploads = useObservable(observable) as TUploadModel[] | undefined;

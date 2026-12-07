@@ -17,7 +17,7 @@ import {
 	getUploadPath,
 	isAttemptCancelled,
 	markUploadAsError,
-	saveUploadedFileId,
+	saveUploadedFile,
 	uploadQueue
 } from './utils';
 import { waitForFileMessage } from './fileMessage';
@@ -90,10 +90,14 @@ export const performUpload = async <TResponse>({
 		const uploadedFile = getUploadedFile(response);
 		uploadedFileId = uploadedFile?._id;
 		if (uploadedFile) {
-			await saveUploadedFileId(record, uploadedFile._id);
-			if (!isEncrypted && uploadedFile.url) {
-				await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(log);
-			}
+			const cachedFileUri =
+				!isEncrypted && uploadedFile.url
+					? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {
+							log(error);
+							return null;
+						})
+					: null;
+			await saveUploadedFile(record, { fileId: uploadedFile._id, cachedFileUri });
 		}
 		if (isCancelled()) {
 			return;

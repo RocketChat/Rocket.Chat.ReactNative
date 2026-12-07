@@ -76,13 +76,20 @@ describe('createUploadRecord', () => {
 	});
 
 	it('refreshes the reused record with the new send details', async () => {
-		const stale: any = { id: uploadPath, tmid: 'old-thread', msg: 'old caption', error: true, fileId: 'old-file' };
+		const stale: any = {
+			id: uploadPath,
+			tmid: 'old-thread',
+			msg: 'old caption',
+			error: true,
+			fileId: 'old-file',
+			cachedFileUri: 'file:///documents/old-file/a.jpg'
+		};
 		stale.update = jest.fn((cb: (u: any) => void) => cb(stale));
 		mockFind.mockResolvedValue(stale);
 
 		await createUploadRecord({ rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: 'new-thread' });
 
-		expect(stale).toMatchObject({ tmid: 'new-thread', msg: 'new caption', error: false, fileId: null });
+		expect(stale).toMatchObject({ tmid: 'new-thread', msg: 'new caption', error: false, fileId: null, cachedFileUri: null });
 	});
 
 	it('removes a reused record instead of resending when its sent message is stored', async () => {

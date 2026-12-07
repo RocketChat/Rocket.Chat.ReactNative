@@ -14,6 +14,7 @@ type UploadRow = {
 	error: boolean;
 	progress: number;
 	fileId?: string | null;
+	cachedFileUri?: string | null;
 	update: (change: (row: UploadRow) => void) => Promise<void>;
 	destroyPermanently: () => Promise<void>;
 };
@@ -28,7 +29,7 @@ jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(() => Promise.resolve(false)),
 	waitForFileMessage: jest.fn(() => Promise.resolve(false))
 }));
-jest.mock('../seedSentMediaCache', () => ({ seedSentMediaCache: jest.fn(() => Promise.resolve()) }));
+jest.mock('../seedSentMediaCache', () => ({ seedSentMediaCache: jest.fn(() => Promise.resolve(null)) }));
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
@@ -307,10 +308,12 @@ describe.each([
 });
 
 describe('sendFileMessageV2 confirm step', () => {
-	it('stores the uploaded file id and fills the media cache before confirming', async () => {
-		let fileIdAtConfirm: string | null | undefined;
+	it('stores the uploaded file id and the cached copy before confirming', async () => {
+		(seedSentMediaCache as jest.Mock).mockResolvedValueOnce('file:///documents/file-id/pic.jpg');
+		let recordAtConfirm: Partial<UploadRow> | undefined;
 		(fetch as jest.Mock).mockImplementationOnce(() => {
-			fileIdAtConfirm = mockRows.get(uploadPath)?.fileId;
+			const row = mockRows.get(uploadPath);
+			recordAtConfirm = { fileId: row?.fileId, cachedFileUri: row?.cachedFileUri };
 			return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
 		});
 		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
@@ -318,7 +321,7 @@ describe('sendFileMessageV2 confirm step', () => {
 		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
 		await expect(sent).resolves.toBeUndefined();
 
-		expect(fileIdAtConfirm).toBe('file-id');
+		expect(recordAtConfirm).toEqual({ fileId: 'file-id', cachedFileUri: 'file:///documents/file-id/pic.jpg' });
 		expect(seedSentMediaCache).toHaveBeenCalledWith(
 			expect.objectContaining({ fileUrl: '/file-upload/file-id/pic.jpg', server, user })
 		);

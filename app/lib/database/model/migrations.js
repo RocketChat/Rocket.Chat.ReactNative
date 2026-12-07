@@ -394,7 +394,8 @@ export default schemaMigrations({
 						{ name: 'msg', type: 'string', isOptional: true },
 						{ name: 'width', type: 'number', isOptional: true },
 						{ name: 'height', type: 'number', isOptional: true },
-						{ name: 'file_id', type: 'string', isOptional: true }
+						{ name: 'file_id', type: 'string', isOptional: true },
+						{ name: 'cached_file_uri', type: 'string', isOptional: true }
 					]
 				})
 			]

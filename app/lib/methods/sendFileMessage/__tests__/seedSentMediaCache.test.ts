@@ -67,7 +67,7 @@ beforeEach(() => {
 describe('seedSentMediaCache', () => {
 	it('copies the picked file to where the sent message looks for its media', async () => {
 		const fileUrl = '/file-upload/file-id/my%20pic.jpg';
-		await seedSentMediaCache({
+		const cachedFileUri = await seedSentMediaCache({
 			fileInfo: { path: '/private/tmp/my pic.jpg', type: 'image/jpeg', size: 1 },
 			fileUrl,
 			server,
@@ -83,16 +83,19 @@ describe('seedSentMediaCache', () => {
 		const checkedPath = (require('expo-file-system/legacy').getInfoAsync as jest.Mock).mock.calls.at(-1)[0];
 		expect(mockCopies).toEqual([{ from: 'file:///private/tmp/my pic.jpg', to: `${checkedPath}.partial` }]);
 		expect([...mockFiles.keys()]).toEqual([checkedPath]);
+		expect(cachedFileUri).toBe(checkedPath);
 		expect(checkedPath).toMatch(/^file:\/\/\/documents\/.+\/file-id\/.+\.jpg$/);
 	});
 
 	it('leaves the cache alone for a file that is not image, video or audio', async () => {
-		await seedSentMediaCache({
+		const cachedFileUri = await seedSentMediaCache({
 			fileInfo: { path: 'file:///tmp/report.pdf', type: 'application/pdf', size: 1 },
 			fileUrl: '/file-upload/file-id/report.pdf',
 			server,
 			user
 		});
+
+		expect(cachedFileUri).toBeNull();
 
 		expect(mockCopies).toHaveLength(0);
 	});

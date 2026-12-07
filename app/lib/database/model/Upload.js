@@ -40,6 +40,8 @@ export default class Upload extends Model {
 
 	@field('file_id') fileId;
 
+	@field('cached_file_uri') cachedFileUri;
+
 	asPlain() {
 		return {
 			id: this.id,

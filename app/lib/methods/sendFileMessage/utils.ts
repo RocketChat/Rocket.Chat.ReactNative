@@ -98,10 +98,14 @@ export const createProgressWriter = (uploadRecord: TUploadModel, db: Database, i
 	};
 };
 
-export const saveUploadedFileId = (uploadRecord: TUploadModel, fileId: string): Promise<void> =>
+export const saveUploadedFile = (
+	uploadRecord: TUploadModel,
+	{ fileId, cachedFileUri }: { fileId: string; cachedFileUri: string | null }
+): Promise<void> =>
 	database.active.write(async () => {
 		await uploadRecord.update(u => {
 			u.fileId = fileId;
+			u.cachedFileUri = cachedFileUri;
 		});
 	});
 
@@ -128,6 +132,7 @@ const resetUploadRecord = async (uploadRecord: TUploadModel, fileInfo: IUpload, 
 			u.error = false;
 			u.progress = 0;
 			u.fileId = null;
+			u.cachedFileUri = null;
 			u.ts = new Date();
 			u.tmid = tmid;
 			u.msg = fileInfo.msg;

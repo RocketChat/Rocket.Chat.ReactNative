@@ -15,10 +15,10 @@ export const seedSentMediaCache = async ({
 	fileUrl: string;
 	server: string;
 	user: Partial<Pick<IUser, 'id' | 'token'>>;
-}): Promise<void> => {
+}): Promise<string | null> => {
 	const type = getMediaTypeFromMimeType(fileInfo.type);
 	if (!type) {
-		return;
+		return null;
 	}
 	const pickedFileUri = toFileUri(fileInfo.path);
 	const cachedFileUri = await copyToMediaCache({
@@ -30,4 +30,5 @@ export const seedSentMediaCache = async ({
 	if (type === 'video' && cachedFileUri) {
 		await copyVideoThumbnail(pickedFileUri, cachedFileUri);
 	}
+	return cachedFileUri;
 };

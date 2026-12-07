@@ -9,7 +9,12 @@ const APP_START_TIME = new Date();
 
 const toAttachment = (upload: IUpload): IAttachment => {
 	const uri = toFileUri(upload.path);
-	const base: IAttachment = { title: upload.name, description: upload.description, size: upload.size };
+	const base: IAttachment = {
+		title: upload.name,
+		description: upload.description,
+		size: upload.size,
+		...(upload.cachedFileUri ? { title_link: upload.cachedFileUri } : {})
+	};
 
 	switch (getMediaTypeFromMimeType(upload.type)) {
 		case 'image':

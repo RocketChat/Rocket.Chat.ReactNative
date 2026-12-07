@@ -174,12 +174,23 @@ describe('useMediaAutoDownload', () => {
 			expect(mockGetMediaCache).not.toHaveBeenCalled();
 		});
 
-		it('shows a local file at once, without the cache or a download', async () => {
+		it('shows a local file on the first render, without the cache or a download', async () => {
 			const { result } = renderMediaHook({ file: { image_url: 'file:///tmp/pic.jpg' }, author: { _id: USER.id } });
-			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+
+			expect(result.current.status).toBe('downloaded');
 			expect(result.current.currentFile.title_link).toBe('file:///tmp/pic.jpg');
+			await flushMount();
 			expect(mockGetMediaCache).not.toHaveBeenCalled();
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
+		it('moves a pending upload to its cached copy once the upload fills the media cache', () => {
+			const { result, rerender } = renderMediaHook({ file: { image_url: 'file:///tmp/pic.jpg' } });
+
+			rerender({ file: { image_url: 'file:///tmp/pic.jpg', title_link: 'file:///documents/file-id/pic.jpg' } });
+
+			expect(result.current.status).toBe('downloaded');
+			expect(result.current.currentFile.title_link).toBe('file:///documents/file-id/pic.jpg');
 		});
 
 		it('checks the cache for a sent file whose saved local path may be gone', async () => {
