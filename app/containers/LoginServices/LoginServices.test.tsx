@@ -43,6 +43,15 @@ const makeService = (overrides: Partial<IItemService> = {}): IItemService =>
 		...overrides
 	}) as IItemService;
 
+const makeWebOnlyService = (name: string): IItemService =>
+	makeService({
+		_id: name.toLowerCase(),
+		name: name as IItemService['name'],
+		service: name.toLowerCase(),
+		authType: 'not_supported',
+		hideButtonOnMobile: true
+	});
+
 const buildServices = (count: number, extra: Partial<IItemService> = {}): IServices => {
 	const names = ['github', 'gitlab', 'google', 'facebook', 'linkedin', 'twitter', 'wordpress'] as const;
 	return Object.fromEntries(
@@ -118,13 +127,7 @@ describe('LoginServices', () => {
 	it('shows only Login on web when the sole service is not supported natively', () => {
 		const store = createMockedStore();
 		const services = {
-			Nextcloud: makeService({
-				_id: 'nextcloud',
-				name: 'Nextcloud' as any,
-				service: 'nextcloud',
-				authType: 'not_supported',
-				hideButtonOnMobile: true
-			})
+			Nextcloud: makeWebOnlyService('Nextcloud')
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(
@@ -142,13 +145,7 @@ describe('LoginServices', () => {
 		const store = createMockedStore();
 		const services = {
 			...buildServices(2),
-			drupal: makeService({
-				_id: 'drupal',
-				name: 'drupal' as any,
-				service: 'drupal',
-				authType: 'not_supported',
-				hideButtonOnMobile: true
-			})
+			drupal: makeWebOnlyService('drupal')
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(
@@ -167,13 +164,7 @@ describe('LoginServices', () => {
 		const store = createMockedStore();
 		const services = {
 			...buildServices(4),
-			drupal: makeService({
-				_id: 'drupal',
-				name: 'drupal' as any,
-				service: 'drupal',
-				authType: 'not_supported',
-				hideButtonOnMobile: true
-			})
+			drupal: makeWebOnlyService('drupal')
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(
@@ -197,13 +188,7 @@ describe('LoginServices', () => {
 		const store = createMockedStore();
 		const services = {
 			...buildServices(3),
-			drupal: makeService({
-				_id: 'drupal',
-				name: 'drupal' as any,
-				service: 'drupal',
-				authType: 'not_supported',
-				hideButtonOnMobile: true
-			})
+			drupal: makeWebOnlyService('drupal')
 		} as unknown as IServices;
 		store.dispatch(setLoginServices(services));
 		render(

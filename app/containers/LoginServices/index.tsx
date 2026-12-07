@@ -39,40 +39,22 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 		setCollapsed(prevState => !prevState);
 	};
 
-	if (totalServices > COLLAPSED_SERVICE_ROWS && separator) {
-		return (
-			<>
-				<Animated.View style={animatedStyle}>
-					<ServiceList
-						services={filteredServices}
-						CAS_enabled={CAS_enabled}
-						CAS_login_url={CAS_login_url}
-						Gitlab_URL={Gitlab_URL}
-						server={server}
-						collapsed={collapsed}
-						showLoginOnWebButton={enableLoginOnWebButton}
-					/>
-				</Animated.View>
-				<ServicesSeparator
-					totalServices={totalServices}
-					separator={separator}
-					collapsed={collapsed}
-					onPress={onPressButtonSeparator}
-				/>
-			</>
-		);
-	}
+	const collapsible = separator && totalServices > COLLAPSED_SERVICE_ROWS;
+	const serviceList = (
+		<ServiceList
+			services={filteredServices}
+			CAS_enabled={CAS_enabled}
+			CAS_login_url={CAS_login_url}
+			Gitlab_URL={Gitlab_URL}
+			server={server}
+			collapsed={collapsible && collapsed}
+			showLoginOnWebButton={enableLoginOnWebButton}
+		/>
+	);
+
 	return (
 		<>
-			<ServiceList
-				services={filteredServices}
-				CAS_enabled={CAS_enabled}
-				CAS_login_url={CAS_login_url}
-				Gitlab_URL={Gitlab_URL}
-				server={server}
-				collapsed={false}
-				showLoginOnWebButton={enableLoginOnWebButton}
-			/>
+			{collapsible ? <Animated.View style={animatedStyle}>{serviceList}</Animated.View> : serviceList}
 			<ServicesSeparator
 				totalServices={totalServices}
 				separator={separator}
