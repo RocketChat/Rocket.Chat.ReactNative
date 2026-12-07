@@ -95,8 +95,8 @@ const initialStoreState = () => {
 };
 initialStoreState();
 
-jest.mock('~/lib/database/services/Message', () => ({
-	getMessageById: (messageId: any) => ({
+jest.mock('~/lib/database/services/Message', () => {
+	const getMessage = (messageId: any) => ({
 		id: messageId,
 		rid: 'rid',
 		msg: messageId !== 'image' ? `Message ${messageId}` : undefined,
@@ -108,8 +108,9 @@ jest.mock('~/lib/database/services/Message', () => ({
 						}
 					]
 				: []
-	})
-}));
+	});
+	return { getMessageById: getMessage, getMessageOrThreadMessageById: getMessage };
+});
 
 const initialContext = {
 	rid: 'rid',
@@ -930,6 +931,49 @@ describe('MessageComposer', () => {
 			await waitFor(() => expect(composerRef.current?.getText()).toBe(''));
 			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
 			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+		});
+
+		describe('paste', () => {
+			const pastedImage = {
+				nativeEvent: {
+					files: [{ uri: 'file:///tmp/PastedMedia/pasted.png', type: 'image/png', fileName: 'pasted.png', fileSize: 2048 }]
+				}
+			};
+
+			beforeEach(() => {
+				mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '8.4.0'));
+			});
+
+			afterEach(() => {
+				mockedStore.dispatch(selectServerRequest('https://open.rocket.chat', '6.4.0'));
+				mockedStore.dispatch(setPermissions({ 'mobile-upload-file': ['user'] }));
+			});
+
+			test('adds a pasted image as a composer attachment', async () => {
+				render(<Render />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				await screen.findByTestId('message-composer-attachment-0');
+				expect(screen.getByTestId('message-composer-send')).toBeOnTheScreen();
+			});
+
+			test('ignores a pasted image while editing a message', async () => {
+				await renderAndFlush(<Render action={{ kind: 'edit', messageId: 'messageId' }} />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+			});
+
+			test('ignores a pasted image without upload permission', async () => {
+				mockedStore.dispatch(setPermissions({ 'mobile-upload-file': ['admin'] }));
+				await renderAndFlush(<Render />);
+
+				await fireEvent(screen.getByTestId('message-composer-input'), 'pasteFiles', pastedImage);
+
+				expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+			});
 		});
 
 		test('restores input and keeps attachments after a failed upload', async () => {

@@ -1,4 +1,4 @@
-import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { type ComponentRef, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { TextInput, StyleSheet, type TextInputProps, Text, View } from 'react-native';
 import { useDebouncedCallback } from 'use-debounce';
 import { useDispatch } from 'react-redux';
@@ -37,10 +37,11 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import useIOSBackSwipeHandler from '../hooks/useIOSBackSwipeHandler';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { PasteMediaInput } from './PasteMediaInput';
 
 const defaultSelection: IInputSelection = { start: 0, end: 0 };
 
-const allowGrowingFromEmptyText = (input: TextInput | null) => {
+const allowGrowingFromEmptyText = (input: ComponentRef<typeof TextInput> | null) => {
 	input?.setNativeProps?.({ text: ' ' });
 	input?.setNativeProps?.({ text: '' });
 };
@@ -321,7 +322,7 @@ export const ComposerInput = memo(
 		// Edit/quote
 		useEffect(() => {
 			const fetchMessageAndSetInput = async (messageId: string) => {
-				const message = await getMessageById(messageId);
+				const message = await getMessageById(messageId, tmid);
 				if (message) {
 					setInput(message?.msg || (altTextSupported ? '' : message?.attachments?.[0]?.description || ''));
 				}
@@ -344,7 +345,7 @@ export const ComposerInput = memo(
 			if (action?.kind === 'quote' && action.messageIds.length) {
 				focus();
 			}
-		}, [action]);
+		}, [action, tmid]);
 
 		useFocusEffect(
 			useCallback(() => {
@@ -390,33 +391,36 @@ export const ComposerInput = memo(
 			focus
 		}));
 
+		const textInput = (
+			<TextInput
+				style={[styles.textInput, { color: colors.fontDefault }]}
+				accessibilityLabel={placeholder}
+				ref={component => {
+					inputRef.current = component;
+				}}
+				blurOnSubmit={false}
+				onChangeText={onChangeText}
+				onTouchStart={onTouchStart}
+				onSelectionChange={onSelectionChange}
+				onFocus={onFocus}
+				onBlur={onBlur}
+				underlineColorAndroid='transparent'
+				defaultValue=''
+				multiline
+				{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
+				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
+				// eslint-disable-next-line no-nested-ternary
+				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
+			/>
+		);
+
 		return (
 			<View style={styles.container}>
-				<TextInput
-					style={[styles.textInput, { color: colors.fontDefault }]}
-					accessibilityLabel={placeholder}
-					ref={component => {
-						inputRef.current = component;
-					}}
-					blurOnSubmit={false}
-					onChangeText={onChangeText}
-					onTouchStart={onTouchStart}
-					onSelectionChange={onSelectionChange}
-					onFocus={onFocus}
-					onBlur={onBlur}
-					underlineColorAndroid='transparent'
-					defaultValue=''
-					multiline
-					{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
-					keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
-					// eslint-disable-next-line no-nested-ternary
-					testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
-				/>
+				{sharing ? textInput : <PasteMediaInput>{textInput}</PasteMediaInput>}
 				{isEmpty ? (
 					<Text
 						style={[styles.placeholder, { color: colors.fontAnnotation }]}
 						numberOfLines={1}
-						pointerEvents='none'
 						accessibilityElementsHidden
 						importantForAccessibility='no-hide-descendants'>
 						{placeholder}
@@ -451,6 +455,7 @@ const styles = StyleSheet.create({
 		top: 12,
 		left: 0,
 		right: 0,
+		pointerEvents: 'none',
 		...composerText
 	}
 });

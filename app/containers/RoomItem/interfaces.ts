@@ -27,20 +27,18 @@ export interface IRightActionsProps {
 
 export interface ITitleProps {
 	name: string;
-	hideUnreadStatus: boolean;
-	alert: boolean;
+	isUnread: boolean;
 }
 
 export interface IUpdatedAtProps {
 	date: string;
-	hideUnreadStatus: boolean;
-	alert: boolean;
+	isUnread: boolean;
 }
 
 export interface IWrapperProps extends IIconOrAvatar {
 	accessibilityLabel: string;
 	testID?: string;
-	accessibilityHint?: string;
+	onShowActions?: () => void;
 	children: ReactElement;
 	displayMode: string;
 	showLastMessage: boolean;
@@ -58,6 +56,7 @@ export interface ITypeIconProps {
 	style?: object;
 	sourceType: IOmnichannelSource;
 	abacAttributes?: ISubscription['abacAttributes'];
+	isUnread: boolean;
 }
 
 interface IRoomItemTouchables {
@@ -65,7 +64,6 @@ interface IRoomItemTouchables {
 	toggleRead?: (rid: string, tIsRead: boolean) => Promise<void>;
 	hideChannel?: (rid: string, type: SubscriptionType) => Promise<void>;
 	onPress: (item?: any) => void;
-	onLongPress?: (item?: any) => void;
 	onMoveToCategoryPress?: () => void;
 }
 
@@ -89,6 +87,7 @@ export interface IRoomItemContainerProps extends IBaseRoomItem {
 	getRoomTitle: (item: any) => string;
 	getRoomAvatar: (item: any) => string;
 	getIsRead?: (item: any) => boolean;
+	onShowActions?: (item: any) => void;
 }
 
 export interface IRoomItemProps extends IBaseRoomItem {
@@ -119,6 +118,8 @@ export interface IRoomItemProps extends IBaseRoomItem {
 	hideMentionStatus?: boolean;
 	accessibilityDate: string;
 	abacAttributes?: ISubscription['abacAttributes'];
+	onLongPress?: () => void;
+	onShowActions?: () => void;
 }
 
 export interface ILastMessageProps {
@@ -127,10 +128,12 @@ export interface ILastMessageProps {
 	showLastMessage: boolean;
 	username: string;
 	useRealName: boolean;
+	isUnread: boolean;
 }
 
 export interface ITouchableProps extends IRoomItemTouchables {
 	children: ReactElement;
+	onLongPress?: () => void;
 	type: SubscriptionType;
 	width: number;
 	favorite: boolean;

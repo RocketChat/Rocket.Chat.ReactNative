@@ -1,21 +1,14 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createRandomRoom, createUser, deleteCreatedUsers, findAppActionButton, getServerAppTranslation } from '~e2e/support/api';
-import {
-	escapeRegExp,
-	fillSettled,
-	headerItem,
-	LONG_TIMEOUT,
-	loginWithDeepLink,
-	navigateToRoom,
-	roomTitle
-} from '~e2e/support/flows';
+import { escapeRegExp, fillSettled, headerItem, LONG_TIMEOUT, loginToApp, roomTitle } from '~e2e/support/flows';
+import { openRoom } from '~e2e/support/appduct';
 import { random } from '~e2e/support/random';
 
 afterEach(deleteCreatedUsers);
 
-test('creates and votes on a poll from the composer app action', { tags: ['test-9'] }, async fixtures => {
+test('creates and votes on a poll from the composer app action', { tags: ['test-9'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	const user = await createUser();
 	const room = await createRandomRoom(user);
@@ -41,8 +34,8 @@ test('creates and votes on a poll from the composer app action', { tags: ['test-
 		await expect(screen.getByTestId('uikit-input-question')).toBeVisible({ timeout: LONG_TIMEOUT });
 	};
 
-	await loginWithDeepLink(fixtures, user);
-	await navigateToRoom(fixtures, room.name);
+	await loginToApp(fixtures, user);
+	await openRoom(fixtures, room.name);
 	await expect(screen.getByTestId('message-composer-actions')).toBeVisible({ timeout: LONG_TIMEOUT });
 
 	await openPollModal();

@@ -819,6 +819,7 @@ exports[`Story Snapshots: Emoji should match snapshot 1`] = `
                 "width": 15,
               }
             }
+            svgVariables={null}
             symbolSize={null}
             symbolWeight={null}
             transition={null}
@@ -883,6 +884,7 @@ exports[`Story Snapshots: Emoji should match snapshot 1`] = `
                 "width": 15,
               }
             }
+            svgVariables={null}
             symbolSize={null}
             symbolWeight={null}
             transition={null}
@@ -947,6 +949,7 @@ exports[`Story Snapshots: Emoji should match snapshot 1`] = `
                 "width": 15,
               }
             }
+            svgVariables={null}
             symbolSize={null}
             symbolWeight={null}
             transition={null}
@@ -1057,6 +1060,7 @@ exports[`Story Snapshots: Emoji should match snapshot 1`] = `
               "width": 30,
             }
           }
+          svgVariables={null}
           symbolSize={null}
           symbolWeight={null}
           transition={null}
@@ -4183,6 +4187,7 @@ exports[`Story Snapshots: Image should match snapshot 1`] = `
               "width": 300,
             }
           }
+          svgVariables={null}
           symbolSize={null}
           symbolWeight={null}
           transition={null}
@@ -6480,7 +6485,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                   "textAlign": "left",
                 },
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                 },
               ]
             }
@@ -6633,7 +6638,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                   "textAlign": "left",
                 },
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                 },
               ]
             }
@@ -6738,7 +6743,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                   "textAlign": "left",
                 },
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                 },
               ]
             }
@@ -6891,7 +6896,7 @@ exports[`Story Snapshots: Mentions should match snapshot 1`] = `
                   "textAlign": "left",
                 },
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                 },
               ]
             }
@@ -7028,7 +7033,7 @@ exports[`Story Snapshots: MentionsWithFormatting should match snapshot 1`] = `
                   "textAlign": "left",
                 },
                 {
-                  "color": "#8E6300",
+                  "color": "#895F00",
                 },
               ]
             }
@@ -7339,7 +7344,7 @@ exports[`Story Snapshots: MentionsWithFormatting should match snapshot 1`] = `
                       "textAlign": "left",
                     },
                     {
-                      "color": "#8E6300",
+                      "color": "#895F00",
                     },
                   ]
                 }
@@ -7802,7 +7807,7 @@ exports[`Story Snapshots: MentionsWithFormatting should match snapshot 1`] = `
                       "fontStyle": "italic",
                     },
                     {
-                      "color": "#8E6300",
+                      "color": "#895F00",
                     },
                   ]
                 }
@@ -8309,7 +8314,7 @@ exports[`Story Snapshots: MentionsWithFormatting should match snapshot 1`] = `
                       "textDecorationLine": "line-through",
                     },
                     {
-                      "color": "#8E6300",
+                      "color": "#895F00",
                     },
                   ]
                 }
@@ -8804,7 +8809,7 @@ exports[`Story Snapshots: MentionsWithFormatting should match snapshot 1`] = `
                               },
                             ],
                             {
-                              "color": "#8E6300",
+                              "color": "#895F00",
                             },
                           ]
                         }
@@ -12306,7 +12311,7 @@ exports[`Story Snapshots: TextStyle should match snapshot 1`] = `
                 "fontSize": 10,
               },
               {
-                "color": "#8E6300",
+                "color": "#895F00",
               },
             ]
           }
@@ -12491,7 +12496,7 @@ exports[`Story Snapshots: TextStyle should match snapshot 1`] = `
                 "fontSize": 10,
               },
               {
-                "color": "#8E6300",
+                "color": "#895F00",
               },
             ]
           }

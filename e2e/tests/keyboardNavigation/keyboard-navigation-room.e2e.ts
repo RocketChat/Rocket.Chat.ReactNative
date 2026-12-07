@@ -1,8 +1,8 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createRandomRoom, createUser, deleteCreatedUsers } from '~e2e/support/api';
-import { loginWithDeepLink, LONG_TIMEOUT } from '~e2e/support/flows';
+import { loginToApp, LONG_TIMEOUT } from '~e2e/support/flows';
 import {
 	hideSoftKeyboardWithHardwareKeyboard,
 	leaveTouchMode,
@@ -20,7 +20,7 @@ afterEach(restoreKeyboardSettings);
 test(
 	'sends a message and an emoji with a hardware keyboard',
 	{ tags: ['test-9'], platforms: ['android'], timeout: 600_000 },
-	async fixtures => {
+	async ({ fixtures }) => {
 		const { screen } = fixtures;
 		const user = await createUser();
 		const room = await createRandomRoom(user);
@@ -28,7 +28,7 @@ test(
 
 		await hideSoftKeyboardWithHardwareKeyboard();
 		await leaveTouchMode();
-		await loginWithDeepLink(fixtures, user);
+		await loginToApp(fixtures, user);
 		await expect(screen.getByText(room.name)).toBeVisible({ timeout: LONG_TIMEOUT });
 		await expect(screen.getByText('Save your encryption password')).toBeVisible({ timeout: LONG_TIMEOUT });
 		await waitForFocus(fixtures, 'rooms-list-view-sidebar');

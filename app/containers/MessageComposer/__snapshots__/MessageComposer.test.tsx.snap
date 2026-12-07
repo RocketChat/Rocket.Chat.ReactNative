@@ -431,49 +431,53 @@ exports[`MessageComposer Quote Add quote \`abc\` 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -486,6 +490,7 @@ exports[`MessageComposer Quote Add quote \`abc\` 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -987,49 +992,53 @@ exports[`MessageComposer Quote Add quote \`def\` 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -1042,6 +1051,7 @@ exports[`MessageComposer Quote Add quote \`def\` 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -1757,49 +1767,53 @@ exports[`MessageComposer Quote Remove a quote 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -1812,6 +1826,7 @@ exports[`MessageComposer Quote Remove a quote 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -2428,49 +2443,53 @@ exports[`MessageComposer Toolbar Markdown tap bold 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -2483,6 +2502,7 @@ exports[`MessageComposer Toolbar Markdown tap bold 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -3220,49 +3240,53 @@ exports[`MessageComposer Toolbar Markdown tap code 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -3275,6 +3299,7 @@ exports[`MessageComposer Toolbar Markdown tap code 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -4012,49 +4037,53 @@ exports[`MessageComposer Toolbar Markdown tap code-block 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -4067,6 +4096,7 @@ exports[`MessageComposer Toolbar Markdown tap code-block 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -4804,49 +4834,53 @@ exports[`MessageComposer Toolbar Markdown tap italic 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -4859,6 +4893,7 @@ exports[`MessageComposer Toolbar Markdown tap italic 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -5596,49 +5631,53 @@ exports[`MessageComposer Toolbar Markdown tap markdown 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -5651,6 +5690,7 @@ exports[`MessageComposer Toolbar Markdown tap markdown 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -6388,49 +6428,53 @@ exports[`MessageComposer Toolbar Markdown tap strike 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -6443,6 +6487,7 @@ exports[`MessageComposer Toolbar Markdown tap strike 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -7180,49 +7225,53 @@ exports[`MessageComposer Toolbar Markdown type test and tap bold 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -7235,6 +7284,7 @@ exports[`MessageComposer Toolbar Markdown type test and tap bold 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -7972,49 +8022,53 @@ exports[`MessageComposer Toolbar Markdown type test and tap code 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -8027,6 +8081,7 @@ exports[`MessageComposer Toolbar Markdown type test and tap code 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -8764,49 +8819,53 @@ exports[`MessageComposer Toolbar Markdown type test and tap code-block 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -8819,6 +8878,7 @@ exports[`MessageComposer Toolbar Markdown type test and tap code-block 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -9556,49 +9616,53 @@ exports[`MessageComposer Toolbar Markdown type test and tap italic 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -9611,6 +9675,7 @@ exports[`MessageComposer Toolbar Markdown type test and tap italic 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -10348,49 +10413,53 @@ exports[`MessageComposer Toolbar Markdown type test and tap strike 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -10403,6 +10472,7 @@ exports[`MessageComposer Toolbar Markdown type test and tap strike 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -11140,49 +11210,53 @@ exports[`MessageComposer Toolbar tap actions 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -11195,6 +11269,7 @@ exports[`MessageComposer Toolbar tap actions 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -11740,49 +11815,53 @@ exports[`MessageComposer Toolbar tap emoji 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -11795,6 +11874,7 @@ exports[`MessageComposer Toolbar tap emoji 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",
@@ -13815,49 +13895,53 @@ exports[`MessageComposer Toolbar tap mention 1`] = `
           }
         }
       >
-        <TextInput
-          accessibilityLabel="Message @Rocket Chat"
-          blurOnSubmit={false}
-          defaultValue=""
-          keyboardAppearance="light"
-          multiline={true}
-          onBlur={[Function]}
-          onChangeText={[Function]}
-          onFocus={[Function]}
-          onSelectionChange={[Function]}
-          onTouchStart={[Function]}
-          style={
-            [
-              {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 16,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "400",
-                "lineHeight": 22,
-                "maxHeight": 200,
-                "minHeight": 48,
-                "paddingBottom": 12,
-                "paddingHorizontal": 0,
-                "paddingTop": 12,
-                "textAlign": "left",
-                "textAlignVertical": "center",
-              },
-              {
-                "color": "#2F343D",
-              },
-            ]
-          }
-          testID="message-composer-input"
-          underlineColorAndroid="transparent"
-        />
+        <ViewManagerAdapter_PasteInput
+          enabled={true}
+          onPasteFiles={[Function]}
+        >
+          <TextInput
+            accessibilityLabel="Message @Rocket Chat"
+            blurOnSubmit={false}
+            defaultValue=""
+            keyboardAppearance="light"
+            multiline={true}
+            onBlur={[Function]}
+            onChangeText={[Function]}
+            onFocus={[Function]}
+            onSelectionChange={[Function]}
+            onTouchStart={[Function]}
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 16,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "400",
+                  "lineHeight": 22,
+                  "maxHeight": 200,
+                  "minHeight": 48,
+                  "paddingBottom": 12,
+                  "paddingHorizontal": 0,
+                  "paddingTop": 12,
+                  "textAlign": "left",
+                  "textAlignVertical": "center",
+                },
+                {
+                  "color": "#2F343D",
+                },
+              ]
+            }
+            testID="message-composer-input"
+            underlineColorAndroid="transparent"
+          />
+        </ViewManagerAdapter_PasteInput>
         <Text
           accessibilityElementsHidden={true}
           importantForAccessibility="no-hide-descendants"
           numberOfLines={1}
-          pointerEvents="none"
           style={
             [
               {
@@ -13870,6 +13954,7 @@ exports[`MessageComposer Toolbar tap mention 1`] = `
                 "fontWeight": "400",
                 "left": 0,
                 "lineHeight": 22,
+                "pointerEvents": "none",
                 "position": "absolute",
                 "right": 0,
                 "textAlign": "left",

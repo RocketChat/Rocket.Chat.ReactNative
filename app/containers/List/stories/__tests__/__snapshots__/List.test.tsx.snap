@@ -1848,32 +1848,44 @@ exports[`Story Snapshots: Radio should match snapshot 1`] = `
                 }
               }
             >
-              <ViewManagerAdapter_ExpoUI
-                layoutDirection="leftToRight"
-                matchContentsHorizontal={true}
-                matchContentsVertical={true}
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                    },
+                    undefined,
+                  ]
+                }
               >
-                <ViewManagerAdapter_ExpoUI
-                  modifiers={
+                <Text
+                  allowFontScaling={false}
+                  selectable={false}
+                  style={
                     [
                       {
-                        "$type": "font",
-                        "textStyle": "body",
-                        "weight": "semibold",
+                        "color": "#156FF5",
+                        "fontSize": 24,
                       },
-                      {
-                        "$type": "foregroundStyle",
-                        "style": {
-                          "color": "#1D74F5",
-                          "type": "color",
+                      [
+                        {
+                          "lineHeight": 24,
                         },
+                        undefined,
+                      ],
+                      {
+                        "fontFamily": "custom",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
                       },
+                      {},
                     ]
                   }
-                  onGlobalEvent={[Function]}
-                  systemName="checkmark"
-                />
-              </ViewManagerAdapter_ExpoUI>
+                >
+                  
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -2340,32 +2352,44 @@ exports[`Story Snapshots: Radio should match snapshot 1`] = `
                 }
               }
             >
-              <ViewManagerAdapter_ExpoUI
-                layoutDirection="leftToRight"
-                matchContentsHorizontal={true}
-                matchContentsVertical={true}
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                    },
+                    undefined,
+                  ]
+                }
               >
-                <ViewManagerAdapter_ExpoUI
-                  modifiers={
+                <Text
+                  allowFontScaling={false}
+                  selectable={false}
+                  style={
                     [
                       {
-                        "$type": "font",
-                        "textStyle": "body",
-                        "weight": "semibold",
+                        "color": "#156FF5",
+                        "fontSize": 24,
                       },
-                      {
-                        "$type": "foregroundStyle",
-                        "style": {
-                          "color": "#1D74F5",
-                          "type": "color",
+                      [
+                        {
+                          "lineHeight": 24,
                         },
+                        undefined,
+                      ],
+                      {
+                        "fontFamily": "custom",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
                       },
+                      {},
                     ]
                   }
-                  onGlobalEvent={[Function]}
-                  systemName="checkmark"
-                />
-              </ViewManagerAdapter_ExpoUI>
+                >
+                  
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -5585,7 +5609,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
         "flex": 1,
       },
       {
-        "backgroundColor": "#0A0A0A",
+        "backgroundColor": "#000000",
       },
       undefined,
     ]
@@ -5602,7 +5626,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
     keyboardShouldPersistTaps="handled"
     style={
       {
-        "backgroundColor": "#0A0A0A",
+        "backgroundColor": "#000000",
       }
     }
   >
@@ -5646,7 +5670,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#161717",
+              "backgroundColor": "#1C1C1C",
             },
           ]
         }
@@ -5744,7 +5768,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#E4E4E4",
+                        "color": "#C1C7D0",
                         "fontSize": 24,
                       },
                       [
@@ -5797,7 +5821,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                           "fontWeight": "500",
                         },
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                         },
                         {
                           "lineHeight": 22.333333333333332,
@@ -5817,7 +5841,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                         "fontSize": 15,
                       },
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                       },
                     ]
                   }
@@ -5852,7 +5876,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                     style={
                       [
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                           "fontSize": 24,
                         },
                         [
@@ -5887,7 +5911,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                   "right": 16,
                 },
                 {
-                  "backgroundColor": "#2D2E2E",
+                  "backgroundColor": "#333842",
                 },
               ]
             }
@@ -5988,7 +6012,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#E4E4E4",
+                        "color": "#C1C7D0",
                         "fontSize": 24,
                       },
                       [
@@ -6041,7 +6065,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                           "fontWeight": "500",
                         },
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                         },
                         {
                           "lineHeight": 22.333333333333332,
@@ -6061,7 +6085,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                         "fontSize": 15,
                       },
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                       },
                     ]
                   }
@@ -6096,7 +6120,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                     style={
                       [
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                           "fontSize": 24,
                         },
                         [
@@ -6182,7 +6206,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
               "overflow": "hidden",
             },
             {
-              "backgroundColor": "#161717",
+              "backgroundColor": "#1C1C1C",
             },
           ]
         }
@@ -6280,7 +6304,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#E4E4E4",
+                        "color": "#C1C7D0",
                         "fontSize": 24,
                       },
                       [
@@ -6333,7 +6357,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                           "fontWeight": "500",
                         },
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                         },
                         {
                           "lineHeight": 22.333333333333332,
@@ -6353,7 +6377,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                         "fontSize": 15,
                       },
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                       },
                     ]
                   }
@@ -6388,7 +6412,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                     style={
                       [
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                           "fontSize": 24,
                         },
                         [
@@ -6423,7 +6447,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                   "right": 16,
                 },
                 {
-                  "backgroundColor": "#2D2E2E",
+                  "backgroundColor": "#333842",
                 },
               ]
             }
@@ -6524,7 +6548,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                   style={
                     [
                       {
-                        "color": "#E4E4E4",
+                        "color": "#C1C7D0",
                         "fontSize": 24,
                       },
                       [
@@ -6577,7 +6601,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                           "fontWeight": "500",
                         },
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                         },
                         {
                           "lineHeight": 22.333333333333332,
@@ -6597,7 +6621,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                         "fontSize": 15,
                       },
                       {
-                        "color": "#949393",
+                        "color": "#9EA2A8",
                       },
                     ]
                   }
@@ -6632,7 +6656,7 @@ exports[`Story Snapshots: WithBlackTheme should match snapshot 1`] = `
                     style={
                       [
                         {
-                          "color": "#E4E4E4",
+                          "color": "#C1C7D0",
                           "fontSize": 24,
                         },
                         [
@@ -7337,7 +7361,7 @@ exports[`Story Snapshots: WithDarkTheme should match snapshot 1`] = `
                   "right": 16,
                 },
                 {
-                  "backgroundColor": "#2F343D",
+                  "backgroundColor": "#333842",
                 },
               ]
             }
@@ -7873,7 +7897,7 @@ exports[`Story Snapshots: WithDarkTheme should match snapshot 1`] = `
                   "right": 16,
                 },
                 {
-                  "backgroundColor": "#2F343D",
+                  "backgroundColor": "#333842",
                 },
               ]
             }
@@ -9960,32 +9984,44 @@ exports[`Story Snapshots: WithIcon should match snapshot 1`] = `
                 }
               }
             >
-              <ViewManagerAdapter_ExpoUI
-                layoutDirection="leftToRight"
-                matchContentsHorizontal={true}
-                matchContentsVertical={true}
+              <View
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "justifyContent": "center",
+                    },
+                    undefined,
+                  ]
+                }
               >
-                <ViewManagerAdapter_ExpoUI
-                  modifiers={
+                <Text
+                  allowFontScaling={false}
+                  selectable={false}
+                  style={
                     [
                       {
-                        "$type": "font",
-                        "textStyle": "footnote",
-                        "weight": "semibold",
+                        "color": "#6C727A",
+                        "fontSize": 24,
                       },
-                      {
-                        "$type": "foregroundStyle",
-                        "style": {
-                          "color": "#6C727A",
-                          "type": "color",
+                      [
+                        {
+                          "lineHeight": 24,
                         },
+                        undefined,
+                      ],
+                      {
+                        "fontFamily": "custom",
+                        "fontStyle": "normal",
+                        "fontWeight": "normal",
                       },
+                      {},
                     ]
                   }
-                  onGlobalEvent={[Function]}
-                  systemName="chevron.forward"
-                />
-              </ViewManagerAdapter_ExpoUI>
+                >
+                  
+                </Text>
+              </View>
             </View>
           </View>
         </View>

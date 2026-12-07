@@ -1,31 +1,29 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
+import { openScreen } from '~e2e/support/appduct';
 import {
+	closeMenuOnSelectedOption,
 	expectVisible,
 	type Fixtures,
-	loginWithDeepLink,
+	loginToApp,
 	LONG_TIMEOUT,
 	tapUntilHidden,
 	tapWhenVisible
 } from '~e2e/support/flows';
 import { tapHeaderItem } from '~e2e/support/header';
 import { expectLabel } from '~e2e/support/keyboard';
-import { openSidebar } from '~e2e/support/settings';
 
 const TOAST_CHECKED = 'Toasts. Dismissed automatically. Checked';
 const DIALOG_UNCHECKED = 'Dialogs. Require manual dismissal. Unchecked';
 
-const SHOW_ALERTS_AS = /^Show alerts as/;
+const alertDisplayRow = ({ screen }: Fixtures) => screen.getByTestId('accessibility-alert-display');
 
-const alertDisplayRow = ({ screen, platform }: Fixtures) =>
-	platform === 'ios'
-		? screen.getByRole('button', { name: SHOW_ALERTS_AS }).last()
-		: screen.getByRole('button', { name: SHOW_ALERTS_AS });
-
-const alertDisplayValue = ({ screen }: Fixtures, value: string) =>
-	screen.getByText(new RegExp(`^(Show alerts as, )?${value}$`)).first();
+const expectMenuSelection = async (fixtures: Fixtures, option: string) => {
+	await tapWhenVisible(fixtures, alertDisplayRow(fixtures));
+	await closeMenuOnSelectedOption(fixtures, option);
+};
 
 const openAccessibility = async (fixtures: Fixtures) => {
 	await expectVisible(fixtures, 'sidebar-accessibility');
@@ -40,7 +38,7 @@ const openAlertDisplayPicker = async (fixtures: Fixtures) => {
 const expectToastsSelected = async (fixtures: Fixtures) => {
 	const { screen, platform } = fixtures;
 	if (platform === 'ios') {
-		await expect(alertDisplayValue(fixtures, 'Toasts')).toBeVisible({ timeout: LONG_TIMEOUT });
+		await expectMenuSelection(fixtures, 'Toasts');
 		return;
 	}
 	await openAlertDisplayPicker(fixtures);
@@ -53,8 +51,8 @@ const selectDialogs = async (fixtures: Fixtures) => {
 	const { screen, platform } = fixtures;
 	if (platform === 'ios') {
 		await tapWhenVisible(fixtures, alertDisplayRow(fixtures));
-		await tapWhenVisible(fixtures, screen.getByText('Dialogs').last());
-		await expect(alertDisplayValue(fixtures, 'Dialogs')).toBeVisible({ timeout: LONG_TIMEOUT });
+		await tapWhenVisible(fixtures, screen.getByRole('button', 'Dialogs'));
+		await expectMenuSelection(fixtures, 'Dialogs');
 		return;
 	}
 	await openAlertDisplayPicker(fixtures);
@@ -72,13 +70,12 @@ const saveStatus = async (fixtures: Fixtures, status: 'online' | 'offline') => {
 
 afterEach(deleteCreatedUsers);
 
-test('shows alerts as toasts or dialogs', { tags: ['test-3'] }, async fixtures => {
+test('shows alerts as toasts or dialogs', { tags: ['test-3'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	const user = await createUser();
-	await loginWithDeepLink(fixtures, user);
+	await loginToApp(fixtures, user);
 
-	await openSidebar(fixtures);
-	await openAccessibility(fixtures);
+	await openScreen(fixtures, 'AccessibilityAndAppearanceView');
 	await expectToastsSelected(fixtures);
 	await saveStatus(fixtures, 'offline');
 
