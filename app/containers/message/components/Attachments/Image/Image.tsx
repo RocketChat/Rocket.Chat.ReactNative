@@ -24,9 +24,10 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 	const maxSize = useContext(WidthAwareContext);
 	const showImage = isValidUrl(uri) && imageDimensions.width && status === 'downloaded';
 	const isGif = imageType === 'image/gif';
+	const hasKnownDimensions = !!knownDimensions?.width && !!knownDimensions?.height;
 
 	useEffect(() => {
-		if (status === 'downloaded') {
+		if (status === 'downloaded' && !hasKnownDimensions) {
 			Image.loadAsync(uri, {
 				onError: e => {
 					log(e);
@@ -37,7 +38,7 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 				setImageDimensions({ width: image.width, height: image.height });
 			});
 		}
-	}, [uri, status]);
+	}, [uri, status, hasKnownDimensions]);
 
 	const width = Math.min(imageDimensions.width, maxSize) || 0;
 	const height = Math.min((imageDimensions.height * ((width * 100) / imageDimensions.width)) / 100, maxSize) || 0;

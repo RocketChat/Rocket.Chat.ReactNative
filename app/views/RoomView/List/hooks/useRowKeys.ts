@@ -4,22 +4,33 @@ import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { tsToMs } from '~/lib/dayjs';
 import { getSentFileIds, getUploadedFileId, type IPendingMessages } from '../mergePendingMessages';
 
+interface IUploadAttempt {
+	tempMessageId: string;
+	rowKey: string;
+}
+
 const NO_KEYS = new Map<string, string>();
+const NO_ATTEMPTS = new Map<string, IUploadAttempt>();
 
 const getUploadAttemptKey = (tempMessage: TAnyMessageModel) => `${tempMessage.id}@${tsToMs(tempMessage.ts)}`;
+
+const toUploadAttempt = (tempMessage: TAnyMessageModel): IUploadAttempt => ({
+	tempMessageId: tempMessage.id,
+	rowKey: getUploadAttemptKey(tempMessage)
+});
 
 const listPendingMessages = ({ sending, failed }: IPendingMessages) => [...sending, ...failed];
 
 const findSentFileIds = (messages: TAnyMessageModel[]) => new Set(messages.flatMap(getSentFileIds));
 
-const findNewAttemptKeys = (
+const findNewAttempts = (
 	pendingMessages: IPendingMessages,
 	messages: TAnyMessageModel[],
-	attemptKeysByFileId: ReadonlyMap<string, string>
-): [fileId: string, attemptKey: string][] => {
+	attemptsByFileId: ReadonlyMap<string, IUploadAttempt>
+): [fileId: string, attempt: IUploadAttempt][] => {
 	const newAttempts = listPendingMessages(pendingMessages).flatMap(tempMessage => {
 		const fileId = getUploadedFileId(tempMessage);
-		return fileId && !attemptKeysByFileId.has(fileId) ? [[fileId, getUploadAttemptKey(tempMessage)] as [string, string]] : [];
+		return fileId && !attemptsByFileId.has(fileId) ? [[fileId, toUploadAttempt(tempMessage)] as [string, IUploadAttempt]] : [];
 	});
 	if (!newAttempts.length) {
 		return newAttempts;
@@ -31,20 +42,23 @@ const findNewAttemptKeys = (
 const mapMessagesToRowKeys = (
 	pendingMessages: IPendingMessages,
 	messages: TAnyMessageModel[],
-	attemptKeysByFileId: ReadonlyMap<string, string>
+	attemptsByFileId: ReadonlyMap<string, IUploadAttempt>
 ): ReadonlyMap<string, string> => {
 	const pending = listPendingMessages(pendingMessages);
-	if (!pending.length && !attemptKeysByFileId.size) {
+	if (!pending.length && !attemptsByFileId.size) {
 		return NO_KEYS;
 	}
 	const rowKeys = new Map<string, string>(pending.map(tempMessage => [tempMessage.id, getUploadAttemptKey(tempMessage)]));
-	if (attemptKeysByFileId.size) {
+	if (attemptsByFileId.size) {
 		messages.forEach(message => {
-			const attemptKey = getSentFileIds(message)
-				.map(fileId => attemptKeysByFileId.get(fileId))
+			const attempt = getSentFileIds(message)
+				.map(fileId => attemptsByFileId.get(fileId))
 				.find(Boolean);
-			if (attemptKey) {
-				rowKeys.set(message.id, attemptKey);
+			if (attempt) {
+				rowKeys.set(message.id, attempt.rowKey);
+				if (!rowKeys.has(attempt.tempMessageId)) {
+					rowKeys.set(attempt.tempMessageId, attempt.rowKey);
+				}
 			}
 		});
 	}
@@ -52,14 +66,14 @@ const mapMessagesToRowKeys = (
 };
 
 export const useRowKeys = (pendingMessages: IPendingMessages, messages: TAnyMessageModel[]) => {
-	const [attemptKeysByFileId, setAttemptKeysByFileId] = useState<ReadonlyMap<string, string>>(NO_KEYS);
-	const newAttemptKeys = findNewAttemptKeys(pendingMessages, messages, attemptKeysByFileId);
-	if (newAttemptKeys.length) {
-		setAttemptKeysByFileId(new Map([...attemptKeysByFileId, ...newAttemptKeys]));
+	const [attemptsByFileId, setAttemptsByFileId] = useState<ReadonlyMap<string, IUploadAttempt>>(NO_ATTEMPTS);
+	const newAttempts = findNewAttempts(pendingMessages, messages, attemptsByFileId);
+	if (newAttempts.length) {
+		setAttemptsByFileId(new Map([...attemptsByFileId, ...newAttempts]));
 	}
 	const rowKeys = useMemo(
-		() => mapMessagesToRowKeys(pendingMessages, messages, attemptKeysByFileId),
-		[pendingMessages, messages, attemptKeysByFileId]
+		() => mapMessagesToRowKeys(pendingMessages, messages, attemptsByFileId),
+		[pendingMessages, messages, attemptsByFileId]
 	);
 	const getRowKey = useCallback((messageId: string) => rowKeys.get(messageId) ?? messageId, [rowKeys]);
 	const keyExtractor = useCallback((message: TAnyMessageModel) => getRowKey(message.id), [getRowKey]);

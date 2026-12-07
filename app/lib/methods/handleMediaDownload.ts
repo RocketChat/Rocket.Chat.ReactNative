@@ -114,24 +114,25 @@ const ensureDirAsync = async (dir: string, intermediates = true): Promise<void> 
 export const getFilePath = ({
 	type,
 	mimeType,
-	urlToCache
+	urlToCache,
+	serverUrl
 }: {
 	type: MediaTypes;
 	mimeType?: string;
 	urlToCache?: string;
+	serverUrl?: string;
 }): string | null => {
 	if (!urlToCache) {
 		return null;
 	}
-	const folderPath = getFolderPath(urlToCache);
+	const folderPath = getFolderPath(urlToCache, serverUrl);
 	const urlWithoutQueryString = urlToCache.split('?')[0];
 	const filename = sanitizeFileName(getFilename({ type, mimeType, url: urlWithoutQueryString }));
 	const filePath = `${folderPath}${filename}`;
 	return filePath;
 };
 
-const getFolderPath = (fileUrl: string) => {
-	const serverUrl = store.getState().server.server;
+const getFolderPath = (fileUrl: string, serverUrl = store.getState().server.server) => {
 	const serverUrlParsed = serverUrlParsedAsPath(serverUrl);
 	const fileUrlWithoutQueryString = fileUrl.split('?')[0];
 	const fileUrlSplitted = fileUrlWithoutQueryString.split('/');
@@ -196,18 +197,20 @@ export const copyToMediaCache = async ({
 	type,
 	mimeType,
 	urlToCache,
-	sourceUri
+	sourceUri,
+	serverUrl
 }: {
 	type: MediaTypes;
 	mimeType?: string;
 	urlToCache: string;
 	sourceUri: string;
+	serverUrl: string;
 }): Promise<string | null> => {
-	const filePath = getFilePath({ type, mimeType, urlToCache });
+	const filePath = getFilePath({ type, mimeType, urlToCache, serverUrl });
 	if (!filePath) {
 		return null;
 	}
-	await ensureDirAsync(getFolderPath(urlToCache));
+	await ensureDirAsync(getFolderPath(urlToCache, serverUrl));
 	const partialFile = new File(`${filePath}.partial`);
 	try {
 		await new File(sourceUri).copy(partialFile, { overwrite: true });

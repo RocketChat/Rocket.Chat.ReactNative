@@ -1,7 +1,7 @@
 import { type IUser } from '~/definitions/IUser';
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 import { type TRoomsUploadResponse } from '~/definitions/rest/v1/rooms';
-import { copyFileToCacheDirectoryIfNeeded } from './utils';
+import { copyFileToCacheDirectoryIfNeeded } from '../helpers/copyFileToCacheDirectoryIfNeeded';
 import { performUpload } from './performUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
 

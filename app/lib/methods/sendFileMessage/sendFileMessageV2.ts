@@ -2,7 +2,7 @@ import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 import { type IUser } from '~/definitions/IUser';
 import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
 import { Encryption } from '~/lib/encryption';
-import { copyFileToCacheDirectoryIfNeeded } from './utils';
+import { copyFileToCacheDirectoryIfNeeded } from '../helpers/copyFileToCacheDirectoryIfNeeded';
 import { performUpload } from './performUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
 import fetch from '../helpers/fetch';

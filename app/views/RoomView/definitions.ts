@@ -68,7 +68,7 @@ export interface IListProps extends Omit<
 	jumpToBottom: () => void;
 	onDragStart: () => void;
 	isAnchored?: boolean;
-	getRowKey?: (messageId: string) => string;
+	getRowKey: (messageId: string) => string;
 }
 
 export interface IListContainerRef {

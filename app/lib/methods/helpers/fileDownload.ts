@@ -9,7 +9,7 @@ import { Encryption } from '~/lib/encryption';
 import { sanitizeFileName } from '../handleMediaDownload';
 import { headers } from './fetch';
 import { isLocalFileUri } from './formatAttachmentUrl';
-import { copyFileToCacheDirectoryIfNeeded } from '../sendFileMessage/utils';
+import { copyFileToCacheDirectoryIfNeeded } from './copyFileToCacheDirectoryIfNeeded';
 
 export const getLocalFilePathFromFile = (localPath: string, attachment: IAttachment): string => `${localPath}${attachment.title}`;
 

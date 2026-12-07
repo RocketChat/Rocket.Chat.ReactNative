@@ -14,7 +14,7 @@ jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }))
 const db = { write: (work: () => Promise<void>) => mockWrite(work) } as unknown as Database;
 
 const uploadRecord = () => {
-	const record: any = { progress: 0 };
+	const record: any = { progress: 0, database: db };
 	record.update = jest.fn((change: (u: any) => void) => change(record));
 	return record;
 };
@@ -24,7 +24,7 @@ describe('createProgressWriter', () => {
 
 	it('writes each new whole percentage once', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, db, () => false);
+		const writeProgress = createProgressWriter(record, () => false);
 
 		await writeProgress(100, 1000);
 		await writeProgress(105, 1000);
@@ -35,7 +35,7 @@ describe('createProgressWriter', () => {
 	});
 
 	it('skips progress below one percent', async () => {
-		const writeProgress = createProgressWriter(uploadRecord(), db, () => false);
+		const writeProgress = createProgressWriter(uploadRecord(), () => false);
 
 		await writeProgress(1, 1000);
 
@@ -44,7 +44,7 @@ describe('createProgressWriter', () => {
 
 	it('skips progress once the upload is cancelled', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, db, () => true);
+		const writeProgress = createProgressWriter(record, () => true);
 
 		await writeProgress(500, 1000);
 

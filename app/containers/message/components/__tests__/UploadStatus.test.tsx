@@ -3,7 +3,10 @@ import { fireEvent, render, renderHook, screen } from '@testing-library/react-na
 
 import UploadStatus, { type IUploadStatus, UploadStatusContext, useUploadAccessibility } from '../UploadStatus';
 
-jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
+jest.mock('~/i18n', () => ({
+	__esModule: true,
+	default: { t: (key: string, options?: { progress?: number }) => (options ? `${key} ${options.progress}` : key) }
+}));
 
 const statusWith = (status: Partial<IUploadStatus>): IUploadStatus => ({
 	progress: 0,
@@ -40,7 +43,7 @@ describe('UploadStatus', () => {
 	it('shows progress and cancels the upload', () => {
 		const { onCancel } = renderStatus({ progress: 40 });
 
-		expect(screen.getByTestId('upload-status-progress').props.accessibilityValue).toMatchObject({ now: 40 });
+		expect(screen.getByTestId('upload-status-progress')).toBeTruthy();
 		fireEvent.press(screen.getByTestId('upload-status-cancel'));
 		expect(onCancel).toHaveBeenCalled();
 	});
@@ -67,8 +70,8 @@ describe('UploadStatus', () => {
 		const status = statusWith({ progress: 40 });
 		const accessibility = renderAccessibility(status);
 
-		expect(accessibility?.label).toBe('Uploading 40%');
-		expect(accessibility?.actions.map(action => action.name)).toEqual(['cancelUpload']);
+		expect(accessibility?.label).toBe('Uploading_progress 40');
+		expect(accessibility?.actions).toEqual([{ name: 'cancelUpload', label: 'Cancel_upload' }]);
 		accessibility?.onAction(actionEvent('cancelUpload'));
 		expect(status.onCancel).toHaveBeenCalled();
 	});
@@ -78,7 +81,10 @@ describe('UploadStatus', () => {
 		const accessibility = renderAccessibility(status);
 
 		expect(accessibility?.label).toBe('Error_uploading');
-		expect(accessibility?.actions.map(action => action.name)).toEqual(['retryUpload', 'cancelUpload']);
+		expect(accessibility?.actions).toEqual([
+			{ name: 'retryUpload', label: 'Try_again' },
+			{ name: 'cancelUpload', label: 'Remove' }
+		]);
 		accessibility?.onAction(actionEvent('retryUpload'));
 		expect(status.onRetry).toHaveBeenCalled();
 	});

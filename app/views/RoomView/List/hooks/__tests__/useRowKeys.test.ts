@@ -45,6 +45,7 @@ describe('useRowKeys', () => {
 		rerender({ pendingMessages: sending(), messages: [sent] });
 		expect(result.current.keyExtractor(sent)).toBe(tempKey);
 		expect(result.current.getRowKey('sent-1')).toBe(tempKey);
+		expect(result.current.getRowKey('upload-1')).toBe(tempKey);
 	});
 
 	it('keeps keys unique when the same file is sent again from the same path', () => {

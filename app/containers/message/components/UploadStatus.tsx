@@ -14,8 +14,6 @@ export interface IUploadStatus {
 	onRetry: () => void;
 }
 
-const COMPLETE_PROGRESS = 100;
-
 export const UploadStatusContext = createContext<IUploadStatus | null>(null);
 
 const styles = StyleSheet.create({
@@ -58,12 +56,7 @@ const ProgressTrack = ({ progress }: { progress: number }) => {
 	const barStyle = useAnimatedStyle(() => ({ width: `${width.get()}%` }));
 
 	return (
-		<View
-			style={[styles.track, { backgroundColor: colors.strokeExtraLight }]}
-			accessibilityRole='progressbar'
-			accessibilityLabel={I18n.t('Uploading')}
-			accessibilityValue={{ min: 0, max: COMPLETE_PROGRESS, now: progress }}
-			testID='upload-status-progress'>
+		<View style={[styles.track, { backgroundColor: colors.strokeExtraLight }]} testID='upload-status-progress'>
 			<Animated.View style={[styles.bar, { backgroundColor: colors.buttonBackgroundPrimaryDefault }, barStyle]} />
 		</View>
 	);
@@ -78,7 +71,7 @@ const UploadError = ({ onRetry }: Pick<IUploadStatus, 'onRetry'>) => {
 			<Text style={[styles.errorText, { color: colors.fontDanger }]} numberOfLines={1}>
 				{I18n.t('Error_uploading')}
 			</Text>
-			<TouchableOpacity onPress={onRetry} testID='upload-status-retry' accessibilityRole='button'>
+			<TouchableOpacity onPress={onRetry} testID='upload-status-retry'>
 				<Text style={[styles.retryText, { color: colors.fontInfo }]}>{I18n.t('Try_again')}</Text>
 			</TouchableOpacity>
 		</>
@@ -90,11 +83,13 @@ export const useUploadAccessibility = () => {
 	if (!status) {
 		return null;
 	}
-	const actions = [
-		...(status.error ? [{ name: 'retryUpload', label: I18n.t('Try_again') }] : []),
-		{ name: 'cancelUpload', label: I18n.t('Cancel_upload') }
-	];
-	const label = status.error ? I18n.t('Error_uploading') : `${I18n.t('Uploading')} ${status.progress}%`;
+	const actions = status.error
+		? [
+				{ name: 'retryUpload', label: I18n.t('Try_again') },
+				{ name: 'cancelUpload', label: I18n.t('Remove') }
+			]
+		: [{ name: 'cancelUpload', label: I18n.t('Cancel_upload') }];
+	const label = status.error ? I18n.t('Error_uploading') : I18n.t('Uploading_progress', { progress: status.progress });
 	const onAction = ({ nativeEvent }: AccessibilityActionEvent) => {
 		if (nativeEvent.actionName === 'retryUpload') {
 			status.onRetry();
@@ -117,8 +112,6 @@ const UploadStatus = () => {
 		<View style={styles.row}>
 			{status.error ? <UploadError onRetry={status.onRetry} /> : <ProgressTrack progress={status.progress} />}
 			<CustomIcon
-				accessible
-				accessibilityLabel={I18n.t('Cancel_upload')}
 				testID={status.error ? 'upload-status-remove' : 'upload-status-cancel'}
 				name='close'
 				size={20}

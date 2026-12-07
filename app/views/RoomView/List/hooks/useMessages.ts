@@ -31,9 +31,10 @@ const findFirstLoaderId = (messages: TAnyMessageModel[]): string | null => messa
 interface IObservedWindow {
 	rows: TAnyMessageModel[];
 	threadParent: TAnyMessageModel | null;
+	isLive: boolean;
 }
 
-const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null };
+const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null, isLive: true };
 
 export const useMessages = ({
 	rid,
@@ -61,10 +62,10 @@ export const useMessages = ({
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [highTs, setHighTsState] = useState<number | null>(null);
 	const messages = useMemo(() => {
-		const { rows, threadParent } = observedWindow;
+		const { rows, threadParent, isLive } = observedWindow;
 		const windowRows = threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
-		return highTs == null ? mergePendingMessages(pendingMessages, windowRows) : windowRows;
-	}, [observedWindow, olderThreadMessagesMissing, highTs, pendingMessages]);
+		return isLive ? mergePendingMessages(pendingMessages, windowRows) : windowRows;
+	}, [observedWindow, olderThreadMessagesMissing, pendingMessages]);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
@@ -208,7 +209,7 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent });
+			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, isLive: highTs == null });
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating fetchMessages; hideSystemMessages must stay so the DB re-queries for proper pagination
 	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, unsubscribe, raiseOrReleaseAnchor]);

@@ -2,7 +2,7 @@ import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import FileUpload from '../helpers/fileUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
-import { copyFileToCacheDirectoryIfNeeded } from '../sendFileMessage/utils';
+import { copyFileToCacheDirectoryIfNeeded } from '../helpers/copyFileToCacheDirectoryIfNeeded';
 import { store as reduxStore } from '~/lib/store/auxStore';
 
 export const uploadUserAvatarMultipart = async (localUri: string, mimeType: string, filename: string): Promise<void> => {

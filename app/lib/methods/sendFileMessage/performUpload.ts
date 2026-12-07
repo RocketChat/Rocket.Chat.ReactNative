@@ -12,15 +12,15 @@ import {
 	beginUploadAttempt,
 	createProgressWriter,
 	createUploadRecord,
-	destroyUploadIfMessageSent,
+	destroyUploadIfMessageArrives,
 	destroyUploadRecord,
 	discardCancelledUploadRecord,
 	endUploadAttempt,
 	getUploadPath,
 	isAttemptCancelled,
+	isUploadActive,
 	markUploadAsError,
-	saveUploadedFile,
-	uploadQueue
+	saveUploadedFile
 } from './utils';
 import { waitForFileMessage } from './fileMessage';
 import { seedSentMediaCache } from './seedSentMediaCache';
@@ -55,7 +55,7 @@ export const performUpload = async <TResponse>({
 	prepareRequest: (headers: TUploadHeaders) => Promise<IUploadRequest<TResponse>>;
 }): Promise<void> => {
 	const uploadPath = getUploadPath(fileInfo.path, rid);
-	if (uploadQueue[uploadPath]) {
+	if (isUploadActive(fileInfo.path, rid)) {
 		if (!isRetry) {
 			Alert.alert(i18n.t('FileUpload_Error'), i18n.t('Upload_in_progress'));
 		}
@@ -86,7 +86,7 @@ export const performUpload = async <TResponse>({
 		if (isCancelled()) {
 			return;
 		}
-		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(record, db, isCancelled));
+		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(record, isCancelled));
 		attempt.start(upload);
 		const response = await upload.send();
 		if (isCancelled()) {
@@ -94,13 +94,16 @@ export const performUpload = async <TResponse>({
 		}
 		const uploadedFile = getUploadedFile(response);
 		uploadedFileId = uploadedFile?._id;
+		const cachedFileUri = uploadedFile?.url
+			? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {
+					log(error);
+					return null;
+				})
+			: null;
+		if (isCancelled()) {
+			return;
+		}
 		if (uploadedFile) {
-			const cachedFileUri = uploadedFile.url
-				? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {
-						log(error);
-						return null;
-					})
-				: null;
 			await saveUploadedFile(record, { fileId: uploadedFile._id, cachedFileUri });
 		}
 		if (isCancelled()) {
@@ -116,7 +119,7 @@ export const performUpload = async <TResponse>({
 		if (!uploadRecord) {
 			throw e;
 		}
-		const isSent = await destroyUploadIfMessageSent(uploadRecord, { rid, fileId: uploadedFileId, waitForMessage: true });
+		const isSent = await destroyUploadIfMessageArrives(uploadRecord, rid, uploadedFileId);
 		if (isSent || isCancelled()) {
 			return;
 		}

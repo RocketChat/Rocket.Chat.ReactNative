@@ -9,15 +9,14 @@ jest.mock('../fileMessage', () => ({
 jest.mock('~/lib/database', () => ({ __esModule: true, default: { active: {} } }));
 jest.mock('~/lib/encryption', () => ({ Encryption: { encryptFile: jest.fn() } }));
 jest.mock('../utils', () => ({
-	uploadQueue: {},
 	getUploadPath: (path: string, rid: string) => `${path}-${rid}`,
 	beginUploadAttempt: jest.fn(() => ({ start: jest.fn(), cancel: jest.fn() })),
 	isAttemptCancelled: jest.fn(() => false),
 	endUploadAttempt: jest.fn(),
 	createUploadRecord: jest.fn(),
-	destroyUploadIfMessageSent: jest.fn(() => Promise.resolve(false)),
+	destroyUploadIfMessageArrives: jest.fn(() => Promise.resolve(false)),
 	markUploadAsError: jest.fn(),
-	copyFileToCacheDirectoryIfNeeded: jest.fn()
+	isUploadActive: jest.fn(() => false)
 }));
 
 const uploadRecord = { id: '/tmp/pic.jpg-room-id' };

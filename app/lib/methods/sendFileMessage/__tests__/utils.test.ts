@@ -1,12 +1,11 @@
 import { type TAppDatabase } from '~/lib/database/interfaces';
 
-import { hasFileMessage } from './fileMessage';
-import { createUploadRecord, copyFileToCacheDirectoryIfNeeded, getUploadPath, isUploadActive, uploadQueue } from './utils';
+import { hasFileMessage } from '../fileMessage';
+import { beginUploadAttempt, createUploadRecord, endUploadAttempt, getUploadPath, isUploadActive } from '../utils';
 
-jest.mock('./fileMessage', () => ({ hasFileMessage: jest.fn(() => Promise.resolve(false)), waitForFileMessage: jest.fn() }));
-jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('../fileMessage', () => ({ hasFileMessage: jest.fn(() => Promise.resolve(false)), waitForFileMessage: jest.fn() }));
+jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
-jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache/', copyAsync: jest.fn(() => Promise.resolve()) }));
 
 const mockFind = jest.fn();
 const mockCreate = jest.fn();
@@ -22,8 +21,6 @@ const uploadPath = getUploadPath(fileInfo.path, fileInfo.rid);
 beforeEach(() => {
 	mockFind.mockReset();
 	mockCreate.mockReset();
-	(require('expo-file-system/legacy').copyAsync as jest.Mock).mockClear();
-	Object.keys(uploadQueue).forEach(k => delete uploadQueue[k]);
 });
 
 describe('getUploadPath / isUploadActive', () => {
@@ -31,33 +28,13 @@ describe('getUploadPath / isUploadActive', () => {
 		expect(getUploadPath('pic.jpg', 'GENERAL')).toBe('pic.jpg-GENERAL');
 	});
 
-	it('isUploadActive true when path present in uploadQueue, false otherwise', () => {
+	it('isUploadActive is true only while an upload attempt for the path runs', () => {
+		const activePath = getUploadPath('/tmp/pic.jpg', 'GENERAL');
 		expect(isUploadActive('/tmp/pic.jpg', 'GENERAL')).toBe(false);
-		uploadQueue[getUploadPath('/tmp/pic.jpg', 'GENERAL')] = {} as any;
+		const attempt = beginUploadAttempt(activePath);
 		expect(isUploadActive('/tmp/pic.jpg', 'GENERAL')).toBe(true);
-	});
-});
-
-describe('copyFileToCacheDirectoryIfNeeded', () => {
-	it('copies only when not-startsWith file:// and name present, returns the new cache path', async () => {
-		const { copyAsync } = require('expo-file-system/legacy');
-		const result = await copyFileToCacheDirectoryIfNeeded('/tmp/pic.jpg', 'pic.jpg');
-		expect(copyAsync).toHaveBeenCalledTimes(1);
-		expect(result).toBe('file://cache/pic.jpg');
-	});
-
-	it('returns the original path untouched when it already starts file://', async () => {
-		const { copyAsync } = require('expo-file-system/legacy');
-		const result = await copyFileToCacheDirectoryIfNeeded('file:///tmp/pic.jpg', 'pic.jpg');
-		expect(copyAsync).not.toHaveBeenCalled();
-		expect(result).toBe('file:///tmp/pic.jpg');
-	});
-
-	it('returns original path when name is falsy', async () => {
-		const { copyAsync } = require('expo-file-system/legacy');
-		const result = await copyFileToCacheDirectoryIfNeeded('/tmp/pic.jpg');
-		expect(copyAsync).not.toHaveBeenCalled();
-		expect(result).toBe('/tmp/pic.jpg');
+		endUploadAttempt(activePath, attempt);
+		expect(isUploadActive('/tmp/pic.jpg', 'GENERAL')).toBe(false);
 	});
 });
 
@@ -65,7 +42,6 @@ describe('createUploadRecord', () => {
 	it('reuses a stale record left by a crashed/failed upload instead of blocking', async () => {
 		const stale: any = { id: uploadPath, database: db, update: jest.fn((cb: (u: any) => void) => cb(stale)) };
 		mockFind.mockResolvedValue(stale);
-		// uploadQueue is empty -> no live upload -> record is stale
 
 		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
 

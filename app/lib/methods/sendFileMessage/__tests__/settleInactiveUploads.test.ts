@@ -1,5 +1,5 @@
 import { waitForFileMessage } from '../fileMessage';
-import { getUploadPath, settleInactiveUploads, uploadQueue } from '../utils';
+import { beginUploadAttempt, endUploadAttempt, getUploadPath, type IUploadAttempt, settleInactiveUploads } from '../utils';
 
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ t: (k: string) => k }));
@@ -14,7 +14,7 @@ jest.mock('../fileMessage', () => ({
 const uploadsDatabase = { write: (work: () => Promise<unknown>) => work() };
 
 const row = (path: string, error = false, fileId?: string) => {
-	const record: any = { path, error, fileId, database: uploadsDatabase };
+	const record: any = { path, error, fileId, syncStatus: 'synced', database: uploadsDatabase };
 	record.update = jest.fn(async (change: (u: any) => void) => change(record));
 	record.destroyPermanently = jest.fn(() => Promise.resolve());
 	return record;
@@ -26,15 +26,36 @@ const deletedRow = (path: string) => {
 	return record;
 };
 
+const liveAttempts: { uploadPath: string; attempt: IUploadAttempt }[] = [];
+
+const startUpload = (path: string) => {
+	const uploadPath = getUploadPath(path, 'rid1');
+	liveAttempts.push({ uploadPath, attempt: beginUploadAttempt(uploadPath) });
+};
+
+const holdMessageWait = () => {
+	let finishWaiting: (arrived: boolean) => void = () => {};
+	const waiting = new Promise<void>(startWaiting => {
+		(waitForFileMessage as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<boolean>(resolve => {
+					finishWaiting = resolve;
+					startWaiting();
+				})
+		);
+	});
+	return { waiting, finishWaiting: (arrived: boolean) => finishWaiting(arrived) };
+};
+
 describe('settleInactiveUploads', () => {
-	beforeEach(() => {
-		Object.keys(uploadQueue).forEach(k => delete uploadQueue[k]);
+	afterEach(() => {
+		liveAttempts.splice(0).forEach(({ uploadPath, attempt }) => endUploadAttempt(uploadPath, attempt));
 	});
 
 	it('flags only uploads with no live request', async () => {
 		const live = row('/tmp/live');
 		const stale = row('/tmp/stale');
-		uploadQueue[getUploadPath('/tmp/live', 'rid1')] = {} as any;
+		startUpload('/tmp/live');
 
 		await settleInactiveUploads([live, stale], 'rid1');
 
@@ -44,7 +65,7 @@ describe('settleInactiveUploads', () => {
 	});
 
 	it('writes nothing when every upload is live or already failed', async () => {
-		uploadQueue[getUploadPath('/tmp/live', 'rid1')] = {} as any;
+		startUpload('/tmp/live');
 		const live = row('/tmp/live');
 		const failed = row('/tmp/failed', true);
 
@@ -84,8 +105,39 @@ describe('settleInactiveUploads', () => {
 		expect(unconfirmed.destroyPermanently).not.toHaveBeenCalled();
 	});
 
+	it.each([
+		['sent again', () => startUpload('/tmp/reused')],
+		['reset for another file', () => undefined]
+	])('keeps an upload that was %s while waiting for its message', async (_change, startAgain) => {
+		const reused = row('/tmp/reused', true, 'sent-file');
+		const { waiting, finishWaiting } = holdMessageWait();
+		const settling = settleInactiveUploads([reused], 'rid1');
+		await waiting;
+		startAgain();
+		reused.fileId = null;
+		reused.error = false;
+		finishWaiting(true);
+		await settling;
+
+		expect(reused.destroyPermanently).not.toHaveBeenCalled();
+		expect(reused.update).not.toHaveBeenCalled();
+	});
+
+	it('writes nothing to an upload cancelled while waiting for its message', async () => {
+		const cancelled = row('/tmp/cancelled', false, 'unconfirmed-file');
+		const { waiting, finishWaiting } = holdMessageWait();
+		const settling = settleInactiveUploads([cancelled], 'rid1');
+		await waiting;
+		cancelled.syncStatus = 'deleted';
+		finishWaiting(false);
+		await settling;
+
+		expect(cancelled.update).not.toHaveBeenCalled();
+		expect(cancelled.destroyPermanently).not.toHaveBeenCalled();
+	});
+
 	it('leaves a live upload alone even when its file id is known', async () => {
-		uploadQueue[getUploadPath('/tmp/live', 'rid1')] = {} as any;
+		startUpload('/tmp/live');
 		const live = row('/tmp/live', false, 'sent-file');
 
 		await settleInactiveUploads([live], 'rid1');

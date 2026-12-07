@@ -1046,6 +1046,7 @@
   "Upload_image": "Upload image",
   "Upload_in_progress": "Upload in progress",
   "Uploading": "Uploading",
+  "Uploading_progress": "Uploading {{progress}}%",
   "Use": "Use",
   "User": "User",
   "User__username__is_now_a_leader_of__room_name_": "User {{username}} is now a leader of {{room_name}}",

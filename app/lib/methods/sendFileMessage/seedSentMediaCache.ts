@@ -25,7 +25,8 @@ export const seedSentMediaCache = async ({
 		type,
 		mimeType: fileInfo.type,
 		urlToCache: formatAttachmentUrl(fileUrl, user.id ?? '', user.token ?? '', server),
-		sourceUri: pickedFileUri
+		sourceUri: pickedFileUri,
+		serverUrl: server
 	});
 	if (type === 'video' && cachedFileUri) {
 		await copyVideoThumbnail(pickedFileUri, cachedFileUri);

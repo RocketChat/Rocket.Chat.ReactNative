@@ -3,7 +3,7 @@ import { copyAsync } from 'expo-file-system/legacy';
 
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { cancelUpload, getUploadPath, isUploadActive, settleInactiveUploads, uploadQueue } from '../utils';
+import { cancelUpload, getUploadPath, isUploadActive, settleInactiveUploads } from '../utils';
 import { hasFileMessage, waitForFileMessage } from '../fileMessage';
 import { seedSentMediaCache } from '../seedSentMediaCache';
 import fetch from '../../helpers/fetch';
@@ -29,6 +29,7 @@ const mockRows = new Map<string, UploadRow>();
 const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 const mockLookups: { pending?: Promise<void> } = {};
+const mockWritesToDeletedRows: string[] = [];
 const mockDatabases: { switchedTo?: unknown } = {};
 
 jest.mock('../fileMessage', () => ({
@@ -84,12 +85,14 @@ jest.mock('~/lib/database', () => {
 			database: uploadsDatabase,
 			update: async change => {
 				if (row.syncStatus === 'deleted') {
+					mockWritesToDeletedRows.push(id);
 					throw new Error('Not allowed to change deleted record');
 				}
 				change(row);
 			},
 			destroyPermanently: async () => {
 				if (row.syncStatus === 'deleted') {
+					mockWritesToDeletedRows.push(id);
 					throw new Error('Not allowed to change deleted record');
 				}
 				row.syncStatus = 'deleted';
@@ -158,11 +161,11 @@ const otherWorkspaceDatabase = {
 beforeEach(() => {
 	mockDatabases.switchedTo = undefined;
 	mockLookups.pending = undefined;
+	mockWritesToDeletedRows.length = 0;
 	(log as jest.Mock).mockClear();
 	mockRows.clear();
 	mockSends.length = 0;
 	mockCancelledSends.length = 0;
-	Object.keys(uploadQueue).forEach(key => delete uploadQueue[key]);
 	(Alert.alert as jest.Mock).mockClear();
 	(fetch as jest.Mock).mockReset().mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
 	(seedSentMediaCache as jest.Mock).mockReset().mockResolvedValue(null);
@@ -375,6 +378,7 @@ describe.each([
 		expect(mockRows.has(uploadPath)).toBe(false);
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 		expect(log).not.toHaveBeenCalled();
+		expect(mockWritesToDeletedRows).toEqual([]);
 	});
 
 	it('creates the row in the workspace the upload started in', async () => {
@@ -523,8 +527,32 @@ describe('sendFileMessageV2 confirm step', () => {
 			await expect(sent).resolves.toBeUndefined();
 			expect(mockRows.has(uploadPath)).toBe(false);
 			expect(log).not.toHaveBeenCalled();
+			expect(mockWritesToDeletedRows).toEqual([]);
 		}
 	);
+
+	it('does not save the uploaded file on a row cancelled while the file was being cached', async () => {
+		let finishCaching: (cachedFileUri: string | null) => void = () => {};
+		const caching = new Promise<void>(startCaching => {
+			(seedSentMediaCache as jest.Mock).mockImplementationOnce(
+				() =>
+					new Promise<string | null>(resolve => {
+						finishCaching = resolve;
+						startCaching();
+					})
+			);
+		});
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+		await caching;
+		await cancelUpload(mockRows.get(uploadPath) as any, rid);
+		finishCaching('file:///documents/file-id/pic.jpg');
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockWritesToDeletedRows).toEqual([]);
+		expect(fetch).not.toHaveBeenCalled();
+	});
 
 	it('marks the row failed when the server rejects the media confirmation', async () => {
 		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });

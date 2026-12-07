@@ -41,4 +41,20 @@ describe('MessageImage', () => {
 
 		expect(UNSAFE_queryAllByType(ExpoImage)[0].props.style).toEqual({ width: 200, height: 150 });
 	});
+	it('does not decode the file to measure it when the message carries its dimensions', () => {
+		const loadAsync = jest.spyOn(ExpoImage, 'loadAsync');
+		render(
+			<WidthAwareContext.Provider value={200}>
+				<MessageImage
+					uri='file:///documents/server/file-id/image.png'
+					status='downloaded'
+					encrypted={false}
+					knownDimensions={{ width: 400, height: 300 }}
+				/>
+			</WidthAwareContext.Provider>
+		);
+
+		expect(loadAsync).not.toHaveBeenCalledWith('file:///documents/server/file-id/image.png', expect.anything());
+		loadAsync.mockRestore();
+	});
 });

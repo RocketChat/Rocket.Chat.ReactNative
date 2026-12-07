@@ -1,6 +1,7 @@
 import { makeDirectoryAsync } from 'expo-file-system/legacy';
 
-import { getMediaCache } from '../../handleMediaDownload';
+import { getFilePath, getMediaCache } from '../../handleMediaDownload';
+import { sanitizeLikeString } from '~/lib/database/utils';
 import { seedSentMediaCache } from '../seedSentMediaCache';
 import { copyVideoThumbnail } from '../../videoThumbnail';
 
@@ -114,6 +115,26 @@ describe('seedSentMediaCache', () => {
 		).rejects.toBe(copyError);
 
 		expect(mockFiles.size).toBe(0);
+	});
+
+	it('caches the file in the folder of the workspace it was sent to, not the active one', async () => {
+		const uploadServer = 'https://upload.server.com';
+		const fileUrl = '/file-upload/file-id/pic.jpg';
+		const cachedFileUri = await seedSentMediaCache({
+			fileInfo: { path: '/private/tmp/pic.jpg', type: 'image/jpeg', size: 1 },
+			fileUrl,
+			server: uploadServer,
+			user
+		});
+
+		const activeWorkspacePath = getFilePath({
+			type: 'image',
+			mimeType: 'image/jpeg',
+			urlToCache: `${uploadServer}${fileUrl}?rc_token=token&rc_uid=user-id`
+		});
+		expect(cachedFileUri).not.toBe(activeWorkspacePath);
+		expect(cachedFileUri).toBe(`file:///documents/${sanitizeLikeString(uploadServer)}/file-id/pic.jpg`);
+		expect([...mockFiles.keys()]).toEqual([cachedFileUri]);
 	});
 
 	it('hands the picked video frame to the cached copy', async () => {

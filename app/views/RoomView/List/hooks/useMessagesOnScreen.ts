@@ -6,11 +6,7 @@ import { trackMessagesOnScreen } from '~/lib/methods/messagesOnScreen';
 
 type TViewabilityConfigCallbackPair = NonNullable<FlatListProps<TAnyMessageModel>['viewabilityConfigCallbackPairs']>[number];
 
-const rowKeyIsMessageId = (messageId: string) => messageId;
-
-export const useMessagesOnScreen = (
-	getRowKey: (messageId: string) => string = rowKeyIsMessageId
-): TViewabilityConfigCallbackPair => {
+export const useMessagesOnScreen = (getRowKey: (messageId: string) => string): TViewabilityConfigCallbackPair => {
 	const [onScreenRowKeys] = useState(() => new Set<string>());
 
 	useEffect(() => trackMessagesOnScreen(messageId => onScreenRowKeys.has(getRowKey(messageId))), [onScreenRowKeys, getRowKey]);
