@@ -3,7 +3,6 @@ import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated'
 
 import I18n from '~/i18n';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
-import { endCallAndWaitForNativeEnd } from '~/lib/services/voip/endCallAndWaitForNativeEnd';
 import { navigateToCallRoom } from '~/lib/services/voip/navigateToCallRoom';
 import { useCallStore, useControlsVisible } from '~/lib/services/voip/useCallStore';
 import { useVideoConf } from '~/lib/hooks/useVideoConf';
@@ -68,7 +67,8 @@ export const CallButtons = () => {
 			message: I18n.t('Video_escalation_modal_description'),
 			confirmationText: I18n.t('Start_video_call'),
 			onPress: () => {
-				endCallAndWaitForNativeEnd().then(startVideoCall);
+				endCall();
+				startVideoCall();
 			}
 		});
 	};

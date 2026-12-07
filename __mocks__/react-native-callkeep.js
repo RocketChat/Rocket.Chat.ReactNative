@@ -5,7 +5,6 @@ export default {
 	endCall: jest.fn(),
 	setCurrentCallActive: jest.fn(),
 	setAvailable: jest.fn(),
-	getCalls: jest.fn(() => Promise.resolve([])),
 	addEventListener: jest.fn((event, callback) => ({
 		remove: jest.fn()
 	}))
