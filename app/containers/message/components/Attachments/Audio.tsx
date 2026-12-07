@@ -42,6 +42,7 @@ const MessageAudio = ({ file, author, msg }: IMessageAudioProps) => {
 					onPlayButtonPress={onPress}
 					rid={rid ?? ''}
 					tmid={tmid}
+					audioUrl={file.audio_url}
 				/>
 			</View>
 		</View>
