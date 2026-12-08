@@ -8,8 +8,7 @@ import database from '../database';
 import log from './helpers/log';
 import { AUDIO_MODE } from '../constants/audio';
 
-const getAudioKey = ({ msgId, rid, tmid, uri }: { msgId?: string; rid: string; tmid?: string; uri: string }) =>
-	`${msgId}-${rid}-${tmid}-${uri}`;
+const getAudioKey = ({ msgId, rid, source }: { msgId?: string; rid: string; source: string }) => `${msgId}-${rid}-${source}`;
 
 const nextByTs = (ts: string | number | Date) => [Q.where('ts', Q.gt(dayjs(ts).valueOf())), Q.sortBy('ts', Q.asc), Q.take(1)];
 
@@ -20,9 +19,10 @@ class AudioManagerClass {
 	private audioRates: { [audioKey: string]: number };
 	private audioSubscriptions: { [audioKey: string]: () => void };
 	private audioCallbacks: { [audioKey: string]: (status: AudioStatus) => void };
-	private audioMeta: { [audioKey: string]: { msgId?: string; rid: string; tmid?: string; audioUrl?: string } };
+	private audioMeta: { [audioKey: string]: { msgId?: string; rid: string; playedFromTmid?: string } };
 	private audioPlaying: string;
 	private audiosRendered: Set<string>;
+	private roomScreenCounts: Map<string, number>;
 
 	constructor() {
 		this.audioQueue = {};
@@ -34,6 +34,7 @@ class AudioManagerClass {
 		this.audioMeta = {};
 		this.audioPlaying = '';
 		this.audiosRendered = new Set<string>();
+		this.roomScreenCounts = new Map<string, number>();
 	}
 
 	addAudioRendered = (audioKey: string) => {
@@ -44,23 +45,14 @@ class AudioManagerClass {
 		this.audiosRendered.delete(audioKey);
 	};
 
-	loadAudio({
-		msgId,
-		rid,
-		tmid,
-		audioUrl,
-		uri
-	}: {
-		rid: string;
-		msgId?: string;
-		tmid?: string;
-		audioUrl?: string;
-		uri: string;
-	}): string {
-		const audioKey = getAudioKey({ msgId, rid, tmid, uri });
+	loadAudio({ msgId, rid, audioUrl, uri }: { rid: string; msgId?: string; audioUrl?: string; uri: string }): string {
+		const audioKey = getAudioKey({ msgId, rid, source: audioUrl ?? uri });
 		this.addAudioRendered(audioKey);
+		this.audioMeta[audioKey] = { ...this.audioMeta[audioKey], msgId, rid };
+		if (this.audioQueue[audioKey] && this.audioUris[audioKey] !== uri) {
+			this.releasePlayer(audioKey);
+		}
 		this.audioUris[audioKey] = uri;
-		this.audioMeta[audioKey] = { msgId, rid, tmid, audioUrl };
 		if (this.audioQueue[audioKey]) {
 			return audioKey;
 		}
@@ -70,7 +62,20 @@ class AudioManagerClass {
 		return audioKey;
 	}
 
-	async playAudio(audioKey: string) {
+	private releasePlayer(audioKey: string) {
+		this.audioSubscriptions[audioKey]?.();
+		delete this.audioSubscriptions[audioKey];
+		this.audioQueue[audioKey]?.release();
+		delete this.audioQueue[audioKey];
+		if (this.audioPlaying === audioKey) {
+			this.audioPlaying = '';
+		}
+	}
+
+	async playAudio(audioKey: string, playedFrom?: { tmid?: string }) {
+		if (playedFrom && this.audioMeta[audioKey]) {
+			this.audioMeta[audioKey].playedFromTmid = playedFrom.tmid;
+		}
 		if (this.audioPlaying) {
 			this.pauseAudio();
 		}
@@ -162,10 +167,7 @@ class AudioManagerClass {
 
 		if (status.isLoaded && status.didJustFinish) {
 			try {
-				this.audioSubscriptions[audioKey]?.();
-				delete this.audioSubscriptions[audioKey];
-				this.audioQueue[audioKey].release();
-				delete this.audioQueue[audioKey];
+				this.releasePlayer(audioKey);
 				this.audioPositions[audioKey] = 0;
 				this.audioPlaying = '';
 				await this.playNextAudioInSequence(audioKey);
@@ -173,26 +175,6 @@ class AudioManagerClass {
 				log(error);
 			}
 		}
-	}
-
-	private findRenderedAudioKey({
-		msgId,
-		rid,
-		tmid,
-		audioUrls
-	}: {
-		msgId: string;
-		rid: string;
-		tmid?: string;
-		audioUrls: string[];
-	}) {
-		const messageAudioKeys = [...this.audiosRendered].filter(audioKey => {
-			const meta = this.audioMeta[audioKey];
-			return meta?.msgId === msgId && meta.rid === rid && meta.tmid === tmid;
-		});
-		return audioUrls
-			.map(audioUrl => messageAudioKeys.find(audioKey => this.audioMeta[audioKey].audioUrl === audioUrl))
-			.find(audioKey => audioKey !== undefined);
 	}
 
 	private async getNextThreadAudioMessage(msgId: string, tmid: string) {
@@ -229,44 +211,49 @@ class AudioManagerClass {
 		if (!meta?.msgId) {
 			return;
 		}
-		const { msgId, rid, tmid } = meta;
+		const { msgId, rid, playedFromTmid: tmid } = meta;
 		const nextMessage = await this.getNextAudioMessage(msgId, rid, tmid);
 		if (!nextMessage) {
 			return;
 		}
-		const ownAudioUrls = (nextMessage.attachments ?? []).flatMap(attachment =>
-			attachment.audio_url ? [attachment.audio_url] : []
-		);
-		const nextAudioKey = this.findRenderedAudioKey({ msgId: nextMessage.id, rid, tmid, audioUrls: ownAudioUrls });
+		const nextAudioKey = (nextMessage.attachments ?? [])
+			.flatMap(attachment =>
+				attachment.audio_url ? [getAudioKey({ msgId: nextMessage.id, rid, source: attachment.audio_url })] : []
+			)
+			.find(audioKey => this.audiosRendered.has(audioKey));
 		if (nextAudioKey) {
-			await this.playAudio(nextAudioKey);
+			await this.playAudio(nextAudioKey, { tmid });
 		}
 	}
 
-	async unloadRoomAudios(rid?: string, tmid?: string) {
-		if (!rid) {
-			return;
-		}
-		const roomAudioKeysLoaded = Object.keys(this.audioMeta).filter(
-			audioKey => this.audioMeta[audioKey].rid === rid && this.audioMeta[audioKey].tmid === tmid
-		);
-		const roomAudiosLoaded = roomAudioKeysLoaded.map(key => this.audioQueue[key]);
-		try {
-			await Promise.all(roomAudiosLoaded.map(audio => audio?.release()));
-		} catch (error) {
-			log(error);
-		}
-		roomAudioKeysLoaded.forEach(key => {
-			this.audioSubscriptions[key]?.();
-			delete this.audioSubscriptions[key];
-			delete this.audioCallbacks[key];
-			delete this.audioQueue[key];
-			delete this.audioUris[key];
-			delete this.audioPositions[key];
-			delete this.audioRates[key];
-			delete this.audioMeta[key];
+	retainRoomAudios(rid: string): () => void {
+		this.roomScreenCounts.set(rid, (this.roomScreenCounts.get(rid) ?? 0) + 1);
+		return () => {
+			const remainingScreens = (this.roomScreenCounts.get(rid) ?? 1) - 1;
+			if (remainingScreens > 0) {
+				this.roomScreenCounts.set(rid, remainingScreens);
+				return;
+			}
+			this.roomScreenCounts.delete(rid);
+			this.unloadRoomAudios(rid);
+		};
+	}
+
+	private unloadRoomAudios(rid: string) {
+		const roomAudioKeys = Object.keys(this.audioMeta).filter(audioKey => this.audioMeta[audioKey].rid === rid);
+		roomAudioKeys.forEach(audioKey => {
+			try {
+				this.releasePlayer(audioKey);
+			} catch (error) {
+				log(error);
+			}
+			delete this.audioCallbacks[audioKey];
+			delete this.audioUris[audioKey];
+			delete this.audioPositions[audioKey];
+			delete this.audioRates[audioKey];
+			delete this.audioMeta[audioKey];
+			this.audiosRendered.delete(audioKey);
 		});
-		this.audioPlaying = '';
 	}
 }
 

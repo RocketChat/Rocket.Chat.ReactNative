@@ -87,7 +87,7 @@ const AudioPlayer = ({
 				playbackClock.pause();
 				await AudioManager.pauseAudio();
 			} else {
-				await AudioManager.playAudio(audioUri.current);
+				await AudioManager.playAudio(audioUri.current, { tmid });
 			}
 		} catch {
 			// Do nothing
@@ -112,11 +112,7 @@ const AudioPlayer = ({
 		if (fileUri && isDownloaded) {
 			const immediate = setImmediate(async () => {
 				try {
-					const previousAudioKey = audioUri.current;
-					audioUri.current = await AudioManager.loadAudio({ msgId, rid, tmid, audioUrl, uri: fileUri });
-					if (previousAudioKey && previousAudioKey !== audioUri.current) {
-						AudioManager.removeAudioRendered(previousAudioKey);
-					}
+					audioUri.current = await AudioManager.loadAudio({ msgId, rid, audioUrl, uri: fileUri });
 					AudioManager.setOnPlaybackStatusUpdate(audioUri.current, onPlaybackStatusUpdate);
 					AudioManager.setRate(audioUri.current, playbackSpeed);
 				} catch {
@@ -125,7 +121,7 @@ const AudioPlayer = ({
 			});
 			return () => clearImmediate(immediate);
 		}
-	}, [fileUri, isDownloaded, msgId, rid, tmid, audioUrl]);
+	}, [fileUri, isDownloaded, msgId, rid, audioUrl]);
 
 	useEffect(() => {
 		if (paused) {

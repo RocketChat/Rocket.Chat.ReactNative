@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import AudioManager from '~/lib/methods/AudioManager';
 import { type IRoomViewProps } from '../definitions';
 
-export function useRoomAudioLifecycle(rid: string | undefined, tmid: string | undefined): void {
+export function useRoomAudioLifecycle(rid: string | undefined): void {
 	const navigation = useNavigation<IRoomViewProps['navigation']>();
 
 	useEffect(() => {
@@ -12,10 +12,10 @@ export function useRoomAudioLifecycle(rid: string | undefined, tmid: string | un
 		return unsubscribeBlur;
 	}, [navigation]);
 
-	useEffect(
-		() => () => {
-			AudioManager.unloadRoomAudios(rid, tmid);
-		},
-		[rid, tmid]
-	);
+	useEffect(() => {
+		if (!rid) {
+			return;
+		}
+		return AudioManager.retainRoomAudios(rid);
+	}, [rid]);
 }

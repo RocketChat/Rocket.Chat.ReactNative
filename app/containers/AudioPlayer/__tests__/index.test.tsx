@@ -125,18 +125,6 @@ describe('AudioPlayer', () => {
 			});
 		});
 
-		it('stops offering the previous audio for autoplay when the file changes', async () => {
-			(AudioManager.loadAudio as jest.Mock).mockResolvedValueOnce('old-audio-key').mockResolvedValueOnce('new-audio-key');
-			const { rerender } = render(<AudioPlayer {...defaultProps} />);
-			await flushDeferredLoad();
-
-			rerender(<AudioPlayer {...defaultProps} fileUri='file:///cached.mp3' />);
-			await flushDeferredLoad();
-
-			expect(AudioManager.removeAudioRendered).toHaveBeenCalledWith('old-audio-key');
-			expect(AudioManager.removeAudioRendered).not.toHaveBeenCalledWith('new-audio-key');
-		});
-
 		it('re-runs loadAudio when fileUri transitions from empty to populated', async () => {
 			const { rerender } = render(<AudioPlayer {...defaultProps} fileUri='' downloadState='downloaded' />);
 
@@ -230,14 +218,14 @@ describe('AudioPlayer', () => {
 			expect(AudioManager.pauseAudio).not.toHaveBeenCalled();
 		});
 
-		it('triggers playback when downloaded and play button is pressed', async () => {
-			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+		it("triggers playback from the screen's thread when downloaded and play button is pressed", async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} tmid='thread-1' />);
 
 			await waitFor(() => expect(AudioManager.loadAudio).toHaveBeenCalled());
 
 			fireEvent.press(getByTestId('play-button'));
 
-			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key', { tmid: 'thread-1' }));
 		});
 	});
 
@@ -249,7 +237,7 @@ describe('AudioPlayer', () => {
 
 			fireEvent.press(getByTestId('play-button'));
 
-			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key', { tmid: undefined }));
 		});
 
 		it('calls AudioManager.pauseAudio when audio is currently playing', async () => {
@@ -552,7 +540,7 @@ describe('AudioPlayer', () => {
 			const currentTimeValue = seekProp('currentTime');
 
 			fireEvent.press(getByTestId('play-button'));
-			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key', { tmid: undefined }));
 
 			act(() => {
 				statusCb({ isLoaded: true, playing: true, currentTime: 5, duration: 30 });
