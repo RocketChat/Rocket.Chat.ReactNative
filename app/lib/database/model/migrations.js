@@ -374,6 +374,15 @@ export default schemaMigrations({
 					columns: [{ name: 'peaks', type: 'string' }]
 				})
 			]
+		},
+		{
+			toVersion: 32,
+			steps: [
+				addColumns({
+					table: 'roles',
+					columns: [{ name: 'name', type: 'string', isOptional: true }]
+				})
+			]
 		}
 	]
 });

@@ -1,3 +1,4 @@
+import { Switch } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 
 import AccessibilityAndAppearanceView from '..';
@@ -29,10 +30,10 @@ describe('Autoplay GIFs switch', () => {
 
 		const { getByTestId } = render(<AccessibilityAndAppearanceView />);
 
-		const autoplaySwitch = getByTestId('accessibility-autoplay-gifs-switch').findByProps({ isOn: false });
-		expect(autoplaySwitch.props.isOn).toBe(false);
+		const autoplaySwitch = getByTestId('accessibility-autoplay-gifs-switch').findByType(Switch);
+		expect(autoplaySwitch.props.value).toBe(false);
 
-		fireEvent(autoplaySwitch, 'isOnChange', { nativeEvent: { isOn: true } });
+		fireEvent(autoplaySwitch, 'valueChange', true);
 
 		expect(mockSetAutoplayGifs).toHaveBeenCalledWith(true);
 	});
