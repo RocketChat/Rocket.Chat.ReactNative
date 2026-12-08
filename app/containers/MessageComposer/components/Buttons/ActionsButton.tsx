@@ -40,6 +40,11 @@ export const ActionsButton = () => {
 		}
 	};
 
+	const runAfterSheetCloses = (action: () => void) => () => {
+		hideActionSheet();
+		setTimeout(action, 550);
+	};
+
 	const onPress = () => {
 		const options: TActionSheetOptionsItem[] = [];
 		if (t === 'l' && permissionToViewCannedResponses) {
@@ -54,35 +59,17 @@ export const ActionsButton = () => {
 				{
 					title: I18n.t('Take_a_photo'),
 					icon: 'camera-photo',
-					onPress: () => {
-						hideActionSheet();
-						// This is necessary because the action sheet does not close properly on Android
-						setTimeout(() => {
-							takePhoto();
-						}, 550);
-					}
+					onPress: runAfterSheetCloses(takePhoto)
 				},
 				{
 					title: I18n.t('Take_a_video'),
 					icon: 'video',
-					onPress: () => {
-						hideActionSheet();
-						// This is necessary because the action sheet does not close properly on Android
-						setTimeout(() => {
-							takeVideo();
-						}, 550);
-					}
+					onPress: runAfterSheetCloses(takeVideo)
 				},
 				{
 					title: I18n.t('Choose_from_library'),
 					icon: 'image',
-					onPress: () => {
-						hideActionSheet();
-						// This is necessary because the action sheet does not close properly on Android
-						setTimeout(() => {
-							chooseFromLibrary();
-						}, 550);
-					}
+					onPress: runAfterSheetCloses(chooseFromLibrary)
 				},
 				{
 					title: I18n.t('Choose_file'),
@@ -94,12 +81,7 @@ export const ActionsButton = () => {
 				options.push({
 					title: I18n.t('Scan_document'),
 					icon: 'file-document',
-					onPress: () => {
-						hideActionSheet();
-						setTimeout(() => {
-							scanDocument();
-						}, 550);
-					}
+					onPress: runAfterSheetCloses(scanDocument)
 				});
 			}
 		}
