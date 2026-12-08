@@ -132,23 +132,31 @@ NO_LOADER_GUARD=("	if (isLoaderGone(r)) {
 	}
 " "")
 
+PIDS=()
 current &
+PIDS+=($!)
 mutant no-loader-guard loaderGoneNeverWrites "${NO_LOADER_GUARD[@]}" &
+PIDS+=($!)
 mutant no-loader-guard storedLoaderWrittenOnce "${NO_LOADER_GUARD[@]}" &
+PIDS+=($!)
 mutant guard-before-write loaderGoneNeverWrites \
 	"	if (isLoaderGone(r)) {" "	if (!loaderStoredWhenCalled[r]) {" &
+PIDS+=($!)
 mutant guard-always-skips storedLoaderWrittenOnce \
 	"const isLoaderGone = (r: Request) => !loaderStored;" "const isLoaderGone = (r: Request) => true;" &
+PIDS+=($!)
 mutant loader-not-destroyed storedLoaderWrittenOnce \
 	"	destroyLoader();
 	leftLoaderStored[r] = loaderStored;" "	leftLoaderStored[r] = loaderStored;" &
+PIDS+=($!)
 mutant empty-next-chunk-ignores-store storedLoaderWrittenOnce \
 	"		if (loaderStored) {
 			destroyLoader();" "		if (true) {
 			destroyLoader();" &
+PIDS+=($!)
 
 FAILED=0
-for job in $(jobs -p); do
+for job in "${PIDS[@]}"; do
 	wait "$job" || FAILED=1
 done
 exit $((STATUS | FAILED))
