@@ -81,7 +81,7 @@ ANCHORS=(
 	"app/views/RoomView/List/uploadToTempMessage.ts|const uri = toFileUri(upload.path);"
 	"app/lib/methods/sendFileMessage/performUpload.ts|const cachedFileUri = uploadedFile?.url"
 	"app/lib/methods/sendFileMessage/performUpload.ts|? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {"
-	"app/lib/methods/sendFileMessage/performUpload.ts|await saveUploadedFile(uploadRecord, server, { fileId: uploadedFile._id, cachedFileUri });"
+	"app/lib/methods/sendFileMessage/performUpload.ts|await saveUploadedFile(uploadRecord, { fileId: uploadedFile._id, cachedFileUri }).catch(log);"
 	"app/views/RoomView/List/uploadToTempMessage.ts|...(upload.cachedFileUri ? { title_link: upload.cachedFileUri } : {})"
 	"app/lib/methods/sendFileMessage/sendFileMessageV2.ts|getUploadedFile: ({ file: uploadedFile }) => (fileContent ? { _id: uploadedFile._id } : uploadedFile),"
 	"app/lib/methods/sendFileMessage/sendFileMessage.ts|getUploadedFile: ({ message }) => (message?.file ? { _id: message.file._id } : undefined),"
@@ -124,7 +124,11 @@ check_anchors() {
 		STATUS=1
 	fi
 
-	if ! grep -A1 -F "if (isSourceReady) {" "$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx" | grep -qF "return;"; then
+	local hook="$REPO_ROOT/app/containers/message/hooks/useMediaAutoDownload.tsx"
+	local guard_line call_line
+	guard_line=$(grep -nF "if (isSourceReady) {" "$hook" | head -1 | cut -d: -f1)
+	call_line=$(grep -nE "^[[:space:]]+handleCache\(\);" "$hook" | head -1 | cut -d: -f1)
+	if ! grep -A1 -F "if (isSourceReady) {" "$hook" | grep -qF "return;" || [ -z "$guard_line" ] || [ -z "$call_line" ] || [ "$guard_line" -gt "$call_line" ]; then
 		echo "DRIFT app/containers/message/hooks/useMediaAutoDownload.tsx: a pending upload no longer skips the cache check and the download"
 		STATUS=1
 	fi
