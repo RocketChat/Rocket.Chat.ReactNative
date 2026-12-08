@@ -71,7 +71,7 @@ const UploadError = ({ onRetry }: Pick<IUploadStatus, 'onRetry'>) => {
 			<Text style={[styles.errorText, { color: colors.fontDanger }]} numberOfLines={1}>
 				{I18n.t('Error_uploading')}
 			</Text>
-			<TouchableOpacity onPress={onRetry} testID='upload-status-retry'>
+			<TouchableOpacity onPress={onRetry} testID='upload-status-retry' accessibilityRole='button'>
 				<Text style={[styles.retryText, { color: colors.fontInfo }]}>{I18n.t('Try_again')}</Text>
 			</TouchableOpacity>
 		</>
@@ -112,6 +112,9 @@ const UploadStatus = () => {
 		<View style={styles.row}>
 			{status.error ? <UploadError onRetry={status.onRetry} /> : <ProgressTrack progress={status.progress} />}
 			<CustomIcon
+				accessible
+				accessibilityRole='button'
+				accessibilityLabel={status.error ? I18n.t('Remove') : I18n.t('Cancel_upload')}
 				testID={status.error ? 'upload-status-remove' : 'upload-status-cancel'}
 				name='close'
 				size={20}

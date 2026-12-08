@@ -9,12 +9,20 @@ jest.mock('../fileMessage', () => ({
 	waitForFileMessage: jest.fn(() => Promise.resolve(false))
 }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
-jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }));
+jest.mock('~/lib/store/auxStore', () => ({ store: { getState: () => ({ server: { server: 'https://server' } }) } }));
+jest.mock('~/lib/database', () => ({
+	__esModule: true,
+	default: {
+		get active() {
+			return mockDatabase;
+		}
+	}
+}));
 const db = { write: (work: () => Promise<void>) => mockWrite(work) } as unknown as Database;
+const mockDatabase = db;
 
 const uploadRecord = () => {
-	const record: any = { progress: 0, database: db };
+	const record: any = { progress: 0, syncStatus: 'synced', database: db };
 	record.update = jest.fn((change: (u: any) => void) => change(record));
 	return record;
 };
@@ -24,7 +32,7 @@ describe('createProgressWriter', () => {
 
 	it('writes each new whole percentage once', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, () => false);
+		const writeProgress = createProgressWriter(record, 'https://server', () => false);
 
 		await writeProgress(100, 1000);
 		await writeProgress(105, 1000);
@@ -35,7 +43,7 @@ describe('createProgressWriter', () => {
 	});
 
 	it('skips progress below one percent', async () => {
-		const writeProgress = createProgressWriter(uploadRecord(), () => false);
+		const writeProgress = createProgressWriter(uploadRecord(), 'https://server', () => false);
 
 		await writeProgress(1, 1000);
 
@@ -44,7 +52,7 @@ describe('createProgressWriter', () => {
 
 	it('skips progress once the upload is cancelled', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, () => true);
+		const writeProgress = createProgressWriter(record, 'https://server', () => true);
 
 		await writeProgress(500, 1000);
 

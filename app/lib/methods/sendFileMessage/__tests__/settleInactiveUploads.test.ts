@@ -8,7 +8,7 @@ jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown)
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }));
 jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(),
-	waitForFileMessage: jest.fn((_db: unknown, _rid: string, fileId?: string) => Promise.resolve(fileId === 'sent-file'))
+	waitForFileMessage: jest.fn((_db: unknown, { fileId }: { fileId?: string }) => Promise.resolve(fileId === 'sent-file'))
 }));
 
 const uploadsDatabase = { write: (work: () => Promise<unknown>) => work() };
@@ -100,7 +100,11 @@ describe('settleInactiveUploads', () => {
 
 		await settleInactiveUploads([unconfirmed], 'rid1');
 
-		expect(waitForFileMessage).toHaveBeenCalledWith(uploadsDatabase, 'rid1', 'unconfirmed-file');
+		expect(waitForFileMessage).toHaveBeenCalledWith(uploadsDatabase, {
+			rid: 'rid1',
+			tmid: undefined,
+			fileId: 'unconfirmed-file'
+		});
 		expect(unconfirmed.error).toBe(true);
 		expect(unconfirmed.destroyPermanently).not.toHaveBeenCalled();
 	});
@@ -134,6 +138,16 @@ describe('settleInactiveUploads', () => {
 
 		expect(cancelled.update).not.toHaveBeenCalled();
 		expect(cancelled.destroyPermanently).not.toHaveBeenCalled();
+	});
+
+	it('removes a thread reply upload once the reply is stored in its thread', async () => {
+		const reply = row('/tmp/reply', true, 'sent-file');
+		reply.tmid = 'thread-id';
+
+		await settleInactiveUploads([reply], 'rid1');
+
+		expect(waitForFileMessage).toHaveBeenCalledWith(uploadsDatabase, { rid: 'rid1', tmid: 'thread-id', fileId: 'sent-file' });
+		expect(reply.destroyPermanently).toHaveBeenCalled();
 	});
 
 	it('leaves a live upload alone even when its file id is known', async () => {

@@ -41,10 +41,13 @@ export const getSentFileIds = (message: TAnyMessageModel): string[] =>
 		[title_link, image_url, video_url, audio_url].flatMap(url => url?.match(UPLOADED_FILE_ID)?.[1] ?? [])
 	);
 
-const collectSentFileIds = (rows: TAnyMessageModel[]): Set<string> => new Set(rows.flatMap(getSentFileIds));
+export const collectSentFileIds = (rows: TAnyMessageModel[]): Set<string> => new Set(rows.flatMap(getSentFileIds));
 
-const withoutSent = ({ sending, failed }: IPendingMessages, rows: TAnyMessageModel[]): IPendingMessages => {
-	if (![...sending, ...failed].some(getUploadedFileId)) {
+export const listPendingMessages = ({ sending, failed }: IPendingMessages): TAnyMessageModel[] => [...sending, ...failed];
+
+const withoutSent = (pendingMessages: IPendingMessages, rows: TAnyMessageModel[]): IPendingMessages => {
+	const { sending, failed } = pendingMessages;
+	if (!listPendingMessages(pendingMessages).some(getUploadedFileId)) {
 		return { sending, failed };
 	}
 	const sentFileIds = collectSentFileIds(rows);

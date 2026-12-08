@@ -41,6 +41,24 @@ describe('MessageImage', () => {
 
 		expect(UNSAFE_queryAllByType(ExpoImage)[0].props.style).toEqual({ width: 200, height: 150 });
 	});
+	it('resizes when the dimensions the message carries change', () => {
+		const renderWithDimensions = (knownDimensions: { width: number; height: number }) => (
+			<WidthAwareContext.Provider value={200}>
+				<MessageImage
+					uri='file:///documents/server/file-id/image.png'
+					status='downloaded'
+					encrypted={false}
+					knownDimensions={knownDimensions}
+				/>
+			</WidthAwareContext.Provider>
+		);
+		const { UNSAFE_queryAllByType, rerender } = render(renderWithDimensions({ width: 400, height: 300 }));
+
+		rerender(renderWithDimensions({ width: 400, height: 400 }));
+
+		expect(UNSAFE_queryAllByType(ExpoImage)[0].props.style).toEqual({ width: 200, height: 200 });
+	});
+
 	it('does not decode the file to measure it when the message carries its dimensions', () => {
 		const loadAsync = jest.spyOn(ExpoImage, 'loadAsync');
 		render(

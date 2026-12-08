@@ -9,6 +9,7 @@ import { seedSentMediaCache } from '../seedSentMediaCache';
 import fetch from '../../helpers/fetch';
 import { Encryption } from '~/lib/encryption';
 import log from '../../helpers/log';
+import database from '~/lib/database';
 
 type UploadRow = {
 	id: string;
@@ -17,6 +18,7 @@ type UploadRow = {
 	progress: number;
 	fileId?: string | null;
 	cachedFileUri?: string | null;
+	tmid?: string;
 	syncStatus: string;
 	database: unknown;
 	update: (change: (row: UploadRow) => void) => Promise<void>;
@@ -30,7 +32,9 @@ const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 const mockLookups: { pending?: Promise<void> } = {};
 const mockWritesToDeletedRows: string[] = [];
-const mockDatabases: { switchedTo?: unknown } = {};
+const mockWorkspace = { server: 'https://server' };
+
+type MockDatabaseModule = { mockSwitchTo: (other: unknown) => void; mockReopen: () => void };
 
 jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(() => Promise.resolve(false)),
@@ -73,58 +77,80 @@ jest.mock('../../helpers/fileUpload', () => ({
 	}
 }));
 
+jest.mock('~/lib/store/auxStore', () => ({ store: { getState: () => ({ server: { server: mockWorkspace.server } }) } }));
 jest.mock('~/lib/database', () => {
-	const uploadsDatabase: Record<string, unknown> = {};
-	const createRow = (id: string): UploadRow => {
-		const row: UploadRow = {
-			id,
-			path: '',
-			error: false,
-			progress: 0,
-			syncStatus: 'synced',
-			database: uploadsDatabase,
-			update: async change => {
-				if (row.syncStatus === 'deleted') {
-					mockWritesToDeletedRows.push(id);
-					throw new Error('Not allowed to change deleted record');
+	const openUploadsDatabase = (rows: Map<string, UploadRow>) => {
+		const uploadsDatabase: Record<string, unknown> = {};
+		const createRow = (id: string, fields: Partial<UploadRow> = {}): UploadRow => {
+			const row: UploadRow = {
+				id,
+				path: '',
+				error: false,
+				progress: 0,
+				...fields,
+				syncStatus: 'synced',
+				database: uploadsDatabase,
+				update: async change => {
+					if (row.syncStatus === 'deleted') {
+						mockWritesToDeletedRows.push(id);
+						throw new Error('Not allowed to change deleted record');
+					}
+					change(row);
+				},
+				destroyPermanently: async () => {
+					if (row.syncStatus === 'deleted') {
+						mockWritesToDeletedRows.push(id);
+						throw new Error('Not allowed to change deleted record');
+					}
+					row.syncStatus = 'deleted';
+					instance.rows.delete(id);
 				}
-				change(row);
+			};
+			return row;
+		};
+		const instance = { rows, uploadsDatabase, createRow };
+		const uploads = {
+			schema: {},
+			find: async (id: string) => {
+				await mockLookups.pending;
+				const row = instance.rows.get(id);
+				if (!row) {
+					throw new Error(`Record uploads#${id} not found`);
+				}
+				return row;
 			},
-			destroyPermanently: async () => {
-				if (row.syncStatus === 'deleted') {
-					mockWritesToDeletedRows.push(id);
-					throw new Error('Not allowed to change deleted record');
-				}
-				row.syncStatus = 'deleted';
-				mockRows.delete(id);
+			create: async (build: (row: UploadRow & { _raw?: { id: string } }) => void) => {
+				const draft: UploadRow & { _raw?: { id: string } } = createRow('');
+				build(draft);
+				const row = createRow(draft._raw!.id, { path: draft.path, tmid: draft.tmid });
+				instance.rows.set(row.id, row);
+				return row;
 			}
 		};
-		return row;
+		Object.assign(uploadsDatabase, { get: () => uploads, write: (work: () => Promise<unknown>) => work() });
+		return instance;
 	};
-	const uploads = {
-		schema: {},
-		find: async (id: string) => {
-			await mockLookups.pending;
-			const row = mockRows.get(id);
-			if (!row) {
-				throw new Error(`Record uploads#${id} not found`);
-			}
-			return row;
-		},
-		create: async (build: (row: UploadRow & { _raw?: { id: string } }) => void) => {
-			const draft: UploadRow & { _raw?: { id: string } } = createRow('');
-			build(draft);
-			const row = Object.assign(createRow(draft._raw!.id), { path: draft.path });
-			mockRows.set(row.id, row);
-			return row;
-		}
-	};
-	Object.assign(uploadsDatabase, { get: () => uploads, write: (work: () => Promise<unknown>) => work() });
+	let opened = openUploadsDatabase(mockRows);
+	let active: unknown = opened.uploadsDatabase;
 	return {
 		__esModule: true,
 		default: {
 			get active() {
-				return mockDatabases.switchedTo ?? uploadsDatabase;
+				return active;
+			},
+			mockSwitchTo: (other: unknown) => {
+				active = other;
+			},
+			mockReopen: () => {
+				const previous = opened;
+				previous.rows = new Map(mockRows);
+				mockRows.clear();
+				opened = openUploadsDatabase(mockRows);
+				previous.rows.forEach((row, id) => {
+					const { path, error, progress, fileId, cachedFileUri, tmid } = row;
+					mockRows.set(id, opened.createRow(id, { path, error, progress, fileId, cachedFileUri, tmid }));
+				});
+				active = opened.uploadsDatabase;
 			}
 		}
 	};
@@ -158,8 +184,21 @@ const otherWorkspaceDatabase = {
 	write: () => Promise.reject(new Error('another workspace'))
 };
 
+const databaseModule = database as unknown as MockDatabaseModule;
+
+const switchToOtherWorkspace = () => {
+	mockWorkspace.server = 'https://other-server';
+	databaseModule.mockSwitchTo(otherWorkspaceDatabase);
+};
+
+const switchBackToUploadWorkspace = () => {
+	mockWorkspace.server = server;
+	databaseModule.mockReopen();
+};
+
 beforeEach(() => {
-	mockDatabases.switchedTo = undefined;
+	mockWorkspace.server = server;
+	databaseModule.mockReopen();
 	mockLookups.pending = undefined;
 	mockWritesToDeletedRows.length = 0;
 	(log as jest.Mock).mockClear();
@@ -385,7 +424,7 @@ describe.each([
 		const releaseLookup = holdLookups();
 		const sent = send(rid, file(), undefined, server, user);
 		await flush();
-		mockDatabases.switchedTo = otherWorkspaceDatabase;
+		switchToOtherWorkspace();
 		releaseLookup();
 		await flush();
 
@@ -394,6 +433,18 @@ describe.each([
 		latestSend().resolve(acceptedResponse);
 		await expect(sent).resolves.toBeUndefined();
 		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('marks the row failed where the room sees it after switching workspace and back during the upload', async () => {
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		switchBackToUploadWorkspace();
+		latestSend().reject({ status: 500 });
+
+		await expect(sent).rejects.toEqual({ status: 500 });
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
+		expect(mockWritesToDeletedRows).toEqual([]);
 	});
 
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {
@@ -432,7 +483,7 @@ describe('sendFileMessageV2 confirm step', () => {
 		expect(seedSentMediaCache).toHaveBeenCalledWith(
 			expect.objectContaining({ fileUrl: '/file-upload/file-id/pic.jpg', server, user })
 		);
-		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), rid, 'file-id');
+		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), { rid, tmid: undefined, fileId: 'file-id' });
 	});
 
 	it('does not confirm a file whose upload was cancelled once its bytes were sent', async () => {
@@ -467,7 +518,7 @@ describe('sendFileMessageV2 confirm step', () => {
 		});
 		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
 		await flush();
-		mockDatabases.switchedTo = otherWorkspaceDatabase;
+		switchToOtherWorkspace();
 		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
 
 		await expect(sent).resolves.toBeUndefined();
@@ -480,7 +531,7 @@ describe('sendFileMessageV2 confirm step', () => {
 		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });
 		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
 		await flush();
-		mockDatabases.switchedTo = otherWorkspaceDatabase;
+		switchToOtherWorkspace();
 		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
 
 		await expect(sent).rejects.toThrow('rooms.mediaConfirm failed with status 500');
@@ -497,7 +548,7 @@ describe('sendFileMessageV2 confirm step', () => {
 
 		await expect(sent).resolves.toBeUndefined();
 		expect(seedSentMediaCache).not.toHaveBeenCalled();
-		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), rid, 'file-id');
+		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), { rid, tmid: undefined, fileId: 'file-id' });
 	});
 
 	it.each([
@@ -552,6 +603,47 @@ describe('sendFileMessageV2 confirm step', () => {
 		await expect(sent).resolves.toBeUndefined();
 		expect(mockWritesToDeletedRows).toEqual([]);
 		expect(fetch).not.toHaveBeenCalled();
+	});
+
+	it('saves the file and removes the row where the room sees it after switching workspace and back', async () => {
+		let recordAtConfirm: Partial<UploadRow> | undefined;
+		(fetch as jest.Mock).mockImplementationOnce(() => {
+			recordAtConfirm = { fileId: mockRows.get(uploadPath)?.fileId };
+			return Promise.resolve({ ok: true, json: () => Promise.resolve({}) });
+		});
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		switchBackToUploadWorkspace();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(recordAtConfirm).toEqual({ fileId: 'file-id' });
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('marks the confirmation failure where the room sees it after switching workspace and back', async () => {
+		(fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 500, json: () => Promise.resolve({}) });
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		switchBackToUploadWorkspace();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).rejects.toThrow('rooms.mediaConfirm failed with status 500');
+		expect(mockRows.get(uploadPath)).toMatchObject({ fileId: 'file-id', error: true });
+	});
+
+	it('looks for a thread reply in its thread', async () => {
+		(fetch as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+		(waitForFileMessage as jest.Mock).mockResolvedValueOnce(true);
+		const sent = sendFileMessageV2(rid, file(), 'thread-id', server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(waitForFileMessage).toHaveBeenCalledWith(expect.anything(), { rid, tmid: 'thread-id', fileId: 'file-id' });
+		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 
 	it('marks the row failed when the server rejects the media confirmation', async () => {

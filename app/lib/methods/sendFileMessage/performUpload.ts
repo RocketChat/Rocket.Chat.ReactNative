@@ -12,25 +12,24 @@ import {
 	beginUploadAttempt,
 	createProgressWriter,
 	createUploadRecord,
-	destroyUploadIfMessageArrives,
 	destroyUploadRecord,
 	discardCancelledUploadRecord,
 	endUploadAttempt,
 	getUploadPath,
 	isAttemptCancelled,
 	isUploadActive,
-	markUploadAsError,
-	saveUploadedFile
+	saveUploadedFile,
+	settleUpload,
+	waitForUploadMessage
 } from './utils';
-import { waitForFileMessage } from './fileMessage';
 import { seedSentMediaCache } from './seedSentMediaCache';
 
-export interface IUploadedFile {
+interface IUploadedFile {
 	_id: string;
 	url?: string;
 }
 
-export interface IUploadRequest<TResponse> {
+interface IUploadRequest<TResponse> {
 	url: string;
 	formData: IFormData[];
 	getUploadedFile: (response: TResponse) => IUploadedFile | undefined;
@@ -63,7 +62,6 @@ export const performUpload = async <TResponse>({
 	}
 	const attempt = beginUploadAttempt(uploadPath);
 	const isCancelled = () => isAttemptCancelled(uploadPath, attempt);
-	const db = database.active;
 	const headers: TUploadHeaders = {
 		...RocketChatSettings.customHeaders,
 		'Content-Type': 'multipart/form-data',
@@ -73,7 +71,7 @@ export const performUpload = async <TResponse>({
 	let uploadRecord: TUploadModel | null = null;
 	let uploadedFileId: string | undefined;
 	try {
-		uploadRecord = await createUploadRecord({ db, rid, fileInfo, tmid, isRetry });
+		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, isRetry });
 		if (!uploadRecord) {
 			return;
 		}
@@ -81,12 +79,11 @@ export const performUpload = async <TResponse>({
 			await discardCancelledUploadRecord(uploadRecord, rid);
 			return;
 		}
-		const record = uploadRecord;
 		const { url, formData, getUploadedFile, confirm } = await prepareRequest(headers);
 		if (isCancelled()) {
 			return;
 		}
-		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(record, isCancelled));
+		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, server, isCancelled));
 		attempt.start(upload);
 		const response = await upload.send();
 		if (isCancelled()) {
@@ -104,14 +101,14 @@ export const performUpload = async <TResponse>({
 			return;
 		}
 		if (uploadedFile) {
-			await saveUploadedFile(record, { fileId: uploadedFile._id, cachedFileUri });
+			await saveUploadedFile(uploadRecord, server, { fileId: uploadedFile._id, cachedFileUri });
 		}
 		if (isCancelled()) {
 			return;
 		}
 		await confirm(response);
-		await waitForFileMessage(db, rid, uploadedFileId);
-		await destroyUploadRecord(record);
+		await waitForUploadMessage(uploadRecord, { rid, server, fileId: uploadedFileId });
+		await destroyUploadRecord(uploadRecord, server);
 	} catch (e) {
 		if (isCancelled()) {
 			return;
@@ -119,11 +116,18 @@ export const performUpload = async <TResponse>({
 		if (!uploadRecord) {
 			throw e;
 		}
-		const isSent = await destroyUploadIfMessageArrives(uploadRecord, rid, uploadedFileId);
+		const isSent = await settleUpload(uploadRecord, {
+			rid,
+			server,
+			fileId: uploadedFileId,
+			canSettle: () => !isCancelled()
+		}).catch(settleError => {
+			log(settleError);
+			return false;
+		});
 		if (isSent || isCancelled()) {
 			return;
 		}
-		await markUploadAsError(uploadRecord);
 		throw e;
 	} finally {
 		endUploadAttempt(uploadPath, attempt);

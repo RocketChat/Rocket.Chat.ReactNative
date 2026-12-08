@@ -14,17 +14,20 @@ import ImageBadge from './ImageBadge';
 import log from '~/lib/methods/helpers/log';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 
+const NO_DIMENSIONS = { width: 0, height: 0 };
+
 export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType, knownDimensions }: IMessageImage) => {
 	const { colors } = useTheme();
-	const [imageDimensions, setImageDimensions] = useState({
-		width: knownDimensions?.width ?? 0,
-		height: knownDimensions?.height ?? 0
-	});
+	const [measuredDimensions, setMeasuredDimensions] = useState(NO_DIMENSIONS);
 	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
 	const maxSize = useContext(WidthAwareContext);
+	const hasKnownDimensions = !!knownDimensions?.width && !!knownDimensions?.height;
+	const imageDimensions =
+		knownDimensions?.width && knownDimensions?.height
+			? { width: knownDimensions.width, height: knownDimensions.height }
+			: measuredDimensions;
 	const showImage = isValidUrl(uri) && imageDimensions.width && status === 'downloaded';
 	const isGif = imageType === 'image/gif';
-	const hasKnownDimensions = !!knownDimensions?.width && !!knownDimensions?.height;
 
 	useEffect(() => {
 		if (status === 'downloaded' && !hasKnownDimensions) {
@@ -35,7 +38,7 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 				maxHeight: 1000,
 				maxWidth: 1000
 			}).then(image => {
-				setImageDimensions({ width: image.width, height: image.height });
+				setMeasuredDimensions({ width: image.width, height: image.height });
 			});
 		}
 	}, [uri, status, hasKnownDimensions]);

@@ -70,6 +70,7 @@ describe('createUploadRecord', () => {
 		const sentRecord = (): any => ({
 			id: uploadPath,
 			database: db,
+			tmid: 'thread-id',
 			fileId: 'file-id',
 			destroyPermanently: jest.fn(() => Promise.resolve()),
 			update: jest.fn()
@@ -86,7 +87,7 @@ describe('createUploadRecord', () => {
 			const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, isRetry: true });
 
 			expect(record).toBeNull();
-			expect(hasFileMessage).toHaveBeenCalledWith(db, { rid: 'GENERAL', fileId: 'file-id' });
+			expect(hasFileMessage).toHaveBeenCalledWith(db, { rid: 'GENERAL', tmid: 'thread-id', fileId: 'file-id' });
 			expect(sent.destroyPermanently).toHaveBeenCalled();
 			expect(sent.update).not.toHaveBeenCalled();
 			expect(mockCreate).not.toHaveBeenCalled();

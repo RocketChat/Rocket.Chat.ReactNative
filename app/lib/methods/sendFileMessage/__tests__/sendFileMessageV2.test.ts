@@ -1,6 +1,6 @@
 import { Encryption } from '~/lib/encryption';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { createUploadRecord, markUploadAsError } from '../utils';
+import { createUploadRecord, settleUpload } from '../utils';
 
 jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(() => Promise.resolve(false)),
@@ -14,8 +14,7 @@ jest.mock('../utils', () => ({
 	isAttemptCancelled: jest.fn(() => false),
 	endUploadAttempt: jest.fn(),
 	createUploadRecord: jest.fn(),
-	destroyUploadIfMessageArrives: jest.fn(() => Promise.resolve(false)),
-	markUploadAsError: jest.fn(),
+	settleUpload: jest.fn(() => Promise.resolve(false)),
 	isUploadActive: jest.fn(() => false)
 }));
 
@@ -32,6 +31,6 @@ describe('sendFileMessageV2', () => {
 		await expect(
 			sendFileMessageV2('room-id', fileInfo, undefined, 'https://server', { id: 'user-id', token: 'token' })
 		).rejects.toBe(encryptionError);
-		expect(markUploadAsError).toHaveBeenCalledWith(uploadRecord);
+		expect(settleUpload).toHaveBeenCalledWith(uploadRecord, expect.objectContaining({ rid: 'room-id', fileId: undefined }));
 	});
 });

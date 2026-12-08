@@ -44,7 +44,7 @@ describe('UploadStatus', () => {
 		const { onCancel } = renderStatus({ progress: 40 });
 
 		expect(screen.getByTestId('upload-status-progress')).toBeTruthy();
-		fireEvent.press(screen.getByTestId('upload-status-cancel'));
+		fireEvent.press(screen.getByRole('button', { name: 'Cancel_upload' }));
 		expect(onCancel).toHaveBeenCalled();
 	});
 
@@ -53,8 +53,8 @@ describe('UploadStatus', () => {
 
 		expect(screen.queryByTestId('upload-status-progress')).toBeNull();
 		expect(screen.getByText('Error_uploading')).toBeTruthy();
-		fireEvent.press(screen.getByTestId('upload-status-retry'));
-		fireEvent.press(screen.getByTestId('upload-status-remove'));
+		fireEvent.press(screen.getByRole('button', { name: 'Try_again' }));
+		fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
 		expect(onRetry).toHaveBeenCalled();
 		expect(onCancel).toHaveBeenCalled();
 	});

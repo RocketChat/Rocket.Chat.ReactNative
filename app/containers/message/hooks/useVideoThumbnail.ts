@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 
 import { isMessageOnScreen } from '~/lib/methods/messagesOnScreen';
 import { getCachedVideoThumbnail, loadVideoThumbnail, subscribeToVideoThumbnails } from '~/lib/methods/videoThumbnail';
@@ -7,12 +7,13 @@ export const useVideoThumbnail = (localVideoUri: string | null, messageId: strin
 	const thumbnailUri = useSyncExternalStore(subscribeToVideoThumbnails, () =>
 		localVideoUri ? getCachedVideoThumbnail(localVideoUri) : null
 	);
+	const isOnScreen = useEffectEvent(() => isMessageOnScreen(messageId));
 
 	useEffect(() => {
 		if (localVideoUri) {
-			loadVideoThumbnail(localVideoUri, () => isMessageOnScreen(messageId));
+			loadVideoThumbnail(localVideoUri, () => isOnScreen());
 		}
-	}, [localVideoUri, messageId]);
+	}, [localVideoUri]);
 
 	return thumbnailUri;
 };
