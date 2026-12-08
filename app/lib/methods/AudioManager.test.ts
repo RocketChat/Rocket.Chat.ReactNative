@@ -472,6 +472,33 @@ describe('AudioManager', () => {
 			expect(playAudio).toHaveBeenCalledWith(firstAttachment);
 		});
 
+		it('in the room, a finished message plays nothing when the next voice message is not downloaded', async () => {
+			const { AudioManager } = setup();
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).not.toHaveBeenCalled();
+		});
+
+		it("in the room, a finished message plays the next message's downloaded voice when its first voice is not downloaded", async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next' ? { ...message, attachments: [...audio, { audio_url: '/second' }] } : message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			const secondAttachment = AudioManager.loadAudio({
+				msgId: 'room-next',
+				rid: 'room',
+				audioUrl: '/second',
+				uri: 'file://second'
+			});
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).toHaveBeenCalledWith(secondAttachment);
+		});
+
 		it('in the room, a finished thread reply plays nothing', async () => {
 			const { AudioManager } = setup();
 			const reply = AudioManager.loadAudio({ msgId: 'reply-1', rid: 'room', audioUrl: '/x', uri: 'file://x' });
