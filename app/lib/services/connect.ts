@@ -470,7 +470,7 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 				const name = authType === 'apple' ? 'apple' : item.name || item.buttonLabelText || item.service;
 
 				if (authType !== 'not_supported') {
-					ret[name as unknown as number] = { ...item, name, authType };
+					ret[(item._id || name) as unknown as number] = { ...item, name, authType };
 				}
 
 				return ret;
