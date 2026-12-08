@@ -42,11 +42,10 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 		}
 	}, [uri, status, hasKnownDimensions]);
 
-	const width = Math.min(imageDimensions.width, maxSize) || 0;
-	const height = Math.min((imageDimensions.height * ((width * 100) / imageDimensions.width)) / 100, maxSize) || 0;
+	const scale = Math.min(1, maxSize / imageDimensions.width, maxSize / imageDimensions.height) || 0;
 	const imageStyle = {
-		width,
-		height
+		width: imageDimensions.width * scale,
+		height: imageDimensions.height * scale
 	};
 
 	const containerStyle: ViewStyle = {

@@ -41,6 +41,24 @@ describe('MessageImage', () => {
 
 		expect(UNSAFE_queryAllByType(ExpoImage)[0].props.style).toEqual({ width: 200, height: 150 });
 	});
+	it.each([
+		['the picked file', { width: 1000, height: 2000 }],
+		['the server thumbnail', { width: 180, height: 360 }]
+	])('fits a tall image whole in the same box from the size of %s', (_source, knownDimensions) => {
+		const { UNSAFE_queryAllByType } = render(
+			<WidthAwareContext.Provider value={200}>
+				<MessageImage
+					uri='file:///documents/server/file-id/image.png'
+					status='downloaded'
+					encrypted={false}
+					knownDimensions={knownDimensions}
+				/>
+			</WidthAwareContext.Provider>
+		);
+
+		expect(UNSAFE_queryAllByType(ExpoImage)[0].props.style).toEqual({ width: 100, height: 200 });
+	});
+
 	it('resizes when the dimensions the message carries change', () => {
 		const renderWithDimensions = (knownDimensions: { width: number; height: number }) => (
 			<WidthAwareContext.Provider value={200}>
