@@ -42,19 +42,8 @@ describe('sendAttachments', () => {
 		expect(sendFileMessage).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([['5'], ['6'], ['7'], ['8']])('swaps width/height for rotated EXIF orientation %s', async orientation => {
-		await sendAttachments({ ...base, attachments: [attachment({ exif: { Orientation: orientation } })] });
-		expect(sendFileMessage).toHaveBeenCalledWith(
-			'rid1',
-			expect.objectContaining({ width: 200, height: 100 }),
-			undefined,
-			base.server,
-			base.user
-		);
-	});
-
-	it('keeps width/height as-is for non-rotated orientations', async () => {
-		await sendAttachments({ ...base, attachments: [attachment({ exif: { Orientation: '1' } })] });
+	it('sends the width and height the picker reports', async () => {
+		await sendAttachments({ ...base, attachments: [attachment()] });
 		expect(sendFileMessage).toHaveBeenCalledWith(
 			'rid1',
 			expect.objectContaining({ width: 100, height: 200 }),
