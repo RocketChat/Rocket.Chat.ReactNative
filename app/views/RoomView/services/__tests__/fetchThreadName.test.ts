@@ -30,4 +30,9 @@ describe('fetchThreadName', () => {
 		await expect(fetchThreadName('rid-1', 'tmid-1', 'msg-1', 'known name')).resolves.toBe('known name');
 		expect(mockGetThreadName).not.toHaveBeenCalled();
 	});
+
+	it('resolves the thread name when the caller has none', async () => {
+		await expect(fetchThreadName('rid-1', 'tmid-1', 'msg-1')).resolves.toBe('Thread title');
+		expect(mockGetThreadName).toHaveBeenCalledWith('rid-1', 'tmid-1', 'msg-1');
+	});
 });

@@ -14,15 +14,17 @@ type Emit<T> = (value: T) => void;
 
 const setupObservable = () => {
 	let emit: Emit<any> | undefined;
+	const unsubscribe = jest.fn();
 	const observeWithColumns = jest.fn(() => ({
 		subscribe: (cb: Emit<any>) => {
 			emit = cb;
-			return { unsubscribe: jest.fn() };
+			return { unsubscribe };
 		}
 	}));
 	mockGet.mockImplementation(() => ({ query: () => ({ observeWithColumns }) }));
 	return {
 		observeWithColumns,
+		unsubscribe,
 		emitThreads: (threads: any[]) => act(() => emit?.(threads))
 	};
 };
@@ -46,10 +48,26 @@ describe('useThreadFollowing', () => {
 		expect(result.current).toBe(false);
 	});
 
+	it('does not observe without a tmid', () => {
+		setupObservable();
+		const { result } = renderHook(() => useThreadFollowing(undefined, 'user-1'));
+
+		expect(result.current).toBe(true);
+		expect(mockGet).not.toHaveBeenCalled();
+	});
+
 	it('observes the replies column of the thread', () => {
 		const observable = setupObservable();
 		renderHook(() => useThreadFollowing('tmid-1', 'user-1'));
 
 		expect(observable.observeWithColumns).toHaveBeenCalledWith(['replies']);
+	});
+
+	it('unsubscribes on unmount', () => {
+		const observable = setupObservable();
+		const { unmount } = renderHook(() => useThreadFollowing('tmid-1', 'user-1'));
+
+		unmount();
+		expect(observable.unsubscribe).toHaveBeenCalledTimes(1);
 	});
 });

@@ -44,6 +44,19 @@ describe('getNextMessages', () => {
 		mockedMethodCallWrapper.mockResolvedValue(ddpResponse([]));
 	});
 
+	it.each([
+		['8.8.9', 1, 0],
+		['8.9.0', 0, 1],
+		['8.10.0', 0, 1]
+	])('server %s makes %i DDP call(s) and %i REST call(s)', async (version, ddpCalls, restCalls) => {
+		setServerVersion(version);
+
+		await getNextMessages({ rid: RID, after: AFTER, count: COUNT });
+
+		expect(mockedMethodCallWrapper).toHaveBeenCalledTimes(ddpCalls);
+		expect(mockedGet).toHaveBeenCalledTimes(restCalls);
+	});
+
 	it('requests the messages from one millisecond before the Newer Loader with Thread Messages', async () => {
 		await getNextMessages({ rid: RID, after: AFTER, count: COUNT });
 

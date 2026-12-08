@@ -1,10 +1,22 @@
-import { inquiryQueueAdd, inquiryQueueRemove, inquiryQueueUpdate } from '../actions/inquiry';
+import {
+	inquiryFailure,
+	inquiryQueueAdd,
+	inquiryQueueRemove,
+	inquiryQueueUpdate,
+	inquiryReset,
+	inquirySetEnabled,
+	inquirySuccess
+} from '../actions/inquiry';
 import { mockedStore } from '~/reducers/mockedStore';
 import { initialState } from './inquiry';
 import { type IOmnichannelRoom, OmnichannelSourceType } from '~/definitions/IRoom';
 import { SubscriptionType } from '~/definitions/ISubscription';
 
 describe('test inquiry reduce', () => {
+	const enabledObj = {
+		enabled: true
+	};
+
 	const queued: IOmnichannelRoom = {
 		_id: '_id',
 		rid: 'rid',
@@ -29,6 +41,25 @@ describe('test inquiry reduce', () => {
 		}
 	};
 
+	const error = 'Error Test';
+
+	it('should return inital state', () => {
+		const state = mockedStore.getState().inquiry;
+		expect(state).toEqual(initialState);
+	});
+
+	it('should return correct inquiry state after dispatch inquirySetEnabled action', () => {
+		mockedStore.dispatch(inquirySetEnabled(enabledObj.enabled));
+		const { inquiry } = mockedStore.getState();
+		expect(inquiry).toEqual({ ...initialState, ...enabledObj });
+	});
+
+	it('after inquiry state is modified, should return inquiry state as initial state after dispatch inquiryReset action', () => {
+		mockedStore.dispatch(inquiryReset());
+		const { inquiry } = mockedStore.getState();
+		expect(inquiry).toEqual(initialState);
+	});
+
 	it('should return correct inquiry state after dispatch inquiryQueueAdd action', () => {
 		mockedStore.dispatch(inquiryQueueAdd(queued));
 		const { inquiry } = mockedStore.getState();
@@ -46,5 +77,18 @@ describe('test inquiry reduce', () => {
 		mockedStore.dispatch(inquiryQueueRemove(queued._id));
 		const { inquiry } = mockedStore.getState();
 		expect(inquiry).toEqual(initialState);
+	});
+
+	it('should return correct inquiry state after dispatch inquirySuccess action', () => {
+		mockedStore.dispatch(inquirySuccess([queued]));
+		const { inquiry } = mockedStore.getState();
+		expect(inquiry).toEqual({ ...initialState, queued: [queued] });
+	});
+
+	it('should return correct inquiry state after dispatch inquiryFailure action', () => {
+		mockedStore.dispatch(inquiryReset());
+		mockedStore.dispatch(inquiryFailure(error));
+		const { inquiry } = mockedStore.getState();
+		expect(inquiry).toEqual({ ...initialState, error });
 	});
 });

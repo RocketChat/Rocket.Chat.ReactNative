@@ -1,4 +1,4 @@
-import { buildVisibleSystemTypesClause, isHiddenSystemMessage } from '../visibleSystemMessages';
+import { buildVisibleSystemTypesClause, isHiddenSystemMessage, isLoaderMessage } from '../visibleSystemMessages';
 import { MESSAGE_TYPE_ANY_LOAD, MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 
 describe('buildVisibleSystemTypesClause', () => {
@@ -23,6 +23,17 @@ describe('buildVisibleSystemTypesClause', () => {
 				}
 			]
 		});
+	});
+});
+
+describe('isLoaderMessage', () => {
+	it('matches every load type', () => {
+		expect(MESSAGE_TYPE_ANY_LOAD.every(t => isLoaderMessage({ t }))).toBe(true);
+	});
+
+	it('rejects plain and system messages', () => {
+		expect(isLoaderMessage({})).toBe(false);
+		expect(isLoaderMessage({ t: 'uj' })).toBe(false);
 	});
 });
 

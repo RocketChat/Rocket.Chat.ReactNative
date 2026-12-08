@@ -39,6 +39,18 @@ describe('AttachmentActionSheet', () => {
 		mockUseAltTextSupported.mockReturnValue(true);
 	});
 
+	it('renders the attachment filename', () => {
+		render(<AttachmentActionSheet attachment={baseAttachment} onSave={jest.fn()} />);
+
+		expect(screen.getByText('photo.png')).toBeOnTheScreen();
+	});
+
+	it('shows alt text input for image attachments when supported by the server', () => {
+		render(<AttachmentActionSheet attachment={baseAttachment} onSave={jest.fn()} />);
+
+		expect(screen.getByLabelText('Alternative text')).toBeOnTheScreen();
+	});
+
 	it('hides alt text input when the server does not support it', () => {
 		mockUseAltTextSupported.mockReturnValue(false);
 

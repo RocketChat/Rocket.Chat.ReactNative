@@ -62,6 +62,18 @@ describe('getServerInfo', () => {
 		expect(requestOptions().headers).not.toHaveProperty('X-User-Id');
 	});
 
+	it('sends an inactive signed-in workspace its own stored session', async () => {
+		const otherServer = 'https://other.example';
+		mockStoredPreferences({
+			[getServerUserIdKey(otherServer)]: 'other-uid',
+			[getUserTokenKey(otherServer, 'other-uid')]: 'other-token'
+		});
+
+		await getServerInfo(otherServer);
+
+		expect(requestOptions().headers).toMatchObject({ 'X-Auth-Token': 'other-token', 'X-User-Id': 'other-uid' });
+	});
+
 	it('sends only the stored basic auth of that server when there is no session', async () => {
 		getString.mockImplementation((key: string) => (key === getBasicAuthKey(attackerServer) ? 'creds' : null) as any);
 
@@ -69,6 +81,20 @@ describe('getServerInfo', () => {
 
 		expect(requestOptions().headers).toMatchObject({ Authorization: 'Basic creds' });
 		expect(requestOptions().headers).not.toHaveProperty('X-Auth-Token');
+	});
+
+	it('scopes basic auth to none for a server without stored basic auth', async () => {
+		await getServerInfo(attackerServer);
+
+		expect(requestOptions().headers?.Authorization).toBeUndefined();
+	});
+
+	it('passes the abort signal to the info request', async () => {
+		const controller = new AbortController();
+
+		await getServerInfo(attackerServer, controller.signal);
+
+		expect(requestOptions().signal).toBe(controller.signal);
 	});
 
 	it('leaves the store alone when the request fails because the signal aborted', async () => {

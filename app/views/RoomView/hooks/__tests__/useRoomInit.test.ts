@@ -100,6 +100,22 @@ describe('useRoomInit', () => {
 		expect(roomStore.getState().init).toHaveBeenCalledWith(expect.objectContaining({ tmid: undefined }));
 	});
 
+	it('does not initialize the room store when not authenticated', async () => {
+		const roomStore = makeRoomStore();
+		renderRoomInit({ isAuthenticated: false }, roomStore);
+		await runDeferredInit();
+
+		expect(roomStore.getState().init).not.toHaveBeenCalled();
+	});
+
+	it('clears loading once init rejects', async () => {
+		const roomStore = makeRoomStore();
+		roomStore.setState({ init: jest.fn(() => Promise.reject(new Error('boom'))) });
+		const { result } = renderRoomInit({}, roomStore);
+
+		await waitFor(() => expect(result.current.loading).toBe(false));
+	});
+
 	// A screen with no init run to wait on is idle, not loading: `loading` is derived from having work
 	// AND that work being unsettled, so the Join/Resume button can never be stuck disabled.
 	it.each([
@@ -218,5 +234,16 @@ describe('useRoomInit', () => {
 
 		expect(result.current.lastSeen).toBe(loaded);
 		expect(result.current.loading).toBe(false);
+	});
+
+	it('does not clear loading after unmount', async () => {
+		const { roomStore, resolveInit } = makeDeferredRoomStore();
+		const { result, unmount } = renderRoomInit({}, roomStore);
+		await runDeferredInit();
+
+		unmount();
+		await resolveInit();
+
+		expect(result.current.loading).toBe(true);
 	});
 });

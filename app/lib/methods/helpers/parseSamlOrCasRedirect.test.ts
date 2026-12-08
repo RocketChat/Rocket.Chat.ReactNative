@@ -21,6 +21,10 @@ describe('parseSamlOrCasRedirect', () => {
 		it('returns null when authType is saml but the URL has no saml_idp_credentialToken', () => {
 			expect(parseSamlOrCasRedirect('https://server.example/login', 'saml')).toBeNull();
 		});
+
+		it('returns null when authType is saml and the URL only has a CAS-style ticket', () => {
+			expect(parseSamlOrCasRedirect('https://server.example/_cas/callback?ticket=ST-123', 'saml')).toBeNull();
+		});
 	});
 
 	describe('CAS', () => {
@@ -44,6 +48,10 @@ describe('parseSamlOrCasRedirect', () => {
 
 		it('returns null when authType is cas and no ssoToken is provided', () => {
 			expect(parseSamlOrCasRedirect('https://server.example/_cas/validate/xyz', 'cas')).toBeNull();
+		});
+
+		it('returns null when authType is cas and the URL only has a SAML-style token', () => {
+			expect(parseSamlOrCasRedirect('https://server.example/_saml/callback?saml_idp_credentialToken=abc', 'cas')).toBeNull();
 		});
 	});
 

@@ -74,6 +74,16 @@ describe('matchDownloadUrl', () => {
 		).toBeFalsy();
 	});
 
+	it('returns falsy when the attachment has no URL fields', () => {
+		expect(matchDownloadUrl({}, 'https://server.com/file-upload/abc/audio.mp3')).toBeFalsy();
+	});
+
+	it('does not match image_url against an unrelated audio download', () => {
+		expect(
+			matchDownloadUrl({ image_url: '/file-upload/abc/photo.jpg' }, 'https://server.com/file-upload/abc/audio.mp3')
+		).toBeFalsy();
+	});
+
 	it('matches an attachment url with a space against the download url', () => {
 		expect(
 			matchDownloadUrl(
@@ -122,6 +132,17 @@ describe('Test the getFilename', () => {
 		const { image_type, image_url, title } = {
 			title: 'help-image',
 			image_url: '/file-upload/oTQmb2zRCsYF4pdHv/help-image-url.MOV',
+			image_type: 'image/png'
+		};
+
+		const filename = getFilename({ type: 'image', mimeType: image_type, title, url: image_url });
+		expect(filename).toBe('help-image-url.png');
+	});
+
+	it("returns the filename from image_url and based on the image_type when there isn't extension either at title and image_url", () => {
+		const { image_type, image_url, title } = {
+			title: 'help-image',
+			image_url: '/file-upload/oTQmb2zRCsYF4pdHv/help-image-url.png',
 			image_type: 'image/png'
 		};
 
@@ -191,5 +212,15 @@ describe('persistMessage', () => {
 			expect(record.attachments[0].title_link).toBe(uri);
 			expect(record._preparedState).toBeNull();
 		});
+	});
+
+	it('does not batch when the message is not found locally', async () => {
+		(getMessageById as jest.Mock).mockResolvedValue(null);
+		(getThreadById as jest.Mock).mockResolvedValue(null);
+		(getThreadMessageById as jest.Mock).mockResolvedValue(null);
+
+		await persistMessage(messageId, uri, false, downloadUrl);
+
+		expect(mockDbBatch).not.toHaveBeenCalled();
 	});
 });

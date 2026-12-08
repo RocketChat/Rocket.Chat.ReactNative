@@ -91,6 +91,19 @@ describe('setAvatarFromService', () => {
 		expect(uploadUserAvatarMultipart).not.toHaveBeenCalled();
 	});
 
+	it('posts avatarUrl for OAuth suggestion when url is http(s)', async () => {
+		await setAvatarFromService({
+			data: 'base64blob',
+			contentType: 'image/jpeg',
+			service: 'google',
+			url: 'https://lh3.googleusercontent.com/a/abc'
+		});
+		expect(sdk.post).toHaveBeenCalledWith('users.setAvatar', {
+			avatarUrl: 'https://lh3.googleusercontent.com/a/abc'
+		});
+		expect(uploadUserAvatarMultipart).not.toHaveBeenCalled();
+	});
+
 	// On 8.0.0+ only these shapes are handled: `service === 'url'` + string data, `service === 'upload'`
 	// + non-http local url (multipart), or any `url` that is http(s) (JSON avatarUrl). OAuth suggestions
 	// with base64 `data` and a non-http `url` (e.g. relative path) match none of those — invalid payload.

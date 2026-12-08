@@ -3,12 +3,13 @@ import { renderHook } from '@testing-library/react-native';
 import { useNativeBackButton } from '../useNativeBackButton';
 
 const mockSetOptions = jest.fn();
+const mockGoBack = jest.fn();
 let mockCanGoBack = true;
 let mockUnreads: number | null = null;
 const mockUseUnreadsCount = jest.fn((_rid?: string) => mockUnreads);
 
 jest.mock('@react-navigation/native', () => ({
-	useNavigation: () => ({ setOptions: mockSetOptions, canGoBack: () => mockCanGoBack })
+	useNavigation: () => ({ setOptions: mockSetOptions, goBack: mockGoBack, canGoBack: () => mockCanGoBack })
 }));
 jest.mock('../useUnreadsCount', () => ({ useUnreadsCount: (rid?: string) => mockUseUnreadsCount(rid) }));
 
@@ -27,12 +28,28 @@ beforeEach(() => {
 	mockCanGoBack = true;
 });
 
+it('replaces the back button with a chevron labelled with the unread count', () => {
+	const backItem = renderBackItem(7);
+	expect(mockUseUnreadsCount).toHaveBeenCalledWith('rid');
+	expect(backItem).toMatchObject({
+		label: '7',
+		icon: { type: 'sfSymbol', name: 'chevron.backward' },
+		showsLabelWithIcon: true,
+		tintColor: 'header-tint'
+	});
+});
+
 it('caps the count at +99', () => {
 	expect(renderBackItem(150).label).toBe('+99');
 });
 
 it('shows only the chevron without unreads', () => {
 	expect(renderBackItem(0).label).toBe('');
+});
+
+it('goes back when pressed', () => {
+	renderBackItem(3).onPress();
+	expect(mockGoBack).toHaveBeenCalledTimes(1);
 });
 
 it('clears custom left items when it cannot go back', () => {

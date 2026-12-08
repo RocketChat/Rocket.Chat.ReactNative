@@ -122,10 +122,34 @@ function createMockCall(callId: string, options?: { initialState?: string }) {
 	return { call, emit };
 }
 
+describe('createMockCall emitter', () => {
+	it('forwards variadic arguments to listeners', () => {
+		const { call, emit } = createMockCall('e1');
+		const listener = jest.fn();
+		call.emitter.on('stateChange', listener);
+
+		emit('stateChange', { kind: 'test' }, 2);
+
+		expect(listener).toHaveBeenCalledTimes(1);
+		expect(listener).toHaveBeenCalledWith({ kind: 'test' }, 2);
+	});
+});
+
 describe('useCallStore controlsVisible', () => {
 	beforeEach(() => {
 		useCallStore.getState().resetNativeCallId();
 		useCallStore.getState().reset();
+	});
+
+	it('defaults to true', () => {
+		expect(useCallStore.getState().controlsVisible).toBe(true);
+	});
+
+	it('toggleControlsVisible flips the value', () => {
+		useCallStore.getState().toggleControlsVisible();
+		expect(useCallStore.getState().controlsVisible).toBe(false);
+		useCallStore.getState().toggleControlsVisible();
+		expect(useCallStore.getState().controlsVisible).toBe(true);
 	});
 
 	it('auto-shows controls on stateChange event', () => {
@@ -158,6 +182,13 @@ describe('useCallStore controlsVisible', () => {
 
 		expect(useCallStore.getState().controlsVisible).toBe(true);
 	});
+
+	it('reset restores controlsVisible to true', () => {
+		useCallStore.getState().toggleControlsVisible();
+		expect(useCallStore.getState().controlsVisible).toBe(false);
+		useCallStore.getState().reset();
+		expect(useCallStore.getState().controlsVisible).toBe(true);
+	});
 });
 
 describe('useCallStore roomId', () => {
@@ -166,11 +197,46 @@ describe('useCallStore roomId', () => {
 		useCallStore.getState().reset();
 	});
 
+	it('setRoomId sets the value', () => {
+		useCallStore.getState().setRoomId('room-rid-abc');
+		expect(useCallStore.getState().roomId).toBe('room-rid-abc');
+	});
+
+	it('reset clears roomId to null', () => {
+		useCallStore.getState().setRoomId('room-rid-abc');
+		useCallStore.getState().reset();
+		expect(useCallStore.getState().roomId).toBeNull();
+	});
+
 	it('setRoomId persists across setCall until reset', () => {
 		useCallStore.getState().setRoomId('room-persist-1');
 		const { call } = createMockCall('persist-call');
 		useCallStore.getState().setCall(call);
 		expect(useCallStore.getState().roomId).toBe('room-persist-1');
+	});
+});
+
+describe('useCallStore direction', () => {
+	beforeEach(() => {
+		useCallStore.getState().resetNativeCallId();
+		useCallStore.getState().reset();
+	});
+
+	it('defaults to null', () => {
+		expect(useCallStore.getState().direction).toBeNull();
+	});
+
+	it('setDirection sets the value', () => {
+		useCallStore.getState().setDirection('outgoing');
+		expect(useCallStore.getState().direction).toBe('outgoing');
+		useCallStore.getState().setDirection('incoming');
+		expect(useCallStore.getState().direction).toBe('incoming');
+	});
+
+	it('reset clears direction to null', () => {
+		useCallStore.getState().setDirection('outgoing');
+		useCallStore.getState().reset();
+		expect(useCallStore.getState().direction).toBeNull();
 	});
 });
 
@@ -226,6 +292,21 @@ describe('useCallStore native accepted + stale timer', () => {
 		useCallStore.getState().resetNativeCallId();
 		const s = useCallStore.getState();
 		expect(s.nativeAcceptedCallId).toBeNull();
+		expect(s.callId).toBeNull();
+	});
+
+	it('setNativeAcceptedCallId sets only nativeAcceptedCallId (not transient callId)', () => {
+		useCallStore.getState().setNativeAcceptedCallId('x');
+		const s = useCallStore.getState();
+		expect(s.nativeAcceptedCallId).toBe('x');
+		expect(s.callId).toBeNull();
+	});
+
+	it('setNativeAcceptedCallId overwrites previous sticky id', () => {
+		useCallStore.getState().setNativeAcceptedCallId('a');
+		useCallStore.getState().setNativeAcceptedCallId('b');
+		const s = useCallStore.getState();
+		expect(s.nativeAcceptedCallId).toBe('b');
 		expect(s.callId).toBeNull();
 	});
 
@@ -347,6 +428,24 @@ describe('useCallStore call-ended sound wiring', () => {
 		useCallStore.getState().reset();
 	});
 
+	it('endCall invokes playCallEndedSound', () => {
+		const { call } = createMockCall('end-local');
+		useCallStore.getState().setCall(call);
+
+		useCallStore.getState().endCall();
+
+		expect(mockPlayCallEndedSound).toHaveBeenCalledTimes(1);
+	});
+
+	it('SDK ended event invokes playCallEndedSound', () => {
+		const { call, emit } = createMockCall('end-remote');
+		useCallStore.getState().setCall(call);
+
+		emit('ended');
+
+		expect(mockPlayCallEndedSound).toHaveBeenCalledTimes(1);
+	});
+
 	it('only one termination path fires per call — endCall prevents SDK ended from also firing', () => {
 		const { call, emit } = createMockCall('end-once');
 		useCallStore.getState().setCall(call);
@@ -370,6 +469,53 @@ describe('useCallStore call-ended sound wiring', () => {
 		emit('ended');
 
 		expect(mockPlayCallEndedSound).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('useCallStore audio route sync (Android)', () => {
+	const originalOS = Platform.OS;
+
+	beforeEach(() => {
+		(Platform as { OS: string }).OS = 'android';
+		useCallStore.getState().resetNativeCallId();
+		useCallStore.getState().reset();
+		mockStartAudioRouteSync.mockClear();
+		mockStopAudioRouteSync.mockClear();
+	});
+
+	afterEach(() => {
+		(Platform as { OS: string }).OS = originalOS;
+	});
+
+	it('setCall fires startAudioRouteSync', () => {
+		const { call } = createMockCall('ar-1');
+		useCallStore.getState().setCall(call);
+		expect(mockStartAudioRouteSync).toHaveBeenCalledTimes(1);
+	});
+
+	it('reset fires stopAudioRouteSync', () => {
+		useCallStore.getState().reset();
+		expect(mockStopAudioRouteSync).toHaveBeenCalledTimes(1);
+	});
+
+	it('calls log when startAudioRouteSync rejects', async () => {
+		mockLog.mockClear();
+		mockStartAudioRouteSync.mockImplementationOnce(() => Promise.reject(new Error('E_START_ROUTE')));
+		const { call } = createMockCall('ar-err-start');
+		useCallStore.getState().setCall(call);
+		// flush the rejected promise
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(mockLog).toHaveBeenCalledWith(expect.any(Error));
+	});
+
+	it('calls log when stopAudioRouteSync rejects', async () => {
+		mockLog.mockClear();
+		mockStopAudioRouteSync.mockImplementationOnce(() => Promise.reject(new Error('E_STOP_ROUTE')));
+		useCallStore.getState().reset();
+		await Promise.resolve();
+		await Promise.resolve();
+		expect(mockLog).toHaveBeenCalledWith(expect.any(Error));
 	});
 });
 

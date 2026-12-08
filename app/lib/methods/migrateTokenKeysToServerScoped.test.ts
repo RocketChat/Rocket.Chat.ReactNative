@@ -34,6 +34,15 @@ describe('migrateTokenKeysToServerScoped', () => {
 		UserPreferences.clearAll();
 	});
 
+	it('is a no-op when the migration flag is already set', async () => {
+		UserPreferences.setBool(TOKEN_KEY_SERVER_SCOPED_MIGRATED, true);
+		setServers(['https://open.rocket.chat']);
+
+		await migrateTokenKeysToServerScoped();
+
+		expect(database.servers.get).not.toHaveBeenCalled();
+	});
+
 	it('migrates the legacy token to the server-scoped slot and drops the legacy slot', async () => {
 		const server = 'https://open.rocket.chat';
 		const userId = 'user1';
@@ -154,6 +163,15 @@ describe('migrateTokenKeysToServerScoped', () => {
 
 		expect(UserPreferences.getString(getServerUserIdKey(server))).toBe(userId);
 		expect(UserPreferences.getString(getUserTokenKey(server, userId))).toBe('scoped-token');
+	});
+
+	it('skips servers that have no stored userId', async () => {
+		const server = 'https://open.rocket.chat';
+		setServers([server]);
+
+		await migrateTokenKeysToServerScoped();
+
+		expect(UserPreferences.getBool(TOKEN_KEY_SERVER_SCOPED_MIGRATED)).toBe(true);
 	});
 
 	it('logs and swallows errors instead of throwing, leaving the flag unset', async () => {

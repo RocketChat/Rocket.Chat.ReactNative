@@ -84,6 +84,15 @@ describe('RoomStore', () => {
 		mockLoadThreadMessages.mockResolvedValue(undefined);
 	});
 
+	it('exposes the initial room synchronously on creation', () => {
+		setupPresentRow();
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
+
+		expect(store.getState().room).toBe(stubRoom);
+		expect(store.getState().membership).toBe('preview');
+		expect(store.getState().member).toEqual({});
+	});
+
 	it('publishes the found record and keeps observing it, with no early return on repeated emissions', async () => {
 		const { record, emit } = setupPresentRow();
 		const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
@@ -124,6 +133,15 @@ describe('RoomStore', () => {
 		destroy();
 		expect(store.getState().membership).toBe('subscribed');
 		expect(store.getState().room).toBe(record);
+	});
+
+	it('sets membership to preview for a non-DM room whose subscription is not yet found', async () => {
+		setupAbsentThenPresentRow();
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
+		observeRoom('rid-1', store);
+		await flush();
+
+		expect(store.getState().membership).toBe('preview');
 	});
 
 	it('leaves a DM room subscribed while its subscription is not yet found', async () => {
@@ -274,6 +292,16 @@ describe('RoomStore', () => {
 		expect(onThreadMessagesLoaded).toHaveBeenCalledTimes(1);
 	});
 
+	it('early-returns without fetching messages when the room is an invite subscription', async () => {
+		setupPresentRow();
+		mockIsInviteSubscription.mockReturnValue(true);
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: subRoom });
+
+		await expect(store.getState().init()).resolves.toEqual({ status: 'skipped' });
+
+		expect(mockGetMessages).not.toHaveBeenCalled();
+	});
+
 	it('fetches the DM member and sets roomUserId on success', async () => {
 		setupPresentRow();
 		mockGetUserInfo.mockResolvedValue({ success: true, user: { _id: 'uid-1', username: 'alice' } });
@@ -346,6 +374,19 @@ describe('RoomStore', () => {
 
 		afterEach(() => {
 			jest.useRealTimers();
+		});
+
+		it('logs the error when an attempt throws', async () => {
+			setupPresentRow();
+			const error = new Error('boom');
+			mockGetMessages.mockRejectedValueOnce(error);
+			const store = createRoomStore({ rid: 'rid-1', initialRoom: subRoom });
+
+			const initPromise = store.getState().init();
+			await jest.advanceTimersByTimeAsync(1000);
+			await initPromise;
+
+			expect(mockLog).toHaveBeenCalledWith(error);
 		});
 
 		it('retries after a failed attempt and resolves with the lastSeen of the successful one', async () => {
@@ -435,6 +476,27 @@ describe('RoomStore', () => {
 		});
 	});
 
+	it('resolves without throwing or fetching messages when init runs on a rid-less store', async () => {
+		const store = createRoomStore({ initialRoom: stubRoom });
+
+		await expect(store.getState().init()).resolves.toEqual({ status: 'skipped' });
+
+		expect(mockGetMessages).not.toHaveBeenCalled();
+	});
+
+	it('join() sets membership to subscribed', async () => {
+		setupAbsentThenPresentRow();
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
+		observeRoom('rid-1', store);
+		await flush();
+
+		expect(store.getState().membership).toBe('preview');
+
+		store.getState().join();
+
+		expect(store.getState().membership).toBe('subscribed');
+	});
+
 	it('falls to Preview Mode without logging when the row is not found', async () => {
 		setupAbsentThenPresentRow(new Error('Record subscriptions#rid-1 not found'));
 		const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
@@ -458,6 +520,17 @@ describe('RoomStore', () => {
 	});
 
 	describe('Room Membership tri-state', () => {
+		it('exposes Preview Mode when no subscription row is found', async () => {
+			setupAbsentThenPresentRow();
+			const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
+			observeRoom('rid-1', store);
+			await flush();
+
+			await store.getState().init();
+
+			expect(store.getState().membership).toBe('preview');
+		});
+
 		it('exposes Invited membership for an invite subscription row', async () => {
 			setupPresentRow();
 			mockIsInviteSubscription.mockReturnValue(true);
@@ -466,6 +539,26 @@ describe('RoomStore', () => {
 			await flush();
 
 			expect(store.getState().membership).toBe('invited');
+		});
+
+		it('exposes Subscribed Room membership for a joined subscription row', async () => {
+			setupPresentRow();
+			const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
+			observeRoom('rid-1', store);
+			await flush();
+
+			expect(store.getState().membership).toBe('subscribed');
+		});
+
+		it('lands on Preview Mode when a non-DM record observer completes', async () => {
+			const { destroy } = setupPresentRow();
+			const store = createRoomStore({ rid: 'rid-1', initialRoom: stubRoom });
+			observeRoom('rid-1', store);
+			await flush();
+
+			destroy();
+
+			expect(store.getState().membership).toBe('preview');
 		});
 	});
 });

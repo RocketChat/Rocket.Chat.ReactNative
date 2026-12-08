@@ -54,6 +54,22 @@ describe('appStateMiddleware', () => {
 		expect(dispatchedTypes(dispatch)).toEqual([]);
 	});
 
+	it('tells the app it came to the foreground', () => {
+		const { dispatch, notifyAppState } = bootMiddleware();
+
+		notifyAppState('active');
+
+		expect(dispatchedTypes(dispatch)).toEqual([APP_STATE.FOREGROUND]);
+	});
+
+	it('tells the app it went to the background', () => {
+		const { dispatch, notifyAppState } = bootMiddleware();
+
+		notifyAppState('background');
+
+		expect(dispatchedTypes(dispatch)).toEqual([APP_STATE.BACKGROUND]);
+	});
+
 	it('keeps the foreground state through a temporary interruption', () => {
 		const { dispatch, notifyAppState } = bootMiddleware();
 

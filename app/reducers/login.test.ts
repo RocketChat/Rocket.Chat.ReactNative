@@ -13,6 +13,11 @@ import { initialState } from './login';
 import { createMockedStore, mockedStore } from './mockedStore';
 
 describe('test selectedUsers reducer', () => {
+	it('should return initial state', () => {
+		const state = mockedStore.getState().login;
+		expect(state).toEqual(initialState);
+	});
+
 	it('should return modified store after loginRequest', () => {
 		mockedStore.dispatch(loginRequest({ user: 'carlitos@email.com', password: '123456' }));
 		const state = mockedStore.getState().login;
@@ -106,6 +111,13 @@ describe('test selectedUsers reducer', () => {
 		expect(store.getState().login.user).toBe(before);
 	});
 
+	it('should drop the user settings when a different user logs in', () => {
+		const store = createMockedStore();
+		store.dispatch(loginSuccess({ id: 'user-id', username: 'carlito', settings: { preferences: { convertAsciiEmoji: true } } }));
+		store.dispatch(loginSuccess({ id: 'other-id', username: 'other' }));
+		expect(store.getState().login.user.settings).toBeUndefined();
+	});
+
 	it('should not carry the previous server settings when switching to another server', () => {
 		const store = createMockedStore();
 		store.dispatch(
@@ -125,6 +137,14 @@ describe('test selectedUsers reducer', () => {
 		const state = mockedStore.getState().login.user;
 		expect(state).toEqual({});
 	});
+
+	// TODO PREFERENCE REDUCER WITH EMPTY PREFERENCE - NON USED?
+	// it('should return modified store after setPreference', () => {
+	// 	mockedStore.dispatch(setPreference({ showAvatar: true }));
+	// 	const state = mockedStore.getState().login;
+	// 	console.log(state);
+	// 	expect(state).toEqual('error');
+	// });
 
 	it('should return modified store after setLocalAuthenticated', () => {
 		mockedStore.dispatch(setLocalAuthenticated(true));

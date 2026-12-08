@@ -81,6 +81,12 @@ const imageAttachmentWithAQuote = [
 ];
 
 describe('Test the getQuoteMessageLink', () => {
+	it('return undefined from a message without attachment', () => {
+		expect(getQuoteMessageLink([])).toBe(undefined);
+	});
+	it('return undefined from a message with image attachment', () => {
+		expect(getQuoteMessageLink(imageAttachment)).toBe(undefined);
+	});
 	it('return the message link from an image message with a quote', () => {
 		const expectedResult = 'https://mobile.qa.rocket.chat/group/channel-etc?msg=n5WaK5NRJN42Hg26w';
 		expect(getQuoteMessageLink(imageAttachmentWithAQuote)).toBe(expectedResult);

@@ -12,6 +12,7 @@ jest.mock('@react-navigation/native', () => ({
 }));
 
 const mockUnloadRoomAudios = AudioManager.unloadRoomAudios as jest.Mock;
+const mockPauseAudio = AudioManager.pauseAudio as jest.Mock;
 
 const renderRoomAudioLifecycle = (rid: string | undefined, tmid: string | undefined) => {
 	const { unmount, rerender } = renderHook(
@@ -26,6 +27,16 @@ const renderRoomAudioLifecycle = (rid: string | undefined, tmid: string | undefi
 describe('useRoomAudioLifecycle', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+	});
+
+	it('pauses audio on blur', () => {
+		const { navigation } = renderRoomAudioLifecycle('rid-1', undefined);
+
+		expect(navigation.addListener).toHaveBeenCalledWith('blur', expect.any(Function));
+		const [, blurHandler] = navigation.addListener.mock.calls[0];
+		blurHandler();
+
+		expect(mockPauseAudio).toHaveBeenCalledTimes(1);
 	});
 
 	it('unsubscribes the blur listener and unloads room audio on unmount when there is no tmid', () => {

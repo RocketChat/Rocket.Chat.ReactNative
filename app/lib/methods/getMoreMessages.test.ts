@@ -55,4 +55,13 @@ describe('getMoreMessages', () => {
 		expect(mockedLoadNextMessages).toHaveBeenCalledWith({ rid: RID, ts: TS, loaderItem });
 		expect(mockedLoadMessagesForRoom).not.toHaveBeenCalled();
 	});
+
+	it('resolves without delegating for an unrecognized loaderItem.t', async () => {
+		const loaderItem = buildLoaderItem('unknown-loader');
+
+		await expect(getMoreMessages({ rid: RID, t: 'c' as any, loaderItem })).resolves.toBeUndefined();
+
+		expect(mockedLoadMessagesForRoom).not.toHaveBeenCalled();
+		expect(mockedLoadNextMessages).not.toHaveBeenCalled();
+	});
 });

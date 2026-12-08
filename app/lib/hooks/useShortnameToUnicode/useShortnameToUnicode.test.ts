@@ -31,6 +31,11 @@ const renderShortnameToUnicode = (str: string, isEmojiPicker?: boolean) => {
 	return result.current.formatShortnameToUnicode(str);
 };
 
+test('render joy', () => {
+	const unicodeEmoji = renderShortnameToUnicode(':joy:');
+	expect(unicodeEmoji).toBe('😂');
+});
+
 test('render several emojis', () => {
 	const unicodeEmoji = renderShortnameToUnicode(':dog::cat::hamburger::icecream::rocket:');
 	expect(unicodeEmoji).toBe('🐶🐱🍔🍦🚀');
@@ -39,6 +44,12 @@ test('render several emojis', () => {
 test('render alias shortnames', () => {
 	const unicodeEmoji = renderShortnameToUnicode(':water_wave::thumbs_up::red_heart:');
 	expect(unicodeEmoji).toBe('🌊👍\uFE0F❤\uFE0F');
+});
+
+test('render flag_no emoji as the Norway flag', () => {
+	const { result } = renderHook(() => useShortnameToUnicode());
+	const unicodeEmoji = result.current.formatShortnameToUnicode(':flag_no:');
+	expect(unicodeEmoji).toBe('🇳🇴');
 });
 
 test('do NOT resolve a shortcode that collides with a custom emoji name', () => {
@@ -54,9 +65,39 @@ test('render unknown emoji', () => {
 	expect(unicodeEmoji).toBe(':unknown:');
 });
 
+test('render empty', () => {
+	const unicodeEmoji = renderShortnameToUnicode('');
+	expect(unicodeEmoji).toBe('');
+});
+
+test('render text with emoji', () => {
+	const unicodeEmoji = renderShortnameToUnicode('Hello there! :hugging:');
+	expect(unicodeEmoji).toBe('Hello there! 🤗');
+});
+
+test('render ascii smile', () => {
+	const unicodeEmoji = renderShortnameToUnicode(':)');
+	expect(unicodeEmoji).toBe('🙂');
+});
+
 test('render several ascii emojis', () => {
 	const unicodeEmoji = renderShortnameToUnicode(":) :( -_- ':-D");
 	expect(unicodeEmoji).toBe('🙂 😞 😑 😅');
+});
+
+test('render text with ascii emoji', () => {
+	const unicodeEmoji = renderShortnameToUnicode('Hello there! :)');
+	expect(unicodeEmoji).toBe('Hello there! 🙂');
+});
+
+test('render emoji and ascii emoji', () => {
+	const unicodeEmoji = renderShortnameToUnicode("':-D :joy:");
+	expect(unicodeEmoji).toBe('😅 😂');
+});
+
+test('convert ascii when convertAsciiEmoji = true', () => {
+	const unicodeEmoji = renderShortnameToUnicode(':(');
+	expect(unicodeEmoji).toBe('😞');
 });
 
 test('do NOT convert ascii when convertAsciiEmoji = false', () => {
@@ -74,6 +115,20 @@ test('do NOT convert ascii when convertAsciiEmoji = false', () => {
 });
 
 test('convert ascii when convertAsciiEmoji = false and isEmojiPicker = true', () => {
+	const unicodeEmoji = renderShortnameToUnicode(':(', true);
+	expect(unicodeEmoji).toBe('😞');
+});
+
+test('convert ascii when convertAsciiEmoji = true and isEmojiPicker = true', () => {
+	mockedStore.dispatch(
+		setUser({
+			settings: {
+				preferences: {
+					convertAsciiEmoji: true
+				}
+			}
+		})
+	);
 	const unicodeEmoji = renderShortnameToUnicode(':(', true);
 	expect(unicodeEmoji).toBe('😞');
 });

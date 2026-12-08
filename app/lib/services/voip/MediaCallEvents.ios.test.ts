@@ -7,6 +7,7 @@ import RNCallKeep from 'react-native-callkeep';
 
 import type { VoipPayload } from '~/definitions/Voip';
 import NativeVoipModule from '~/lib/native/NativeVoip';
+import { registerPushToken } from '../restApi';
 import {
 	getInitialMediaCallEvents,
 	resetMediaCallEventsStateForTesting,
@@ -180,6 +181,11 @@ describe('setupMediaCallEvents — didPerformSetMutedCallAction (iOS)', () => {
 		getState.mockReturnValue({ ...activeCallBase, isMuted: false, toggleMute });
 	});
 
+	it('registers didPerformSetMutedCallAction via RNCallKeep.addEventListener', () => {
+		setupMediaCallEvents(makeTestAdapters());
+		expect(mockAddEventListener).toHaveBeenCalledWith('didPerformSetMutedCallAction', expect.any(Function));
+	});
+
 	it('calls toggleMute when muted state differs from OS and UUIDs match', () => {
 		setupMediaCallEvents(makeTestAdapters());
 		getMuteHandler()({ muted: true, callUUID: 'uuid-1' });
@@ -222,6 +228,13 @@ describe('setupMediaCallEvents — VoipPushTokenRegistered (iOS)', () => {
 		Object.keys(mockNativeVoipListeners).forEach(k => delete mockNativeVoipListeners[k]);
 		mockAddEventListener.mockImplementation(() => ({ remove: jest.fn() }));
 		getState.mockReturnValue({});
+	});
+
+	it('registers push token with no arguments when native emits VoipPushTokenRegistered', async () => {
+		setupMediaCallEvents(makeTestAdapters());
+		emitNativeVoipEvent('VoipPushTokenRegistered', { token: 'voip-token-xyz' });
+		await Promise.resolve();
+		expect(registerPushToken).toHaveBeenCalledWith();
 	});
 
 	it('calls debug() with the token but NOT log() when VoipPushTokenRegistered is fired', () => {
@@ -336,5 +349,22 @@ describe('setupMediaCallEvents — endCall clears accept dedupe (iOS)', () => {
 		getEndCallHandler()({ callUUID: 'any' });
 		emitNativeVoipEvent('VoipAcceptSucceeded', payload);
 		expect(mockOnOpenDeepLink).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('setupMediaCallEvents — VoipCommunicationDeviceChanged NOT subscribed on iOS', () => {
+	const getState = useCallStore.getState as jest.Mock;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		resetMediaCallEventsStateForTesting();
+		Object.keys(mockNativeVoipListeners).forEach(k => delete mockNativeVoipListeners[k]);
+		mockAddEventListener.mockImplementation(() => ({ remove: jest.fn() }));
+		getState.mockReturnValue({ setNativeAcceptedCallId: jest.fn() });
+	});
+
+	it('VoipCommunicationDeviceChanged listener is not registered on iOS', () => {
+		setupMediaCallEvents(makeTestAdapters());
+		expect(mockNativeVoipListeners.VoipCommunicationDeviceChanged).toBeUndefined();
 	});
 });

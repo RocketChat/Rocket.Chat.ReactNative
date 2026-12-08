@@ -64,6 +64,21 @@ describe('CallButtons', () => {
 		useCallStore.getState().reset();
 	});
 
+	it('renders all 6 buttons', () => {
+		setStoreState();
+		const { getByTestId } = render(
+			<Wrapper>
+				<CallButtons />
+			</Wrapper>
+		);
+		expect(getByTestId('call-view-speaker')).toBeTruthy();
+		expect(getByTestId('call-view-hold')).toBeTruthy();
+		expect(getByTestId('call-view-mute')).toBeTruthy();
+		expect(getByTestId('call-view-message')).toBeTruthy();
+		expect(getByTestId('call-view-end')).toBeTruthy();
+		expect(getByTestId('call-view-dialpad')).toBeTruthy();
+	});
+
 	it('narrow layout renders 2 rows', () => {
 		(useCallLayoutMode as jest.Mock).mockReturnValue({ layoutMode: 'narrow' });
 		setStoreState();
@@ -74,6 +89,59 @@ describe('CallButtons', () => {
 		);
 		expect(getByTestId('call-buttons-row-0')).toBeTruthy();
 		expect(getByTestId('call-buttons-row-1')).toBeTruthy();
+	});
+
+	it('wide layout renders 1 row', () => {
+		(useCallLayoutMode as jest.Mock).mockReturnValue({ layoutMode: 'wide' });
+		setStoreState();
+		const { getByTestId, queryByTestId } = render(
+			<Wrapper>
+				<CallButtons />
+			</Wrapper>
+		);
+		expect(getByTestId('call-buttons-row-0')).toBeTruthy();
+		expect(queryByTestId('call-buttons-row-1')).toBeNull();
+	});
+
+	it('narrow phone landscape renders 1 row', () => {
+		(useCallLayoutMode as jest.Mock).mockReturnValue({ layoutMode: 'narrow' });
+		(useResponsiveLayout as jest.Mock).mockReturnValue({ width: 600, height: 400 });
+		setStoreState();
+		const { getByTestId, queryByTestId } = render(
+			<Wrapper>
+				<CallButtons />
+			</Wrapper>
+		);
+		expect(getByTestId('call-buttons-row-0')).toBeTruthy();
+		expect(queryByTestId('call-buttons-row-1')).toBeNull();
+	});
+
+	it('button labels render', () => {
+		setStoreState();
+		const { getByText } = render(
+			<Wrapper>
+				<CallButtons />
+			</Wrapper>
+		);
+		expect(getByText('Speaker')).toBeTruthy();
+		expect(getByText('Hold')).toBeTruthy();
+		expect(getByText('Mute')).toBeTruthy();
+		expect(getByText('Message')).toBeTruthy();
+		expect(getByText('End')).toBeTruthy();
+		expect(getByText('Dialpad')).toBeTruthy();
+	});
+
+	it('speaker enabled but hold/mute/dialpad disabled when ringing', () => {
+		setStoreState({ callState: 'ringing' });
+		const { getByTestId } = render(
+			<Wrapper>
+				<CallButtons />
+			</Wrapper>
+		);
+		expect(getByTestId('call-view-speaker').props.accessibilityState?.disabled).toBeFalsy();
+		expect(getByTestId('call-view-hold').props.accessibilityState?.disabled).toBe(true);
+		expect(getByTestId('call-view-mute').props.accessibilityState?.disabled).toBe(true);
+		expect(getByTestId('call-view-dialpad').props.accessibilityState?.disabled).toBe(true);
 	});
 
 	it('mute toggle label shows Unmute when isMuted is true, Mute when false', () => {

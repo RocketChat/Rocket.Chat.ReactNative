@@ -159,6 +159,28 @@ describe('checkSupportedVersions', () => {
 			});
 		});
 
+		test('deprecated version', () => {
+			expect(
+				checkSupportedVersions({
+					supportedVersions: { ...MOCK, timestamp: '2023-03-01T00:00:00.000Z' },
+					serverVersion: '1.2.0'
+				})
+			).toMatchObject({
+				status: 'expired'
+			});
+		});
+
+		test('valid version', () => {
+			expect(
+				checkSupportedVersions({
+					supportedVersions: { ...MOCK, timestamp: '2023-03-01T00:00:00.000Z' },
+					serverVersion: '1.5.0'
+				})
+			).toMatchObject({
+				status: 'supported'
+			});
+		});
+
 		test('valid version with message', () => {
 			expect(
 				checkSupportedVersions({
@@ -178,6 +200,48 @@ describe('checkSupportedVersions', () => {
 	});
 
 	describe('Backend/Cloud and exceptions', () => {
+		test('valid version', () => {
+			expect(
+				checkSupportedVersions({
+					supportedVersions: MOCK,
+					serverVersion: '1.5.0'
+				})
+			).toMatchObject({
+				status: 'supported'
+			});
+		});
+
+		test('warning version', () => {
+			expect(
+				checkSupportedVersions({
+					supportedVersions: MOCK,
+					serverVersion: '1.4.0'
+				})
+			).toMatchObject({
+				status: 'warn',
+				message: {
+					remainingDays: 15,
+					title: 'message_token',
+					subtitle: 'message_token',
+					description: 'message_token',
+					type: 'info',
+					link: 'Docs page'
+				},
+				i18n: MOCK_I18N
+			});
+		});
+
+		test('valid version and valid exception', () => {
+			expect(
+				checkSupportedVersions({
+					supportedVersions: MOCK,
+					serverVersion: '2.4.0'
+				})
+			).toMatchObject({
+				status: 'supported'
+			});
+		});
+
 		test('expired version and valid exception', () => {
 			expect(
 				checkSupportedVersions({
@@ -194,6 +258,17 @@ describe('checkSupportedVersions', () => {
 				checkSupportedVersions({
 					supportedVersions: MOCK,
 					serverVersion: '1.2.0'
+				})
+			).toMatchObject({
+				status: 'expired'
+			});
+		});
+
+		test('expired version and no exception', () => {
+			expect(
+				checkSupportedVersions({
+					supportedVersions: MOCK,
+					serverVersion: '1.1.0'
 				})
 			).toMatchObject({
 				status: 'expired'
@@ -386,6 +461,11 @@ describe('checkSupportedVersions', () => {
 describe('getMessage', () => {
 	test('no messages', () => {
 		expect(getMessage({ messages: undefined, expiration: '2023-04-10T00:00:00.000Z' })).toBeUndefined();
+	});
+
+	test('no expiration or already expired', () => {
+		expect(getMessage({ messages: undefined, expiration: undefined })).toBeUndefined();
+		expect(getMessage({ messages: undefined, expiration: '2023-01-10T00:00:00.000Z' })).toBeUndefined();
 	});
 
 	test('receives a message that should not be triggered yet', () => {

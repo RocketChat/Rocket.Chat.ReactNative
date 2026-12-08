@@ -55,4 +55,14 @@ describe('useOmnichannelPermissions', () => {
 		expect(roomStore.getState().canForwardGuest).toBe(false);
 		expect(roomStore.getState().canViewCannedResponse).toBe(false);
 	});
+
+	it('keeps the flags off for a non-livechat room', () => {
+		mockUsePermissions.mockReturnValue([true, true]);
+		const roomStore = makeRoomStore();
+
+		renderHook(() => useOmnichannelPermissions({ rid: 'rid-1', t: 'c', roomStore }));
+
+		expect(roomStore.getState().canForwardGuest).toBe(false);
+		expect(roomStore.getState().canViewCannedResponse).toBe(false);
+	});
 });

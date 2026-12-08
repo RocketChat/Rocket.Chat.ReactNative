@@ -30,6 +30,15 @@ describe('sendFileMessage selector', () => {
 		expect(sendFileMessageV2).not.toHaveBeenCalled();
 	});
 
+	it('server >= 6.10.0 dispatches sendFileMessageV2, forwarding all args', async () => {
+		(store.getState as jest.Mock).mockReturnValue({ server: { version: '6.11.0' } });
+		(sendFileMessageV2 as jest.Mock).mockResolvedValue(undefined);
+
+		await expect(sendFileMessage(...args)).resolves.toBeUndefined();
+		expect(sendFileMessageV2).toHaveBeenCalledWith(...args);
+		expect(sendFileMessageV1).not.toHaveBeenCalled();
+	});
+
 	it('server exactly 6.10.0 takes the v2 branch (boundary, lowerThan is strict)', async () => {
 		(store.getState as jest.Mock).mockReturnValue({ server: { version: '6.10.0' } });
 		(sendFileMessageV2 as jest.Mock).mockResolvedValue(undefined);

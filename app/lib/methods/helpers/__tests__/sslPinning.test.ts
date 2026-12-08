@@ -72,6 +72,18 @@ describe('sslPinning on Android', () => {
 		storeServerCertificate(HOST, 'host-alias');
 	});
 
+	it('applies the stored certificate of a server', async () => {
+		await applyServerCertificate(HOST);
+
+		expect(NativeSSLPinningAndroid.setCertificate).toHaveBeenCalledWith('host-alias', HOST);
+	});
+
+	it('skips a server without a stored certificate', async () => {
+		await applyServerCertificate(OTHER_HOST);
+
+		expect(NativeSSLPinningAndroid.setCertificate).not.toHaveBeenCalled();
+	});
+
 	it('registers the certificate of every server that has one', async () => {
 		setDatabaseServers(HOST, OTHER_HOST);
 
@@ -313,6 +325,20 @@ describe('sslPinning on iOS', () => {
 		await RCSSLPinningIOS?.removeCertificate(HOST);
 
 		expect(nativeSSLPinning.removeWatchCertificate).toHaveBeenCalledWith(HOST);
+	});
+
+	it('clears the Watch copy of a removed workspace certificate', async () => {
+		setDatabaseServers(SIBLING);
+
+		await clearRemovedWorkspaceCertificateIOS(HOST);
+
+		expect(nativeSSLPinning.removeWatchCertificate).toHaveBeenCalledWith(HOST);
+	});
+
+	it('clears the host entry of a certificate picked for another address on the host', async () => {
+		await RCSSLPinningIOS?.removeCertificate(SIBLING);
+
+		expect(mockStore.has(HOSTNAME)).toBe(false);
 	});
 
 	it('clears the host entry when the remaining server on the host has lost its certificate entry', async () => {

@@ -2,10 +2,12 @@ import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
-import { PermissionStatus, requestRecordingPermissionsAsync, useAudioRecorder } from 'expo-audio';
+import { PermissionStatus, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { getInfoAsync } from 'expo-file-system/legacy';
+import { useKeepAwake } from 'expo-keep-awake';
 
 import { RecordAudio } from '../RecordAudio';
+import { RECORDING_MODE, RECORDING_SETTINGS } from '~/lib/constants/audio';
 import { ComposerProvider } from '../../../ComposerStore';
 import { MessageComposerProvider, useMessageComposerApi, useRecordingAudio } from '../../../context';
 import { mockedStore } from '~/reducers/mockedStore';
@@ -97,6 +99,18 @@ test('renders nothing when there is no rid (and no send UI)', () => {
 	expect(screen.queryByTestId('message-composer-send')).toBeNull();
 	expect(screen.queryByLabelText('Recording_audio_in_progress')).toBeNull();
 	expect(screen.queryByLabelText('Review_message')).toBeNull();
+});
+
+test('mount starts recording', async () => {
+	const recorder = makeRecorder();
+	jest.mocked(useAudioRecorder).mockReturnValue(recorder as never);
+	renderRecordAudio();
+	await waitFor(() => expect(requestRecordingPermissionsAsync).toHaveBeenCalled());
+	expect(useAudioRecorder).toHaveBeenCalledWith(RECORDING_SETTINGS);
+	expect(setAudioModeAsync).toHaveBeenCalledWith(RECORDING_MODE);
+	expect(useKeepAwake).toHaveBeenCalled();
+	expect(recorder.prepareToRecordAsync).toHaveBeenCalled();
+	expect(recorder.record).toHaveBeenCalled();
 });
 
 test('unmount stops the recorder', async () => {

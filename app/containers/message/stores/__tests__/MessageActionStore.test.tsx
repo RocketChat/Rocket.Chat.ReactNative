@@ -22,6 +22,25 @@ describe('MessageActionStore', () => {
 			expect(spy).toHaveBeenLastCalledWith(false);
 		});
 
+		it('does not share mutable state across separate no-provider renders', () => {
+			const spyA = jest.fn();
+			const spyB = jest.fn();
+			const ProbeA = () => {
+				spyA(useIsBeingEdited('msg-1'));
+				return null;
+			};
+			const ProbeB = () => {
+				spyB(useIsBeingEdited('msg-1'));
+				return null;
+			};
+
+			render(<ProbeA />);
+			render(<ProbeB />);
+
+			expect(spyA).toHaveBeenLastCalledWith(false);
+			expect(spyB).toHaveBeenLastCalledWith(false);
+		});
+
 		it('returns true only for the message being edited under a provider', () => {
 			const editedSpy = jest.fn();
 			const otherSpy = jest.fn();
@@ -39,6 +58,22 @@ describe('MessageActionStore', () => {
 
 			expect(editedSpy).toHaveBeenLastCalledWith(true);
 			expect(otherSpy).toHaveBeenLastCalledWith(false);
+		});
+
+		it('returns false for a quote action, even for a matching messageId', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useIsBeingEdited('msg-1'));
+				return null;
+			};
+
+			render(
+				<MessageActionProvider initialAction={{ kind: 'quote', messageIds: ['msg-1'] }}>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith(false);
 		});
 
 		it('returns false for a react action, even for a matching messageId', () => {
@@ -74,6 +109,22 @@ describe('MessageActionStore', () => {
 
 			expect(spy).toHaveBeenLastCalledWith(['msg-1', 'msg-2']);
 		});
+
+		it('returns an empty array for non-quote actions', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useQuotedMessageIds());
+				return null;
+			};
+
+			render(
+				<MessageActionProvider initialAction={{ kind: 'edit', messageId: 'msg-1' }}>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith([]);
+		});
 	});
 
 	describe('useEditingMessageId', () => {
@@ -91,6 +142,22 @@ describe('MessageActionStore', () => {
 			);
 
 			expect(spy).toHaveBeenLastCalledWith('msg-1');
+		});
+
+		it('returns undefined for non-edit actions', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useEditingMessageId());
+				return null;
+			};
+
+			render(
+				<MessageActionProvider initialAction={{ kind: 'quote', messageIds: ['msg-1'] }}>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith(undefined);
 		});
 	});
 
@@ -111,6 +178,72 @@ describe('MessageActionStore', () => {
 				return null;
 			};
 			expect(() => render(<Probe />)).toThrow('Message action hooks must be used within a MessageActionProvider');
+		});
+	});
+
+	describe('useMessageAction under a provider', () => {
+		it('returns null when there is no action', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useMessageAction());
+				return null;
+			};
+
+			render(
+				<MessageActionProvider>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith(null);
+		});
+
+		it('returns the edit action', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useMessageAction());
+				return null;
+			};
+
+			render(
+				<MessageActionProvider initialAction={{ kind: 'edit', messageId: 'msg-1' }}>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith({ kind: 'edit', messageId: 'msg-1' });
+		});
+
+		it('returns the quote action', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useMessageAction());
+				return null;
+			};
+
+			render(
+				<MessageActionProvider initialAction={{ kind: 'quote', messageIds: ['msg-1', 'msg-2'] }}>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith({ kind: 'quote', messageIds: ['msg-1', 'msg-2'] });
+		});
+
+		it('returns the react action', () => {
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useMessageAction());
+				return null;
+			};
+
+			render(
+				<MessageActionProvider initialAction={{ kind: 'react', messageId: 'msg-1' }}>
+					<Probe />
+				</MessageActionProvider>
+			);
+
+			expect(spy).toHaveBeenLastCalledWith({ kind: 'react', messageId: 'msg-1' });
 		});
 	});
 
@@ -174,6 +307,14 @@ describe('MessageActionStore', () => {
 		});
 	});
 
+	describe('startReacting', () => {
+		it('sets a react action with the given messageId', () => {
+			const store = createMessageActionStore();
+			store.getState().actions.startReacting('msg-1');
+			expect(store.getState().action).toEqual({ kind: 'react', messageId: 'msg-1' });
+		});
+	});
+
 	describe('setQuoteMessageIds and clear', () => {
 		it('setQuoteMessageIds sets a quote action with the given ids, or clears it when empty', () => {
 			const store = createMessageActionStore();
@@ -181,6 +322,30 @@ describe('MessageActionStore', () => {
 			expect(store.getState().action).toEqual({ kind: 'quote', messageIds: ['msg-1', 'msg-2'] });
 
 			store.getState().actions.setQuoteMessageIds([]);
+			expect(store.getState().action).toBeNull();
+		});
+
+		it('setQuoteMessageIds overrides an in-progress non-quote action unconditionally', () => {
+			const store = createMessageActionStore({ kind: 'edit', messageId: 'msg-1' });
+			store.getState().actions.setQuoteMessageIds(['msg-2']);
+			expect(store.getState().action).toEqual({ kind: 'quote', messageIds: ['msg-2'] });
+		});
+
+		it('clear resets a react action', () => {
+			const store = createMessageActionStore({ kind: 'react', messageId: 'msg-1' });
+			store.getState().actions.clear();
+			expect(store.getState().action).toBeNull();
+		});
+
+		it('clear resets an edit action', () => {
+			const store = createMessageActionStore({ kind: 'edit', messageId: 'msg-1' });
+			store.getState().actions.clear();
+			expect(store.getState().action).toBeNull();
+		});
+
+		it('clear resets a quote action', () => {
+			const store = createMessageActionStore({ kind: 'quote', messageIds: ['msg-1', 'msg-2'] });
+			store.getState().actions.clear();
 			expect(store.getState().action).toBeNull();
 		});
 	});

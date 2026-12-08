@@ -132,6 +132,12 @@ describe('ReactionsList Integration Tests', () => {
 		jest.clearAllMocks();
 	});
 
+	it('renders empty ReactionsList when no reactions', () => {
+		renderWithRedux(<ReactionsList reactions={[]} />);
+		expect(screen.getByTestId('reactionsList')).toBeOnTheScreen();
+		expect(screen.getByTestId('reactionsListAllTab')).toBeOnTheScreen();
+	});
+
 	it('renders ReactionsList with reactions and allows navigation between tabs', () => {
 		renderWithRedux(<ReactionsList reactions={mockReactions} />);
 

@@ -49,6 +49,19 @@ describe('addFrequentlyUsed', () => {
 		expect(record._raw).toBeUndefined();
 	});
 
+	it('does not set a custom extension or id for a standard emoji', async () => {
+		mockFetch.mockResolvedValue([]);
+
+		await addFrequentlyUsed('grinning');
+
+		const record: any = {};
+		mockCreate.mock.calls[0][0](record);
+		expect(record.content).toBe('grinning');
+		expect(record.isCustom).toBe(false);
+		expect(record.extension).toBeUndefined();
+		expect(record.id).toBeUndefined();
+	});
+
 	it('increments count for an existing emoji instead of creating a duplicate', async () => {
 		const existing: any = { count: 3 };
 		existing.update = jest.fn((fn: (f: any) => void) => fn(existing));
@@ -102,6 +115,10 @@ describe('getFrequentlyUsedEmojis', () => {
 });
 
 describe('searchEmojis', () => {
+	it('matches the listed shortname', async () => {
+		await expect(searchEmojis('ocean')).resolves.toContain('ocean');
+	});
+
 	it('matches an alias and returns the listed shortname instead of the alias', async () => {
 		const result = await searchEmojis('water_wave');
 

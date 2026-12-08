@@ -42,6 +42,19 @@ describe('getPeerAutocompleteOptions', () => {
 		setServerVersion('8.9.0');
 	});
 
+	it('returns empty array and skips API call when filter is empty', async () => {
+		await expect(
+			getPeerAutocompleteOptions({
+				filter: '',
+				peerInfo: null,
+				username: 'me',
+				sipEnabled: false
+			})
+		).resolves.toEqual([]);
+
+		expect(mockedUsersAutoComplete).not.toHaveBeenCalled();
+	});
+
 	it('trims the filter before calling the API', async () => {
 		mockedUsersAutoComplete.mockResolvedValue(mockUsersAutoCompleteResponse());
 
@@ -69,6 +82,22 @@ describe('getPeerAutocompleteOptions', () => {
 		).resolves.toEqual([]);
 
 		expect(mockedUsersAutoComplete).not.toHaveBeenCalled();
+	});
+
+	it('excludes the current username from results', async () => {
+		mockedUsersAutoComplete.mockResolvedValue(mockUsersAutoCompleteResponse());
+
+		await getPeerAutocompleteOptions({
+			filter: 'ali',
+			peerInfo: null,
+			username: 'current.user',
+			sipEnabled: false
+		});
+
+		expect(mockedUsersAutoComplete).toHaveBeenCalledWith({
+			term: 'ali',
+			exceptions: ['current.user']
+		});
 	});
 
 	it('omits current username from exceptions when it is not provided', async () => {
@@ -124,6 +153,22 @@ describe('getPeerAutocompleteOptions', () => {
 				callerId: undefined
 			}
 		] satisfies TPeerItem[]);
+	});
+
+	it('SIP disabled: omits the freeSwitchExtension conditions entirely', async () => {
+		mockedUsersAutoComplete.mockResolvedValue(mockUsersAutoCompleteResponse());
+
+		await getPeerAutocompleteOptions({
+			filter: 'alice',
+			peerInfo: null,
+			username: 'me',
+			sipEnabled: false
+		});
+
+		expect(mockedUsersAutoComplete).toHaveBeenCalledWith({
+			term: 'alice',
+			exceptions: ['me']
+		});
 	});
 
 	it('SIP branch: when sipEnabled, adds freeSwitchExtension exists condition', async () => {
@@ -259,6 +304,38 @@ describe('getPeerAutocompleteOptions', () => {
 			});
 		});
 
+		it('SIP branch: excludes the selected peer by sipExtension', async () => {
+			mockedUsersAutoComplete.mockResolvedValue(mockUsersAutoCompleteResponse());
+
+			const peerInfo: TPeerItem = { type: 'user', value: 'other', label: 'Other', username: 'other.user', callerId: '2002' };
+
+			await getPeerAutocompleteOptions({ filter: '99', peerInfo, username: 'me', sipEnabled: true });
+
+			expect(mockedUsersAutoComplete).toHaveBeenCalledWith({
+				term: '99',
+				exceptions: ['me', 'other.user'],
+				conditions: {
+					$and: [{ sipExtension: { $exists: true } }, { sipExtension: { $ne: '2002' } }]
+				}
+			});
+		});
+
+		it('SIP disabled with a selected peer: only excludes by sipExtension', async () => {
+			mockedUsersAutoComplete.mockResolvedValue(mockUsersAutoCompleteResponse());
+
+			const peerInfo: TPeerItem = { type: 'user', value: 'other', label: 'Other', username: 'peer', callerId: '3003' };
+
+			await getPeerAutocompleteOptions({ filter: 'x', peerInfo, username: undefined, sipEnabled: false });
+
+			expect(mockedUsersAutoComplete).toHaveBeenCalledWith({
+				term: 'x',
+				exceptions: ['peer'],
+				conditions: {
+					$and: [{ sipExtension: { $ne: '3003' } }]
+				}
+			});
+		});
+
 		it('maps callerId from sipExtension', async () => {
 			mockedUsersAutoComplete.mockResolvedValue(
 				mockUsersAutoCompleteResponse([
@@ -273,5 +350,18 @@ describe('getPeerAutocompleteOptions', () => {
 				{ type: 'user', value: 'u1', label: 'Alice', username: 'alice', callerId: '1001' }
 			] satisfies TPeerItem[]);
 		});
+	});
+
+	it('server < 9.0.0: maps callerId from freeSwitchExtension', async () => {
+		mockedUsersAutoComplete.mockResolvedValue(
+			mockUsersAutoCompleteResponse([{ _id: 'u1', name: 'Alice', username: 'alice', freeSwitchExtension: '1001' }])
+		);
+
+		const result = await getPeerAutocompleteOptions({ filter: 'ali', peerInfo: null, username: 'me', sipEnabled: false });
+
+		expect(result).toEqual([
+			{ type: 'sip', value: 'ali', label: 'ali' },
+			{ type: 'user', value: 'u1', label: 'Alice', username: 'alice', callerId: '1001' }
+		] satisfies TPeerItem[]);
 	});
 });

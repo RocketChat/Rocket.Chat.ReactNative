@@ -1,4 +1,5 @@
 import database from '~/lib/database';
+import { MESSAGES_TABLE } from '~/lib/database/model/Message';
 import { type TMessageModel } from '~/definitions/IMessage';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
@@ -36,7 +37,26 @@ beforeEach(() => {
 });
 
 describe('getMessageById', () => {
+	it('returns null when messageId is empty and does not query the database', async () => {
+		const result = await getMessageById('');
+
+		expect(result).toBeNull();
+		expect(mockGet).not.toHaveBeenCalled();
+		expect(mockGetThreadMessageById).not.toHaveBeenCalled();
+	});
+
 	describe('without tmid', () => {
+		it('resolves the message from the messages table', async () => {
+			const message = { id: 'message1', msg: 'Test' } as unknown as TMessageModel;
+			mockFind.mockResolvedValue(message);
+
+			const result = await getMessageById('message1');
+
+			expect(result).toBe(message);
+			expect(mockGet).toHaveBeenCalledWith(MESSAGES_TABLE);
+			expect(mockFind).toHaveBeenCalledWith('message1');
+		});
+
 		it('does not look in the thread tables', async () => {
 			mockFind.mockRejectedValue(new Error('not found'));
 
@@ -90,6 +110,16 @@ describe('getMessageById', () => {
 			expect(result).toBe(parent);
 			expect(mockGetThreadById).toHaveBeenCalledWith('parent');
 		});
+
+		it('returns null when the message is in no table', async () => {
+			mockGetThreadMessageById.mockResolvedValue(null);
+			mockFind.mockRejectedValue(new Error('not found'));
+			mockGetThreadById.mockResolvedValue(null);
+
+			const result = await getMessageById('nonexistent', 'thread-id');
+
+			expect(result).toBeNull();
+		});
 	});
 });
 
@@ -113,5 +143,14 @@ describe('getMessageOrThreadMessageById', () => {
 
 		expect(result).toBe(threadMessage);
 		expect(mockGetThreadMessageById).toHaveBeenCalledWith('reply1');
+	});
+
+	it('returns null when the message is in neither table', async () => {
+		mockFind.mockRejectedValue(new Error('not found'));
+		mockGetThreadMessageById.mockResolvedValue(null);
+
+		const result = await getMessageOrThreadMessageById('nonexistent');
+
+		expect(result).toBeNull();
 	});
 });

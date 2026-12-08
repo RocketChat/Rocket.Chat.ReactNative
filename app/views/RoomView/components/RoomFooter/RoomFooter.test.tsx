@@ -80,16 +80,44 @@ const renderFooter = (roomStore: RoomStore, reduxStore = makeReduxStore(), loadi
 	);
 
 describe('RoomFooter', () => {
+	it('renders the on-hold state when the room is on hold', () => {
+		renderFooter(makeRoomStore({ room: { rid: 'rid-1', t: 'c', onHold: true } }));
+
+		expect(screen.getByTestId('room-view-chat-on-hold')).toBeOnTheScreen();
+		expect(screen.getByTestId('room-view-chat-on-hold-button')).toHaveTextContent('Resume');
+		expect(screen.getByTestId('room-view-chat-on-hold-button')).toBeEnabled();
+	});
+
 	it('disables the resume button while a request is in flight', () => {
 		renderFooter(makeRoomStore({ room: { rid: 'rid-1', t: 'c', onHold: true } }), makeReduxStore(), true);
 
 		expect(screen.getByTestId('room-view-chat-on-hold-button')).toBeDisabled();
 	});
 
+	it('renders the Join state when the user has not joined a channel', () => {
+		renderFooter(makeRoomStore({ membership: 'preview', room: { rid: 'rid-1', t: 'c' } }));
+
+		expect(screen.getByTestId('room-view-join')).toBeOnTheScreen();
+		expect(screen.getByTestId('room-view-join-button')).toHaveTextContent('Join');
+		expect(screen.getByTestId('room-view-join-button')).toBeEnabled();
+	});
+
 	it('renders the Take it state for an unjoined livechat room', () => {
 		renderFooter(makeRoomStore({ membership: 'preview', room: { rid: 'rid-1', t: 'l' } }));
 
 		expect(screen.getByTestId('room-view-join-button')).toHaveTextContent('Take_it');
+	});
+
+	it('disables the join button while a request is in flight', () => {
+		renderFooter(makeRoomStore({ membership: 'preview', room: { rid: 'rid-1', t: 'c' } }), makeReduxStore(), true);
+
+		expect(screen.getByTestId('room-view-join-button')).toBeDisabled();
+	});
+
+	it('renders the air-gapped banner when restrictions have zero remaining days', () => {
+		renderFooter(makeRoomStore(), makeReduxStore({ settings: { Cloud_Workspace_AirGapped_Restrictions_Remaining_Days: 0 } }));
+
+		expect(screen.getByText('AirGapped_workspace_read_only_title')).toBeOnTheScreen();
 	});
 
 	it('does not render the air-gapped banner when days remain', () => {
@@ -132,6 +160,12 @@ describe('RoomFooter', () => {
 		);
 
 		expect(screen.getByText('Federation_Matrix_room_description_missing_module')).toBeOnTheScreen();
+	});
+
+	it('renders the composer for a joined, writable room', () => {
+		renderFooter(makeRoomStore());
+
+		expect(screen.getByTestId('message-composer')).toBeOnTheScreen();
 	});
 
 	it('renders nothing before the room lookup settles, even for a room that will preview', () => {

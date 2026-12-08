@@ -11,6 +11,12 @@ beforeEach(() => {
 	jest.clearAllMocks();
 });
 
+test('shows 00:00 when not recording', () => {
+	jest.mocked(useAudioRecorderState).mockReturnValue({ isRecording: false, durationMillis: 0 } as never);
+	render(<Duration audioRecorder={recorder} />);
+	expect(screen.getByText('00:00')).toBeOnTheScreen();
+});
+
 test('updates rendered time from recorder state via formatTime', () => {
 	jest.mocked(useAudioRecorderState).mockReturnValue({ isRecording: true, durationMillis: 65000 } as never);
 	const { rerender } = render(<Duration audioRecorder={recorder} />);

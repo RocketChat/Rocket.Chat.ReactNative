@@ -10,6 +10,11 @@ describe('closeUnclosedCodeBlock', () => {
 		expect(closeUnclosedCodeBlock(text)).toBe(text);
 	});
 
+	it('leaves text without fences untouched', () => {
+		expect(closeUnclosedCodeBlock('hello world')).toBe('hello world');
+		expect(closeUnclosedCodeBlock('')).toBe('');
+	});
+
 	it('closes the last block when an earlier one is balanced', () => {
 		expect(closeUnclosedCodeBlock('```a```\n```b')).toBe('```a```\n```b\n```');
 	});

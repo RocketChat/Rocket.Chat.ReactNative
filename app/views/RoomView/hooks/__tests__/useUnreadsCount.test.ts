@@ -19,15 +19,17 @@ type Emit<T> = (value: T) => void;
 
 const setupObservable = () => {
 	let emit: Emit<any> | undefined;
+	const unsubscribe = jest.fn();
 	const observeWithColumns = jest.fn(() => ({
 		subscribe: (cb: Emit<any>) => {
 			emit = cb;
-			return { unsubscribe: jest.fn() };
+			return { unsubscribe };
 		}
 	}));
 	mockGet.mockImplementation(() => ({ query: () => ({ observeWithColumns }) }));
 	return {
 		observeWithColumns,
+		unsubscribe,
 		emitSubscriptions: (subscriptions: any[]) => act(() => emit?.(subscriptions))
 	};
 };
@@ -45,6 +47,14 @@ describe('useUnreadsCount', () => {
 		expect(result.current).toBe(5);
 	});
 
+	it('excludes subscriptions with no unreads', () => {
+		const observable = setupObservable();
+		const { result } = renderHook(() => useUnreadsCount('rid-1'));
+
+		observable.emitSubscriptions([{ unread: 4 }, { unread: 0 }]);
+		expect(result.current).toBe(4);
+	});
+
 	it('excludes subscriptions hiding their unread status', () => {
 		const observable = setupObservable();
 		const { result } = renderHook(() => useUnreadsCount('rid-1'));
@@ -58,5 +68,21 @@ describe('useUnreadsCount', () => {
 		renderHook(() => useUnreadsCount('rid-1'));
 
 		expect(observable.observeWithColumns).toHaveBeenCalledWith(['unread', 'hide_unread_status']);
+	});
+
+	it('does not observe without a rid', () => {
+		setupObservable();
+		const { result } = renderHook(() => useUnreadsCount(undefined));
+
+		expect(result.current).toBeNull();
+		expect(mockGet).not.toHaveBeenCalled();
+	});
+
+	it('unsubscribes on unmount', () => {
+		const observable = setupObservable();
+		const { unmount } = renderHook(() => useUnreadsCount('rid-1'));
+
+		unmount();
+		expect(observable.unsubscribe).toHaveBeenCalledTimes(1);
 	});
 });

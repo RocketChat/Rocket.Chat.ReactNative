@@ -1,6 +1,7 @@
 import updateMessages from './updateMessages';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { makeFakeRecord } from '../database/__tests__/mockedWatermelonDB';
+import { Encryption } from '../encryption';
 import { generateLoadMoreId } from './helpers/generateLoadMoreId';
 
 jest.mock('../database/services/Subscription', () => ({
@@ -137,6 +138,13 @@ describe('updateMessages', () => {
 	const batched = (): any[] => mockDbBatch.mock.calls[0]?.[0] ?? [];
 
 	describe('guard and subscription', () => {
+		it('returns 0 and touches nothing when there is nothing to update or remove', async () => {
+			await expect(updateMessages({ rid, update: [], remove: [] })).resolves.toBe(0);
+
+			expect(getSubscriptionByRoomId).not.toHaveBeenCalled();
+			expect(mockDbBatch).not.toHaveBeenCalled();
+		});
+
 		it('falls back to the room id and warns when the room has no subscription', async () => {
 			(getSubscriptionByRoomId as jest.Mock).mockResolvedValue(null);
 			const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -146,6 +154,14 @@ describe('updateMessages', () => {
 			expect(consoleLog).toHaveBeenCalledWith('updateMessages: subscription not found');
 			expect(collections.messages.created[0].subscription.id).toBe(rid);
 			consoleLog.mockRestore();
+		});
+
+		it('decrypts the incoming payload before diffing it', async () => {
+			const raw = { _id: 'm1', rid, msg: 'hi' } as any;
+
+			await updateMessages({ rid, update: [raw] });
+
+			expect(Encryption.decryptMessages).toHaveBeenCalledWith([raw]);
 		});
 	});
 

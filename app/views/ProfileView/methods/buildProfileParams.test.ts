@@ -50,4 +50,31 @@ describe('buildProfileParams', () => {
 		expect(params).toEqual({ currentPassword: sha256('my-secret') });
 		expect(params.currentPassword).not.toBe('my-secret');
 	});
+
+	it('does not include currentPassword when it is null', () => {
+		const params = buildProfileParams(baseForm, baseUser);
+		expect(params).not.toHaveProperty('currentPassword');
+	});
+
+	it('aggregates every changed field at once', () => {
+		const params = buildProfileParams(
+			{
+				name: 'Jane Doe',
+				username: 'jane.doe',
+				email: 'jane@rocket.chat',
+				currentPassword: 'pass123',
+				bio: 'New bio',
+				nickname: 'jd'
+			},
+			baseUser
+		);
+		expect(params).toEqual({
+			name: 'Jane Doe',
+			username: 'jane.doe',
+			email: 'jane@rocket.chat',
+			bio: 'New bio',
+			nickname: 'jd',
+			currentPassword: sha256('pass123')
+		});
+	});
 });

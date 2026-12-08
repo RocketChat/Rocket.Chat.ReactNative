@@ -97,4 +97,18 @@ describe('requestVoipCallPermissions', () => {
 
 		expect(granted).toBe(false);
 	});
+
+	it('returns false when RECORD_AUDIO is set to never ask again', async () => {
+		jest.resetModules();
+		jest.doMock('./helpers/deviceInfo', () => ({
+			...jest.requireActual('./helpers/deviceInfo'),
+			isAndroid: true
+		}));
+		jest.spyOn(PermissionsAndroid, 'request').mockResolvedValue(PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN);
+		const { requestVoipCallPermissions } = require('./voipCallPermissions');
+
+		const granted = await requestVoipCallPermissions();
+
+		expect(granted).toBe(false);
+	});
 });

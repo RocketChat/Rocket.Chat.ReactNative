@@ -38,7 +38,38 @@ describe('usePeerAutocompleteStore', () => {
 		mockGetPeerAutocompleteOptions.mockResolvedValue(mockOptions);
 	});
 
+	describe('reset', () => {
+		it('should clear options, selected peer and filter', () => {
+			usePeerAutocompleteStore.setState({
+				filter: 'x',
+				options: mockOptions,
+				selectedPeer: userPeer
+			});
+			const { result } = renderHook(() => usePeerAutocompleteStore());
+
+			act(() => {
+				result.current.reset();
+			});
+
+			expect(usePeerAutocompleteStore.getState()).toMatchObject({
+				options: [],
+				selectedPeer: null,
+				filter: ''
+			});
+		});
+	});
+
 	describe('setSelectedPeer', () => {
+		it('should set selected peer', () => {
+			const { result } = renderHook(() => usePeerAutocompleteStore());
+
+			act(() => {
+				result.current.setSelectedPeer(userPeer);
+			});
+
+			expect(usePeerAutocompleteStore.getState().selectedPeer).toEqual(userPeer);
+		});
+
 		it('should clear selected peer and options when null is passed without clearing filter', () => {
 			usePeerAutocompleteStore.setState({ selectedPeer: userPeer, filter: 'keep', options: mockOptions });
 			const { result } = renderHook(() => usePeerAutocompleteStore());
@@ -144,6 +175,17 @@ describe('usePeerAutocompleteStore', () => {
 	});
 
 	describe('fetchOptions', () => {
+		it('should set empty options when filter is empty', async () => {
+			const { result } = renderHook(() => usePeerAutocompleteStore());
+
+			await act(async () => {
+				await result.current.fetchOptions('', auth);
+			});
+
+			expect(usePeerAutocompleteStore.getState().options).toEqual([]);
+			expect(mockGetPeerAutocompleteOptions).not.toHaveBeenCalled();
+		});
+
 		it('should set empty options when filter is only whitespace', async () => {
 			const { result } = renderHook(() => usePeerAutocompleteStore());
 
@@ -170,6 +212,36 @@ describe('usePeerAutocompleteStore', () => {
 				sipEnabled: false
 			});
 			expect(usePeerAutocompleteStore.getState().options).toEqual(mockOptions);
+		});
+
+		it('should forward the current username so the service can exclude self', async () => {
+			const { result } = renderHook(() => usePeerAutocompleteStore());
+
+			await act(async () => {
+				await result.current.fetchOptions('bob', { username: 'current.user', sipEnabled: false });
+			});
+
+			expect(mockGetPeerAutocompleteOptions).toHaveBeenCalledWith({
+				filter: 'bob',
+				peerInfo: null,
+				username: 'current.user',
+				sipEnabled: false
+			});
+		});
+
+		it('should trim the filter before passing to the service', async () => {
+			const { result } = renderHook(() => usePeerAutocompleteStore());
+
+			await act(async () => {
+				await result.current.fetchOptions('  alice  ', auth);
+			});
+
+			expect(mockGetPeerAutocompleteOptions).toHaveBeenCalledWith({
+				filter: 'alice',
+				peerInfo: null,
+				username: 'me',
+				sipEnabled: false
+			});
 		});
 
 		it('should pass selected peer to getPeerAutocompleteOptions', async () => {

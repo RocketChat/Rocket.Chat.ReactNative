@@ -1,4 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, render, renderHook, waitFor } from '@testing-library/react-native';
+import { View, Text } from 'react-native';
 
 import { useEndpointData } from './useEndpointData';
 import sdk from '../services/sdk';
@@ -25,6 +26,22 @@ jest.mock('../services/sdk', () => ({
 	get: jest.fn(() => new Promise(resolve => setTimeout(() => resolve({ success: true, message }), 100)))
 }));
 
+function Render() {
+	const { loading } = useEndpointData(url, { msgId: message._id });
+	if (loading) {
+		return (
+			<View>
+				<Text testID='loading'>loading</Text>
+			</View>
+		);
+	}
+	return (
+		<View>
+			<Text testID='load complete'>load complete</Text>
+		</View>
+	);
+}
+
 describe('useFetch', () => {
 	it('should return data after fetch', async () => {
 		const { result } = renderHook(() => useEndpointData(url, { msgId: message._id }));
@@ -33,6 +50,18 @@ describe('useFetch', () => {
 		await waitFor(() => expect(result.current.loading).toEqual(false));
 		expect(result.current.loading).toEqual(false);
 		expect(result.current.result).toEqual({ success: true, message });
+	});
+
+	it('should component load correctly', async () => {
+		const renderComponent = render(<Render />);
+		const loading = await renderComponent.findByTestId('loading');
+		expect(loading.props.children).toBe('loading');
+		await waitFor(
+			() => {
+				expect(renderComponent.getByText('load complete')).toBeTruthy();
+			},
+			{ timeout: 2000 }
+		);
 	});
 
 	it('should return error after fetch', async () => {

@@ -60,6 +60,14 @@ describe('buildConferenceBridgeScript', () => {
 		expect(stored['Meteor.loginToken']).toEqual(escape);
 	});
 
+	test('installs the host bridge the conference page looks for', () => {
+		const { fakeWindow } = run(buildConferenceBridgeScript(credentials));
+
+		expect(typeof fakeWindow.videoCallWindow?.close).toEqual('function');
+		expect(typeof fakeWindow.videoCallWindow?.openInMainWindow).toEqual('function');
+		expect(typeof fakeWindow.videoCallWindow?.getAuthCredentials).toEqual('function');
+	});
+
 	test('close posts a close message', () => {
 		const { fakeWindow, posted } = run(buildConferenceBridgeScript(credentials));
 
@@ -96,6 +104,21 @@ describe('buildConferenceBridgeScript', () => {
 });
 
 describe('parseConferenceBridgeMessage', () => {
+	test('reads a close message', () => {
+		expect(
+			parseConferenceBridgeMessage(JSON.stringify({ source: 'rc-conference', bridge: 'bridge1', type: 'close' }), 'bridge1')
+		).toEqual({ type: 'close' });
+	});
+
+	test('reads an openInMainWindow message', () => {
+		expect(
+			parseConferenceBridgeMessage(
+				JSON.stringify({ source: 'rc-conference', bridge: 'bridge1', type: 'openInMainWindow', path: '/channel/general' }),
+				'bridge1'
+			)
+		).toEqual({ type: 'openInMainWindow', path: '/channel/general' });
+	});
+
 	test('ignores a message from something other than the bridge', () => {
 		expect(parseConferenceBridgeMessage(JSON.stringify({ type: 'close' }), 'bridge1')).toBeUndefined();
 	});

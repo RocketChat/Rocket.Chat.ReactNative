@@ -1,6 +1,6 @@
 import { Alert } from 'react-native';
 
-import { createUploadRecord, copyFileToCacheDirectoryIfNeeded, getUploadPath, uploadQueue } from './utils';
+import { createUploadRecord, copyFileToCacheDirectoryIfNeeded, getUploadPath, isUploadActive, uploadQueue } from './utils';
 
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ t: (k: string) => k }));
@@ -31,6 +31,18 @@ beforeEach(() => {
 	(Alert.alert as jest.Mock).mockReset();
 	(require('expo-file-system/legacy').copyAsync as jest.Mock).mockClear();
 	Object.keys(uploadQueue).forEach(k => delete uploadQueue[k]);
+});
+
+describe('getUploadPath / isUploadActive', () => {
+	it('composes the deterministic per-room upload path', () => {
+		expect(getUploadPath('pic.jpg', 'GENERAL')).toBe('pic.jpg-GENERAL');
+	});
+
+	it('isUploadActive true when path present in uploadQueue, false otherwise', () => {
+		expect(isUploadActive('/tmp/pic.jpg', 'GENERAL')).toBe(false);
+		uploadQueue[getUploadPath('/tmp/pic.jpg', 'GENERAL')] = {} as any;
+		expect(isUploadActive('/tmp/pic.jpg', 'GENERAL')).toBe(true);
+	});
 });
 
 describe('copyFileToCacheDirectoryIfNeeded', () => {

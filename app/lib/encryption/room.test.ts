@@ -131,6 +131,19 @@ beforeEach(() => {
 	mockGetState.mockReturnValue({ server: { version: '7.13.0' }, settings: {} });
 });
 
+describe('EncryptionRoom constructor', () => {
+	it('starts not ready, not establishing, with empty key material', () => {
+		const room = createRoom();
+		expect(room.ready).toBe(false);
+		expect(room.establishing).toBe(false);
+		expect(room.keyID).toBe('');
+		expect(room.algorithm).toBe('');
+		expect(room.sessionKeyExportedString).toBe('');
+		expect(room.roomKey.byteLength).toBe(0);
+		expect(room.subscription).toBeNull();
+	});
+});
+
 describe('importRoomKey', () => {
 	it('decrypts an E2EKey into session key, room key, keyID and algorithm', async () => {
 		const room = createRoom();
@@ -162,6 +175,15 @@ describe('importRoomKey', () => {
 
 		mockRsaDecrypt.mockResolvedValue('not-valid-ejson');
 		await expect(room.importRoomKey(`kid123${build256ByteBase64()}`, 'priv')).rejects.toThrow();
+	});
+});
+
+describe('hasSessionKey', () => {
+	it('reflects whether a session key string has been set', () => {
+		const room = createRoom();
+		expect(room.hasSessionKey()).toBe(false);
+		room.sessionKeyExportedString = 'something';
+		expect(room.hasSessionKey()).toBe(true);
 	});
 });
 
@@ -286,6 +308,13 @@ describe('requestRoomKey', () => {
 		expect(mockE2eRequestRoomKey).toHaveBeenCalledTimes(1);
 		expect(mockE2eRequestRoomKey).toHaveBeenCalledWith('room1', 'key-1');
 	});
+
+	it('swallows request failures instead of throwing', () => {
+		room = createRoom();
+		mockE2eRequestRoomKey.mockRejectedValue(new Error('network'));
+
+		expect(() => room.requestRoomKey('key-1')).not.toThrow();
+	});
 });
 
 describe('encryptRoomKeyForUser', () => {
@@ -317,6 +346,12 @@ describe('encryptRoomKeyForUser', () => {
 });
 
 describe('encryptOldKeysForParticipant', () => {
+	it('returns undefined when there are no old room keys', async () => {
+		const room = createRoom();
+		await expect(room.encryptOldKeysForParticipant('pub', undefined)).resolves.toBeUndefined();
+		await expect(room.encryptOldKeysForParticipant('pub', [])).resolves.toBeUndefined();
+	});
+
 	it('logs and returns undefined when the public key cannot be imported', async () => {
 		const room = createRoom();
 		mockRsaImportKey.mockRejectedValue(new Error('bad key'));
@@ -346,6 +381,12 @@ describe('encryptOldKeysForParticipant', () => {
 });
 
 describe('exportOldRoomKeys', () => {
+	it('returns [] when there are no old keys', async () => {
+		const room = createRoom();
+		await expect(room.exportOldRoomKeys(undefined)).resolves.toEqual([]);
+		await expect(room.exportOldRoomKeys([])).resolves.toEqual([]);
+	});
+
 	it('skips keys without an E2EKey and keys that fail to decrypt, keeping the rest', async () => {
 		const room = createRoom({ privateKey: 'priv' });
 		jest.spyOn(room, 'importRoomKey').mockImplementation((E2EKey: string) => {
@@ -366,9 +407,36 @@ describe('exportOldRoomKeys', () => {
 
 		expect(result).toEqual([{ e2eKeyId: 'k2', E2EKey: 'decrypted(good)' }]);
 	});
+
+	it('skips every key when there is no private key available', async () => {
+		const room = createRoom({ privateKey: null });
+
+		const result = await room.exportOldRoomKeys([{ e2eKeyId: 'k1', E2EKey: 'good' }]);
+
+		expect(result).toEqual([]);
+	});
 });
 
 describe('encryptKeyForOtherParticipants', () => {
+	it('does nothing when there are no users missing a key', async () => {
+		const room = createRoom();
+		mockE2eGetUsersOfRoomWithoutKey.mockResolvedValue({ success: true, users: [] });
+
+		await room.encryptKeyForOtherParticipants();
+
+		expect(mockProvideUsersSuggestedGroupKeys).not.toHaveBeenCalled();
+		expect(mockE2eUpdateGroupKey).not.toHaveBeenCalled();
+	});
+
+	it('does nothing when the lookup is unsuccessful', async () => {
+		const room = createRoom();
+		mockE2eGetUsersOfRoomWithoutKey.mockResolvedValue({ success: false });
+
+		await room.encryptKeyForOtherParticipants();
+
+		expect(mockProvideUsersSuggestedGroupKeys).not.toHaveBeenCalled();
+	});
+
 	it('does not throw when the lookup itself rejects', async () => {
 		const room = createRoom();
 		mockE2eGetUsersOfRoomWithoutKey.mockRejectedValue(new Error('network'));
@@ -419,6 +487,16 @@ describe('encryptKeyForOtherParticipants', () => {
 });
 
 describe('provideKeyToUser', () => {
+	it('shares the room key when the requested keyId matches the current one', async () => {
+		const room = createRoom();
+		room.keyID = 'current';
+		const spy = jest.spyOn(room, 'encryptKeyForOtherParticipants').mockResolvedValue(undefined);
+
+		await room.provideKeyToUser('current');
+
+		expect(spy).toHaveBeenCalled();
+	});
+
 	it('ignores requests carrying a stale keyId', async () => {
 		const room = createRoom();
 		room.keyID = 'current';
@@ -610,6 +688,17 @@ describe('encryptFile', () => {
 		expect(parsed.msg).toBe('check this out');
 	});
 
+	it('embeds an empty string as msg in the encrypted getContent payload when there is no caption', async () => {
+		const room = createRoom();
+		jest.spyOn(room, 'encryptText').mockResolvedValue('c' as any);
+
+		const { getContent } = await room.encryptFile('room1', baseFile);
+		await getContent!('id', 'url');
+
+		const parsed = EJSON.parse(lastEncryptTextCall(room));
+		expect(parsed.msg).toBe('');
+	});
+
 	it('builds an audio attachment via getContent for audio files', async () => {
 		const room = createRoom();
 		jest.spyOn(room, 'encryptText').mockResolvedValue('c' as any);
@@ -718,9 +807,24 @@ describe('doDecrypt', () => {
 		expect(mockAesGcmDecrypt).not.toHaveBeenCalled();
 		expect(result).toEqual(payload);
 	});
+
+	it('returns null when the native layer yields no plaintext', async () => {
+		const room = createRoom();
+		mockAesDecrypt.mockResolvedValue(null);
+
+		const result = await room.doDecrypt('ct', new Uint8Array(16).buffer, new Uint8Array(16).buffer, 'A128CBC');
+
+		expect(result).toBeNull();
+	});
 });
 
 describe('decryptContent', () => {
+	it('returns null for empty content', async () => {
+		const room = createRoom();
+		expect(await room.decryptContent('' as any)).toBeNull();
+		expect(await room.decryptContent(null as any)).toBeNull();
+	});
+
 	it('decrypts with the current room key when the kid matches', async () => {
 		const room = createRoom();
 		room.keyID = 'current';
@@ -751,6 +855,30 @@ describe('decryptContent', () => {
 		expect(room.importRoomKey).toHaveBeenCalledWith('oldkey', 'priv');
 		expect(room.doDecrypt).toHaveBeenCalledWith('ct', oldRoomKeyBuffer, expect.any(ArrayBuffer), 'A128CBC');
 		expect(result).toEqual({ msg: 'old-plain' });
+	});
+
+	it('returns null when the kid matches neither the current nor any old room key', async () => {
+		const room = createRoom();
+		room.keyID = 'current';
+		room.subscription = null;
+		jest.spyOn(room, 'parse').mockReturnValue({ kid: 'unknown', iv: new Uint8Array(12).buffer, ciphertext: 'ct' });
+
+		const result = await room.decryptContent('payload' as any);
+
+		expect(result).toBeNull();
+	});
+
+	it('returns null when parsing the payload throws', async () => {
+		const room = createRoom();
+		jest.spyOn(room, 'parse').mockImplementation(() => {
+			throw new Error('bad payload');
+		});
+		const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+		const result = await room.decryptContent('payload' as any);
+
+		expect(result).toBeNull();
+		consoleError.mockRestore();
 	});
 });
 
@@ -786,6 +914,22 @@ describe('decrypt', () => {
 		expect(await room.decrypt(message)).toBe(message);
 	});
 
+	it('returns the message unchanged when it is not an e2e message', async () => {
+		const room = createRoom();
+		(room as any).ready = true;
+		const message = { t: 'normal', msg: 'hi' } as any;
+
+		expect(await room.decrypt(message)).toBe(message);
+	});
+
+	it('returns the message unchanged when it is already decrypted', async () => {
+		const room = createRoom();
+		(room as any).ready = true;
+		const message = { t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE, msg: 'hi' } as any;
+
+		expect(await room.decrypt(message)).toBe(message);
+	});
+
 	it('decrypts pending e2e messages, marks attachments pending and resolves quotes', async () => {
 		const room = createRoom();
 		(room as any).ready = true;
@@ -817,6 +961,25 @@ describe('decrypt', () => {
 });
 
 describe('decryptQuoteAttachment', () => {
+	it('leaves the message unchanged when there are no quotable urls', async () => {
+		const room = createRoom();
+		const message = { msg: 'just text', attachments: [] } as any;
+
+		const result = await room.decryptQuoteAttachment(message);
+
+		expect(result.attachments).toEqual([]);
+		expect(mockGetMessageById).not.toHaveBeenCalled();
+	});
+
+	it('drops urls that do not carry a msg query param', async () => {
+		const room = createRoom();
+		const message = { msg: 'see https://open.rocket.chat/channel/general', attachments: [] } as any;
+
+		const result = await room.decryptQuoteAttachment(message);
+
+		expect(result.attachments).toEqual([]);
+	});
+
 	it('builds a quote attachment from the local database when already decrypted there', async () => {
 		const room = createRoom();
 		const url = 'https://open.rocket.chat/channel/general?msg=quote1';
@@ -898,6 +1061,30 @@ describe('decryptSubscription', () => {
 		expect(await room.decryptSubscription(subscription)).toBe(subscription);
 	});
 
+	it('returns the subscription unchanged when the lastMessage is not an e2e message', async () => {
+		const room = createRoom();
+		(room as any).ready = true;
+		const subscription = { rid: 'r1', lastMessage: { t: 'normal' } } as any;
+
+		expect(await room.decryptSubscription(subscription)).toBe(subscription);
+	});
+
+	it('returns the subscription unchanged when the lastMessage is already decrypted', async () => {
+		const room = createRoom();
+		(room as any).ready = true;
+		const subscription = { rid: 'r1', lastMessage: { t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE } } as any;
+
+		expect(await room.decryptSubscription(subscription)).toBe(subscription);
+	});
+
+	it('returns the subscription unchanged when it has no rid', async () => {
+		const room = createRoom();
+		(room as any).ready = true;
+		const subscription = { lastMessage: { t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.PENDING } } as any;
+
+		expect(await room.decryptSubscription(subscription)).toBe(subscription);
+	});
+
 	it('reuses the cached decrypted lastMessage when the incoming one is the same message already decrypted locally', async () => {
 		const room = createRoom();
 		(room as any).ready = true;
@@ -933,6 +1120,15 @@ describe('decryptSubscription', () => {
 });
 
 describe('handshake', () => {
+	it('resolves immediately without touching the database when already ready', async () => {
+		const room = createRoom();
+		(room as any).ready = true;
+
+		await room.handshake();
+
+		expect(mockGetSubscriptionByRoomId).not.toHaveBeenCalled();
+	});
+
 	it('returns the shared readyPromise, without re-fetching the subscription, when already establishing', async () => {
 		const room = createRoom();
 		(room as any).establishing = true;
@@ -942,6 +1138,24 @@ describe('handshake', () => {
 
 		await expect(resultPromise).resolves.toBe('resolved-value');
 		expect(mockGetSubscriptionByRoomId).not.toHaveBeenCalled();
+	});
+
+	it('stays not-ready when the room has no subscription', async () => {
+		const room = createRoom();
+		mockGetSubscriptionByRoomId.mockResolvedValue(null);
+
+		await room.handshake();
+
+		expect(room.ready).toBe(false);
+	});
+
+	it('stays not-ready when the subscription is not encrypted', async () => {
+		const room = createRoom();
+		mockGetSubscriptionByRoomId.mockResolvedValue({ encrypted: false });
+
+		await room.handshake();
+
+		expect(room.ready).toBe(false);
 	});
 
 	it('waits for the E2E password (no private key) without requesting a room key', async () => {

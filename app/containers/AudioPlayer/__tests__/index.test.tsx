@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { activateKeepAwake } from 'expo-keep-awake';
+import { activateKeepAwake, deactivateKeepAwake } from 'expo-keep-awake';
 import { useNavigation } from '@react-navigation/native';
 
 import AudioPlayer from '..';
@@ -34,6 +34,7 @@ jest.mock('~/theme', () => ({
 }));
 
 let capturedFocusCb: (() => void) | undefined;
+let capturedBlurCb: (() => void) | undefined;
 let mockUnsubscribe: jest.Mock;
 
 const seekProp = (name: 'currentTime' | 'duration'): { value: number } => screen.UNSAFE_getByType(Seek).props[name];
@@ -56,9 +57,11 @@ describe('AudioPlayer', () => {
 		(AudioManager.pauseAudio as jest.Mock).mockResolvedValue(undefined);
 
 		capturedFocusCb = undefined;
+		capturedBlurCb = undefined;
 		mockUnsubscribe = jest.fn();
 		const mockAddListener = jest.fn((event: string, cb: () => void) => {
 			if (event === 'focus') capturedFocusCb = cb;
+			if (event === 'blur') capturedBlurCb = cb;
 			return mockUnsubscribe;
 		});
 		(useNavigation as jest.Mock).mockReturnValue({ navigate: jest.fn(), addListener: mockAddListener });
@@ -106,6 +109,22 @@ describe('AudioPlayer', () => {
 			expect(AudioManager.loadAudio).not.toHaveBeenCalled();
 		});
 
+		it('re-runs loadAudio when downloadState transitions to downloaded', async () => {
+			const { rerender } = render(<AudioPlayer {...defaultProps} fileUri='' downloadState='to-download' />);
+
+			expect(AudioManager.loadAudio).not.toHaveBeenCalled();
+
+			rerender(<AudioPlayer {...defaultProps} downloadState='downloaded' />);
+
+			await waitFor(() => {
+				expect(AudioManager.loadAudio).toHaveBeenCalledWith({
+					msgId: 'msg-1',
+					rid: 'room-1',
+					uri: 'file:///audio.mp3'
+				});
+			});
+		});
+
 		it('re-runs loadAudio when fileUri transitions from empty to populated', async () => {
 			const { rerender } = render(<AudioPlayer {...defaultProps} fileUri='' downloadState='downloaded' />);
 
@@ -124,6 +143,16 @@ describe('AudioPlayer', () => {
 	});
 
 	describe('error handling (try-catch)', () => {
+		it('silently catches loadAudio errors without crashing the component', async () => {
+			(AudioManager.loadAudio as jest.Mock).mockRejectedValue(new Error('load failed'));
+
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+
+			await act(async () => {});
+
+			expect(() => getByTestId('play-button')).not.toThrow();
+		});
+
 		it('skips setOnPlaybackStatusUpdate and setRate (with loaded key) when loadAudio throws', async () => {
 			(AudioManager.loadAudio as jest.Mock).mockRejectedValue(new Error('load failed'));
 
@@ -177,6 +206,27 @@ describe('AudioPlayer', () => {
 			expect(AudioManager.playAudio).not.toHaveBeenCalled();
 			expect(AudioManager.pauseAudio).not.toHaveBeenCalled();
 		});
+
+		it('does not call AudioManager when downloadState is to-download', async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} downloadState='to-download' />);
+
+			fireEvent.press(getByTestId('play-button'));
+
+			await act(async () => {});
+
+			expect(AudioManager.playAudio).not.toHaveBeenCalled();
+			expect(AudioManager.pauseAudio).not.toHaveBeenCalled();
+		});
+
+		it('triggers playback when downloaded and play button is pressed', async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.loadAudio).toHaveBeenCalled());
+
+			fireEvent.press(getByTestId('play-button'));
+
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+		});
 	});
 
 	describe('togglePlayPause', () => {
@@ -201,6 +251,17 @@ describe('AudioPlayer', () => {
 			fireEvent.press(getByTestId('play-button'));
 
 			await waitFor(() => expect(AudioManager.pauseAudio).toHaveBeenCalled());
+		});
+
+		it('swallows errors from AudioManager.playAudio', async () => {
+			(AudioManager.playAudio as jest.Mock).mockRejectedValue(new Error('play failed'));
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.loadAudio).toHaveBeenCalled());
+
+			fireEvent.press(getByTestId('play-button'));
+
+			await act(async () => {});
 		});
 	});
 
@@ -228,9 +289,42 @@ describe('AudioPlayer', () => {
 			act(() => statusCb({ isLoaded: true, playing: false }));
 			await waitFor(() => expect(getByTestId('play-button').props.accessibilityLabel).toBe('Play'));
 		});
+
+		it('currentTime.value advances as audio plays', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+			const currentTimeValue = seekProp('currentTime');
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 30, currentTime: 1 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(1));
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 30, currentTime: 2 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(2));
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 30, currentTime: 3 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(3));
+		});
+	});
+
+	describe('playback speed', () => {
+		it.each(['to-download', 'loading', 'downloaded'] as const)('shows the playback speed when the audio is %s', downloadState => {
+			render(<AudioPlayer {...defaultProps} downloadState={downloadState} />);
+
+			expect(screen.getByTestId('playback-speed')).toBeOnTheScreen();
+		});
 	});
 
 	describe('keep-awake effect', () => {
+		it('calls deactivateKeepAwake on mount (initial paused state is true)', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await act(async () => {});
+
+			expect(deactivateKeepAwake).toHaveBeenCalled();
+		});
+
 		it('calls activateKeepAwake when playback starts', async () => {
 			render(<AudioPlayer {...defaultProps} />);
 
@@ -244,6 +338,14 @@ describe('AudioPlayer', () => {
 	});
 
 	describe('navigation focus/blur listeners', () => {
+		it('registers focus and blur listeners on mount', () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			const { addListener } = (useNavigation as jest.Mock).mock.results[0].value;
+			expect(addListener).toHaveBeenCalledWith('focus', expect.any(Function));
+			expect(addListener).toHaveBeenCalledWith('blur', expect.any(Function));
+		});
+
 		it('calls setOnPlaybackStatusUpdate and addAudioRendered when screen is focused', async () => {
 			render(<AudioPlayer {...defaultProps} />);
 
@@ -256,6 +358,14 @@ describe('AudioPlayer', () => {
 			expect(AudioManager.addAudioRendered).toHaveBeenCalled();
 		});
 
+		it('calls removeAudioRendered when screen is blurred', () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			act(() => capturedBlurCb!());
+
+			expect(AudioManager.removeAudioRendered).toHaveBeenCalled();
+		});
+
 		it('calls both unsubscribe functions on unmount', () => {
 			const { unmount } = render(<AudioPlayer {...defaultProps} />);
 
@@ -266,6 +376,30 @@ describe('AudioPlayer', () => {
 	});
 
 	describe('onPlaybackStatusUpdate callback chain', () => {
+		it('sets paused to false (audioState: playing) when status has playing: true', async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+
+			act(() => statusCb({ isLoaded: true, playing: true }));
+
+			await waitFor(() => expect(getByTestId('play-button').props.accessibilityLabel).toBe('Pause'));
+		});
+
+		it('keeps paused true when status has playing: false', async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+
+			act(() => statusCb({ isLoaded: true, playing: false }));
+
+			await act(async () => {});
+
+			expect(getByTestId('play-button').props.accessibilityLabel).toBe('Play');
+		});
+
 		it('updates duration.value and currentTime.value from the status object', async () => {
 			render(<AudioPlayer {...defaultProps} />);
 
@@ -325,6 +459,94 @@ describe('AudioPlayer', () => {
 				expect(getByTestId('play-button').props.accessibilityLabel).toBe('Play');
 				expect(currentTimeValue.value).toBe(0);
 			});
+		});
+
+		it('advances currentTime through multiple playback status updates during playback', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+
+			const currentTimeValue = seekProp('currentTime');
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 10, currentTime: 0 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(0));
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 10, currentTime: 2.5 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(2.5));
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 10, currentTime: 5 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(5));
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 10, currentTime: 7.5 }));
+			await waitFor(() => expect(currentTimeValue.value).toBe(7.5));
+		});
+
+		it('sets duration.value from the first status update', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+			const durationValue = seekProp('duration');
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 10, currentTime: 0 }));
+
+			await waitFor(() => expect(durationValue.value).toBe(10));
+		});
+
+		it('updates currentTime.value as position advances', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+			const currentTimeValue = seekProp('currentTime');
+
+			act(() => statusCb({ isLoaded: true, playing: false, duration: 10, currentTime: 3.5 }));
+
+			await waitFor(() => expect(currentTimeValue.value).toBe(3.5));
+		});
+
+		it('resets currentTime.value to 0 after audio finishes', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+			const currentTimeValue = seekProp('currentTime');
+
+			act(() => statusCb({ isLoaded: true, playing: true, duration: 10, currentTime: 7.777 }));
+			act(() => statusCb({ isLoaded: true, playing: false, didJustFinish: true, currentTime: 10, duration: 10 }));
+
+			await waitFor(() => expect(currentTimeValue.value).toBe(0));
+		});
+
+		it('does not crash or update state when status is not loaded', async () => {
+			render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+
+			act(() => statusCb({ isLoaded: false }));
+
+			await act(async () => {});
+		});
+	});
+
+	describe('integration: play and seek', () => {
+		it('currentTime reaches 5 s after pressing play and a status update at 5 s', async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+
+			await waitFor(() => expect(AudioManager.setOnPlaybackStatusUpdate).toHaveBeenCalled());
+			const statusCb = (AudioManager.setOnPlaybackStatusUpdate as jest.Mock).mock.calls[0][1] as Function;
+			const currentTimeValue = seekProp('currentTime');
+
+			fireEvent.press(getByTestId('play-button'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+
+			act(() => {
+				statusCb({ isLoaded: true, playing: true, currentTime: 5, duration: 30 });
+			});
+
+			await waitFor(() => expect(currentTimeValue.value).toBe(5));
 		});
 	});
 });

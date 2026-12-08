@@ -212,6 +212,12 @@ describe('RoomHeaderActions', () => {
 			expectOnly(['room-view-header-follow']);
 		});
 
+		it('renders threads and the more menu in order for a regular channel', () => {
+			renderActions(<RoomHeaderActions rid='rid-1' roomStore={createRoomStore({ t: 'c' })} />);
+
+			expect(renderedTestIDs()).toEqual(ROOM_BUTTONS);
+		});
+
 		it('swaps the room buttons for the omnichannel kebab when the room type changes in place', () => {
 			const roomStore = createRoomStore({ t: 'c' });
 			renderActions(<RoomHeaderActions rid='rid-1' roomStore={roomStore} />);
@@ -346,6 +352,22 @@ describe('RoomHeaderActions', () => {
 			renderActions(<RoomHeaderActions rid='rid-1' roomStore={createRoomStore({ t: 'd', name: 'user' })} />);
 
 			expect(openMoreMenu().map(option => option.testID)).toEqual(['room-view-search']);
+		});
+
+		it('starts a video conference from the call option', () => {
+			renderActions(<RoomHeaderActions rid='rid-1' roomStore={createRoomStore({ t: 'c' })} />);
+
+			pickOption(moreMenuOption('room-view-header-call'));
+
+			expect(mockVideoConf.showInitCallActionSheet).toHaveBeenCalled();
+		});
+
+		it('navigates to the threads screen', () => {
+			renderActions(<RoomHeaderActions rid='rid-1' roomStore={createRoomStore({ t: 'c' })} />);
+
+			fireEvent.press(screen.getByTestId('room-view-header-threads'));
+
+			expect(mockNavigation.navigate).toHaveBeenCalledWith('ThreadMessagesView', { rid: 'rid-1', t: 'c' });
 		});
 
 		it('badges the threads button with the unread thread count', () => {

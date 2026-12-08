@@ -83,6 +83,14 @@ describe('flow error boundaries', () => {
 		await expect(readOutcome(Promise.reject(error))).rejects.toBe(error);
 	});
 
+	it.each(['ENGINE_FAILURE', 'INVALID_STATE', 'LOCATOR_AMBIGUOUS', 'ACTION_MAY_HAVE_COMMITTED', 'CANCELLED'])(
+		'propagates %s instead of treating it as an assertion miss',
+		async code => {
+			const error = failure(code);
+			await expect(succeeds(Promise.reject(error))).rejects.toBe(error);
+		}
+	);
+
 	it('preserves a visibility read failure when selecting an arrival', async () => {
 		const target = locator();
 		const error = failure('ENGINE_FAILURE');

@@ -80,6 +80,32 @@ describe('useMessageActions', () => {
 	});
 
 	describe('edit', () => {
+		it('onEditInit starts editing when no action is in progress', () => {
+			const { result, messageActionStore } = renderMessageActions();
+
+			act(() => result.current.onEditInit('msg-1'));
+
+			expect(messageActionStore.getState().action).toEqual({ kind: 'edit', messageId: 'msg-1' });
+		});
+
+		it('onEditInit no-ops when an action is already in progress', () => {
+			const { result, messageActionStore } = renderMessageActions();
+			messageActionStore.getState().actions.requestQuote('other-msg');
+
+			act(() => result.current.onEditInit('msg-1'));
+
+			expect(messageActionStore.getState().action).toEqual({ kind: 'quote', messageIds: ['other-msg'] });
+		});
+
+		it('onEditCancel clears the current action', () => {
+			const { result, messageActionStore } = renderMessageActions();
+			messageActionStore.getState().actions.requestEditing('msg-1');
+
+			act(() => result.current.onEditCancel());
+
+			expect(messageActionStore.getState().action).toBeNull();
+		});
+
 		it('onEditRequest clears the action then calls editMessage', async () => {
 			mockEditMessage.mockResolvedValue(undefined);
 			const { result, messageActionStore } = renderMessageActions();
@@ -91,6 +117,47 @@ describe('useMessageActions', () => {
 
 			expect(messageActionStore.getState().action).toBeNull();
 			expect(mockEditMessage).toHaveBeenCalledWith({ id: 'msg-1', msg: 'edited', rid: RID });
+		});
+
+		it('onEditRequest logs the error when editMessage rejects', async () => {
+			const error = new Error('boom');
+			mockEditMessage.mockRejectedValue(error);
+			const { result } = renderMessageActions();
+
+			await act(async () => {
+				await result.current.onEditRequest({ id: 'msg-1', msg: 'edited', rid: RID });
+			});
+
+			expect(mockLog).toHaveBeenCalledWith(error);
+		});
+	});
+
+	describe('quote', () => {
+		it('onQuoteInit starts a quote when idle', () => {
+			const { result, messageActionStore } = renderMessageActions();
+
+			act(() => result.current.onQuoteInit('msg-1'));
+
+			expect(messageActionStore.getState().action).toEqual({ kind: 'quote', messageIds: ['msg-1'] });
+		});
+
+		it('onQuoteInit appends to an in-progress quote', () => {
+			const { result, messageActionStore } = renderMessageActions();
+			messageActionStore.getState().actions.requestQuote('msg-1');
+
+			act(() => result.current.onQuoteInit('msg-2'));
+
+			expect(messageActionStore.getState().action).toEqual({ kind: 'quote', messageIds: ['msg-1', 'msg-2'] });
+		});
+
+		it('onRemoveQuoteMessage removes a quoted message id', () => {
+			const { result, messageActionStore } = renderMessageActions();
+			messageActionStore.getState().actions.requestQuote('msg-1');
+			messageActionStore.getState().actions.requestQuote('msg-2');
+
+			act(() => result.current.onRemoveQuoteMessage('msg-1'));
+
+			expect(messageActionStore.getState().action).toEqual({ kind: 'quote', messageIds: ['msg-2'] });
 		});
 	});
 
@@ -164,6 +231,15 @@ describe('useMessageActions', () => {
 	});
 
 	describe('onMessageLongPress', () => {
+		it('shows message actions for a normal main-room message', () => {
+			const { result, refs } = renderMessageActions();
+			const message = { id: 'msg-1' } as any;
+
+			act(() => result.current.onMessageLongPress(message));
+
+			expect(refs.messageActionsRef.current.showMessageActions).toHaveBeenCalledWith(message);
+		});
+
 		it('no-ops when an action other than quote is already in progress', () => {
 			const { result, messageActionStore, refs } = renderMessageActions();
 			messageActionStore.getState().actions.requestEditing('other-msg');
@@ -200,6 +276,17 @@ describe('useMessageActions', () => {
 			act(() => result.current.onMessageLongPress(message));
 
 			expect(refs.messageActionsRef.current.showMessageActions).toHaveBeenCalledWith(message);
+		});
+	});
+
+	describe('error actions', () => {
+		it('errorActionsShow forwards the message to the error actions ref', () => {
+			const { result, refs } = renderMessageActions();
+			const message = { id: 'msg-1' } as any;
+
+			act(() => result.current.errorActionsShow(message));
+
+			expect(refs.messageErrorActionsRef.current.showMessageErrorActions).toHaveBeenCalledWith(message);
 		});
 	});
 

@@ -171,6 +171,24 @@ describe('useScroll', () => {
 		expect(scrollToIndex).toHaveBeenCalledTimes(1);
 	});
 
+	it('stops re-scrolling to the target once the user jumps to the bottom', async () => {
+		const { result, rerender, scrollToIndex } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], jest.fn());
+
+		act(() => {
+			result.current.jumpToMessage('target', 1500);
+		});
+		act(() => {
+			rerender({ rows: [{ id: 'older' }, { id: 'target' }, { id: 'newer' }] });
+		});
+		await waitFor(() => expect(scrollToIndex).toHaveBeenCalledTimes(1));
+
+		act(() => {
+			result.current.jumpToBottom();
+			jest.advanceTimersByTime(1000);
+		});
+		expect(scrollToIndex).toHaveBeenCalledTimes(1);
+	});
+
 	it('abandons a jump still waiting for its target once the user jumps to the bottom', async () => {
 		const setHighTs = jest.fn();
 		const fetchMessages = jest.fn(() => Promise.resolve());
@@ -197,6 +215,26 @@ describe('useScroll', () => {
 		});
 		expect(fetchMessages).not.toHaveBeenCalled();
 		expect(scrollToIndex).not.toHaveBeenCalled();
+	});
+
+	it('abandons a jump still waiting for its target once the user drags the list', async () => {
+		const setHighTs = jest.fn();
+		const { result, rerender, scrollToIndex } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs);
+
+		let jumpPromise: Promise<void> = Promise.resolve();
+		act(() => {
+			jumpPromise = result.current.jumpToMessage('target', 1500);
+		});
+		act(() => {
+			result.current.handleDragStart();
+		});
+		await jumpPromise;
+		act(() => {
+			rerender({ rows: [{ id: 'older' }, { id: 'target' }, { id: 'newer' }] });
+		});
+
+		expect(scrollToIndex).not.toHaveBeenCalled();
+		expect(setHighTs).toHaveBeenLastCalledWith(null);
 	});
 
 	it('a drag that abandons an unscrolled anchored jump releases the window like jump-to-bottom', async () => {
@@ -740,6 +778,18 @@ describe('useScroll', () => {
 			await Promise.resolve();
 		});
 		await waitFor(() => expect(jumpResolved).toBe(true));
+	});
+
+	it('cancelJumpToMessage is a safe no-op when no jump is pending', () => {
+		const setHighTs = jest.fn();
+		const { result, scrollToIndex } = renderUseScroll([{ id: 'a' }, { id: 'b' }], setHighTs);
+
+		act(() => {
+			result.current.cancelJumpToMessage();
+		});
+
+		expect(scrollToIndex).not.toHaveBeenCalled();
+		expect(setHighTs).not.toHaveBeenCalled();
 	});
 
 	it('cancelJumpToMessage aborts a pending unscrolled jump: releases the anchor, resolves, and disarms the safety timer', async () => {

@@ -116,11 +116,27 @@ describe('HeaderActions', () => {
 
 		filterAction.menu?.forEach(({ onPress }) => expect(onPress).not.toHaveBeenCalled());
 	});
+
+	it('caps a numeric badge at +99', () => {
+		render(
+			<HeaderActions
+				actions={[{ label: 'Threads', icon: 'threads', badge: { value: 150, color: 'blue' }, onPress: jest.fn() }]}
+			/>
+		);
+
+		expect(screen.getByText('+99')).toBeOnTheScreen();
+	});
 });
 
 describe('JS header action options', () => {
 	it('leaves the header slots unset without actions so the default back button shows', () => {
 		expect(headerLeftActions([]).headerLeft).toBeUndefined();
 		expect(headerRightActions([]).headerRight).toBeUndefined();
+	});
+
+	it('renders the actions in the header slots', () => {
+		render(<>{headerLeftActions([searchAction]).headerLeft?.({ canGoBack: false })}</>);
+
+		expect(screen.getByTestId('search')).toBeOnTheScreen();
 	});
 });

@@ -315,6 +315,24 @@ describe('loadMessagesForRoom', () => {
 			);
 		});
 
+		it('uses the highest _updatedAt even when it arrives in an older batch', async () => {
+			const firstBatch = buildStampedBatch('first', 11, 50);
+			const secondBatch = buildStampedBatch('second', 10, 50).map(message => ({
+				...message,
+				_updatedAt: new Date(Date.UTC(2024, 0, 1, 12, 0, 0)).toISOString()
+			}));
+
+			mockedSdkGet
+				.mockResolvedValueOnce({ success: true, messages: firstBatch } as any)
+				.mockResolvedValueOnce({ success: true, messages: secondBatch } as any);
+
+			await loadMessagesForRoom({ rid: 'ROOM_ID', t: 'c' });
+
+			const received = mockedUpdateLastOpen.mock.calls[0][1];
+			const timestamps = received.map(m => new Date(m._updatedAt as string | Date).getTime()).filter(t => !Number.isNaN(t));
+			expect(new Date(Math.max(...timestamps))).toEqual(new Date(Date.UTC(2024, 0, 1, 12, 0, 0)));
+		});
+
 		it('does not write when loading an older page (latest)', async () => {
 			mockedSdkGet.mockResolvedValueOnce({ success: true, messages: buildStampedBatch('older', 9, 10) } as any);
 

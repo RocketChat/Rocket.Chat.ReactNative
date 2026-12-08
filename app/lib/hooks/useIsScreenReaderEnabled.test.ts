@@ -13,6 +13,11 @@ describe('useIsScreenReaderEnabled', () => {
 		jest.restoreAllMocks();
 	});
 
+	it('returns false initially', () => {
+		const { result } = renderHook(() => useIsScreenReaderEnabled());
+		expect(result.current).toBe(false);
+	});
+
 	it('returns true after isScreenReaderEnabled resolves true', async () => {
 		jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(true);
 		const { result } = renderHook(() => useIsScreenReaderEnabled());
@@ -34,5 +39,15 @@ describe('useIsScreenReaderEnabled', () => {
 		});
 
 		expect(result.current).toBe(true);
+	});
+
+	it('removes the event listener on unmount', () => {
+		const removeMock = jest.fn();
+		jest.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({ remove: removeMock } as any);
+
+		const { unmount } = renderHook(() => useIsScreenReaderEnabled());
+		unmount();
+
+		expect(removeMock).toHaveBeenCalled();
 	});
 });

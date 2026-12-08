@@ -81,6 +81,18 @@ describe('AudioManager', () => {
 		expect(players).toHaveLength(2);
 	});
 
+	it('unloadRoomAudios releases only players for the given rid', async () => {
+		const { AudioManager, players } = setup();
+		await AudioManager.loadAudio({ rid: 'room-1', uri: 'file://a.mp3' });
+		await AudioManager.loadAudio({ rid: 'room-2', uri: 'file://b.mp3' });
+		const [player1, player2] = players;
+
+		await AudioManager.unloadRoomAudios('room-1');
+
+		expect(player1.release).toHaveBeenCalled();
+		expect(player2.release).not.toHaveBeenCalled();
+	});
+
 	it('unloadRoomAudios matches by exact rid segment, not substring', async () => {
 		const { AudioManager, players } = setup();
 		await AudioManager.loadAudio({ rid: 'room-1', uri: 'file://room-10/x.mp3' });
@@ -101,6 +113,15 @@ describe('AudioManager', () => {
 		await AudioManager.onEnd(key, { isLoaded: true, didJustFinish: true, currentTime: 5, duration: 5 } as AudioStatus);
 
 		expect(players[0].release).toHaveBeenCalled();
+	});
+
+	it('setPositionAsync seeks the player', async () => {
+		const { AudioManager, players } = setup();
+		const key = await AudioManager.loadAudio({ rid: 'room-1', uri: 'file://a.mp3' });
+
+		await AudioManager.setPositionAsync(key, 10);
+
+		expect(players[0].seekTo).toHaveBeenCalledWith(10);
 	});
 
 	// On iOS setPlaybackRate maps to AVPlayer.rate, and a non-zero rate starts playback
@@ -253,5 +274,26 @@ describe('AudioManager', () => {
 		const playAudio = jest.spyOn(AudioManager, 'playAudio');
 		await AudioManager.playNextAudioInSequence(liveKey);
 		expect(playAudio).not.toHaveBeenCalled();
+	});
+
+	describe('key helpers', () => {
+		it('getAudioKey: builds the composite key from its inputs (rid/mid/uri parts)', () => {
+			const { AudioManager } = setup();
+			expect(AudioManager.loadAudio({ msgId: 'm1', rid: 'r1', uri: 'file://a.mp3' })).toBe('m1-r1-file://a.mp3');
+		});
+
+		it('getNextAudioKey: returns the next key from the rendered-set ordering', () => {
+			const { AudioManager } = setup();
+			const message = { id: 'b', attachments: [{ audio_url: '/x', audio_type: 'audio/mp3' }] } as TMessageModel;
+			expect(AudioManager.getNextAudioKey({ message, rid: 'room' })).toBe('b-room-file://x');
+		});
+
+		it('getNextAudioKey: returns undefined when there is no next audio', () => {
+			const { AudioManager } = setup();
+			expect(AudioManager.getNextAudioKey({ message: { id: 'b' } as TMessageModel, rid: 'room' })).toBeUndefined();
+			(require('./getFilePathAudio').getFilePathAudio as jest.Mock).mockReturnValueOnce(null);
+			const message = { id: 'b', attachments: [{ audio_url: '/x' }] } as TMessageModel;
+			expect(AudioManager.getNextAudioKey({ message, rid: 'room' })).toBeUndefined();
+		});
 	});
 });

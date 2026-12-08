@@ -7,6 +7,30 @@ describe('useConferenceCallStore', () => {
 		state().close();
 	});
 
+	test('starts with no call', () => {
+		expect(state().callId).toBeUndefined();
+		expect(state().url).toBeUndefined();
+		expect(state().expanded).toBe(false);
+	});
+
+	test('opening a call shows it', () => {
+		state().open({ callId: 'call1', url: 'https://open.rocket.chat/conference/call1' });
+
+		expect(state().callId).toEqual('call1');
+		expect(state().url).toEqual('https://open.rocket.chat/conference/call1');
+		expect(state().expanded).toBe(true);
+	});
+
+	test('minimizing keeps the call alive', () => {
+		state().open({ callId: 'call1', url: 'https://open.rocket.chat/conference/call1' });
+
+		state().minimize();
+
+		expect(state().callId).toEqual('call1');
+		expect(state().url).toEqual('https://open.rocket.chat/conference/call1');
+		expect(state().expanded).toBe(false);
+	});
+
 	test('expanding brings a minimized call back', () => {
 		state().open({ callId: 'call1', url: 'https://open.rocket.chat/conference/call1' });
 		state().minimize();
@@ -63,6 +87,25 @@ describe('useConferenceCallStore', () => {
 		expect(state().url).toEqual('https://open.rocket.chat/conference/call1');
 	});
 
+	test('starting another room still replaces the preflight', () => {
+		state().open({ callId: 'new:room1', url: 'https://open.rocket.chat/conference/new?rid=room1' });
+
+		state().open({ callId: 'new:room2', url: 'https://open.rocket.chat/conference/new?rid=room2' });
+
+		expect(state().callId).toEqual('new:room2');
+		expect(state().url).toEqual('https://open.rocket.chat/conference/new?rid=room2');
+	});
+
+	test('closing clears the call', () => {
+		state().open({ callId: 'call1', url: 'https://open.rocket.chat/conference/call1' });
+
+		state().close();
+
+		expect(state().callId).toBeUndefined();
+		expect(state().url).toBeUndefined();
+		expect(state().expanded).toBe(false);
+	});
+
 	test('expanding with no call does nothing', () => {
 		state().expand();
 
@@ -93,5 +136,13 @@ describe('useConferenceCallStore', () => {
 		});
 
 		expect(state().url).toEqual('https://b.rocket.chat/conference/call1');
+	});
+
+	test('closing clears the owning server', () => {
+		state().open({ callId: 'call1', url: 'https://open.rocket.chat/conference/call1', server: 'https://open.rocket.chat' });
+
+		state().close();
+
+		expect(state().server).toBeUndefined();
 	});
 });

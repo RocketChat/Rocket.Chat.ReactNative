@@ -20,6 +20,12 @@ const userPeer: TPeerItem = {
 	username: 'alice.johnson'
 };
 
+const sipPeer: TPeerItem = {
+	type: 'sip',
+	value: '+5511999999999',
+	label: '+55 11 99999-9999'
+};
+
 describe('SelectedPeer', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -35,6 +41,30 @@ describe('SelectedPeer', () => {
 		);
 
 		expect(queryByTestId('new-media-call-clear-selected-peer')).toBeNull();
+	});
+
+	it('should render selected user peer with label', () => {
+		setStoreState(userPeer);
+		const { getByTestId, getByText } = render(
+			<Wrapper>
+				<SelectedPeer />
+			</Wrapper>
+		);
+
+		expect(getByTestId('new-media-call-clear-selected-peer')).toBeTruthy();
+		expect(getByText('Alice Johnson')).toBeTruthy();
+	});
+
+	it('should render selected SIP peer with label', () => {
+		setStoreState(sipPeer);
+		const { getByTestId, getByText } = render(
+			<Wrapper>
+				<SelectedPeer />
+			</Wrapper>
+		);
+
+		expect(getByTestId('new-media-call-clear-selected-peer')).toBeTruthy();
+		expect(getByText('+55 11 99999-9999')).toBeTruthy();
 	});
 
 	it('should clear selected peer when clear button is pressed', () => {

@@ -86,6 +86,7 @@ describe('useMessages', () => {
 	let emittedRows: TAnyMessageModel[];
 	let emitVisibleRows: ((rows: TAnyMessageModel[]) => void) | null;
 	let queryCalls: unknown[][];
+	let unsubscribeSpies: jest.Mock[];
 	// Rows served to the targeted one-shot read used by the rejoin raise (the region above the current
 	// bound that the bounded observation cannot see). Each call to query(...).fetch() captures its clauses.
 	let fetchRows: TAnyMessageModel[];
@@ -99,6 +100,7 @@ describe('useMessages', () => {
 		emittedRows = [];
 		emitVisibleRows = null;
 		queryCalls = [];
+		unsubscribeSpies = [];
 		fetchRows = [];
 		fetchCalls = [];
 		fetchCountValue = 0;
@@ -114,7 +116,8 @@ describe('useMessages', () => {
 		mockDbGet.mockImplementation(() => ({
 			query: jest.fn((...args: unknown[]) => {
 				queryCalls.push(args);
-				const { query, emit } = createObservableQuery<TAnyMessageModel>(() => emittedRows);
+				const { query, unsubscribe, emit } = createObservableQuery<TAnyMessageModel>(() => emittedRows);
+				unsubscribeSpies.push(unsubscribe);
 				emitVisibleRows = emit;
 				return {
 					...query,
@@ -184,6 +187,14 @@ describe('useMessages', () => {
 		await emitAt(0);
 	};
 
+	it('returns fetchMessages as a function', async () => {
+		emittedRows = [msg({ id: 'm1' })];
+		const { result } = renderUseMessages();
+		await waitFor(() => {
+			expect(typeof result.current[2]).toBe('function');
+		});
+	});
+
 	it('loads main room messages from the messages collection', async () => {
 		emittedRows = [msg({ id: 'a' }), msg({ id: 'b' })];
 		const { result } = renderUseMessages({ rid: 'R1' });
@@ -193,12 +204,29 @@ describe('useMessages', () => {
 		expect(mockDbGet).toHaveBeenCalledWith('messages');
 	});
 
+	it('does not query the database when rid is empty', async () => {
+		emittedRows = [msg({ id: 'x' })];
+		const { result } = renderUseMessages({ rid: '' });
+		await act(async () => {
+			await result.current[2]();
+		});
+		expect(mockDbGet).not.toHaveBeenCalled();
+	});
+
 	it('asks the database to exclude system message types listed in hideSystemMessages', async () => {
 		renderUseMessages({ hideSystemMessages: ['uj'] });
 		await waitFor(() => {
 			expect(queryCalls.length).toBeGreaterThan(0);
 		});
 		expect(queryCalls[0]).toContainEqual(buildVisibleSystemTypesClause(['uj']));
+	});
+
+	it('returns visibleMessagesIds aligned with visible messages', async () => {
+		emittedRows = [msg({ id: 'p' }), msg({ id: 'q' })];
+		const { result } = renderUseMessages();
+		await waitFor(() => {
+			expect(result.current[1].current).toEqual(['p', 'q']);
+		});
 	});
 
 	it('dispatches room history request when server is 3.16+, user hides system messages, and a load row exists', async () => {
@@ -432,6 +460,20 @@ describe('useMessages', () => {
 		expect(queryCalls.length).toBeGreaterThan(queriesBefore);
 	});
 
+	it('does not load thread messages when the end of a room is reached', async () => {
+		emittedRows = [msg({ id: 'm1' })];
+		const { result } = renderUseMessages();
+		await waitFor(() => {
+			expect(queryCalls.length).toBeGreaterThan(0);
+		});
+
+		await act(async () => {
+			result.current[3].loadOlderMessages();
+		});
+
+		expect(mockLoadOlderThreadMessages).not.toHaveBeenCalled();
+	});
+
 	it('falls back to getMessageById when thread record is missing', async () => {
 		const parent = msg({ id: 'fallback-parent', t: undefined });
 		mockGetThreadById.mockResolvedValueOnce(null);
@@ -449,6 +491,20 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages({
 			serverVersion: '6.0.0',
 			hideSystemMessages: []
+		});
+		await waitFor(() => {
+			expect(result.current[0].length).toBeGreaterThan(0);
+		});
+		expect(getHistoryDispatchCount(dispatchSpy)).toBe(0);
+		dispatchSpy.mockRestore();
+	});
+
+	it('does not dispatch room history request when there is no load-type row in visible messages', async () => {
+		const dispatchSpy = jest.spyOn(mockedStore, 'dispatch');
+		emittedRows = [msg({ id: 'a', t: undefined }), msg({ id: 'b', t: undefined })];
+		const { result } = renderUseMessages({
+			serverVersion: '6.0.0',
+			hideSystemMessages: ['uj']
 		});
 		await waitFor(() => {
 			expect(result.current[0].length).toBeGreaterThan(0);
@@ -509,6 +565,31 @@ describe('useMessages', () => {
 		dispatchSpy.mockRestore();
 	});
 
+	it('does not dispatch room history request when serverVersion is null', async () => {
+		const dispatchSpy = jest.spyOn(mockedStore, 'dispatch');
+		emittedRows = [msg({ id: 'load-more-x', t: MessageTypeLoad.MORE })];
+		const { result } = renderUseMessages({
+			serverVersion: null,
+			hideSystemMessages: ['uj']
+		});
+		await waitFor(() => {
+			expect(result.current[0].length).toBeGreaterThan(0);
+		});
+		expect(getHistoryDispatchCount(dispatchSpy)).toBe(0);
+		dispatchSpy.mockRestore();
+	});
+
+	it('unsubscribes from the observable when the hook unmounts', async () => {
+		emittedRows = [msg({ id: 'm1' })];
+		const { unmount } = renderUseMessages();
+		await waitFor(() => {
+			expect(unsubscribeSpies.length).toBeGreaterThan(0);
+		});
+		const lastUnsubscribe = unsubscribeSpies[unsubscribeSpies.length - 1];
+		unmount();
+		expect(lastUnsubscribe).toHaveBeenCalled();
+	});
+
 	it('grows the query take size when fetchMessages is called multiple times', async () => {
 		emittedRows = [msg({ id: 'm1' })];
 		const { result } = renderUseMessages();
@@ -541,6 +622,15 @@ describe('useMessages', () => {
 		});
 	});
 
+	it('does not call readThreads when tmid is not set', async () => {
+		emittedRows = [msg({ id: 'm1' })];
+		const { result } = renderUseMessages();
+		await waitFor(() => {
+			expect(result.current[0].length).toBeGreaterThan(0);
+		});
+		expect(mockReadThreads).not.toHaveBeenCalled();
+	});
+
 	const findBoundClause = (clauses: unknown[]) =>
 		clauses.find(
 			(clause): clause is { type: 'where'; left: string; comparison: { operator: string; right: { value: number } } } =>
@@ -550,6 +640,15 @@ describe('useMessages', () => {
 				(clause as { left?: string }).left === 'ts' &&
 				(clause as { comparison?: { operator?: string } }).comparison?.operator === 'lte'
 		);
+
+	it('does not apply an upper-bound ts clause when highTs is null (default Live Window)', async () => {
+		emittedRows = [msg({ id: 'm1' })];
+		renderUseMessages();
+		await waitFor(() => {
+			expect(queryCalls.length).toBeGreaterThan(0);
+		});
+		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeUndefined();
+	});
 
 	it('applies the upper-bound ts clause only after an anchor is set, with take still last', async () => {
 		emittedRows = [msg({ id: 'm1' })];
@@ -605,6 +704,24 @@ describe('useMessages', () => {
 				!!clause && typeof clause === 'object' && (clause as { type?: string }).type === 'take'
 		);
 		expect(take?.count).toBe(QUERY_SIZE);
+	});
+
+	it('exposes highTs and setHighTs as the 4th tuple element', async () => {
+		emittedRows = [msg({ id: 'm1' })];
+		const { result } = renderUseMessages();
+		await waitFor(() => {
+			expect(queryCalls.length).toBeGreaterThan(0);
+		});
+		expect(result.current[3].highTs).toBeNull();
+		expect(typeof result.current[3].setHighTs).toBe('function');
+
+		act(() => {
+			result.current[3].setHighTs(1500);
+		});
+
+		await waitFor(() => {
+			expect(result.current[3].highTs).toBe(1500);
+		});
 	});
 
 	const findTakeClause = (clauses: unknown[]) =>
@@ -727,5 +844,30 @@ describe('useMessages', () => {
 		// deep target survives the release rather than falling outside take(count).
 		const releasedTake = findTakeClause(queryCalls[queryCalls.length - 1])?.count ?? 0;
 		expect(releasedTake).toBeGreaterThanOrEqual(anchoredTake + 120);
+	});
+
+	it('never releases across an open Gap: keeps highTs finite while a Newer Loader survives above the bound', async () => {
+		emittedRows = [msg({ id: 'm1', ts: at(1000) }), newerLoaderAt('loader-H', 1500)];
+		const { result } = renderUseMessages();
+
+		act(() => {
+			result.current[3].setHighTs(1500);
+		});
+		await waitFor(() => {
+			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
+		});
+
+		fetchRows = [newerLoaderAt('loader-H2', 1900)];
+
+		// Consume the boundary loader.
+		emitRows([msg({ id: 'm1', ts: at(1000) })]);
+
+		// The Gap is still open, so the window must NOT release to a Live Window: highTs stays finite
+		// (it climbs to the surviving loader instead of becoming null), and the upper bound persists.
+		await waitFor(() => {
+			expect(result.current[3].highTs).toBe(1900);
+		});
+		expect(result.current[3].highTs).not.toBeNull();
+		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeDefined();
 	});
 });

@@ -484,6 +484,24 @@ describe('VoIP call lifecycle (integration)', () => {
 		expect(useCallStore.getState().call?.callId).toBe('call-+5511999999999');
 	});
 
+	it('no peer selected: button disabled, startCall not called, action sheet stays open', () => {
+		const session = createdSessions[createdSessions.length - 1];
+
+		const { getByTestId } = render(
+			<Wrapper>
+				<NewMediaCall />
+			</Wrapper>
+		);
+
+		fireEvent.press(getByTestId('new-media-call-button'));
+
+		expect(getByTestId('new-media-call-button').props.accessibilityState?.disabled).toBe(true);
+		expect(session.startCall).not.toHaveBeenCalled();
+		expect(Navigation.navigate).not.toHaveBeenCalled();
+		expect(useCallStore.getState().call).toBeNull();
+		expect(mockHideActionSheet).not.toHaveBeenCalled();
+	});
+
 	// ── newCall handler branches (incoming / SDK-driven path) ─────────────────
 
 	it('hidden call: newCall with hidden=true does not navigate or populate store', () => {
@@ -508,6 +526,29 @@ describe('VoIP call lifecycle (integration)', () => {
 
 		expect(Navigation.navigate).not.toHaveBeenCalled();
 		expect(useCallStore.getState().call).toBeNull();
+	});
+
+	// ── CallView render contract ──────────────────────────────────────────────
+
+	it('setCall populates store and CallView renders; clearing store unmounts it', () => {
+		const call = makeCall({ callId: 'c-render', state: 'active', role: 'caller' });
+
+		act(() => {
+			useCallStore.getState().setCall(call);
+		});
+
+		const { getByTestId, queryByTestId } = render(
+			<Wrapper>
+				<CallView />
+			</Wrapper>
+		);
+
+		expect(getByTestId('call-view-container')).toBeTruthy();
+
+		act(() => {
+			useCallStore.setState({ call: null });
+		});
+		expect(queryByTestId('call-view-container')).toBeNull();
 	});
 
 	// ── MediaSessionInstance contract: answerCall ────────────────────────────
@@ -657,6 +698,42 @@ describe('VoIP call lifecycle (integration)', () => {
 	// ── UI store contract: In-call controls (mute / hold) ────────────────────
 
 	describe('UI store contract: In-call controls (mute/hold)', () => {
+		it('C1: toggleMute flips store isMuted; second toggle restores it', () => {
+			const call = makeCall({ callId: 'ctrl-mute', role: 'caller', state: 'active' });
+			act(() => {
+				useCallStore.getState().setCall(call);
+			});
+			expect(useCallStore.getState().isMuted).toBe(false);
+
+			act(() => {
+				useCallStore.getState().toggleMute();
+			});
+			expect(useCallStore.getState().isMuted).toBe(true);
+
+			act(() => {
+				useCallStore.getState().toggleMute();
+			});
+			expect(useCallStore.getState().isMuted).toBe(false);
+		});
+
+		it('C2: toggleHold flips store isOnHold; second toggle restores it', () => {
+			const call = makeCall({ callId: 'ctrl-hold', role: 'caller', state: 'active' });
+			act(() => {
+				useCallStore.getState().setCall(call);
+			});
+			expect(useCallStore.getState().isOnHold).toBe(false);
+
+			act(() => {
+				useCallStore.getState().toggleHold();
+			});
+			expect(useCallStore.getState().isOnHold).toBe(true);
+
+			act(() => {
+				useCallStore.getState().toggleHold();
+			});
+			expect(useCallStore.getState().isOnHold).toBe(false);
+		});
+
 		it('C3: trackStateChange emission syncs store from call participant state', () => {
 			const call = makeCall({ callId: 'ctrl-track', role: 'caller', state: 'active' });
 			act(() => {

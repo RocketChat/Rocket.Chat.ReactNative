@@ -18,6 +18,16 @@ describe('canUploadFile', () => {
 		expect(result.success).toBe(true);
 	});
 
+	it('should allow file upload when allowList contains spaces between MIME types', () => {
+		const result = canUploadFile({
+			file: baseFile,
+			allowList: 'image/png, image/jpeg, image/*',
+			maxFileSize: 2048,
+			permissionToUploadFile: true
+		});
+		expect(result.success).toBe(true);
+	});
+
 	it('should deny file upload when MIME is not in allowList', () => {
 		const result = canUploadFile({
 			file: baseFile,
@@ -71,6 +81,12 @@ describe('canUploadFile', () => {
 		expect(result.success).toBe(true);
 	});
 
+	it('allows when size within max and mime matches whitelist', () => {
+		expect(canUploadFile({ file: baseFile, allowList: 'image/png', maxFileSize: 2048, permissionToUploadFile: true })).toEqual({
+			success: true
+		});
+	});
+
 	it('allows any size when maxFileSize is -1 (unlimited)', () => {
 		expect(
 			canUploadFile({
@@ -82,7 +98,7 @@ describe('canUploadFile', () => {
 		).toEqual({ success: true });
 	});
 
-	it.each<[string | undefined]>([['']])('allows any mime when the whitelist is empty/absent (%s)', allowList => {
+	it.each<[string | undefined]>([[undefined], ['']])('allows any mime when the whitelist is empty/absent (%s)', allowList => {
 		expect(canUploadFile({ file: baseFile, allowList, maxFileSize: 2048, permissionToUploadFile: true })).toEqual({
 			success: true
 		});

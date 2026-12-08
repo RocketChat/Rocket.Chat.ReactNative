@@ -53,6 +53,15 @@ describe('prepareQuoteMessage', () => {
 			expect(mockGetMessageOrThreadMessageById).not.toHaveBeenCalled();
 			expect(mockGetPermalinkMessage).not.toHaveBeenCalled();
 		});
+
+		test('should return empty string when no text and no messages', async () => {
+			const textFromInput = '';
+			const selectedMessages: string[] = [];
+
+			const result = await prepareQuoteMessage(textFromInput, selectedMessages);
+
+			expect(result).toBe('');
+		});
 	});
 
 	describe('with selectedMessages', () => {
@@ -139,6 +148,20 @@ describe('prepareQuoteMessage', () => {
 			expect(result).toBe('[ ](https://example.com/message/message2) \nMy reply');
 		});
 
+		test('should handle empty text input with quotes', async () => {
+			const textFromInput = '';
+			const selectedMessages = ['message1'];
+			const permalink = 'https://example.com/message/message1';
+
+			mockCompareServerVersion.mockReturnValue(false);
+			mockGetMessageOrThreadMessageById.mockResolvedValue(mockMessage as any);
+			mockGetPermalinkMessage.mockResolvedValue(permalink);
+
+			const result = await prepareQuoteMessage(textFromInput, selectedMessages);
+
+			expect(result).toBe(`[ ](${permalink}) \n`);
+		});
+
 		test('should throw error when getPermalinkMessage fails', async () => {
 			const textFromInput = 'My reply';
 			const selectedMessages = ['message1'];
@@ -149,6 +172,47 @@ describe('prepareQuoteMessage', () => {
 
 			// Should throw the error
 			await expect(prepareQuoteMessage(textFromInput, selectedMessages)).rejects.toThrow('Network error');
+		});
+	});
+
+	describe('server version handling', () => {
+		test('should use newline separator for modern servers', async () => {
+			const textFromInput = 'Reply';
+			const selectedMessages = ['message1'];
+
+			mockStore.getState.mockReturnValue({
+				server: { version: '6.0.0' }
+			} as any);
+			mockCompareServerVersion.mockReturnValue(false);
+			mockGetMessageOrThreadMessageById.mockResolvedValue({
+				id: 'message1',
+				msg: 'Test'
+			} as any);
+			mockGetPermalinkMessage.mockResolvedValue('https://example.com/link');
+
+			const result = await prepareQuoteMessage(textFromInput, selectedMessages);
+
+			expect(result).toContain('\n');
+		});
+
+		test('should use space separator for legacy servers', async () => {
+			const textFromInput = 'Reply';
+			const selectedMessages = ['message1'];
+
+			mockStore.getState.mockReturnValue({
+				server: { version: '4.0.0' }
+			} as any);
+			mockCompareServerVersion.mockReturnValue(true);
+			mockGetMessageOrThreadMessageById.mockResolvedValue({
+				id: 'message1',
+				msg: 'Test'
+			} as any);
+			mockGetPermalinkMessage.mockResolvedValue('https://example.com/link');
+
+			const result = await prepareQuoteMessage(textFromInput, selectedMessages);
+
+			expect(result).not.toContain('\n');
+			expect(result).toContain(' ');
 		});
 	});
 });

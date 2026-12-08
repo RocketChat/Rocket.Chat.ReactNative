@@ -81,6 +81,10 @@ function computeSelection(diffPaths) {
 describe('sniffler shard selection against the real .sniffler map', () => {
 	const scenarios = catalog.scenarios.filter(s => s.assertableIn.includes('map'));
 
+	test('catalog has map-assertable scenarios to run', () => {
+		expect(scenarios.length).toBeGreaterThan(0);
+	});
+
 	test.each(scenarios)('$id: $name', scenario => {
 		const { shards, shouldRun } = computeSelection(scenario.input.diff);
 		expect(shards).toEqual(scenario.expectedShards);

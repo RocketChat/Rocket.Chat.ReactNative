@@ -50,6 +50,10 @@ describe('getHighestIndexViewableTs', () => {
 	const older = new Date('2017-11-09T10:00:00.000Z');
 	const newer = new Date('2017-11-10T10:00:00.000Z');
 
+	it('returns null when there are no viewable items', () => {
+		expect(getHighestIndexViewableTs([])).toBeNull();
+	});
+
 	it('returns the ts of the highest index', () => {
 		expect(getHighestIndexViewableTs([token(0, newer), token(1, older)])).toBe(older);
 	});
@@ -75,6 +79,12 @@ describe('useFloatingDate', () => {
 			result.current.viewabilityConfigCallbackPairs[0].onViewableItemsChanged({ viewableItems, changed: [] });
 		});
 
+	it('tracks the highest index viewable row', () => {
+		const { result } = renderHook(() => useFloatingDate());
+		emit(result, [token(0, evening), token(1, morning)]);
+		expect(result.current.ts).toBe(morning);
+	});
+
 	it('keeps ts while the highest index row stays on the same day', () => {
 		const { result } = renderHook(() => useFloatingDate());
 		emit(result, [token(0, evening), token(1, morning)]);
@@ -93,6 +103,14 @@ describe('useFloatingDate', () => {
 		const { result } = renderHook(() => useFloatingDate());
 		emit(result, [token(0, morning)]);
 		emit(result, []);
+		expect(result.current.ts).toBe(morning);
+	});
+
+	it('does not resurrect a stale day after an empty batch on the same day', () => {
+		const { result } = renderHook(() => useFloatingDate());
+		emit(result, [token(0, morning)]);
+		emit(result, []);
+		emit(result, [token(0, evening)]);
 		expect(result.current.ts).toBe(morning);
 	});
 
@@ -122,6 +140,19 @@ describe('useFloatingDate', () => {
 	describe('fade lifecycle', () => {
 		beforeEach(() => jest.useFakeTimers());
 		afterEach(() => jest.useRealTimers());
+
+		it('starts hidden', () => {
+			const { result } = renderHook(() => useFloatingDate());
+			expect(result.current.opacity.value).toBe(0);
+			expect(animationsOf(result)).toEqual([]);
+		});
+
+		it('fades in when the user starts dragging', () => {
+			const { result } = renderHook(() => useFloatingDate());
+			scroll(() => result.current.scrollEvents.onBeginDrag());
+			expect(animationsOf(result)).toEqual([fadeIn]);
+			expect(result.current.opacity.value).toBe(1);
+		});
 
 		// A fling emits spurious onMomentumEnd/onMomentumBegin pairs mid-gesture on Android near the live
 		// tail; re-issuing the fade-in on each one used to restart it from its current value, so opacity
@@ -190,5 +221,13 @@ describe('useFloatingDate', () => {
 			settle(5000);
 			expect(animationsOf(result)).toEqual([fadeIn]);
 		});
+	});
+
+	it('keeps scrollEvents identity stable across updates', () => {
+		const { result, rerender } = renderHook(() => useFloatingDate());
+		const first = result.current.scrollEvents;
+		emit(result, [token(0, morning)]);
+		rerender({});
+		expect(result.current.scrollEvents).toBe(first);
 	});
 });

@@ -3,6 +3,7 @@ import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
 
 import MediaCallHeader from '../MediaCallHeader';
+import { closeConferenceCall, expandConferenceCall } from '~/lib/services/conference/conferenceCallNavigation';
 import { useConferenceCallStore } from '~/lib/services/conference/useConferenceCallStore';
 import { navigateToCallRoom } from '~/lib/services/voip/navigateToCallRoom';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
@@ -130,6 +131,81 @@ describe('MediaCallHeader', () => {
 		expect(queryByTestId('media-call-header')).toBeNull();
 	});
 
+	it('should render full header when call exists', () => {
+		setStoreState();
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+
+		expect(getByTestId('media-call-header')).toBeTruthy();
+		expect(getByTestId('media-call-header-collapse')).toBeTruthy();
+		expect(getByTestId('media-call-header-content')).toBeTruthy();
+		expect(getByTestId('media-call-header-end')).toBeTruthy();
+	});
+
+	it('should show caller name in Title', () => {
+		setStoreState({
+			contact: {
+				id: 'user-1',
+				displayName: 'Alice Smith',
+				username: 'alice.smith',
+				sipExtension: '1234'
+			}
+		});
+		const { getByTestId, getByText } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+
+		expect(getByTestId('call-view-header-title')).toBeTruthy();
+		// Title renders name plus optional Timer in nested Text; match by regex
+		expect(getByText(/Alice Smith/)).toBeTruthy();
+	});
+
+	it('should show subtitle when connecting', () => {
+		setStoreState({ callState: 'ringing' });
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+
+		expect(getByTestId('call-view-header-subtitle')).toBeTruthy();
+	});
+
+	it('should call toggleFocus when collapse button is pressed', () => {
+		setStoreState();
+		const toggleFocus = jest.fn();
+		useCallStore.setState({ toggleFocus });
+
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+
+		fireEvent.press(getByTestId('media-call-header-collapse'));
+		expect(toggleFocus).toHaveBeenCalledTimes(1);
+	});
+
+	it('should call endCall when end button is pressed', () => {
+		setStoreState();
+		const endCall = jest.fn();
+		useCallStore.setState({ endCall });
+
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+
+		fireEvent.press(getByTestId('media-call-header-end'));
+		expect(endCall).toHaveBeenCalledTimes(1);
+	});
+
 	it('should have pointerEvents none when focused and controls hidden', () => {
 		setStoreState({ focused: true, controlsVisible: false });
 		const { getByTestId } = render(
@@ -161,6 +237,18 @@ describe('MediaCallHeader', () => {
 		);
 
 		expect(getByTestId('media-call-header')).toHaveProp('pointerEvents', 'auto');
+	});
+
+	it('should call navigateToCallRoom when content is pressed and navigation is enabled', () => {
+		setStoreState();
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+
+		fireEvent.press(getByTestId('media-call-header-content'));
+		expect(mockNavigateToCallRoom).toHaveBeenCalledTimes(1);
 	});
 
 	it('calls navigateToCallRoom when contact has both username and sipExtension (RC user with extension)', () => {
@@ -220,6 +308,34 @@ describe('MediaCallHeader with a conference call', () => {
 		expect(getByTestId('conference-call-header-expand')).toBeTruthy();
 		expect(getByTestId('conference-call-header-end')).toBeTruthy();
 		expect(queryByTestId('media-call-header-empty')).toBeNull();
+	});
+
+	it('should return to the call when the header is pressed', () => {
+		useCallStore.setState({ call: null });
+		openConference();
+
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+		fireEvent.press(getByTestId('conference-call-header-content'));
+
+		expect(expandConferenceCall).toHaveBeenCalled();
+	});
+
+	it('should end the conference call from the header', () => {
+		useCallStore.setState({ call: null });
+		openConference();
+
+		const { getByTestId } = render(
+			<Wrapper>
+				<MediaCallHeader />
+			</Wrapper>
+		);
+		fireEvent.press(getByTestId('conference-call-header-end'));
+
+		expect(closeConferenceCall).toHaveBeenCalled();
 	});
 
 	it('should keep showing the voip header when both calls somehow exist', () => {

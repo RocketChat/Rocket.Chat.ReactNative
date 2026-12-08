@@ -34,7 +34,7 @@ describe('toggleBlockUser', () => {
 		expect(sdk.post).not.toHaveBeenCalled();
 	});
 
-	it.each([false])('posts im.blockUser with block %s on 8.6.0+', async block => {
+	it.each([true, false])('posts im.blockUser with block %s on 8.6.0+', async block => {
 		await toggleBlockUser('rid1', 'user1', block);
 		expect(sdk.post).toHaveBeenCalledWith('im.blockUser', { roomId: 'rid1', block });
 		expect(sdk.methodCallWrapper).not.toHaveBeenCalled();

@@ -36,6 +36,18 @@ describe('useVerifyPassword', () => {
 			expect(result.current.isPasswordValid()).toBe(true);
 		});
 
+		it('should return null passwordPolicies when policy is undefined', () => {
+			mockUseSetting.mockImplementation(key => {
+				if (key === 'Accounts_Password_Policy_Enabled') return false;
+				return null;
+			});
+
+			const { result } = renderHook(() => useVerifyPassword('password123', 'password123'));
+
+			expect(result.current.passwordPolicies).toBeNull();
+			expect(result.current.isPasswordValid()).toBe(true);
+		});
+
 		it('should validate password based on policies', () => {
 			mockUseSetting.mockImplementation((key: TPolicySettings) => {
 				const settings: Partial<Record<TPolicySettings, boolean | number>> = {

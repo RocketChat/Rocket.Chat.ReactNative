@@ -60,6 +60,24 @@ describe('navigateToCallRoom', () => {
 		expect(mockNavigation.navigate).not.toHaveBeenCalled();
 	});
 
+	it('navigates when contact has both username and sipExtension (RC user with extension)', async () => {
+		mockGetState.mockReturnValue(
+			mockCallStoreState({
+				roomId: 'rid-1',
+				contact: { username: 'u', sipExtension: '100' },
+				focused: false,
+				toggleFocus
+			})
+		);
+
+		await navigateToCallRoom({ isMasterDetail: true });
+
+		expect(mockGoRoom).toHaveBeenCalledWith({
+			item: { rid: 'rid-1', name: 'u', t: SubscriptionType.DIRECT },
+			isMasterDetail: true
+		});
+	});
+
 	it('does not navigate when username is missing', async () => {
 		mockGetState.mockReturnValue(
 			mockCallStoreState({
@@ -137,6 +155,42 @@ describe('navigateToCallRoom', () => {
 		expect(mockNavigation.navigate.mock.invocationCallOrder[0]).toBeLessThan(mockGoRoom.mock.invocationCallOrder[0]);
 	});
 
+	it('navigates to ChatsStackNavigator first when on AccessibilityAndAppearanceView', async () => {
+		mockNavigation.getCurrentRoute.mockReturnValue({ name: 'AccessibilityAndAppearanceView' } as any);
+		mockGetState.mockReturnValue(
+			mockCallStoreState({
+				roomId: 'rid-1',
+				contact: { username: 'alice', sipExtension: '' },
+				focused: false,
+				toggleFocus
+			})
+		);
+
+		await navigateToCallRoom({ isMasterDetail: true });
+
+		expect(mockNavigation.navigate).toHaveBeenCalledWith('ChatsStackNavigator');
+		expect(mockGoRoom).toHaveBeenCalled();
+		expect(mockNavigation.navigate.mock.invocationCallOrder[0]).toBeLessThan(mockGoRoom.mock.invocationCallOrder[0]);
+	});
+
+	it('navigates to ChatsStackNavigator first when on SettingsView', async () => {
+		mockNavigation.getCurrentRoute.mockReturnValue({ name: 'SettingsView' } as any);
+		mockGetState.mockReturnValue(
+			mockCallStoreState({
+				roomId: 'rid-1',
+				contact: { username: 'alice', sipExtension: '' },
+				focused: false,
+				toggleFocus
+			})
+		);
+
+		await navigateToCallRoom({ isMasterDetail: true });
+
+		expect(mockNavigation.navigate).toHaveBeenCalledWith('ChatsStackNavigator');
+		expect(mockGoRoom).toHaveBeenCalled();
+		expect(mockNavigation.navigate.mock.invocationCallOrder[0]).toBeLessThan(mockGoRoom.mock.invocationCallOrder[0]);
+	});
+
 	it('does not navigate to ChatsStackNavigator when already on RoomView', async () => {
 		mockNavigation.getCurrentRoute.mockReturnValue({ name: 'RoomView' } as any);
 		mockGetState.mockReturnValue(
@@ -152,5 +206,23 @@ describe('navigateToCallRoom', () => {
 
 		expect(mockNavigation.navigate).not.toHaveBeenCalled();
 		expect(mockGoRoom).toHaveBeenCalled();
+	});
+
+	it('passes isMasterDetail from the caller into goRoom', async () => {
+		mockGetState.mockReturnValue(
+			mockCallStoreState({
+				roomId: 'rid-1',
+				contact: { username: 'alice', sipExtension: '' },
+				focused: false,
+				toggleFocus
+			})
+		);
+
+		await navigateToCallRoom({ isMasterDetail: false });
+
+		expect(mockGoRoom).toHaveBeenCalledWith({
+			item: { rid: 'rid-1', name: 'alice', t: SubscriptionType.DIRECT },
+			isMasterDetail: false
+		});
 	});
 });

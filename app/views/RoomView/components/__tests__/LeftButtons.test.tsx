@@ -57,6 +57,12 @@ describe('LeftButtons', () => {
 		mockUnreadsCount = null;
 	});
 
+	it('reflects the current room name from the store', () => {
+		render(<LeftButtons rid='rid-1' roomStore={roomStore} />);
+
+		expect(screen.getByTestId('left-buttons-avatar')).toHaveProp('text', 'general');
+	});
+
 	it('picks up a renamed room without a stale selector', () => {
 		const { rerender } = render(<LeftButtons rid='rid-1' roomStore={roomStore} />);
 		expect(screen.getByTestId('left-buttons-avatar')).toHaveProp('text', 'general');
@@ -65,6 +71,13 @@ describe('LeftButtons', () => {
 		rerender(<LeftButtons rid='rid-1' roomStore={roomStore} />);
 
 		expect(screen.getByTestId('left-buttons-avatar')).toHaveProp('text', 'renamed');
+	});
+
+	it('reflects the room name for a Preview Mode room', () => {
+		mockRoomState = { room: { rid: 'rid-1', t: 'c', name: 'preview-room' } };
+		render(<LeftButtons rid='rid-1' roomStore={roomStore} />);
+
+		expect(screen.getByTestId('left-buttons-avatar')).toHaveProp('text', 'preview-room');
 	});
 
 	it('keeps the back button label elements mounted while unreads come and go', () => {

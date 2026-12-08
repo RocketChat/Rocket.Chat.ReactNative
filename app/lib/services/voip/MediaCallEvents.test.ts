@@ -215,6 +215,15 @@ describe('MediaCallEvents cross-server accept (slice 3)', () => {
 
 				expect(mockOnOpenDeepLink).toHaveBeenCalledTimes(1);
 			});
+
+			it('allows a second failure delivery for the same callId after resetMediaCallEventsStateForTesting', () => {
+				const raw = buildIncomingPayload({ callId: 'fail-reset' });
+				DeviceEventEmitter.emit('VoipAcceptFailed', raw);
+				expect(mockOnOpenDeepLink).toHaveBeenCalledTimes(1);
+				resetMediaCallEventsStateForTesting();
+				DeviceEventEmitter.emit('VoipAcceptFailed', raw);
+				expect(mockOnOpenDeepLink).toHaveBeenCalledTimes(2);
+			});
 		});
 	});
 
@@ -352,6 +361,11 @@ describe('setupMediaCallEvents — didToggleHoldCallAction', () => {
 		getState.mockReturnValue({ ...activeCallBase, isOnHold: false, toggleHold });
 	});
 
+	it('registers didToggleHoldCallAction via RNCallKeep.addEventListener', () => {
+		setupMediaCallEvents(makeTestAdapters());
+		expect(mockAddEventListener).toHaveBeenCalledWith('didToggleHoldCallAction', expect.any(Function));
+	});
+
 	it('hold: true when isOnHold is false calls toggleHold once and does not setCurrentCallActive', () => {
 		setupMediaCallEvents(makeTestAdapters());
 		getToggleHoldHandler()({ hold: true, callUUID: 'uuid-1' });
@@ -382,6 +396,15 @@ describe('setupMediaCallEvents — didToggleHoldCallAction', () => {
 		getToggleHoldHandler()({ hold: false, callUUID: 'uuid-1' });
 		expect(toggleHold).not.toHaveBeenCalled();
 		expect(mockSetCurrentCallActive).not.toHaveBeenCalled();
+	});
+
+	it('consecutive hold: true events call toggleHold only once', () => {
+		setupMediaCallEvents(makeTestAdapters());
+		const handler = getToggleHoldHandler();
+		handler({ hold: true, callUUID: 'uuid-1' });
+		getState.mockReturnValue({ ...activeCallBase, isOnHold: true, toggleHold });
+		handler({ hold: true, callUUID: 'uuid-1' });
+		expect(toggleHold).toHaveBeenCalledTimes(1);
 	});
 
 	it('clears stale auto-hold when callUUID does not match current call id (e.g. new workspace / call)', () => {
@@ -434,6 +457,19 @@ describe('setupMediaCallEvents — didToggleHoldCallAction', () => {
 		expect(toggleHold).toHaveBeenCalledTimes(1);
 		expect(mockSetCurrentCallActive).not.toHaveBeenCalled();
 	});
+
+	it('cleanup removes didToggleHoldCallAction subscription', () => {
+		const remove = jest.fn();
+		mockAddEventListener.mockImplementation((event: string) => {
+			if (event === 'didToggleHoldCallAction') {
+				return { remove };
+			}
+			return { remove: jest.fn() };
+		});
+		const cleanup = setupMediaCallEvents(makeTestAdapters());
+		cleanup();
+		expect(remove).toHaveBeenCalled();
+	});
 });
 
 describe('setupMediaCallEvents — VoipCommunicationDeviceChanged (Android only)', () => {
@@ -468,5 +504,28 @@ describe('setupMediaCallEvents — VoipCommunicationDeviceChanged (Android only)
 		getState.mockReturnValue({ call: null });
 		DeviceEventEmitter.emit('VoipCommunicationDeviceChanged', { isSpeaker: true });
 		expect(mockSetState).not.toHaveBeenCalled();
+	});
+
+	it('cleanup removes VoipCommunicationDeviceChanged subscription', () => {
+		teardown?.();
+		teardown = undefined;
+
+		const remove = jest.fn();
+		const originalAddListener = DeviceEventEmitter.addListener.bind(DeviceEventEmitter);
+		const addListenerSpy = jest.spyOn(DeviceEventEmitter, 'addListener').mockImplementation(((
+			event: string,
+			listener: (...args: unknown[]) => void
+		) => {
+			if (event === 'VoipCommunicationDeviceChanged') {
+				return { remove };
+			}
+			return originalAddListener(event, listener);
+		}) as never);
+
+		const cleanup = setupMediaCallEvents(makeTestAdapters());
+		cleanup();
+
+		expect(remove).toHaveBeenCalled();
+		addListenerSpy.mockRestore();
 	});
 });

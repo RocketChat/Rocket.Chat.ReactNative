@@ -26,6 +26,13 @@ describe('spotlight', () => {
 		setServerVersion('8.9.0');
 	});
 
+	it('calls the spotlight DDP method below 8.9.0', async () => {
+		setServerVersion('8.8.0');
+		await spotlight('john', ['a', 'b'], type);
+		expect(sdk.methodCallWrapper).toHaveBeenCalledWith('spotlight', 'john', ['a', 'b'], type);
+		expect(sdk.get).not.toHaveBeenCalled();
+	});
+
 	it('passes rid to DDP below 8.9.0 when provided', async () => {
 		setServerVersion('7.0.0');
 		await spotlight('john', [], type, 'rid1');
@@ -48,7 +55,17 @@ describe('spotlight', () => {
 		expect((sdk.get as jest.Mock).mock.calls[0][1]).toStrictEqual({ query: 'john', type: JSON.stringify(type) });
 	});
 
-	it.each(['alice,bob'])('leaves the multi-user direct message name %j out of usernames on 8.9.0+', async name => {
+	it('sends at most the first 50 usernames on 8.9.0+', async () => {
+		const names = Array.from({ length: 60 }, (_, i) => `user${i}`);
+		await spotlight('john', names, type);
+		expect(sdk.get).toHaveBeenCalledWith('spotlight', {
+			query: 'john',
+			usernames: names.slice(0, 50).join(','),
+			type: JSON.stringify(type)
+		});
+	});
+
+	it.each(['alice, bob', 'alice,bob'])('leaves the multi-user direct message name %j out of usernames on 8.9.0+', async name => {
 		await spotlight('john', [name, 'jane.doe'], type);
 		expect(sdk.get).toHaveBeenCalledWith('spotlight', {
 			query: 'john',

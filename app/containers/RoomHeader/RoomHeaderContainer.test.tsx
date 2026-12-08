@@ -45,6 +45,16 @@ describe('RoomHeaderContainer', () => {
 		mockedStore.dispatch(connectSuccess());
 	};
 
+	it('should pass subtitle as Connecting when meteor is connecting for non-DM room', () => {
+		mockedStore.dispatch(connectRequest());
+		mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '6.0.0', name: 'Test' }));
+
+		renderContainer({ type: 'c', roomUserId: undefined });
+
+		const props = mockChild.mock.calls[0][0];
+		expect(props.subtitle).toBe('Connecting...');
+	});
+
 	it('should pass subtitle as Waiting for network... when not connected for non-DM room', () => {
 		mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '6.0.0', name: 'Test' }));
 
@@ -63,6 +73,19 @@ describe('RoomHeaderContainer', () => {
 
 		const props = mockChild.mock.calls[0][0];
 		expect(props.subtitle).toBe('Connecting...');
+	});
+
+	it('should pass presence status for DM room when connected and activeUser exists', () => {
+		connect();
+		mockedStore.dispatch(
+			setActiveUsers({ 'user-123': { status: 'online', statusText: 'Working from home', statusExpiresAt: undefined } })
+		);
+
+		renderContainer();
+
+		const props = mockChild.mock.calls[0][0];
+		expect(props.subtitle).toBe('Working from home');
+		expect(props.type).toBe('d');
 	});
 
 	it('should pass statusExpiresAt for DM room when activeUser has it', () => {
@@ -111,6 +134,25 @@ describe('RoomHeaderContainer', () => {
 		expect(props.subtitle).toBe('Custom subtitle');
 	});
 
+	it('should pass roomUserId to RoomHeader', () => {
+		connect();
+
+		renderContainer();
+
+		const props = mockChild.mock.calls[0][0];
+		expect(props.roomUserId).toBe('user-123');
+	});
+
+	it('should handle activeUser with offline status', () => {
+		connect();
+		mockedStore.dispatch(setActiveUsers({ 'user-123': { status: 'offline', statusText: '', statusExpiresAt: undefined } }));
+
+		renderContainer();
+
+		const props = mockChild.mock.calls[0][0];
+		expect(props.subtitle).toBe('Offline');
+	});
+
 	it('should use statusText even when status is undefined', () => {
 		connect();
 		mockedStore.dispatch(
@@ -123,5 +165,14 @@ describe('RoomHeaderContainer', () => {
 
 		const props = mockChild.mock.calls[0][0];
 		expect(props.subtitle).toBe('Custom text');
+	});
+
+	it('should pass onPress to RoomHeader', () => {
+		connect();
+
+		renderContainer();
+
+		const props = mockChild.mock.calls[0][0];
+		expect(props.onPress).toBe(defaultProps.onPress);
 	});
 });

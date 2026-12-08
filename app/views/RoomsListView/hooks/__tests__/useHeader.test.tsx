@@ -3,6 +3,7 @@ import { createRef, type ReactElement } from 'react';
 import { type SearchBarCommands } from 'react-native-screens';
 
 import { RoomsSearchContext } from '../../contexts/RoomsSearchProvider';
+import { useJsRoomsListHeader } from '../useJsRoomsListHeader';
 import { useNativeRoomsListHeader } from '../useNativeRoomsListHeader';
 
 const mockSetOptions = jest.fn();
@@ -147,6 +148,14 @@ describe('RoomsListView useHeader', () => {
 		expect(options.headerSubtitle).toBe(expectedSubtitle);
 	});
 
+	it('keeps the server url as the native subtitle when the server version is expired', () => {
+		mockAppState = { ...mockAppState, supportedVersions: { status: 'expired' } };
+
+		renderUseHeader();
+
+		expect(mockSetOptions.mock.calls[0][0].headerSubtitle).toBe('open.rocket.chat');
+	});
+
 	it('builds the right cluster in push-troubleshoot, directory, display order, then the toolbar create item', () => {
 		// @ts-expect-error __DEV__ is not writable but we need to test
 		global.__DEV__ = false;
@@ -171,6 +180,22 @@ describe('RoomsListView useHeader', () => {
 		expect(labels).not.toContain('Troubleshooting');
 	});
 
+	it('places only the create item in the toolbar, as a prominent button', () => {
+		renderUseHeader();
+
+		const options = mockSetOptions.mock.calls[0][0];
+		const toolbarItems = options
+			.unstable_headerRightItems({})
+			.filter((item: { placement?: string }) => item.placement === 'toolbar');
+		expect(toolbarItems).toEqual([
+			expect.objectContaining({
+				accessibilityLabel: 'Create new channel, team, direct message or discussion',
+				type: 'button',
+				variant: 'prominent'
+			})
+		]);
+	});
+
 	it('renders only buttons when push troubleshooting is absent', () => {
 		renderUseHeader();
 
@@ -179,6 +204,23 @@ describe('RoomsListView useHeader', () => {
 		const labels = rightItems.map((item: { accessibilityLabel: string }) => item.accessibilityLabel);
 		expect(labels).toEqual(['Directory', 'Display', 'Create new channel, team, direct message or discussion']);
 		expect(rightItems.every((item: { type: string }) => item.type === 'button')).toBe(true);
+	});
+
+	it('exposes only the drawer as a native left item', () => {
+		renderUseHeader();
+
+		const options = mockSetOptions.mock.calls[0][0];
+		const leftItems = options.unstable_headerLeftItems({});
+		expect(leftItems).toHaveLength(1);
+		expect(leftItems[0].icon).toEqual({ type: 'image', source: { uri: 'hamburguer' } });
+	});
+
+	it('opens the server switcher when the header title is pressed', () => {
+		renderUseHeader();
+
+		const options = mockSetOptions.mock.calls[0][0];
+		options.onHeaderTitlePress();
+		expect(mockShowActionSheetRef).toHaveBeenCalledWith(expect.objectContaining({ enableContentPanningGesture: false }));
 	});
 
 	it('configures a system search bar instead of a right-cluster search item', () => {
@@ -242,5 +284,22 @@ describe('RoomsListView useHeader', () => {
 
 		mockSetOptions.mock.calls[0][0].headerSearchBarOptions.onFocus?.();
 		expect(mockStartSearch).not.toHaveBeenCalled();
+	});
+
+	it('renders the JS header without a native bar', () => {
+		renderUseHeader(useJsRoomsListHeader);
+
+		const options = mockSetOptions.mock.calls[0][0];
+		expect(options.headerLargeTitle).toBeUndefined();
+		expect(typeof options.headerTitle).toBe('function');
+	});
+
+	it('uses the native header on iPad', () => {
+		mockIsTablet = true;
+
+		renderUseHeader();
+
+		const options = mockSetOptions.mock.calls[0][0];
+		expect(options.headerTitle).toBe('Rocket.Chat');
 	});
 });

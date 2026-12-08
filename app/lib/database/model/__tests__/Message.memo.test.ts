@@ -11,6 +11,11 @@ const messageSource = fs.readFileSync(path.join(__dirname, '../Message.js'), 'ut
 describe('Message.js @json memo invariant', () => {
 	const jsonDeclarations = messageSource.match(/@json\([^)]*\)/g) ?? [];
 
+	// Positive control: a regex that matches nothing would let every assertion below pass vacuously.
+	it('finds the expected number of @json fields', () => {
+		expect(jsonDeclarations.length).toBe(13);
+	});
+
 	it('declares { memo: true } on every @json field', () => {
 		expect(jsonDeclarations.length).toBeGreaterThan(0);
 		jsonDeclarations.forEach(declaration => {

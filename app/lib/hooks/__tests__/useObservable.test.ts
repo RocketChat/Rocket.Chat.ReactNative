@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { Subject } from 'rxjs';
+import { Observable, Subject } from 'rxjs';
 
 import { useObservable } from '../useObservable';
 
@@ -29,6 +29,15 @@ describe('useObservable', () => {
 		expect(result.current).toBeUndefined();
 		act(() => second.next('second'));
 		expect(result.current).toBe('second');
+	});
+
+	it('unsubscribes on unmount', () => {
+		const teardown = jest.fn();
+		const observable = new Observable<number>(() => teardown);
+		const { unmount } = renderHook(() => useObservable(observable));
+		expect(teardown).not.toHaveBeenCalled();
+		unmount();
+		expect(teardown).toHaveBeenCalledTimes(1);
 	});
 
 	it('returns undefined without an observable', () => {

@@ -67,30 +67,39 @@ const attachment = (path: string, extra?: Partial<IShareAttachment>): IShareAtta
 	...extra
 });
 
+// One row per scalar slice; each runs the same set→read + granularity tests. (attachments is a list slice, tested below.)
 type ScalarCase = {
 	name: string;
 	useHook: () => unknown;
+	initial: unknown;
 	mutate: (api: Api) => void;
+	next: unknown;
 };
 
 const SCALAR_SLICES: ScalarCase[] = [
-	{ name: 'focused', useHook: useFocused, mutate: api => api.setFocused(true) },
-	{ name: 'micOrSend', useHook: useMicOrSend, mutate: api => api.setMicOrSend('send') },
+	{ name: 'focused', useHook: useFocused, initial: false, mutate: api => api.setFocused(true), next: true },
+	{ name: 'micOrSend', useHook: useMicOrSend, initial: 'mic', mutate: api => api.setMicOrSend('send'), next: 'send' },
 	{
 		name: 'showMarkdownToolbar',
 		useHook: useShowMarkdownToolbar,
-		mutate: api => api.setMarkdownToolbar(true)
+		initial: false,
+		mutate: api => api.setMarkdownToolbar(true),
+		next: true
 	},
 	{
 		name: 'alsoSendThreadToChannel',
 		useHook: useAlsoSendThreadToChannel,
-		mutate: api => api.setAlsoSendThreadToChannel(true)
+		initial: false,
+		mutate: api => api.setAlsoSendThreadToChannel(true),
+		next: true
 	},
-	{ name: 'recordingAudio', useHook: useRecordingAudio, mutate: api => api.setRecordingAudio(true) },
+	{ name: 'recordingAudio', useHook: useRecordingAudio, initial: false, mutate: api => api.setRecordingAudio(true), next: true },
 	{
 		name: 'autocompleteParams',
 		useHook: useAutocompleteParams,
-		mutate: api => api.setAutocompleteParams({ text: '@ro', type: '@' })
+		initial: { text: '', type: null },
+		mutate: api => api.setAutocompleteParams({ text: '@ro', type: '@' }),
+		next: { text: '@ro', type: '@' }
 	}
 ];
 
@@ -135,7 +144,17 @@ describe('MessageComposer state container', () => {
 	});
 
 	describe('scalar slices', () => {
-		describe.each(SCALAR_SLICES)('$name', ({ name, useHook, mutate }) => {
+		describe.each(SCALAR_SLICES)('$name', ({ name, useHook, initial, mutate, next }) => {
+			it('exposes the initial value, then reflects the update (set→read)', () => {
+				const { api, latestValue } = renderComposer({ [name]: useHook });
+
+				expect(latestValue(name)).toEqual(initial);
+
+				act(() => mutate(api));
+
+				expect(latestValue(name)).toEqual(next);
+			});
+
 			it('re-renders its own consumer but not an unrelated one when it changes (granularity)', () => {
 				// attachments is the control slice — it is never the scalar under test
 				const { api, renderCount } = renderComposer({ [name]: useHook, attachments: useComposerAttachments });
@@ -181,6 +200,15 @@ describe('MessageComposer state container', () => {
 			act(() => api.removeAttachment('a'));
 
 			expect((latestValue('attachments') as IShareAttachment[]).map(a => a.path)).toEqual(['b']);
+		});
+
+		it('clear empties the attachments', () => {
+			const { api, latestValue } = renderComposer({ attachments: useComposerAttachments });
+
+			act(() => api.addAttachments([attachment('a'), attachment('b')]));
+			act(() => api.clearAttachments());
+
+			expect(latestValue('attachments')).toEqual([]);
 		});
 
 		// Reverse of the table's granularity check: a list mutation must not re-render scalar consumers.

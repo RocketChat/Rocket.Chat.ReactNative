@@ -65,6 +65,40 @@ const TestWrapper = ({ item, onReactionPress }: { item: FakeItem; onReactionPres
 	</MessageProviders>
 );
 
+it('renders all reactions and AddReaction button', () => {
+	const reactions: IReaction[] = [
+		{ _id: '1', emoji: '👍', usernames: ['john', 'alice'], names: [] },
+		{ _id: '2', emoji: '😂', usernames: ['bob'], names: [] }
+	];
+	const item = buildItem(reactions);
+
+	const { getByTestId } = render(<TestWrapper item={item} onReactionPress={buildOnReactionPress(item)} />);
+
+	expect(getByTestId('message-reaction-👍')).toBeTruthy();
+	expect(getByTestId('message-reaction-😂')).toBeTruthy();
+	expect(getByTestId('message-add-reaction')).toBeTruthy();
+});
+
+it('should render unicode emoji reaction', () => {
+	const reactions = [{ _id: '1', emoji: ':)', usernames: ['john', 'alice'], names: [] }];
+	const item = buildItem(reactions);
+
+	const { getByTestId } = render(<TestWrapper item={item} onReactionPress={buildOnReactionPress(item)} />);
+
+	expect(getByTestId('message-reaction-:)')).toBeTruthy();
+	expect(getByTestId('message-add-reaction')).toBeTruthy();
+});
+
+it('should render custom emoji reaction', () => {
+	const reactions = [{ _id: '1', emoji: ':aaaaa:', usernames: ['john', 'alice'], names: [] }];
+	const item = buildItem(reactions);
+
+	const { getByTestId } = render(<TestWrapper item={item} onReactionPress={buildOnReactionPress(item)} />);
+
+	expect(getByTestId('message-reaction-:aaaaa:')).toBeTruthy();
+	expect(getByTestId('message-add-reaction')).toBeTruthy();
+});
+
 it('should remove reaction', () => {
 	const reactions = [
 		{ _id: '1', emoji: ':thumbsup:', usernames: ['john'], names: [] },

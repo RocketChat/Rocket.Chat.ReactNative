@@ -25,7 +25,9 @@ describe('patchAppliesTo', () => {
 
 	it.each([
 		['JS', 'node_modules/js-base64/base64.js'],
-		['shared C++', 'node_modules/react-native-gesture-handler/common/cpp/Handler.cpp']
+		['a codegen spec', 'node_modules/@react-native-camera-roll/camera-roll/src/NativeCameraRollModule.ts'],
+		['shared C++', 'node_modules/react-native-gesture-handler/common/cpp/Handler.cpp'],
+		['a package manifest', 'node_modules/react-native-modal/package.json']
 	])('applies a patch touching %s to both platforms', (_, patchedPath) => {
 		expect(patchAppliesTo(patchTouching(patchedPath), 'android')).toBe(true);
 		expect(patchAppliesTo(patchTouching(patchedPath), 'ios')).toBe(true);

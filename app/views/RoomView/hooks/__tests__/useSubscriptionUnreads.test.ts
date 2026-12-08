@@ -75,4 +75,10 @@ describe('useSubscriptionUnreads', () => {
 		expect(result.current.tunread).toEqual([]);
 		expect(result.current.isSelfDm).toBe(false);
 	});
+
+	it('falls back to empty unreads without a rid', () => {
+		const { result } = renderHook(() => useSubscriptionUnreads(createRoomStore({ initialRoom: { rid: '', t: '' } }), 'user-1'));
+
+		expect(result.current.tunread).toEqual([]);
+	});
 });

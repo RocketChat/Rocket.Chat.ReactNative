@@ -2,6 +2,22 @@ import { MediaCallLogger } from './MediaCallLogger';
 
 describe('MediaCallLogger', () => {
 	describe('log()', () => {
+		it('writes to console.log when __DEV__ is true', () => {
+			const originalDev = __DEV__;
+			// @ts-expect-error __DEV__ is not writable but we need to test
+			global.__DEV__ = true;
+			const spy = jest.spyOn(console, 'log').mockImplementation();
+
+			const logger = new MediaCallLogger();
+			logger.log('test message');
+
+			expect(spy).toHaveBeenCalledWith('[Media Call] ["test message"]');
+
+			spy.mockRestore();
+			// @ts-expect-error restoring
+			global.__DEV__ = originalDev;
+		});
+
 		it('does NOT write to console.log when __DEV__ is false', () => {
 			const originalDev = __DEV__;
 			// @ts-expect-error __DEV__ is not writable but we need to test
@@ -20,6 +36,22 @@ describe('MediaCallLogger', () => {
 	});
 
 	describe('debug()', () => {
+		it('writes to console.log when __DEV__ is true', () => {
+			const originalDev = __DEV__;
+			// @ts-expect-error __DEV__ is not writable but we need to test
+			global.__DEV__ = true;
+			const spy = jest.spyOn(console, 'log').mockImplementation();
+
+			const logger = new MediaCallLogger();
+			logger.debug('debug message');
+
+			expect(spy).toHaveBeenCalledWith('[Media Call Debug] ["debug message"]');
+
+			spy.mockRestore();
+			// @ts-expect-error restoring
+			global.__DEV__ = originalDev;
+		});
+
 		it('does NOT write to console.log when __DEV__ is false', () => {
 			const originalDev = __DEV__;
 			// @ts-expect-error __DEV__ is not writable but we need to test

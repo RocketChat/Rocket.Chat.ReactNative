@@ -47,4 +47,29 @@ describe('field selector invariant', () => {
 		expect(spy).toHaveBeenLastCalledWith('new');
 		expect(spy).toHaveBeenCalledTimes(2);
 	});
+
+	it('does not re-render when an unrelated field changes', () => {
+		const store = makeRoomStore();
+		const spy = jest.fn();
+
+		const Probe = () => {
+			const topic = useRoomStore(s => ('topic' in s.room ? s.room.topic : undefined));
+			spy(topic);
+			return null;
+		};
+
+		render(
+			<RoomStoreContext.Provider value={store}>
+				<Probe />
+			</RoomStoreContext.Provider>
+		);
+		expect(spy).toHaveBeenCalledTimes(1);
+
+		act(() => {
+			(store.getState().room as typeof subRoom).name = 'renamed';
+			store.setState({ room: store.getState().room });
+		});
+
+		expect(spy).toHaveBeenCalledTimes(1);
+	});
 });

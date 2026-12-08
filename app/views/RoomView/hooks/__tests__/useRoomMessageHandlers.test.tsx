@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react-native';
 import { createStore } from 'zustand';
 
 import { toggleFollowMessage } from '~/lib/services/restApi';
+import { replyBroadcast as replyBroadcastAction } from '~/actions/messages';
 import { getUserSelector } from '~/selectors/login';
 import { type RoomState, type RoomStore } from '~/views/RoomView/definitions';
 import { RoomStoreContext } from '~/views/RoomView/stores/RoomStoreContext';
@@ -57,6 +58,7 @@ const mockSendRoomMessage = jest.fn();
 const mockHideActionSheet = jest.fn();
 
 const mockToggleFollowMessage = toggleFollowMessage as jest.Mock;
+const mockReplyBroadcastAction = replyBroadcastAction as jest.Mock;
 
 const mockUser = { id: 'u1', username: 'user', token: 'tok', showMessageInMainThread: false };
 
@@ -97,10 +99,31 @@ const renderRoomMessageHandlers = (roomStoreOverrides: Partial<RoomState> = {}, 
 	return { result, roomStore };
 };
 
+const renderWithoutStores = () =>
+	renderHook(() =>
+		useRoomMessageHandlers({
+			onThreadPress: mockOnThreadPress,
+			onReactionPress: mockOnReactionPress,
+			sendMessage: jest.fn()
+		})
+	);
+
 describe('useRoomMessageHandlers', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		useAppSelector.mockImplementation((selector: any) => (selector === getUserSelector ? mockUser : undefined));
+	});
+
+	describe('replyBroadcast', () => {
+		it('dispatches the replyBroadcast action for the message', () => {
+			const message = { id: 'msg-1' } as any;
+			const { result } = renderRoomMessageHandlers();
+
+			act(() => result.current.replyBroadcast(message));
+
+			expect(mockReplyBroadcastAction).toHaveBeenCalledWith(message);
+			expect(mockDispatch).toHaveBeenCalledWith({ type: 'REPLY_BROADCAST', payload: message });
+		});
 	});
 
 	describe('toggleFollowThread', () => {
@@ -134,6 +157,22 @@ describe('useRoomMessageHandlers', () => {
 			});
 
 			expect(mockToggleFollowMessage).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('store contexts absent', () => {
+		let consoleErrorSpy: jest.SpyInstance;
+
+		beforeEach(() => {
+			consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+		});
+
+		afterEach(() => {
+			consoleErrorSpy.mockRestore();
+		});
+
+		it('throws when the room store context is absent', () => {
+			expect(() => renderWithoutStores()).toThrow(/must be used within a RoomStoreContext\.Provider/);
 		});
 	});
 });

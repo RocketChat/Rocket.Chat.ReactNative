@@ -100,6 +100,11 @@ describe('Reply', () => {
 		});
 	});
 
+	it('renders the reply with an author/text testID', () => {
+		const { getByTestId } = renderReply({ attachment: { author_name: 'Alice', text: 'Hello' } });
+		expect(getByTestId('reply-Alice-Hello')).toBeTruthy();
+	});
+
 	describe('onPress', () => {
 		it('does nothing when there is neither a title_link nor an author_link', () => {
 			const { getByTestId } = renderReply({ attachment: { author_name: 'Alice', text: 'Hello' } });
@@ -178,6 +183,13 @@ describe('Reply', () => {
 	});
 
 	describe('UrlImage', () => {
+		it('renders the thumbnail image when thumb_url is present', () => {
+			const { getByTestId } = renderReply({
+				attachment: { thumb_url: 'https://open.rocket.chat/thumb.png', author_name: 'Alice', text: 'Hi' }
+			});
+			expect(getByTestId('reply-url-image')).toBeTruthy();
+		});
+
 		it('does not render an image without thumb_url', () => {
 			const { queryByTestId } = renderReply({ attachment: { author_name: 'Alice', text: 'Hi' } });
 			expect(queryByTestId('reply-url-image')).toBeNull();
@@ -200,6 +212,19 @@ describe('Reply', () => {
 			const uri = getByTestId('reply-url-image').props.source.uri as string;
 			expect(uri).toBe('https://evil.example/thumb.png');
 			expect(uri).not.toContain('rc_token');
+		});
+	});
+
+	describe('Fields', () => {
+		it('renders attachment fields when present', () => {
+			const { getByText } = renderReply({
+				attachment: {
+					author_name: 'Alice',
+					text: 'Hi',
+					fields: [{ title: 'Status', value: 'Online', short: true }]
+				}
+			});
+			expect(getByText('Status')).toBeTruthy();
 		});
 	});
 	it('renders the attachment description as the message', () => {

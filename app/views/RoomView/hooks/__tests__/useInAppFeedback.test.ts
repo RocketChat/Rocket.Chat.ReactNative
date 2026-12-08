@@ -44,6 +44,14 @@ describe('useInAppFeedback', () => {
 		expect(mockNotificationAsync).toHaveBeenCalledTimes(1);
 	});
 
+	it('does not fire a haptic when unfocused', () => {
+		mockUseIsFocused.mockReturnValue(false);
+
+		renderHook(() => useInAppFeedback());
+
+		expect(mockNotificationAsync).not.toHaveBeenCalled();
+	});
+
 	it('does not fire a haptic when the slice is empty', () => {
 		mockState.inAppFeedback = {};
 		mockUseIsFocused.mockReturnValue(true);

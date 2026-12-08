@@ -21,6 +21,7 @@ jest.mock('../sdk', () => {
 const sdkMock = sdk as unknown as IMockSdk;
 
 const USER_ID = 'user-id';
+const CLOSED = 3;
 
 describe('socket health against a driver from the shared harness', () => {
 	let driver: IMockSdkDriver;
@@ -44,8 +45,38 @@ describe('socket health against a driver from the shared harness', () => {
 	});
 
 	describe('recoverSocket', () => {
+		it('keeps a socket whose round trip answers', async () => {
+			await expect(recoverSocket()).resolves.toBe('confirmed-alive');
+			expect(reopenNow).not.toHaveBeenCalled();
+		});
+
+		it('runs the round trip with a 2s budget', async () => {
+			await recoverSocket();
+			expect(probe).toHaveBeenCalledWith(2000);
+		});
+
+		it('reopens when the round trip goes unanswered', async () => {
+			probe.mockResolvedValue(false);
+			await expect(recoverSocket()).resolves.toBe('reopened');
+			expect(reopenNow).toHaveBeenCalledTimes(1);
+		});
+
+		it('reopens a known-dead socket without a round trip', async () => {
+			mockConnections[0].readyState = CLOSED;
+			await expect(recoverSocket()).resolves.toBe('reopened');
+			expect(probe).not.toHaveBeenCalled();
+			expect(reopenNow).toHaveBeenCalledTimes(1);
+		});
+
 		it('reports no-socket when the driver handle is missing', async () => {
 			sdkMock.setClient({});
+			await expect(recoverSocket()).resolves.toBe('no-socket');
+			expect(probe).not.toHaveBeenCalled();
+			expect(reopenNow).not.toHaveBeenCalled();
+		});
+
+		it('reports no-socket when there is no client at all', async () => {
+			sdkMock.setClient(null);
 			await expect(recoverSocket()).resolves.toBe('no-socket');
 			expect(probe).not.toHaveBeenCalled();
 			expect(reopenNow).not.toHaveBeenCalled();
@@ -54,6 +85,12 @@ describe('socket health against a driver from the shared harness', () => {
 		it('rejects when the round trip throws', async () => {
 			probe.mockRejectedValue(new Error('round trip failed'));
 			await expect(recoverSocket()).rejects.toThrow('round trip failed');
+		});
+
+		it('rejects when reopening throws', async () => {
+			mockConnections[0].readyState = CLOSED;
+			reopenNow.mockRejectedValue(new Error('reopen failed'));
+			await expect(recoverSocket()).rejects.toThrow('reopen failed');
 		});
 
 		it('shares one in-flight recovery between overlapping callers', async () => {

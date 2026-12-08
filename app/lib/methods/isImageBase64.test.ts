@@ -6,6 +6,7 @@ const base64 =
 
 describe('Test the isImageBase64', () => {
 	it.each([
+		['test', false],
 		['/file-upload/oTQmb2zRCsYF4pdHv/help-image-url.png', false],
 		[base64, true]
 	])('return properly the boolean', (data, res) => {

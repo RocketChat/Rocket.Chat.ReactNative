@@ -16,8 +16,17 @@ jest.mock('~/i18n', () => {
 });
 
 describe('formatStatusExpiry', () => {
+	it('returns undefined for an already-expired timestamp', () => {
+		const past = new Date(Date.now() - 60_000).toISOString();
+		expect(formatStatusExpiry(past)).toBeUndefined();
+	});
+
 	it('returns undefined for an invalid date string', () => {
 		expect(formatStatusExpiry('not-a-date')).toBeUndefined();
+	});
+
+	it('returns undefined when statusExpiresAt is undefined', () => {
+		expect(formatStatusExpiry(undefined)).toBeUndefined();
 	});
 
 	it('returns "Until HH:mm A" for a same-day future timestamp', () => {

@@ -81,8 +81,26 @@ describe('mediaCallsStateSignals', () => {
 		jest.clearAllMocks();
 	});
 
+	it('calls sdk.get with media-calls.stateSignals and the contractId', async () => {
+		mockSdkGet.mockResolvedValueOnce({ signals: [], success: true });
+
+		const result = await mediaCallsStateSignals('device-contract-id-123');
+
+		expect(mockSdkGet).toHaveBeenCalledWith('media-calls.stateSignals', { contractId: 'device-contract-id-123' });
+		expect(result).toEqual({ signals: [], success: true });
+	});
+
 	it('returns empty signals and success false when sdk.get throws', async () => {
 		mockSdkGet.mockRejectedValueOnce(new Error('Network error'));
+
+		const result = await mediaCallsStateSignals('device-id');
+
+		expect(result.signals).toEqual([]);
+		expect(result.success).toBe(false);
+	});
+
+	it('returns empty signals and success false when sdk.get returns an error response', async () => {
+		mockSdkGet.mockResolvedValueOnce({ signals: [], success: false });
 
 		const result = await mediaCallsStateSignals('device-id');
 
@@ -122,6 +140,16 @@ describe('registerPushToken', () => {
 	it('returns early when there is no device push token', async () => {
 		const { registerPushToken, getDeviceToken: getToken } = loadPushTokenApi();
 		getToken.mockReturnValue('');
+
+		await registerPushToken();
+
+		expect(mockSdkPost).not.toHaveBeenCalled();
+	});
+
+	it('does not post a VoIP token without a device push token', async () => {
+		const { registerPushToken, getDeviceToken: getToken, getLastVoipToken: getVoip } = loadPushTokenApi('ios', '8.4.0');
+		getToken.mockReturnValue('');
+		getVoip.mockReturnValue('voip-token');
 
 		await registerPushToken();
 
@@ -224,6 +252,17 @@ describe('registerPushToken', () => {
 
 		const payload = mockSdkPost.mock.calls[0][1] as Record<string, unknown>;
 		expect(Object.prototype.hasOwnProperty.call(payload, 'id')).toBe(false);
+	});
+
+	it('on RC < 8.0 does not send voipToken field even when present', async () => {
+		const { registerPushToken, getDeviceToken: getToken, getLastVoipToken: getVoip } = loadPushTokenApi('ios', '7.5.0');
+		getToken.mockReturnValue('apns-token');
+		getVoip.mockReturnValue('voip-token');
+
+		await registerPushToken();
+
+		const payload = mockSdkPost.mock.calls[0][1] as Record<string, unknown>;
+		expect(Object.prototype.hasOwnProperty.call(payload, 'voipToken')).toBe(false);
 	});
 
 	it('on RC 8.0-8.3 sends id but not voipToken', async () => {

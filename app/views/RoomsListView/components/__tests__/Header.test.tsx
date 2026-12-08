@@ -19,6 +19,12 @@ beforeEach(() => {
 	};
 });
 
+it('shows the server url as the subtitle', () => {
+	render(<RoomsListHeaderView search={jest.fn()} searchEnabled={false} />);
+
+	expect(screen.getByTestId('rooms-list-header-server-subtitle')).toHaveTextContent('open.rocket.chat');
+});
+
 it('shows that it cannot connect when the server version is expired', () => {
 	mockAppState = { ...mockAppState, supportedVersions: { status: 'expired' } };
 

@@ -62,6 +62,19 @@ describe('LoginServices', () => {
 		expect(screen.queryByText('More options')).toBeNull();
 	});
 
+	it('shows expand/collapse button when separator=true and > 3 services, does not show all services', () => {
+		const store = createMockedStore();
+		store.dispatch(setLoginServices(buildServices(5)));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator />
+			</Wrapper>
+		);
+		expect(screen.queryByText('Continue with Facebook')).toBeNull();
+		expect(screen.queryByText('Continue with Linkedin')).toBeNull();
+		expect(screen.getByText('More options')).toBeTruthy();
+	});
+
 	it('uncollapses and shows all services', () => {
 		const store = createMockedStore();
 		store.dispatch(setLoginServices(buildServices(5)));

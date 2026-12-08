@@ -140,6 +140,18 @@ describe('createDirectMessageSubscriptionStub', () => {
 		expect(createMock).not.toHaveBeenCalled();
 	});
 
+	it('skips when redux login user is missing username', async () => {
+		(reduxStore.getState as jest.Mock).mockReturnValue({ login: { user: { id: CURRENT_USER_ID } } });
+
+		await createDirectMessageSubscriptionStub({
+			rid: RID,
+			username: TARGET_USERNAME
+		});
+
+		expect(writeCallback).not.toHaveBeenCalled();
+		expect(createMock).not.toHaveBeenCalled();
+	});
+
 	it('swallows errors thrown by db.write and logs them', async () => {
 		const failure = new Error('write failed');
 		writeCallback.mockRejectedValueOnce(failure);
@@ -154,6 +166,21 @@ describe('createDirectMessageSubscriptionStub', () => {
 		expect(log).toHaveBeenCalledWith(failure);
 	});
 
+	it('swallows errors thrown by getSubscriptionByRoomId and logs them', async () => {
+		const failure = new Error('lookup failed');
+		(getSubscriptionByRoomId as jest.Mock).mockRejectedValueOnce(failure);
+
+		await expect(
+			createDirectMessageSubscriptionStub({
+				rid: RID,
+				username: TARGET_USERNAME
+			})
+		).resolves.toBeUndefined();
+
+		expect(log).toHaveBeenCalledWith(failure);
+		expect(writeCallback).not.toHaveBeenCalled();
+	});
+
 	it('skips when rid is empty', async () => {
 		await createDirectMessageSubscriptionStub({
 			rid: '',
@@ -162,5 +189,28 @@ describe('createDirectMessageSubscriptionStub', () => {
 
 		expect(getSubscriptionByRoomId).not.toHaveBeenCalled();
 		expect(writeCallback).not.toHaveBeenCalled();
+	});
+
+	it('skips when username is empty', async () => {
+		await createDirectMessageSubscriptionStub({
+			rid: RID,
+			username: ''
+		});
+
+		expect(getSubscriptionByRoomId).not.toHaveBeenCalled();
+		expect(writeCallback).not.toHaveBeenCalled();
+	});
+
+	it('still writes a stub when the rid does not contain the current user id (fallback uids)', async () => {
+		const oddRid = 'unrelatedRoomId';
+
+		await createDirectMessageSubscriptionStub({
+			rid: oddRid,
+			username: TARGET_USERNAME
+		});
+
+		expect(collectionWrites).toHaveLength(1);
+		// rid - currentUserId substring removal yields the rid itself when no overlap; we still get a 2-uid array
+		expect(collectionWrites[0].uids).toEqual([CURRENT_USER_ID, oddRid]);
 	});
 });

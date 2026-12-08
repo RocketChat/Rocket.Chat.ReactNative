@@ -14,6 +14,25 @@ describe('UIKitButtonTests', () => {
 		onPressMock.mockClear();
 	});
 
+	test('rendered with correct title', async () => {
+		const { findByText } = render(<UIKitButton {...testProps} />);
+		const buttonTitle = await findByText(testProps.title);
+		expect(buttonTitle).toBeTruthy();
+		expect(buttonTitle.props.children).toEqual(testProps.title);
+	});
+
+	test('find button using accessibilityLabel', () => {
+		const { getByLabelText } = render(<UIKitButton {...testProps} />);
+		const button = getByLabelText(testProps.title);
+		expect(button).toBeTruthy();
+	});
+
+	test('renders secondary variant with the same title', async () => {
+		const { findByText } = render(<UIKitButton {...testProps} type='secondary' />);
+		const buttonTitle = await findByText(testProps.title);
+		expect(buttonTitle).toBeTruthy();
+	});
+
 	test('title not visible while loading', () => {
 		const { queryByText } = render(<UIKitButton {...testProps} loading />);
 		const buttonTitle = queryByText(testProps.title);
@@ -25,5 +44,12 @@ describe('UIKitButtonTests', () => {
 		const button = getByLabelText(testProps.title);
 		fireEvent.press(button);
 		expect(onPressMock).not.toHaveBeenCalled();
+	});
+
+	test('should trigger onPress function on button press', () => {
+		const { getByLabelText } = render(<UIKitButton {...testProps} />);
+		const button = getByLabelText(testProps.title);
+		fireEvent.press(button);
+		expect(onPressMock).toHaveBeenCalled();
 	});
 });

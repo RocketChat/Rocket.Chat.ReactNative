@@ -118,6 +118,55 @@ describe('useJumpToMessage composed entry points', () => {
 		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('message-2', 456);
 	});
 
+	it('opens another Room from a Message URL and hands its target to the destination', async () => {
+		mockGetMessageInfo.mockResolvedValue({ id: 'message-3', rid: 'rid-2' });
+		const { result } = renderNavigation();
+
+		await act(async () => {
+			await result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=message-3');
+		});
+
+		expect(mockGetRoomInfo).toHaveBeenCalledWith('rid-2');
+		expect(mockGoRoom).toHaveBeenCalledWith({ item: { rid: 'rid-2' }, isMasterDetail: false, jumpToMessageId: 'message-3' });
+		expect(mockSendLoadingEvent).toHaveBeenCalledWith({ visible: true, onCancel: expect.any(Function) });
+	});
+
+	it('opens a Thread from a Message URL with its resolved title and target', async () => {
+		mockGetMessageInfo.mockResolvedValue({ id: 'reply-1', rid: 'rid-1', tmid: 'thread-1' });
+		const { result } = renderNavigation();
+
+		await act(async () => {
+			await result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=reply-1');
+		});
+
+		expect(mockFetchThreadName).toHaveBeenCalledWith('rid-1', 'thread-1', 'reply-1', '');
+		expect(mockNavigation.push).toHaveBeenCalledWith('RoomView', {
+			rid: 'rid-1',
+			tmid: 'thread-1',
+			name: 'Thread title',
+			t: 'thread',
+			roomUserId: 'user-1',
+			jumpToMessageId: 'reply-1'
+		});
+	});
+
+	it('opens a Thread from a Thread press with its reply target', async () => {
+		jest.useFakeTimers();
+		const { result } = renderNavigation();
+
+		await act(async () => {
+			result.current.onThreadPress({ id: 'reply-2', tmid: 'thread-2', tmsg: 'known title' } as any);
+			await Promise.resolve();
+		});
+
+		expect(mockNavigation.push).toHaveBeenCalledWith(
+			'RoomView',
+			expect.objectContaining({ tmid: 'thread-2', name: 'Thread title', jumpToMessageId: 'reply-2' })
+		);
+		jest.runOnlyPendingTimers();
+		jest.useRealTimers();
+	});
+
 	it('consumes an initial main-Room route target and allows same-ID reselection after clearing', async () => {
 		mockRouteParams = { jumpToMessageId: 'message-4' };
 		mockGetMessageInfo.mockResolvedValue({ id: 'message-4', rid: 'rid-1' });
@@ -135,6 +184,20 @@ describe('useJumpToMessage composed entry points', () => {
 		expect(mockGetMessageInfo).toHaveBeenCalledTimes(2);
 	});
 
+	it('waits for the current Thread to load before consuming its route target', async () => {
+		mockRouteParams = { jumpToMessageId: 'message-5' };
+		mockGetMessageInfo.mockResolvedValue({ id: 'message-5', rid: 'rid-1', tmid: 'thread-5' });
+		const { result } = renderNavigation({ tmid: 'thread-5' });
+		await flush();
+		expect(mockGetMessageInfo).not.toHaveBeenCalled();
+
+		await act(async () => {
+			result.current.onThreadMessagesLoaded();
+			await Promise.resolve();
+		});
+		expect(mockGetMessageInfo).toHaveBeenCalledWith('message-5');
+	});
+
 	it('does not let readiness from an old Thread release a target for a switched Thread', async () => {
 		mockRouteParams = {};
 		const { result, rerender } = renderNavigation({ tmid: 'thread-old' });
@@ -146,6 +209,16 @@ describe('useJumpToMessage composed entry points', () => {
 		expect(mockGetMessageInfo).not.toHaveBeenCalled();
 		act(() => result.current.onThreadMessagesLoaded());
 		expect(mockGetMessageInfo).toHaveBeenCalledWith('message-6');
+	});
+
+	it('preserves simultaneous initial Message and Thread target effect ordering', async () => {
+		mockRouteParams = { jumpToMessageId: 'message-7', jumpToThreadId: 'thread-7' };
+		mockGetMessageInfo.mockResolvedValue({ id: 'message-7', rid: 'rid-1' });
+		renderNavigation();
+		await flush();
+
+		expect(mockGetMessageInfo).toHaveBeenCalledWith('message-7');
+		expect(mockNavigation.push).toHaveBeenCalledWith('RoomView', expect.objectContaining({ tmid: 'thread-7' }));
 	});
 
 	it('cancels a Message URL while lookup is pending without navigating after a late success', async () => {
@@ -179,6 +252,37 @@ describe('useJumpToMessage composed entry points', () => {
 
 		expect(listRef.current.jumpToMessage).toHaveBeenCalledTimes(1);
 		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('message-new', null);
+	});
+
+	it('cancels while anchor resolution is pending and suppresses List execution', async () => {
+		let resolveAnchor: (value: unknown) => void = () => {};
+		mockGetMessageInfo.mockResolvedValue({ id: 'message-9', rid: 'rid-1' });
+		mockResolveJumpAnchor.mockReturnValue(new Promise(resolve => (resolveAnchor = resolve)));
+		const listRef = makeListRef();
+		listRef.current.isMessageInWindow.mockReturnValue(true);
+		const { result } = renderNavigation({ listContainerRef: listRef });
+		const pending = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=message-9');
+		await flush();
+		const onCancel = mockSendLoadingEvent.mock.calls[0][0].onCancel;
+		onCancel();
+		resolveAnchor(null);
+		await act(async () => await pending);
+		expect(listRef.current.jumpToMessage).not.toHaveBeenCalled();
+	});
+
+	it('settles local loading after List completion and preserves the Fabric delay', async () => {
+		jest.useFakeTimers();
+		mockGetMessageInfo.mockResolvedValue({ id: 'message-10', rid: 'rid-1' });
+		const listRef = makeListRef();
+		const { result } = renderNavigation({ listContainerRef: listRef });
+		const pending = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=message-10');
+		await act(async () => await Promise.resolve());
+		expect(listRef.current.jumpToMessage).not.toHaveBeenCalled();
+		jest.advanceTimersByTime(100);
+		await act(async () => await pending);
+		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('message-10', null);
+		expect(mockSendLoadingEvent).toHaveBeenLastCalledWith({ visible: false });
+		jest.useRealTimers();
 	});
 
 	it('reports missing Messages and rejected navigation through the existing loading and error paths', async () => {
@@ -216,6 +320,25 @@ describe('useJumpToMessage composed entry points', () => {
 		expect(mockNavigation.push).toHaveBeenCalledWith('RoomView', expect.objectContaining({ name: 'E2E_Key_Error' }));
 	});
 
+	it('keeps overlapping cross-Room lookups observable when the older Room resolves late', async () => {
+		let resolveOldRoom: (value: unknown) => void = () => {};
+		mockGetMessageInfo.mockResolvedValueOnce({ id: 'old', rid: 'rid-old' }).mockResolvedValueOnce({ id: 'new', rid: 'rid-new' });
+		mockGetRoomInfo
+			.mockReturnValueOnce(new Promise(resolve => (resolveOldRoom = resolve)))
+			.mockResolvedValueOnce({ rid: 'rid-new' });
+		const { result } = renderNavigation();
+
+		const oldJump = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=old');
+		await flush();
+		const newJump = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=new');
+		await flush();
+		await act(async () => await newJump);
+		resolveOldRoom({ rid: 'rid-old' });
+		await act(async () => await oldJump);
+
+		expect(mockGoRoom).toHaveBeenCalledTimes(2);
+	});
+
 	it('keeps overlapping Thread-name lookups observable when the older title resolves late', async () => {
 		let resolveOldName: (value: string) => void = () => {};
 		mockGetMessageInfo
@@ -235,6 +358,22 @@ describe('useJumpToMessage composed entry points', () => {
 		await act(async () => await oldJump);
 
 		expect(mockNavigation.push).toHaveBeenCalledTimes(2);
+	});
+
+	it('allows an older jump failure after a newer jump has started at the existing boundary', async () => {
+		let rejectOld: (error: unknown) => void = () => {};
+		mockGetMessageInfo
+			.mockReturnValueOnce(new Promise((_, reject) => (rejectOld = reject)))
+			.mockResolvedValueOnce({ id: 'new', rid: 'rid-1' });
+		const listRef = makeListRef();
+		const { result } = renderNavigation({ listContainerRef: listRef });
+
+		const oldJump = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=old');
+		const newJump = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=new');
+		rejectOld(new Error('old failed'));
+		await act(async () => await oldJump);
+		await act(async () => await newJump);
+		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('new', null);
 	});
 
 	it('does not deduplicate Thread presses through an identity stub: the real debounce admits only the leading press', async () => {
@@ -265,6 +404,33 @@ describe('useJumpToMessage composed entry points', () => {
 		await act(async () => await jump);
 	});
 
+	it('keeps an older ordinary dismissal timer able to hide newer loading', async () => {
+		jest.useFakeTimers();
+		let resolveMessage: (value: unknown) => void = () => {};
+		mockGetMessageInfo.mockReturnValue(new Promise(resolve => (resolveMessage = resolve)));
+		mockFetchThreadName.mockResolvedValue('ordinary title');
+		const { result } = renderNavigation();
+
+		await act(async () => {
+			result.current.onThreadPress({ tmid: 'ordinary-thread' } as any);
+			await Promise.resolve();
+		});
+		await flush();
+		const loadingBeforeJump = mockSendLoadingEvent.mock.calls.length;
+		const jump = result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=newer');
+		await act(async () => await Promise.resolve());
+		expect(mockSendLoadingEvent.mock.calls.length).toBeGreaterThan(loadingBeforeJump);
+		jest.advanceTimersByTime(199);
+		const beforeDismissal = mockSendLoadingEvent.mock.calls.length;
+		jest.runOnlyPendingTimers();
+		expect(mockSendLoadingEvent.mock.calls.length).toBeGreaterThan(beforeDismissal);
+		resolveMessage({ id: 'newer', rid: 'rid-1' });
+		await flush();
+		jest.advanceTimersByTime(100);
+		await act(async () => await jump);
+		jest.runOnlyPendingTimers();
+	});
+
 	it('settles loading when List completion rejects after navigation has begun', async () => {
 		const listRef = makeListRef();
 		const listError = new Error('list failed');
@@ -276,6 +442,29 @@ describe('useJumpToMessage composed entry points', () => {
 		expect(mockSendLoadingEvent).toHaveBeenLastCalledWith({ visible: false });
 	});
 
+	it('hands a cross-Room target to a destination navigation instance and settles there', async () => {
+		jest.useFakeTimers();
+		mockGetMessageInfo.mockResolvedValue({ id: 'handoff', rid: 'rid-destination' });
+		mockGetRoomInfo.mockResolvedValue({ rid: 'rid-destination' });
+		const source = renderNavigation({ rid: 'rid-source' });
+		await act(async () => await source.result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=handoff'));
+		const target = mockGoRoom.mock.calls[0][0].jumpToMessageId;
+
+		mockRouteParams = { jumpToMessageId: target };
+		mockGetMessageInfo.mockResolvedValue({ id: target, rid: 'rid-destination' });
+		const destinationList = makeListRef();
+		destinationList.current.isMessageInWindow.mockReturnValue(true);
+		const destination = renderNavigation({ rid: 'rid-destination', listContainerRef: destinationList });
+		await flush();
+		await act(async () => await jest.advanceTimersByTimeAsync(100));
+
+		expect(mockGetMessageInfo).toHaveBeenCalledWith('handoff');
+		expect(destinationList.current.jumpToMessage).toHaveBeenCalledWith('handoff', null);
+		expect(mockSendLoadingEvent).toHaveBeenLastCalledWith({ visible: false });
+		destination.unmount();
+		jest.useRealTimers();
+	});
+
 	it('uses the existing Thread-to-main destination rules for plain and other-parent Messages', async () => {
 		mockGetMessageInfo.mockResolvedValueOnce({ id: 'plain-main', rid: 'rid-1', replies: undefined });
 		mockGetMessageInfo.mockResolvedValueOnce({ id: 'other-parent', rid: 'rid-1', replies: ['reply'] });
@@ -284,6 +473,16 @@ describe('useJumpToMessage composed entry points', () => {
 		await act(async () => await result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=plain-main'));
 		await act(async () => await result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=other-parent'));
 		expect(mockGoRoom).toHaveBeenCalledTimes(2);
+	});
+
+	it('jumps in place when the target is the current Thread Parent', async () => {
+		const listRef = makeListRef();
+		mockGetMessageInfo.mockResolvedValue({ id: 'current-thread', rid: 'rid-1', replies: ['reply'] });
+		const { result } = renderNavigation({ t: 'thread', tmid: 'current-thread', listContainerRef: listRef });
+
+		await act(async () => await result.current.jumpToMessageByUrl('https://open.rocket.chat/room?msg=current-thread'));
+		expect(mockNavigation.push).not.toHaveBeenCalled();
+		expect(listRef.current.jumpToMessage).toHaveBeenCalledWith('current-thread', null);
 	});
 
 	it('forwards Master-Detail mode while opening another Room', async () => {

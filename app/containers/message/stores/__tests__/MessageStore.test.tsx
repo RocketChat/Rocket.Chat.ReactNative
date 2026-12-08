@@ -12,12 +12,18 @@ import openLink from '~/lib/methods/helpers/openLink';
 import { MessageRoomProvider, type MessageRoomState } from '../MessageRoomStore';
 import {
 	MessageProvider,
+	useAvatar,
+	useBlocks,
+	useContentData,
+	useDiscussion,
+	useIsEdited,
 	useIsEncrypted,
 	useIsInfoMessage,
 	useMessageAuthor,
 	useMessageField,
 	useMessageGrouping,
 	useMessageIgnored,
+	useMessageHeaderMeta,
 	useMessageItem,
 	useMessageLongPress,
 	useMessagePress,
@@ -27,7 +33,9 @@ import {
 	useMessageTouchable,
 	useOnLinkPress,
 	useReactions,
+	useRepliedThreadData,
 	useRevealIgnored,
+	useThreadData,
 	useThreadPosition,
 	useTranslateLanguage,
 	useUrls
@@ -195,6 +203,15 @@ const renderMessageHook = <T,>(
 
 describe('MessageStore', () => {
 	describe('field hooks', () => {
+		it('return the current field values', () => {
+			const model = buildFakeModel();
+			const { latestValue } = renderMessage(model, { reactions: useReactions, urls: useUrls, author: useMessageAuthor });
+
+			expect(latestValue('reactions')).toBe(model.reactions);
+			expect(latestValue('urls')).toBe(model.urls);
+			expect(latestValue('author')).toEqual({ u: model.u, alias: model.alias, role: model.role });
+		});
+
 		it('return the new value after a model mutation followed by an experimentalSubscribe emit', () => {
 			const model = buildFakeModel();
 			const { latestValue } = renderMessage(model, { urls: useUrls });
@@ -205,6 +222,16 @@ describe('MessageStore', () => {
 			});
 
 			expect(latestValue('urls')).toEqual([{ url: 'https://rocket.chat' }]);
+		});
+
+		it('does not throw and returns current values for a plain object without experimentalSubscribe', () => {
+			const plainItem = {
+				id: 'rest-1',
+				msg: 'Plain REST message',
+				reactions: [{ emoji: '👍', usernames: ['alice'] }]
+			} as unknown as TAnyMessageModel;
+
+			expect(() => renderMessage(plainItem, { reactions: useReactions })).not.toThrow();
 		});
 
 		it('reflects an item identity change', () => {
@@ -234,6 +261,56 @@ describe('MessageStore', () => {
 
 			expect(renderCount('item')).toBe(baseline);
 			expect(latestValue('item')).toBe(model);
+		});
+	});
+
+	describe('domain hooks', () => {
+		it('useBlocks selects blocks and id', () => {
+			const model = buildFakeModel({ blocks: [{ type: 'divider', appId: 'app-1' }] });
+			const { latestValue } = renderMessage(model, { blocks: useBlocks });
+			expect(latestValue('blocks')).toEqual({ blocks: model.blocks, id: model.id });
+		});
+
+		it('useDiscussion selects dcount and dlm', () => {
+			const model = buildFakeModel({ msg: 'discuss', dcount: 2, dlm: new Date('2024-01-01') });
+			const { latestValue } = renderMessage(model, { discussion: useDiscussion });
+			expect(latestValue('discussion')).toEqual({ dcount: model.dcount, dlm: model.dlm });
+		});
+
+		it('useThreadData selects tcount, tlm, tmid and id', () => {
+			const model = buildFakeModel({ tmid: 't1', tcount: 3, tlm: new Date('2024-01-02') });
+			const { latestValue } = renderMessage(model, { thread: useThreadData });
+			expect(latestValue('thread')).toEqual({
+				tcount: model.tcount,
+				tlm: model.tlm,
+				tmid: model.tmid,
+				id: model.id
+			});
+		});
+
+		it('useRepliedThreadData selects tmid, tmsg and id', () => {
+			const model = buildFakeModel({ tmid: 't1', tmsg: 'replied' });
+			const { latestValue } = renderMessage(model, { repliedThread: useRepliedThreadData });
+			expect(latestValue('repliedThread')).toEqual({ tmid: model.tmid, tmsg: model.tmsg, id: model.id });
+		});
+
+		it('useAvatar selects avatar and emoji', () => {
+			const model = buildFakeModel({ avatar: 'avatar.png', emoji: ':smile:' });
+			const { latestValue } = renderMessage(model, { avatar: useAvatar });
+			expect(latestValue('avatar')).toEqual({ avatar: model.avatar, emoji: model.emoji });
+		});
+
+		it('useContentData selects the raw content fields', () => {
+			const model = buildFakeModel();
+			const { latestValue } = renderMessage(model, { content: useContentData });
+			expect(latestValue('content')).toEqual({
+				md: model.md,
+				mentions: model.mentions,
+				channels: model.channels,
+				comment: model.comment,
+				attachments: model.attachments,
+				t: model.t
+			});
 		});
 	});
 
@@ -300,6 +377,12 @@ describe('MessageStore', () => {
 	});
 
 	describe('derived hooks', () => {
+		it('useMessageStatus returns hasError false and isTemp false for a normal model', () => {
+			const model = buildFakeModel();
+			const { latest } = renderDerived(model, useMessageStatus);
+			expect(latest()).toEqual({ hasError: false, isTemp: false });
+		});
+
 		it('useMessageStatus returns hasError true and isTemp true for an ERROR status model', () => {
 			const model = buildFakeModel({ status: messagesStatus.ERROR });
 			const { latest } = renderDerived(model, useMessageStatus);
@@ -339,6 +422,24 @@ describe('MessageStore', () => {
 		it('useIsInfoMessage returns true for an info message', () => {
 			const model = buildFakeModel({ t: 'room_changed_topic' });
 			const { latest } = renderDerived(model, useIsInfoMessage);
+			expect(latest()).toBe(true);
+		});
+
+		it('useIsInfoMessage returns false for a default text message', () => {
+			const model = buildFakeModel();
+			const { latest } = renderDerived(model, useIsInfoMessage);
+			expect(latest()).toBe(false);
+		});
+
+		it('useIsEdited returns false for a default model', () => {
+			const model = buildFakeModel();
+			const { latest } = renderDerived(model, useIsEdited);
+			expect(latest()).toBe(false);
+		});
+
+		it('useIsEdited returns true for a model with editedBy', () => {
+			const model = buildFakeModel({ editedBy: { _id: 'u2', username: 'bob' } });
+			const { latest } = renderDerived(model, useIsEdited);
 			expect(latest()).toBe(true);
 		});
 
@@ -490,6 +591,31 @@ describe('MessageStore', () => {
 			expect(latest()).toBe(true);
 		});
 
+		it('useMessageText returns the raw message when there is no auto-translation', () => {
+			const model = buildFakeModel();
+			const { latest } = renderDerived(model, useMessageText);
+			expect(latest()).toEqual({ messageText: model.msg, isTranslated: false });
+		});
+
+		it('useMessageText returns the translated message when auto-translate conditions are met', () => {
+			const model = buildFakeModel({
+				autoTranslate: true,
+				translations: [{ _id: 't1', language: 'pt-BR', value: 'Olá mundo' }],
+				u: { _id: 'u2', username: 'bob' }
+			});
+			const { latest } = renderDerived(model, useMessageText, {
+				config: { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' }
+			});
+			expect(latest()).toEqual({ messageText: 'Olá mundo', isTranslated: true });
+		});
+
+		it('useMessageHeaderMeta returns ts, unread, pinned and t', () => {
+			const ts = new Date('2024-01-01T10:00:00Z');
+			const model = buildFakeModel({ ts, unread: true, pinned: true, t: 'room_changed_topic' });
+			const { latest } = renderDerived(model, useMessageHeaderMeta);
+			expect(latest()).toEqual({ ts: model.ts, unread: model.unread, pinned: model.pinned, t: model.t });
+		});
+
 		it('useMessageSeparators returns a date separator and no unread separator for the first message with no lastSeen', () => {
 			const ts = new Date('2024-01-01T10:00:00Z');
 			const model = buildFakeModel({ ts });
@@ -598,9 +724,45 @@ describe('MessageStore', () => {
 			};
 			expect(() => render(<Probe />)).toThrow('Message hooks must be used within a MessageProvider');
 		});
+
+		it('useMessageField throws', () => {
+			const Probe = () => {
+				useReactions();
+				return null;
+			};
+			expect(() => render(<Probe />)).toThrow('Message hooks must be used within a MessageProvider');
+		});
 	});
 
 	describe('ignored messages', () => {
+		it('useMessageIgnored reflects the isIgnored seed', () => {
+			const model = buildFakeModel();
+			const ignoredSpy = jest.fn();
+			const notIgnoredSpy = jest.fn();
+			const IgnoredProbe = () => {
+				ignoredSpy(useMessageIgnored());
+				return null;
+			};
+			const NotIgnoredProbe = () => {
+				notIgnoredSpy(useMessageIgnored());
+				return null;
+			};
+
+			render(
+				<MessageProvider item={model} isIgnored>
+					<IgnoredProbe />
+				</MessageProvider>
+			);
+			render(
+				<MessageProvider item={model}>
+					<NotIgnoredProbe />
+				</MessageProvider>
+			);
+
+			expect(ignoredSpy).toHaveBeenLastCalledWith(true);
+			expect(notIgnoredSpy).toHaveBeenLastCalledWith(false);
+		});
+
 		it('revealIgnored flips useMessageIgnored to false and stays revealed across re-renders', () => {
 			const model = buildFakeModel();
 			const spy = jest.fn();
@@ -766,8 +928,39 @@ describe('MessageStore', () => {
 			expect(onLongPress).toHaveBeenCalledWith(model);
 		});
 
+		it('does not fire onLongPress for an info message', () => {
+			const model = buildFakeModel({ t: 'room_changed_topic' });
+			const onLongPress = jest.fn();
+			const { result } = renderMessageHook(useMessageLongPress, model, { onLongPress });
+
+			act(() => result.current());
+
+			expect(onLongPress).not.toHaveBeenCalled();
+		});
+
 		it('does not fire onLongPress for an encrypted message', () => {
 			const model = buildFakeModel({ t: E2E_MESSAGE_TYPE, e2e: 'pending' });
+			const onLongPress = jest.fn();
+			const { result } = renderMessageHook(useMessageLongPress, model, { onLongPress });
+
+			act(() => result.current());
+
+			expect(onLongPress).not.toHaveBeenCalled();
+		});
+
+		// See useMessageTouchable above: this suppression is new vs the pre-refactor guard.
+		it('does not fire onLongPress on a temp (sending) message', () => {
+			const model = buildFakeModel({ status: messagesStatus.TEMP });
+			const onLongPress = jest.fn();
+			const { result } = renderMessageHook(useMessageLongPress, model, { onLongPress });
+
+			act(() => result.current());
+
+			expect(onLongPress).not.toHaveBeenCalled();
+		});
+
+		it('does not fire onLongPress on a jitsi_call_started message', () => {
+			const model = buildFakeModel({ t: 'jitsi_call_started' });
 			const onLongPress = jest.fn();
 			const { result } = renderMessageHook(useMessageLongPress, model, { onLongPress });
 

@@ -30,6 +30,13 @@ describe('getLocalAnchorTs', () => {
 		jest.clearAllMocks();
 	});
 
+	it('queries the messages collection', async () => {
+		const { query } = mockQuery([]);
+		await getLocalAnchorTs('ROOM_ID', new Date('2024-01-01'));
+		expect(mockDbGet).toHaveBeenCalledWith('messages');
+		expect(query).toHaveBeenCalled();
+	});
+
 	it('builds the correct query clause shape', async () => {
 		const rid = 'ROOM_A';
 		const targetTs = new Date('2024-06-01T12:00:00.000Z');
@@ -56,5 +63,12 @@ describe('getLocalAnchorTs', () => {
 		mockQuery([]);
 		const result = await getLocalAnchorTs('ROOM_ID', new Date('2024-01-01'));
 		expect(result).toBeNull();
+	});
+
+	it('accepts a numeric ts and still resolves the loader bound', async () => {
+		const loaderTs = 1_700_000_050_000;
+		mockQuery([{ id: 'loader', t: 'load_next_chunk', ts: loaderTs }]);
+		const result = await getLocalAnchorTs('ROOM_ID', 1_700_000_000_000);
+		expect(result).toBe(loaderTs);
 	});
 });

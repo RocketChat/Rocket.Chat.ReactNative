@@ -65,6 +65,16 @@ describe('RoomItemContainer', () => {
 		expect(getByText('renamed:read:0')).toBeTruthy();
 	});
 
+	it('reflects an unread count change while the row stays unread', () => {
+		const { record, changes } = createRecord();
+		const { getByText } = renderRow(record);
+
+		record.unread = 4;
+		act(() => changes.next());
+
+		expect(getByText('general:unread:4')).toBeTruthy();
+	});
+
 	it('unsubscribes from the record on unmount', () => {
 		const { record, changes } = createRecord();
 		const { unmount } = renderRow(record);

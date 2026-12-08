@@ -7,6 +7,7 @@ import { toggleFollowThread } from '~/lib/methods/toggleFollowThread';
 import { returnLivechat } from '~/lib/services/restApi';
 import { type RoomStore } from '~/views/RoomView/definitions';
 import { closeLivechat } from '~/views/RoomView/services/closeLivechat';
+import { placeLivechatOnHold } from '~/views/RoomView/services/placeLivechatOnHold';
 import { useOmnichannelActions, useRoomActions, useRoomHeaderMode, useThreadActions } from '../useRoomHeaderActions';
 
 const mockNavigation = { navigate: jest.fn(), push: jest.fn() };
@@ -152,6 +153,16 @@ describe('useRoomHeaderActions', () => {
 	});
 
 	describe('room', () => {
+		it('shows only the more menu, holding search, when nothing else is present', () => {
+			const actions = renderRoomActions();
+			const menu = moreMenuOf(actions);
+
+			expect(labelsOf(actions)).toEqual(['More']);
+			expect(labelsOf(menu)).toEqual(['Search messages']);
+			menu[0].onPress();
+			expect(mockGoSearchView).toHaveBeenCalled();
+		});
+
 		it('keeps threads in the bar and moves every other action into the more menu', () => {
 			mockButtonsData = {
 				...mockButtonsData,
@@ -342,6 +353,14 @@ describe('useRoomHeaderActions', () => {
 			return actions[0].menu ?? [];
 		};
 
+		it('shows a single more menu that logs when opened', () => {
+			const [more] = renderOmnichannelActions();
+
+			expect(more).toMatchObject({ label: 'More', icon: 'kebab', testID: 'room-view-header-omnichannel-kebab' });
+			more.onPress?.();
+			expect(logEvent).toHaveBeenCalledWith(events.ROOM_SHOW_MORE_ACTIONS);
+		});
+
 		it('offers only the destructive close option when no capability is granted', () => {
 			const menu = menuOf();
 
@@ -360,17 +379,25 @@ describe('useRoomHeaderActions', () => {
 			expect(menu.map(item => item.icon)).toEqual(['pause', 'chat-forward', 'move-to-the-queue', 'chat-close']);
 		});
 
-		it.each([[true, ['ModalStackNavigator', { screen: 'ForwardLivechatView', params: { rid: 'rid-1' } }]]])(
-			'navigates to the forward screen (master-detail: %s)',
-			(isMasterDetail, expected) => {
-				mockIsMasterDetail = isMasterDetail;
-				mockRoomState = { ...mockRoomState, canForwardGuest: true };
+		it('places the chat on hold through the service', () => {
+			mockCanPlaceLivechatOnHold = true;
 
-				menuOf()[0].onPress();
+			menuOf()[0].onPress();
 
-				expect(mockNavigation.navigate).toHaveBeenCalledWith(...expected);
-			}
-		);
+			expect(placeLivechatOnHold).toHaveBeenCalledWith({ rid: 'rid-1', navigation: mockNavigation });
+		});
+
+		it.each([
+			[false, ['ForwardLivechatView', { rid: 'rid-1' }]],
+			[true, ['ModalStackNavigator', { screen: 'ForwardLivechatView', params: { rid: 'rid-1' } }]]
+		])('navigates to the forward screen (master-detail: %s)', (isMasterDetail, expected) => {
+			mockIsMasterDetail = isMasterDetail;
+			mockRoomState = { ...mockRoomState, canForwardGuest: true };
+
+			menuOf()[0].onPress();
+
+			expect(mockNavigation.navigate).toHaveBeenCalledWith(...expected);
+		});
 
 		it('returns the inquiry only after the confirmation is accepted', async () => {
 			mockCanReturnQueue = true;

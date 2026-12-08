@@ -53,6 +53,12 @@ it('sets the title before the room icon is ready and adds the icon when it loads
 	expect(latestOptions().headerTitle).toBe('Shown');
 });
 
+it('shows plain topic text and the room icon', async () => {
+	renderHook(() => useNativeRoomHeader(fields, undefined, undefined, jest.fn()));
+	await waitFor(() => expect(latestOptions().headerTitleImageSource?.uri).toBe('channel-public:title'));
+	expect(latestOptions()).toMatchObject({ headerTitle: 'Room', headerSubtitle: 'Topic', headerSubtitleImageSource: undefined });
+});
+
 it('keeps the parent subtitle and moves its icon below the Thread title while users type', async () => {
 	mockState.usersTyping = ['Alice'];
 	renderHook(() =>
@@ -99,6 +105,14 @@ it('uses supported Omnichannel app images and falls back to the glyph for SVG ic
 	await waitFor(() => expect(latestOptions().headerTitleImageSource?.uri).toBe('omnichannel:offline'));
 	expect(getSize).not.toHaveBeenCalled();
 	getSize.mockRestore();
+});
+
+it('opens room actions when the title is pressed', async () => {
+	const onTitlePress = jest.fn();
+	renderHook(() => useNativeRoomHeader(fields, undefined, undefined, onTitlePress));
+	await waitFor(() => expect(latestOptions().onHeaderTitlePress).toBeInstanceOf(Function));
+	latestOptions().onHeaderTitlePress({ nativeEvent: {} });
+	expect(onTitlePress).toHaveBeenCalledWith();
 });
 
 it('does not make the title pressable for invite subscriptions', async () => {

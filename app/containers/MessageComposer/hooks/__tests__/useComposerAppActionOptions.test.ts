@@ -38,6 +38,10 @@ describe('useComposerAppActionOptions', () => {
 		mockRid = 'rid-1';
 	});
 
+	it('returns nothing when no app registered any action', () => {
+		expect(renderOptions()).toEqual([]);
+	});
+
 	it('returns nothing outside a room', () => {
 		mockItems = [item('translate')];
 		mockRid = undefined;
