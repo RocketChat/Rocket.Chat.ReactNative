@@ -6,6 +6,22 @@ import { hasFileMessage, waitForFileMessage } from '../fileMessage';
 const mockCounts: Record<string, Subject<number>> = {};
 const mockStoredCounts: Record<string, number> = {};
 const mockQueries: { table: string; conditions: unknown[] }[] = [];
+const mockConnection = { connected: true, listeners: new Set<() => void>() };
+
+jest.mock('~/lib/store/auxStore', () => ({
+	store: {
+		getState: () => ({ meteor: { connected: mockConnection.connected } }),
+		subscribe: (listener: () => void) => {
+			mockConnection.listeners.add(listener);
+			return () => mockConnection.listeners.delete(listener);
+		}
+	}
+}));
+
+const setConnected = (connected: boolean) => {
+	mockConnection.connected = connected;
+	mockConnection.listeners.forEach(listener => listener());
+};
 
 jest.mock('@nozbe/watermelondb', () => ({
 	Q: {
@@ -36,6 +52,8 @@ describe('waitForFileMessage', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 		mockQueries.length = 0;
+		mockConnection.connected = true;
+		mockConnection.listeners.clear();
 		mockCounts.messages = new Subject<number>();
 		mockCounts.thread_messages = new Subject<number>();
 	});
@@ -83,6 +101,46 @@ describe('waitForFileMessage', () => {
 
 	it('resolves false after five seconds when the message never arrives', async () => {
 		const waiting = waitForFileMessage(db, { rid: 'rid1', fileId: 'file-id' });
+
+		jest.advanceTimersByTime(4999);
+		expect(await isSettled(waiting)).toBe(false);
+		jest.advanceTimersByTime(1);
+
+		await expect(waiting).resolves.toBe(false);
+	});
+
+	it('keeps waiting while the app is not connected, and gives up five seconds after it connects', async () => {
+		setConnected(false);
+		const waiting = waitForFileMessage(db, { rid: 'rid1', fileId: 'file-id' });
+
+		jest.advanceTimersByTime(60000);
+		expect(await isSettled(waiting)).toBe(false);
+		setConnected(true);
+		jest.advanceTimersByTime(4999);
+		expect(await isSettled(waiting)).toBe(false);
+		jest.advanceTimersByTime(1);
+
+		await expect(waiting).resolves.toBe(false);
+	});
+
+	it('resolves true when the message arrives after the app connects again', async () => {
+		setConnected(false);
+		const waiting = waitForFileMessage(db, { rid: 'rid1', fileId: 'file-id' });
+		jest.advanceTimersByTime(60000);
+
+		setConnected(true);
+		jest.advanceTimersByTime(2000);
+		mockCounts.messages.next(1);
+
+		await expect(waiting).resolves.toBe(true);
+	});
+
+	it('starts the five seconds again when the connection drops during the wait', async () => {
+		const waiting = waitForFileMessage(db, { rid: 'rid1', fileId: 'file-id' });
+		jest.advanceTimersByTime(3000);
+		setConnected(false);
+		jest.advanceTimersByTime(10000);
+		setConnected(true);
 
 		jest.advanceTimersByTime(4999);
 		expect(await isSettled(waiting)).toBe(false);

@@ -1,6 +1,8 @@
 import { type Database, Q } from '@nozbe/watermelondb';
-import { firstValueFrom, merge, timer } from 'rxjs';
-import { filter, map } from 'rxjs/operators';
+import { EMPTY, Observable, firstValueFrom, merge, timer } from 'rxjs';
+import { distinctUntilChanged, filter, map, switchMap } from 'rxjs/operators';
+
+import { store } from '~/lib/store/auxStore';
 
 const FILE_MESSAGE_WAIT_MS = 5000;
 
@@ -17,6 +19,15 @@ const queryFileMessages = (db: Database, { rid, tmid, fileId }: IFileMessageQuer
 	queryFileMessagesIn(db, 'messages', rid, fileId),
 	...(tmid ? [queryFileMessagesIn(db, 'thread_messages', tmid, fileId)] : [])
 ];
+
+const observeConnected = () =>
+	new Observable<boolean>(subscriber => {
+		subscriber.next(store.getState().meteor.connected);
+		return store.subscribe(() => subscriber.next(store.getState().meteor.connected));
+	}).pipe(distinctUntilChanged());
+
+const waitWhileConnected = (milliseconds: number) =>
+	observeConnected().pipe(switchMap(connected => (connected ? timer(milliseconds) : EMPTY)));
 
 export const hasFileMessage = async (db: Database, query: IFileMessageQuery): Promise<boolean> => {
 	const counts = await Promise.all(queryFileMessages(db, query).map(fileMessages => fileMessages.fetchCount()));
@@ -36,5 +47,5 @@ export const waitForFileMessage = (
 		filter(count => count > 0),
 		map(() => true)
 	);
-	return firstValueFrom(merge(stored, timer(FILE_MESSAGE_WAIT_MS).pipe(map(() => false))));
+	return firstValueFrom(merge(stored, waitWhileConnected(FILE_MESSAGE_WAIT_MS).pipe(map(() => false))));
 };
