@@ -46,6 +46,59 @@ describe('NewMessageView Item', () => {
 		mockUseMediaCallPermission.mockReturnValue(true);
 	});
 
+	it('should render correctly', () => {
+		const { getByTestId } = render(
+			<Wrapper>
+				<Item userId='user123' name='John Doe' username='john.doe' onPress={() => {}} testID='new-message-view-item-john.doe' />
+			</Wrapper>
+		);
+		expect(getByTestId('new-message-view-item-john.doe')).toBeTruthy();
+	});
+
+	it('should display the name', () => {
+		const { getByText } = render(
+			<Wrapper>
+				<Item userId='user123' name='John Doe' username='john.doe' onPress={() => {}} testID='new-message-view-item-john.doe' />
+			</Wrapper>
+		);
+		expect(getByText('John Doe')).toBeTruthy();
+	});
+
+	it('should call onPress when main item is pressed', () => {
+		const onPressMock = jest.fn();
+		const { getByTestId } = render(
+			<Wrapper>
+				<Item
+					userId='user123'
+					name='John Doe'
+					username='john.doe'
+					onPress={onPressMock}
+					testID='new-message-view-item-john.doe'
+				/>
+			</Wrapper>
+		);
+		fireEvent.press(getByTestId('new-message-view-item-john.doe'));
+		expect(onPressMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('should call onLongPress when main item is long pressed', () => {
+		const onLongPressMock = jest.fn();
+		const { getByTestId } = render(
+			<Wrapper>
+				<Item
+					userId='user123'
+					name='John Doe'
+					username='john.doe'
+					onPress={() => {}}
+					onLongPress={onLongPressMock}
+					testID='new-message-view-item-john.doe'
+				/>
+			</Wrapper>
+		);
+		fireEvent(getByTestId('new-message-view-item-john.doe'), 'longPress');
+		expect(onLongPressMock).toHaveBeenCalledTimes(1);
+	});
+
 	it('should render call button and open new media call flow when hasMediaCallPermission is true', () => {
 		mockUseMediaCallPermission.mockReturnValue(true);
 		const { getByTestId } = render(
@@ -87,6 +140,15 @@ describe('NewMessageView Item', () => {
 		fireEvent.press(getByTestId('new-message-view-item-john.doe-call'));
 		expect(mockSetSelectedPeer).not.toHaveBeenCalled();
 		expect(mockShowActionSheetRef).not.toHaveBeenCalled();
+	});
+
+	it('should have correct accessibility label', () => {
+		const { getByTestId } = render(
+			<Wrapper>
+				<Item userId='user123' name='John Doe' username='john.doe' onPress={() => {}} testID='new-message-view-item-john.doe' />
+			</Wrapper>
+		);
+		expect(getByTestId('new-message-view-item-john.doe')).toHaveAccessibleName('John Doe');
 	});
 
 	it('should not render call button when userId matches the logged-in user id (self-DM / Saved Messages)', () => {
