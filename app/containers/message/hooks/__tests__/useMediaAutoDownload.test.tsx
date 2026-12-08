@@ -220,6 +220,28 @@ describe('useMediaAutoDownload', () => {
 			);
 		});
 
+		it('ignores a download that finishes after the attachment was replaced with another file', async () => {
+			let finishFirstDownload = (_uri: string) => {};
+			mockDownloadMediaFile.mockImplementationOnce(
+				() =>
+					new Promise<string>(resolve => {
+						finishFirstDownload = resolve;
+					})
+			);
+			mockDownloadMediaFile.mockImplementationOnce(() => new Promise<string>(() => {}));
+			const { result, rerender } = renderMediaHook({ file: { image_url: '/file-upload/first/a.png' }, author: { _id: USER.id } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			rerender({ file: { image_url: '/file-upload/second/b.png' }, author: { _id: USER.id } });
+			await act(async () => {
+				finishFirstDownload('file:///documents/first/a.png');
+				await Promise.resolve();
+			});
+
+			expect(result.current.currentFile.title_link).not.toBe('file:///documents/first/a.png');
+			expect(result.current.status).not.toBe('downloaded');
+		});
+
 		it('reports the local file to show only when the file is on the device', async () => {
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache/pic.png' });
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });

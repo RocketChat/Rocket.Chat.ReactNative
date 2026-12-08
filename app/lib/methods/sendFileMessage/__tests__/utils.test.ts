@@ -6,14 +6,24 @@ import { beginUploadAttempt, createUploadRecord, endUploadAttempt, getUploadPath
 jest.mock('../fileMessage', () => ({ hasFileMessage: jest.fn(() => Promise.resolve(false)), waitForFileMessage: jest.fn() }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
+jest.mock('~/lib/database', () => ({
+	__esModule: true,
+	default: {
+		get active() {
+			return mockDatabase;
+		}
+	}
+}));
 
 const mockFind = jest.fn();
 const mockCreate = jest.fn();
 
 const db = {
+	adapter: { dbName: 'server.db' },
 	get: () => ({ find: mockFind, create: mockCreate, schema: {} }),
 	write: (work: () => Promise<unknown>) => work()
 } as unknown as TAppDatabase;
+const mockDatabase = db;
 
 const fileInfo = { rid: 'GENERAL', path: '/tmp/pic.jpg', name: 'pic.jpg' } as any;
 const uploadPath = getUploadPath(fileInfo.path, fileInfo.rid);

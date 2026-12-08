@@ -32,6 +32,7 @@ const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 const mockLookups: { pending?: Promise<void> } = {};
 const mockWritesToDeletedRows: string[] = [];
+const mockFailures = { nextUpdate: undefined as Error | undefined };
 const mockWorkspace = { server: 'https://server' };
 
 type MockDatabaseModule = { mockSwitchTo: (other: unknown) => void; mockReopen: () => void };
@@ -80,7 +81,7 @@ jest.mock('../../helpers/fileUpload', () => ({
 jest.mock('~/lib/store/auxStore', () => ({ store: { getState: () => ({ server: { server: mockWorkspace.server } }) } }));
 jest.mock('~/lib/database', () => {
 	const openUploadsDatabase = (rows: Map<string, UploadRow>) => {
-		const uploadsDatabase: Record<string, unknown> = {};
+		const uploadsDatabase: Record<string, unknown> = { adapter: { dbName: 'server.db' } };
 		const createRow = (id: string, fields: Partial<UploadRow> = {}): UploadRow => {
 			const row: UploadRow = {
 				id,
@@ -94,6 +95,11 @@ jest.mock('~/lib/database', () => {
 					if (row.syncStatus === 'deleted') {
 						mockWritesToDeletedRows.push(id);
 						throw new Error('Not allowed to change deleted record');
+					}
+					const failure = mockFailures.nextUpdate;
+					if (failure) {
+						mockFailures.nextUpdate = undefined;
+						throw failure;
 					}
 					change(row);
 				},
@@ -178,6 +184,7 @@ const holdLookups = () => {
 };
 
 const otherWorkspaceDatabase = {
+	adapter: { dbName: 'other-server.db' },
 	get: () => {
 		throw new Error('another workspace');
 	},
@@ -201,6 +208,7 @@ beforeEach(() => {
 	databaseModule.mockReopen();
 	mockLookups.pending = undefined;
 	mockWritesToDeletedRows.length = 0;
+	mockFailures.nextUpdate = undefined;
 	(log as jest.Mock).mockClear();
 	mockRows.clear();
 	mockSends.length = 0;
@@ -459,6 +467,31 @@ describe.each([
 		expect(mockWritesToDeletedRows).toEqual([]);
 	});
 
+	it('waits for the message in its own workspace while switching back, before its workspace database reopens', async () => {
+		(waitForFileMessage as jest.Mock).mockResolvedValueOnce(false);
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		mockWorkspace.server = server;
+		latestSend().reject({ status: 500 });
+
+		await expect(sent).rejects.toEqual({ status: 500 });
+		const [waitedDatabase] = (waitForFileMessage as jest.Mock).mock.calls.at(-1);
+		expect(waitedDatabase.adapter).toEqual({ dbName: 'server.db' });
+	});
+
+	it('marks the row failed where the room sees it while the store already names the next workspace', async () => {
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		switchBackToUploadWorkspace();
+		mockWorkspace.server = 'https://next-server';
+		latestSend().reject({ status: 500 });
+
+		await expect(sent).rejects.toEqual({ status: 500 });
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
+	});
+
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {
 		const sharedPath = 'content://media/pic.jpg';
 		const copyError = new Error('copy failed');
@@ -665,6 +698,48 @@ describe('sendFileMessageV2 confirm step', () => {
 		await expect(sent).resolves.toBeUndefined();
 		expect(waitForFileMessage).toHaveBeenCalledWith(expect.anything(), { rid, tmid: 'thread-id', fileId: 'file-id' });
 		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('still confirms the upload when saving its file id locally fails', async () => {
+		mockFailures.nextUpdate = new Error('disk full');
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(fetch).toHaveBeenCalledWith(`${server}/api/v1/rooms.mediaConfirm/${rid}/file-id`, expect.anything());
+		expect(log).toHaveBeenCalledWith(new Error('disk full'));
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('keeps the row of a new send when a cancelled upload finishes waiting for its message after switching workspace and back', async () => {
+		let finishWaiting: (arrived: boolean) => void = () => {};
+		const waiting = new Promise<void>(startWaiting => {
+			(waitForFileMessage as jest.Mock).mockImplementationOnce(
+				() =>
+					new Promise<boolean>(resolve => {
+						finishWaiting = resolve;
+						startWaiting();
+					})
+			);
+		});
+		const first = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+		await waiting;
+		switchToOtherWorkspace();
+		switchBackToUploadWorkspace();
+		await cancelUpload(mockRows.get(uploadPath) as any, rid);
+		const second = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		expect(mockRows.has(uploadPath)).toBe(true);
+
+		finishWaiting(false);
+		await expect(first).resolves.toBeUndefined();
+		expect(mockRows.get(uploadPath)?.syncStatus).toBe('synced');
+
+		latestSend().resolve({ file: { _id: 'file-id-2', url: '/file' } });
+		await expect(second).resolves.toBeUndefined();
 	});
 
 	it('marks the row failed when the server rejects the media confirmation', async () => {

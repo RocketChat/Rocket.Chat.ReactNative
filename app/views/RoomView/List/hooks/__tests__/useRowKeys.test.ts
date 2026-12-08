@@ -48,6 +48,19 @@ describe('useRowKeys', () => {
 		expect(result.current.getRowKey('upload-1')).toBe(tempKey);
 	});
 
+	it('keeps keys unique when another message points at the same uploaded file', () => {
+		const temp = tempMessage('upload-1', FIRST_ATTEMPT, 'file-1');
+		const sent = sentMessage('sent-1', 'file-1');
+		const forwarded = sentMessage('forwarded-1', 'file-1');
+		const { result, rerender } = renderRowKeys(sending(temp), [temp]);
+		const tempKey = result.current.keyExtractor(temp);
+
+		rerender({ pendingMessages: sending(), messages: [forwarded, sent] });
+
+		expect(result.current.keyExtractor(sent)).toBe(tempKey);
+		expect(result.current.keyExtractor(forwarded)).toBe('forwarded-1');
+	});
+
 	it('keeps keys unique when the same file is sent again from the same path', () => {
 		const firstTemp = tempMessage('upload-1', FIRST_ATTEMPT, 'file-1');
 		const firstSent = sentMessage('sent-1', 'file-1');

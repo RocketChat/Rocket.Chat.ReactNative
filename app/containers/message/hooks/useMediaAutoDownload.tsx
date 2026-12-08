@@ -74,10 +74,14 @@ interface IMediaState {
 	fileOverrides: Partial<IAttachment> | null;
 }
 
-type TMediaAction =
+type TSourceAction = { originalUrl: string | null } & (
 	| { type: 'download_event'; event: TDownloadEvent }
 	| { type: 'file_ready'; uri: string }
 	| { type: 'decrypted' }
+);
+
+type TMediaAction =
+	| TSourceAction
 	| { type: 'source_changed'; originalUrl: string | null; cachedUri: string | null; isPendingUpload: boolean };
 
 const startMediaState = (originalUrl: string | null, cachedUri: string | null, isPendingUpload: boolean): IMediaState => ({
@@ -88,6 +92,9 @@ const startMediaState = (originalUrl: string | null, cachedUri: string | null, i
 });
 
 export const mediaStateReducer = (state: IMediaState, action: TMediaAction): IMediaState => {
+	if (action.type !== 'source_changed' && action.originalUrl !== state.originalUrl) {
+		return state;
+	}
 	switch (action.type) {
 		case 'download_event':
 			return { ...state, status: downloadStatusReducer(state.status, action.event) };
@@ -140,7 +147,7 @@ export const useMediaAutoDownload = ({
 	if (trackedOriginalUrl !== originalUrl) {
 		dispatch({ type: 'source_changed', originalUrl, cachedUri: lookUpCachedUri(), isPendingUpload });
 	}
-	const dispatchDownloadEvent = (event: TDownloadEvent) => dispatch({ type: 'download_event', event });
+	const dispatchDownloadEvent = (event: TDownloadEvent) => dispatch({ type: 'download_event', event, originalUrl });
 	const currentFile = isPendingUpload ? { ...file, title_link: url } : { ...file, ...fileOverrides };
 	const localUri = currentFile.title_link && isLocalFileUri(currentFile.title_link) ? currentFile.title_link : null;
 	const isEncrypted = currentFile.e2e === 'pending';
@@ -179,12 +186,12 @@ export const useMediaAutoDownload = ({
 	};
 
 	const updateCurrentFile = (uri: string) => {
-		dispatch({ type: 'file_ready', uri });
+		dispatch({ type: 'file_ready', uri, originalUrl });
 	};
 
 	const setDecrypted = () => {
 		if (isEncrypted) {
-			dispatch({ type: 'decrypted' });
+			dispatch({ type: 'decrypted', originalUrl });
 		}
 	};
 

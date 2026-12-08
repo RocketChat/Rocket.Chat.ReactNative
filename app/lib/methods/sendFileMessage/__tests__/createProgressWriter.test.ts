@@ -9,7 +9,6 @@ jest.mock('../fileMessage', () => ({
 	waitForFileMessage: jest.fn(() => Promise.resolve(false))
 }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('~/lib/store/auxStore', () => ({ store: { getState: () => ({ server: { server: 'https://server' } }) } }));
 jest.mock('~/lib/database', () => ({
 	__esModule: true,
 	default: {
@@ -18,7 +17,7 @@ jest.mock('~/lib/database', () => ({
 		}
 	}
 }));
-const db = { write: (work: () => Promise<void>) => mockWrite(work) } as unknown as Database;
+const db = { adapter: { dbName: 'server.db' }, write: (work: () => Promise<void>) => mockWrite(work) } as unknown as Database;
 const mockDatabase = db;
 
 const uploadRecord = () => {
@@ -32,7 +31,7 @@ describe('createProgressWriter', () => {
 
 	it('writes each new whole percentage once', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, 'https://server', () => false);
+		const writeProgress = createProgressWriter(record, () => false);
 
 		await writeProgress(100, 1000);
 		await writeProgress(105, 1000);
@@ -43,7 +42,7 @@ describe('createProgressWriter', () => {
 	});
 
 	it('skips progress below one percent', async () => {
-		const writeProgress = createProgressWriter(uploadRecord(), 'https://server', () => false);
+		const writeProgress = createProgressWriter(uploadRecord(), () => false);
 
 		await writeProgress(1, 1000);
 
@@ -52,7 +51,7 @@ describe('createProgressWriter', () => {
 
 	it('skips progress once the upload is cancelled', async () => {
 		const record = uploadRecord();
-		const writeProgress = createProgressWriter(record, 'https://server', () => true);
+		const writeProgress = createProgressWriter(record, () => true);
 
 		await writeProgress(500, 1000);
 

@@ -6,12 +6,21 @@ jest.mock('~/i18n', () => ({ t: (k: string) => k }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
 jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache' }));
+jest.mock('~/lib/database', () => ({
+	__esModule: true,
+	default: {
+		get active() {
+			return mockActiveDatabase;
+		}
+	}
+}));
 jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(),
 	waitForFileMessage: jest.fn((_db: unknown, { fileId }: { fileId?: string }) => Promise.resolve(fileId === 'sent-file'))
 }));
 
-const uploadsDatabase = { write: (work: () => Promise<unknown>) => work() };
+const uploadsDatabase = { adapter: { dbName: 'server.db' }, write: (work: () => Promise<unknown>) => work() };
+const mockActiveDatabase = uploadsDatabase;
 
 const row = (path: string, error = false, fileId?: string) => {
 	const record: any = { path, error, fileId, syncStatus: 'synced', database: uploadsDatabase };

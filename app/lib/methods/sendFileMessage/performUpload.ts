@@ -83,7 +83,7 @@ export const performUpload = async <TResponse>({
 		if (isCancelled()) {
 			return;
 		}
-		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, server, isCancelled));
+		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, isCancelled));
 		attempt.start(upload);
 		const response = await upload.send();
 		if (isCancelled()) {
@@ -101,14 +101,14 @@ export const performUpload = async <TResponse>({
 			return;
 		}
 		if (uploadedFile) {
-			await saveUploadedFile(uploadRecord, server, { fileId: uploadedFile._id, cachedFileUri });
+			await saveUploadedFile(uploadRecord, { fileId: uploadedFile._id, cachedFileUri }).catch(log);
 		}
 		if (isCancelled()) {
 			return;
 		}
 		await confirm(response);
-		await waitForUploadMessage(uploadRecord, { rid, server, fileId: uploadedFileId });
-		await destroyUploadRecord(uploadRecord, server);
+		await waitForUploadMessage(uploadRecord, { rid, fileId: uploadedFileId });
+		await destroyUploadRecord(uploadRecord, () => !isCancelled());
 	} catch (e) {
 		if (isCancelled()) {
 			return;
@@ -118,7 +118,6 @@ export const performUpload = async <TResponse>({
 		}
 		const isSent = await settleUpload(uploadRecord, {
 			rid,
-			server,
 			fileId: uploadedFileId,
 			canSettle: () => !isCancelled()
 		}).catch(settleError => {

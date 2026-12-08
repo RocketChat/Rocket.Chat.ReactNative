@@ -52,11 +52,13 @@ const mapMessagesToRowKeys = (
 	}
 	const rowKeys = new Map<string, string>(pending.map(tempMessage => [tempMessage.id, getUploadAttemptKey(tempMessage)]));
 	if (attemptsByFileId.size) {
-		messages.forEach(message => {
+		const assignedRowKeys = new Set<string>();
+		[...messages].reverse().forEach(message => {
 			const attempt = getSentFileIds(message)
 				.map(fileId => attemptsByFileId.get(fileId))
 				.find(Boolean);
-			if (attempt) {
+			if (attempt && !assignedRowKeys.has(attempt.rowKey)) {
+				assignedRowKeys.add(attempt.rowKey);
 				rowKeys.set(message.id, attempt.rowKey);
 				if (!rowKeys.has(attempt.tempMessageId)) {
 					rowKeys.set(attempt.tempMessageId, attempt.rowKey);
