@@ -16,6 +16,7 @@ import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import messageStyles from '~/containers/message/styles';
 import { getMessageFromAttachment } from '~/containers/message/utils';
 import dayjs from '~/lib/dayjs';
+import UploadStatus from '../UploadStatus';
 
 const styles = StyleSheet.create({
 	container: {
@@ -211,6 +212,7 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 						<Description attachment={attachment} />
 						{children}
 						<Fields attachment={attachment} />
+						<UploadStatus />
 						{loading ? (
 							<View style={styles.backdrop}>
 								<View

@@ -13,6 +13,7 @@ import { AUTOPLAY_GIFS_PREFERENCES_KEY } from '~/lib/constants/keys';
 import ImageBadge from './ImageBadge';
 import log from '~/lib/methods/helpers/log';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import UploadStatus from '~/containers/message/components/UploadStatus';
 
 const NO_DIMENSIONS = { width: 0, height: 0 };
 
@@ -82,6 +83,7 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 						contentFit='cover'
 						cachePolicy='memory-disk'
 					/>
+					<UploadStatus overMedia />
 				</View>
 			) : null}
 			{['loading', 'to-download'].includes(status) || (status === 'downloaded' && !showImage) ? (
@@ -102,6 +104,7 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 						iconName={status === 'to-download' ? 'arrow-down-circle' : 'loading'}
 						showBackground={!imagePreview || !imageType}
 					/>
+					<UploadStatus overMedia />
 				</>
 			) : null}
 			<View style={styles.badgeContainer}>{isGif ? <ImageBadge title='GIF' /> : null}</View>

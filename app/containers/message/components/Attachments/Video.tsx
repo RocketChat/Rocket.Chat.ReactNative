@@ -24,6 +24,7 @@ import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
 import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
+import UploadStatus from '../UploadStatus';
 
 const isPlayable = (file: IAttachment) => isPlayableVideoType(file.video_type);
 
@@ -146,6 +147,7 @@ const Thumbnail = ({ status, encrypted = false, file, localUri }: IThumbnailProp
 				<StatusIndicator status={status} encrypted={encrypted} overFrame={!!thumbnailUri} />
 			</View>
 			{status === 'loading' ? <CancelIndicator /> : null}
+			<UploadStatus overMedia />
 		</>
 	);
 };

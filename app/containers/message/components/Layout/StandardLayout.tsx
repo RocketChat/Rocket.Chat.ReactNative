@@ -5,7 +5,6 @@ import Thread from '../Thread';
 import Reactions from '../Reactions';
 import Broadcast from '../Broadcast';
 import MessageTime from '../Time';
-import UploadStatus from '../UploadStatus';
 import { ContentLayout } from './ContentLayout';
 import { useStartsWithAttachment } from './useStartsWithAttachment';
 
@@ -28,7 +27,6 @@ const StandardLayout = ({ showTimeLarge }: { showTimeLarge: boolean }) => {
 			{showTimeLarge ? <MessageTime /> : null}
 			<View style={startsWithAttachment ? styles.bodyStartsWithAttachment : styles.body}>
 				<ContentLayout />
-				<UploadStatus />
 				<Thread />
 				<Reactions />
 				<Broadcast />

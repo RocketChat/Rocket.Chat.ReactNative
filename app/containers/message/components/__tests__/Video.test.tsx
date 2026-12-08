@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { Image as ExpoImage } from 'expo-image';
 
 import Video from '../Attachments/Video';
@@ -6,6 +6,7 @@ import { type IAttachment } from '~/definitions/IAttachment';
 import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { loadVideoThumbnail } from '~/lib/methods/videoThumbnail';
+import { UploadStatusContext } from '../UploadStatus';
 
 jest.mock('~/lib/methods/handleMediaDownload', () => ({
 	LOCAL_DOCUMENT_DIRECTORY: 'file:///documents/'
@@ -87,5 +88,26 @@ describe('Video attachment thumbnail', () => {
 
 		expect(mockLoadVideoThumbnail).not.toHaveBeenCalled();
 		expect(UNSAFE_queryByType(ExpoImage)).toBeNull();
+	});
+
+	it('shows the upload progress and its cancel button over the frame of a video being uploaded', async () => {
+		mockUseMediaAutoDownload.mockReturnValue({
+			status: 'downloaded',
+			isEncrypted: false,
+			currentFile: { video_url: LOCAL_VIDEO, video_type: 'video/mp4' },
+			localUri: LOCAL_VIDEO,
+			url: LOCAL_VIDEO,
+			onPress: jest.fn()
+		});
+		const onCancel = jest.fn();
+		render(
+			<UploadStatusContext value={{ progress: 40, error: false, onCancel, onRetry: jest.fn() }}>
+				<Video file={{ video_url: LOCAL_VIDEO, video_type: 'video/mp4' }} />
+			</UploadStatusContext>
+		);
+		await act(() => Promise.resolve());
+
+		expect(screen.getByTestId('upload-status-progress')).toBeTruthy();
+		expect(screen.getByTestId('upload-status-cancel')).toBeTruthy();
 	});
 });

@@ -1,5 +1,13 @@
 import { createContext, useContext, useEffect } from 'react';
-import { type AccessibilityActionEvent, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+	type AccessibilityActionEvent,
+	type StyleProp,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	View,
+	type ViewStyle
+} from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import I18n from '~/i18n';
@@ -23,6 +31,15 @@ const styles = StyleSheet.create({
 		gap: 8,
 		maxWidth: 368,
 		minHeight: 20
+	},
+	overMedia: {
+		position: 'absolute',
+		left: 8,
+		right: 8,
+		bottom: 8,
+		paddingHorizontal: 8,
+		paddingVertical: 6,
+		borderRadius: 8
 	},
 	track: {
 		flex: 1,
@@ -62,17 +79,19 @@ const ProgressTrack = ({ progress }: { progress: number }) => {
 	);
 };
 
-const UploadError = ({ onRetry }: Pick<IUploadStatus, 'onRetry'>) => {
+const UploadError = ({ onRetry, overMedia }: Pick<IUploadStatus, 'onRetry'> & { overMedia: boolean }) => {
 	const { colors } = useTheme();
+	const errorColor = overMedia ? colors.fontPureWhite : colors.fontDanger;
+	const retryColor = overMedia ? colors.fontPureWhite : colors.fontInfo;
 
 	return (
 		<>
 			<CustomIcon name='warning' size={20} color={colors.buttonBackgroundDangerDefault} />
-			<Text style={[styles.errorText, { color: colors.fontDanger }]} numberOfLines={1}>
+			<Text style={[styles.errorText, { color: errorColor }]} numberOfLines={1}>
 				{I18n.t('Error_uploading')}
 			</Text>
 			<TouchableOpacity onPress={onRetry} testID='upload-status-retry' accessibilityRole='button'>
-				<Text style={[styles.retryText, { color: colors.fontInfo }]}>{I18n.t('Try_again')}</Text>
+				<Text style={[styles.retryText, { color: retryColor }]}>{I18n.t('Try_again')}</Text>
 			</TouchableOpacity>
 		</>
 	);
@@ -101,16 +120,21 @@ export const useUploadAccessibility = () => {
 	return { actions, label, onAction };
 };
 
-const UploadStatus = () => {
+const UploadStatus = ({ overMedia = false, style }: { overMedia?: boolean; style?: StyleProp<ViewStyle> }) => {
 	const status = useContext(UploadStatusContext);
 	const { colors } = useTheme();
 
 	if (!status) {
 		return null;
 	}
+	const iconColor = overMedia ? colors.fontPureWhite : colors.fontSecondaryInfo;
 	return (
-		<View style={styles.row}>
-			{status.error ? <UploadError onRetry={status.onRetry} /> : <ProgressTrack progress={status.progress} />}
+		<View style={[styles.row, overMedia && [styles.overMedia, { backgroundColor: colors.overlayBackground }], style]}>
+			{status.error ? (
+				<UploadError onRetry={status.onRetry} overMedia={overMedia} />
+			) : (
+				<ProgressTrack progress={status.progress} />
+			)}
 			<CustomIcon
 				accessible
 				accessibilityRole='button'
@@ -118,7 +142,7 @@ const UploadStatus = () => {
 				testID={status.error ? 'upload-status-remove' : 'upload-status-cancel'}
 				name='close'
 				size={20}
-				color={colors.fontSecondaryInfo}
+				color={iconColor}
 				onPress={status.onCancel}
 			/>
 		</View>

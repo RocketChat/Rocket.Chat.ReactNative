@@ -7,6 +7,7 @@ import Markdown from '~/containers/markdown';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { useMessageUser, useRid } from '~/containers/message/stores/MessageRoomStore';
 import { useMessageId } from '~/containers/message/stores/MessageStore';
+import UploadStatus from '../UploadStatus';
 
 const styles = StyleSheet.create({
 	container: {
@@ -14,6 +15,9 @@ const styles = StyleSheet.create({
 	},
 	player: {
 		maxWidth: 368
+	},
+	uploadStatus: {
+		width: '100%'
 	}
 });
 
@@ -34,7 +38,9 @@ const MessageAudio = ({ file, author, msg }: IMessageAudioProps) => {
 		<View style={styles.container}>
 			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
 			<View style={styles.player}>
-				<AudioPlayer msgId={id} fileUri={fileUri} downloadState={status} onPlayButtonPress={onPress} rid={rid ?? ''} />
+				<AudioPlayer msgId={id} fileUri={fileUri} downloadState={status} onPlayButtonPress={onPress} rid={rid ?? ''}>
+					<UploadStatus style={styles.uploadStatus} />
+				</AudioPlayer>
 			</View>
 		</View>
 	);
