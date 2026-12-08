@@ -201,6 +201,26 @@ describe('videoThumbnail', () => {
 		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_B, VIDEO_C]);
 	});
 
+	it('extracts a queued video first once a caller that is shown first joins its request', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+		const isOffScreen = () => false;
+
+		const first = loadVideoThumbnail(VIDEO_A, isOffScreen);
+		await new Promise(setImmediate);
+		const offScreenRow = loadVideoThumbnail(VIDEO_B, isOffScreen);
+		await new Promise(setImmediate);
+		const newerOffScreen = loadVideoThumbnail(VIDEO_C, isOffScreen);
+		await new Promise(setImmediate);
+		const upload = loadVideoThumbnail(VIDEO_B, () => true);
+
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, offScreenRow, newerOffScreen, upload]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_B, VIDEO_C]);
+	});
+
 	it('checks whether a message is on screen when its extraction is picked, not when it is requested', async () => {
 		const firstExtraction = deferred<{ uri: string }>();
 		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
