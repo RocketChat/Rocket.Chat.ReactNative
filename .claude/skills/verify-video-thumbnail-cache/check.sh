@@ -7,9 +7,20 @@ REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 WORK="$(mktemp -d)"
 STATUS=0
 MODEL="videoThumbnail"
-WORKERS="${WORKERS:-4}"
+MODE="${1:-gate}"
+JOBS="${JOBS:-$(sysctl -n hw.ncpu 2>/dev/null || nproc)}"
 
-RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst pendingEntrySettles"
+INVARIANTS="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst"
+LIVENESS="pendingEntrySettles"
+LIVENESS_BOUNDS=(
+	"const MAX_EFFECTS = 3;" "const MAX_EFFECTS = 2;"
+	"export const pendingEntrySettles = (v: Video) => entries[v] === 'pending';" "export const pendingEntrySettles = (v: Video) => v === 'v1' && entries[v] === 'pending';"
+)
+
+case "$MODE" in
+	gate | --model | --liveness) ;;
+	*) echo "usage: check.sh [--model | --liveness]" >&2; exit 2 ;;
+esac
 
 echo "Tool output: $WORK"
 
@@ -103,14 +114,15 @@ if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/vid
 	STATUS=1
 fi
 
+
 variant() {
-	local run="$1" only="$2"
-	shift 2
+	local run="$1" checked="$2" workers="$3"
+	shift 3
 	local dir="$WORK/$run"
 	mkdir -p "$dir"
-	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$only" "$RULES" "$@" <<'PY' || return 3
+	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$checked" "$INVARIANTS $LIVENESS" "$@" <<'PY' || return 3
 import sys
-source, target, only, rules = sys.argv[1:5]
+source, target, checked, rules = sys.argv[1:5]
 edits = sys.argv[5:]
 text = open(source).read()
 for find, replace in zip(edits[0::2], edits[1::2]):
@@ -118,7 +130,7 @@ for find, replace in zip(edits[0::2], edits[1::2]):
         sys.exit(1)
     text = text.replace(find, replace, 1)
 for rule in rules.split():
-    if rule == only:
+    if rule in checked.split():
         continue
     if rule == "pendingEntrySettles":
         text = text.replace("/** @leadsTo entrySettled */\nexport const pendingEntrySettles = ", "const pendingEntrySettles = ", 1)
@@ -126,10 +138,14 @@ for rule in rules.split():
         text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
 open(target, "w").write(text)
 PY
-	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$WORKERS" >tlc.out 2>&1)
+	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$workers" >tlc.out 2>&1)
 	local code=$?
-	if grep -q "Invariant [A-Za-z]* is violated\|Temporal property [A-Za-z]* was violated" "$dir/tlc.out"; then
-		echo "$only"
+	local violated
+	violated="$(sed -nE 's/.*Invariant ([A-Za-z]+) is violated.*/\1/p' "$dir/tlc.out" | head -1)"
+	if [ -n "$violated" ]; then
+		echo "$violated"
+	elif grep -q "Temporal propert.* violated" "$dir/tlc.out"; then
+		echo "$checked"
 	elif grep -q "Deadlock reached" "$dir/tlc.out"; then
 		echo "deadlock"
 	elif [ $code -ne 0 ] || ! grep -q "Model checking completed. No error has been found." "$dir/tlc.out"; then
@@ -138,65 +154,116 @@ PY
 	fi
 }
 
-broken() {
-	local run="$1"
-	shift
-	local found="" rule out
-	for rule in ${CHECKED_RULES:-$RULES}; do
-		out="$(variant "$run-$rule" "$rule" "$@")" || return $?
-		if [ -n "$out" ]; then found="$found $out"; fi
-	done
-	echo "${found# }"
+report() {
+	local file="$1"
+	cat "$file"
+	if grep -qv "^PASS\|^KNOWN\|^CAUGHT" "$file"; then STATUS=1; fi
 }
 
-expect() {
-	local label="$1" recorded="$2"
-	shift 2
-	local found
-	found="$(broken "$@")"
+JOB_COUNT=0
+RUNNING_PIDS=()
+spawn() {
+	if [ "${#RUNNING_PIDS[@]}" -ge "$JOBS" ]; then
+		wait "${RUNNING_PIDS[0]}"
+		RUNNING_PIDS=("${RUNNING_PIDS[@]:1}")
+	fi
+	JOB_COUNT=$((JOB_COUNT + 1))
+	"$@" >"$WORK/result-$(printf %03d "$JOB_COUNT")" 2>&1 &
+	RUNNING_PIDS+=("$!")
+}
+
+collect() {
+	wait
+	local file
+	for file in "$WORK"/result-*; do
+		[ -e "$file" ] && report "$file"
+	done
+}
+
+current_code() {
+	local out
+	out="$(variant current "$INVARIANTS" auto)"
 	case $? in
 		0) ;;
-		3) echo "STALE $label: a mutated text is gone from the model"; STATUS=1; return ;;
-		*) STATUS=1; return ;;
+		3) echo "STALE current code: a mutated text is gone from the model"; return ;;
+		*) echo "ERROR current code"; return ;;
 	esac
-	if [ "$found" = "$recorded" ]; then
-		if [ -z "$found" ]; then
-			echo "PASS  $label: every rule holds"
-		else
-			echo "KNOWN $label: breaks $found"
-		fi
+	if [ -z "$out" ]; then echo "PASS  current code: every rule holds"; else echo "FAIL  current code: breaks $out"; fi
+}
+
+current_code_liveness() {
+	local out
+	out="$(variant current-liveness "$LIVENESS" 4 "${LIVENESS_BOUNDS[@]}")"
+	case $? in
+		0) ;;
+		3) echo "STALE current code liveness: a mutated text is gone from the model"; return ;;
+		*) echo "ERROR current code liveness"; return ;;
+	esac
+	if [ -z "$out" ]; then echo "PASS  current code: $LIVENESS holds"; else echo "FAIL  current code: breaks $out"; fi
+}
+
+counter_2024() {
+	local rule="$1" out
+	out="$(variant "v2024-$rule" "$rule" 1 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;")"
+	case $? in
+		0) ;;
+		3) echo "STALE 2024 Video.tsx: a mutated text is gone from the model"; return ;;
+		*) echo "ERROR 2024 Video.tsx $rule"; return ;;
+	esac
+	if [ "$out" = "$rule" ]; then
+		echo "KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks $rule"
 	else
-		echo "FAIL  $label: breaks '${found:-nothing}', recorded '${recorded:-nothing}'"
-		STATUS=1
+		echo "FAIL  2024 Video.tsx: $rule ${out:-holds}, recorded broken"
 	fi
 }
 
-mutant() {
-	local label="$1" rule="$2"
+run_mutant() {
+	local label="$1" rule="$2" workers=1
 	shift 2
+	if [ "$rule" = "$LIVENESS" ]; then
+		set -- "$@" "${LIVENESS_BOUNDS[@]}"
+		workers=4
+	fi
 	local out
-	out="$(variant "mutant-$label" "$rule" "$@")"
+	out="$(variant "mutant-$label" "$rule" "$workers" "$@")"
 	case $? in
 		0) ;;
-		3) echo "STALE   mutant $label: a mutated text is gone from the model"; STATUS=1; return ;;
-		*) STATUS=1; return ;;
+		3) echo "STALE   mutant $label: a mutated text is gone from the model"; return ;;
+		*) echo "ERROR   mutant $label"; return ;;
 	esac
 	if [ "$out" = "$rule" ]; then
 		echo "CAUGHT  mutant $label: $rule"
 	elif [ "$out" = "deadlock" ]; then
 		echo "DEADLOCK mutant $label: TLC reached a deadlock before $rule could fail"
-		STATUS=1
 	else
 		echo "MISSED  mutant $label: $rule still holds"
-		STATUS=1
 	fi
 }
 
-expect "current code" "" current
-CODE_2024_RULES="oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos"
-CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" \
-	"$CODE_2024_RULES" \
-	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
+mutant() {
+	local rule="$2"
+	case "$MODE" in
+		--model) [ "$rule" != "$LIVENESS" ] && spawn run_mutant "$@" ;;
+		--liveness) [ "$rule" = "$LIVENESS" ] && spawn run_mutant "$@" ;;
+	esac
+	return 0
+}
+
+case "$MODE" in
+	gate)
+		current_code >"$WORK/result-current" 2>&1
+		report "$WORK/result-current"
+		exit $STATUS
+		;;
+	--model)
+		for rule in oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos; do
+			spawn counter_2024 "$rule"
+		done
+		;;
+	--liveness)
+		spawn current_code_liveness
+		;;
+esac
 
 mutant no-shared-request oneExtractionPerVideoVersion \
 	"if (entries[v] === 'ready' || entries[v] === 'pending') {" "if (entries[v] === 'ready') {"
@@ -294,4 +361,5 @@ mutant no-exists-check shownThumbnailIsOnDisk \
 	"	if (outcome === 'exists' && !thumbnailOnDisk[videoOf(r)]) return;
 " ""
 
+collect
 exit $STATUS

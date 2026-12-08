@@ -17,7 +17,7 @@ metadata:
 
 # Verify the video thumbnail cache
 
-One tla-ts model, `model/videoThumbnail.ts`, checked by TLC over every order of its events. It holds two video URIs (`v1`, `v2`). Each starts in every combination of download status (`notDownloaded`, `loading`, `downloaded`), still encrypted or not (`currentFile.e2e === 'pending'`), `title_link` under `LOCAL_DOCUMENT_DIRECTORY` or not, `video_type` (`video/mp4`, an unsupported `video/webm`, or none), the video file on disk (`absent`, `partial`, `encrypted` for complete bytes still waiting for decryption, `complete`), a download in flight or not, and the `<video>.thumbnail.jpg` file on disk or not, limited by `consistentStart` (a download in flight has a partial file, a downloaded status has a complete file, `encrypted` while the message is still encrypted, and an `encrypted` file belongs to a message that is still encrypted; a thumbnail file has a complete video next to it). `status` is the view of the message that is mounted now; the disk and the download are shared by every mount.
+One tla-ts model, `model/videoThumbnail.ts`, checked by TLC over every order of its events. It holds two video URIs (`v1`, `v2`). Each starts in every combination of download status (`notDownloaded`, `loading`, `downloaded`), still encrypted or not (`currentFile.e2e === 'pending'`), `title_link` under `LOCAL_DOCUMENT_DIRECTORY` or not, `video_type` (`video/mp4`, which also stands for no type since `isPlayable` treats both alike, or an unsupported `video/webm`), the video file on disk (`absent`, `partial`, `encrypted` for complete bytes still waiting for decryption, `complete`), a download in flight or not, and the `<video>.thumbnail.jpg` file on disk or not, limited by `consistentStart` (a download in flight has a partial file, a downloaded status has a complete file, `encrypted` while the message is still encrypted, and an `encrypted` file belongs to a message that is still encrypted; a thumbnail file has a complete video next to it). `status` is the view of the message that is mounted now; the disk and the download are shared by every mount.
 
 A video file gets a new version each time its content changes: a download starts, a download finishes, decryption rewrites it in place, or Clear cache deletes it. `frameTriedOnCurrentFile` and `currentRequestExtractedCurrentFile` record whether a frame was extracted from the current version, by any request and by a request from the current `cacheGeneration`. The version that `getVideoVersion` reads (`{ size, modificationTime }`) is `null` (no file), `partial`, `encrypted` or `complete`; one partial version stands for every partial one. `encrypted` and `complete` have the same size, because AES-CTR decryption keeps the length; only `modificationTime` tells them apart.
 
@@ -67,23 +67,37 @@ Run it when a diff touches a file in `metadata.covers`, adds another caller of `
 
 ## Run
 
-From the repo root:
+From the repo root, each mode in under a minute:
 
 ```sh
-.claude/skills/verify-video-thumbnail-cache/check.sh   # about 25 min; each liveness run of pendingEntrySettles takes about 6
+.claude/skills/verify-video-thumbnail-cache/check.sh              # gate: drift anchors + every invariant on the current code, about 16 s
+.claude/skills/verify-video-thumbnail-cache/check.sh --model      # 2024 counter-model + every invariant mutant, in parallel, about 22 s
+.claude/skills/verify-video-thumbnail-cache/check.sh --liveness   # pendingEntrySettles on the current code + its two mutants, in parallel, about 32 s
 ```
 
-The script:
+Every mode:
 
 1. Greps the covered files for the lines the model mirrors (the `ANCHORS` list), and checks that `resetVideoThumbnails()` is the line right after `await deleteMediaFiles(server);`. `DRIFT` means one is gone: the code changed under the model.
-2. Copies the model into a fresh `mktemp -d` (printed as `Tool output:`) and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts` once per rule, with that rule alone exported, because TLC stops at the first broken rule.
-3. Expects every rule to hold on the current code, runs the 2024 counter-model against the three rules it must break (the other rules describe a cache the 2024 code does not have), and one mutant per guard. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule.
+2. Copies the model into a fresh `mktemp -d` per run (printed as `Tool output:`) and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts` with only the rules that run checks exported.
 
-It exits 0 exactly when the output is:
+The gate (`metadata.check`) runs the current code once with every invariant exported, on every core, and expects every one to hold. A broken invariant is named in the `FAIL` line.
+
+`--model` runs the 2024 counter-model against the three rules it must break (the other rules describe a cache the 2024 code does not have), one run per rule because TLC stops at the first broken one, and one mutant per guard. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule. Runs go one per core, one TLC worker each.
+
+`--liveness` checks `pendingEntrySettles` under tighter bounds than the invariants (see Scope and assumptions), on the current code and on its two mutants at once.
+
+The gate exits 0 exactly when the output is:
 
 ```
 PASS  current code: every rule holds
-KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos
+```
+
+`--model` exits 0 exactly when the output is:
+
+```
+KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks oneExtractionPerVideoVersion
+KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks oneExtractionAtATime
+KNOWN 2024 Video.tsx (getThumbnailAsync on every mount, no cache): breaks extractsOnlyEligibleVideos
 CAUGHT  mutant no-shared-request: oneExtractionPerVideoVersion
 CAUGHT  mutant retries-unchanged-file: oneExtractionPerVideoVersion
 CAUGHT  mutant failure-recorded-without-version: oneExtractionPerVideoVersion
@@ -101,9 +115,7 @@ CAUGHT  mutant hook-omits-on-screen: extractsOnScreenFirst
 CAUGHT  mutant on-screen-read-when-queued: extractsOnScreenFirst
 CAUGHT  mutant no-next-after-extraction: queueNeverStalls
 CAUGHT  mutant extracting-flag-never-reset: queueNeverStalls
-CAUGHT  mutant rejection-never-settles: pendingEntrySettles
 CAUGHT  mutant no-failure-handler-rejects: loadNeverRejects
-CAUGHT  mutant no-failure-handler-hangs: pendingEntrySettles
 CAUGHT  mutant settle-without-notify: subscribersNotifiedOnSettle
 CAUGHT  mutant source-ignores-download-status: extractsOnlyEligibleVideos
 CAUGHT  mutant source-ignores-encryption: extractsOnlyEligibleVideos
@@ -111,6 +123,16 @@ CAUGHT  mutant source-ignores-document-directory: extractsOnlyEligibleVideos
 CAUGHT  mutant source-ignores-type: extractsOnlyEligibleVideos
 CAUGHT  mutant no-exists-check: shownThumbnailIsOnDisk
 ```
+
+`--liveness` exits 0 exactly when the output is:
+
+```
+PASS  current code: pendingEntrySettles holds
+CAUGHT  mutant rejection-never-settles: pendingEntrySettles
+CAUGHT  mutant no-failure-handler-hangs: pendingEntrySettles
+```
+
+Run `--model` and `--liveness` after any change to the model or to `check.sh`, and when the gate's result changes.
 
 There are no open bugs: the current code must pass every rule. When `current code` breaks one, replay its path (see Reading a result) before changing the model or the rule.
 
@@ -157,7 +179,7 @@ When a diff changes covered code, mirror it in the model (each model function is
 
 ## Scope and assumptions
 
-- Bounds: two video URIs, three effect runs in total, two request slots per video, one Clear cache, every outcome of every async call. A pass covers this model, not every number of videos or mounts.
+- Bounds: two video URIs, three effect runs in total, two request slots per video, one Clear cache, every outcome of every async call. A pass covers this model, not every number of videos or mounts. `pendingEntrySettles` (`--liveness`) is checked with two effect runs and for `v1` only: the model treats `v1` and `v2` alike and starts in every combination for both, so `v1` stands for either; TLC checks liveness on the full graph at the end, which at three effect runs takes minutes. Both liveness mutants are still caught at these bounds.
 - One step per JS task: a `.then` continuation runs with no other app event in between, as on the JS thread. `extractionStarts` is its own step even though, with an idle queue, the task starts in the same microtask flush as the disk check; that only adds orders, so it cannot hide a bug. Clear cache is one step: the app shows `ROOT_LOADING` from before `deleteMediaFiles` until after the reset, so no message mounts in between.
 - The version read inside the queue and the decoder opening the file are one step: a download or decryption cannot finish between `getVideoVersion` in `extractThumbnail` and `getThumbnailAsync` reading the file. This is an accepted window of one native round trip; inside it, a download that completes leaves a failed decode recorded with the older version, and the next mount decodes the complete file a second time. The wait in the queue is not part of that step: a download can finish there, and `oneExtractionPerVideoVersion` holds across it.
 - One partial version: a partial file that grows but stays partial keeps its version in the model, so a retry on a grown partial file is not explored. Each such retry is on a new version, so it cannot break `oneExtractionPerVideoVersion`.
