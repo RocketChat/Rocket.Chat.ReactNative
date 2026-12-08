@@ -1,9 +1,12 @@
+import { CameraView } from 'expo-camera';
 import * as DocumentPicker from 'expo-document-picker';
+import { getInfoAsync } from 'expo-file-system/legacy';
 import { useContext } from 'react';
 
 import { IMAGE_PICKER_CONFIG, LIBRARY_PICKER_CONFIG, VIDEO_PICKER_CONFIG } from '../constants';
 import { forceJpgExtension } from '../helpers/forceJpgExtension';
 import I18n from '~/i18n';
+import dayjs from '~/lib/dayjs';
 import { canUploadFile } from '~/lib/methods/helpers/media';
 import log from '~/lib/methods/helpers/log';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
@@ -99,6 +102,25 @@ export const useChooseMedia = ({
 		}
 	};
 
+	const scanDocument = async () => {
+		try {
+			const result = await CameraView.scanDocumentAsync({ requestPdf: true, quality: 0.8 });
+			if (!result?.pdfUri) {
+				return;
+			}
+			const info = await getInfoAsync(result.pdfUri);
+			const file: IShareAttachment = {
+				filename: `Scan_${dayjs().format('YYYY-MM-DD_HH-mm-ss')}.pdf`,
+				size: info.exists ? info.size : 0,
+				mime: 'application/pdf',
+				path: result.pdfUri
+			};
+			await handleSelectedAttachments([file]);
+		} catch (e) {
+			log(e);
+		}
+	};
+
 	const startShareView = () => {
 		const text = getText() || '';
 		return {
@@ -166,6 +188,8 @@ export const useChooseMedia = ({
 		takeVideo,
 		chooseFromLibrary,
 		chooseFile,
+		scanDocument,
+		isDocumentScannerAvailable: CameraView.isDocumentScannerAvailable,
 		handleSelectedAttachments
 	};
 };

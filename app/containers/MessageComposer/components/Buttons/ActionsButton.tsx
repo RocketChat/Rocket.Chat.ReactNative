@@ -20,7 +20,7 @@ export const ActionsButton = () => {
 	const { closeEmojiKeyboardAndAction } = useContext(MessageInnerContext);
 	const permissionToUpload = useCanUploadFile(rid);
 	const [permissionToViewCannedResponses] = usePermissions(['view-canned-responses'], rid);
-	const { takePhoto, takeVideo, chooseFromLibrary, chooseFile } = useChooseMedia({
+	const { takePhoto, takeVideo, chooseFromLibrary, chooseFile, scanDocument, isDocumentScannerAvailable } = useChooseMedia({
 		rid,
 		tmid,
 		permissionToUpload
@@ -90,6 +90,18 @@ export const ActionsButton = () => {
 					onPress: () => chooseFile()
 				}
 			);
+			if (isDocumentScannerAvailable) {
+				options.push({
+					title: I18n.t('Scan_document'),
+					icon: 'file-document',
+					onPress: () => {
+						hideActionSheet();
+						setTimeout(() => {
+							scanDocument();
+						}, 550);
+					}
+				});
+			}
 		}
 
 		options.push({
