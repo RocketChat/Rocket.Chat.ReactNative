@@ -59,7 +59,7 @@ Mutants:
 - `loader-not-destroyed` (`StoredLoaderWrittenOnce`): the page is written without `loaderItem.prepareDestroyPermanently()`.
 - `empty-next-chunk-ignores-store` (`StoredLoaderWrittenOnce`): the empty `loadNextMessages` answer (`update: [], remove: [{ _id: args.loaderItem.id }]`) destroys the row without finding it in `allMessagesRecords`.
 
-Recorded runs (one `it` each in the harness; the trace files go to the `conformance/` folder of the tool output):
+Recorded runs (one `it` each in the harness; the trace files go to the `conformance/` folder of the tool output). Each run also asserts which message ids are stored after each write, because the model tracks only the load-more row: a write that destroys the row but stores no page still counts as `wrote` in the model.
 
 - `page`: one request writes its page and destroys the row.
 - `double-request`: two requests for the same row; the first writes, and the second (an empty `loadNextMessages` answer) writes nothing.

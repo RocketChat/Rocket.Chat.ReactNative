@@ -247,6 +247,7 @@ const createWorld = () => {
 			stage[request] = typeof written === 'number' && written > 0 ? 'wrote' : 'skipped';
 			observe('UpdateMessages', [request]);
 		},
+		storedMessageIds: () => [...messages.keys()].sort(),
 		observations
 	};
 };
@@ -270,6 +271,7 @@ describe('load more after Clear cache, recorded against the model', () => {
 		world.historyRequested('r1');
 		await world.serverAnswers('r1', 'page');
 		await world.updateMessages('r1');
+		expect(world.storedMessageIds()).toEqual(['m0', 'p1', 'p2']);
 		record('page', world);
 	});
 
@@ -280,7 +282,9 @@ describe('load more after Clear cache, recorded against the model', () => {
 		await world.serverAnswers('r1', 'page');
 		await world.serverAnswers('r2', 'emptyNextChunk');
 		await world.updateMessages('r1');
+		expect(world.storedMessageIds()).toEqual(['m0', 'p1', 'p2']);
 		await world.updateMessages('r2');
+		expect(world.storedMessageIds()).toEqual(['m0', 'p1', 'p2']);
 		record('double-request', world);
 	});
 
@@ -290,7 +294,9 @@ describe('load more after Clear cache, recorded against the model', () => {
 		await world.clearCacheStarts();
 		await world.unsafeResetDatabase();
 		await world.serverAnswers('r1', 'page');
+		expect(world.storedMessageIds()).toEqual([]);
 		await world.updateMessages('r1');
+		expect(world.storedMessageIds()).toEqual([]);
 		record('reset-then-answer', world);
 	});
 
@@ -304,7 +310,9 @@ describe('load more after Clear cache, recorded against the model', () => {
 		await world.roomResyncQueued(true);
 		await world.roomResyncWrites(true);
 		await world.serverAnswers('r2', 'page');
+		expect(world.storedMessageIds()).toEqual([loaderId, 'm0']);
 		await world.updateMessages('r2');
+		expect(world.storedMessageIds()).toEqual(['m0', 'p1', 'p2']);
 		record('reset-aborts-queued', world);
 	});
 
@@ -314,7 +322,9 @@ describe('load more after Clear cache, recorded against the model', () => {
 		await world.otherWriteQueued();
 		await world.serverAnswers('r1', 'page');
 		await world.otherWriteRuns();
+		expect(world.storedMessageIds()).toEqual(['m0']);
 		await world.updateMessages('r1');
+		expect(world.storedMessageIds()).toEqual(['m0']);
 		record('other-write', world);
 	});
 });
