@@ -168,6 +168,9 @@ mutant hook-omits-on-screen extractsOnScreenFirst \
 	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : false);"
 mutant upload-off-screen-default extractsOnScreenFirst \
 	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? false : messageOnScreen[videoOf(r)]);"
+mutant upload-ignores-type extractsOnlyEligibleVideos \
+	"	if (!isPlayableVideoType('v1')) return;
+" ""
 mutant on-screen-read-when-queued extractsOnScreenFirst \
 	"let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 " "let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };

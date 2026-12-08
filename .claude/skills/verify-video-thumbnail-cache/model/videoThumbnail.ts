@@ -70,13 +70,13 @@ const getVideoVersion = (v: Video): VideoVersion => (videoFile[v] === 'absent' ?
 
 const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) => first === second;
 
-const isPlayable = (v: Video) => videoType[v] === 'video/mp4';
+const isPlayableVideoType = (v: Video) => videoType[v] === 'video/mp4';
+
+const isPlayable = (v: Video) => isPlayableVideoType(v);
 
 const getThumbnailSource = (v: Video) => localTitleLink[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);
 
-const isDecryptedLocalFile = (v: Video) => videoFile[v] !== 'absent' && !encrypted[v] && localTitleLink[v];
-
-const isEligible = (v: Video) => isDecryptedLocalFile(v) && videoType[v] !== 'video/webm';
+const isEligible = (v: Video) => videoFile[v] !== 'absent' && !encrypted[v] && localTitleLink[v] && videoType[v] !== 'video/webm';
 
 /** @initially */
 export const consistentStart = () =>
@@ -197,7 +197,7 @@ const loadVideoThumbnail = (v: Video, fromUpload: boolean) => {
 	requestGeneration[r] = cacheGeneration;
 	previousFailure[r] = entries[v] === 'failed' ? failedVideoVersion[v] : 'noFailure';
 	stage[r] = entries[v] === 'failed' ? 'versionCheck' : 'diskCheck';
-	eligibleWhenRequested[r] = fromUpload ? isDecryptedLocalFile(v) : isEligible(v);
+	eligibleWhenRequested[r] = isEligible(v);
 	ownError[r] = false;
 	failedVideoVersion[v] = 'null';
 	entries[v] = 'pending';
@@ -223,6 +223,7 @@ export const thumbnailEffectRuns = (v: Video) => {
 export const uploadRequestsThumbnail = () => {
 	if (CODE_2024 === 1 || uploadRequested || effectsRun >= MAX_EFFECTS) return;
 	if (status.v1 !== 'downloaded' || !localTitleLink.v1 || encrypted.v1 || videoFile.v1 !== 'complete') return;
+	if (!isPlayableVideoType('v1')) return;
 	uploadRequested = true;
 	effectsRun += 1;
 	loadVideoThumbnail('v1', true);
@@ -386,7 +387,7 @@ export const loadNeverRejects = () => !loadRejected;
 export const subscribersNotifiedOnSettle = () =>
 	subscribersSeeReady.v1 === (entries.v1 === 'ready') && subscribersSeeReady.v2 === (entries.v2 === 'ready');
 
-/** A frame is extracted only from a video file on disk that is decrypted and local (title_link is a file:// URI), and of a supported type when a message asked for it. */
+/** A frame is extracted only from a video file on disk that is decrypted, local (title_link is a file:// URI) and of a supported type. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
 
 /** A message shows a video thumbnail only when the thumbnail file is on disk, also after Clear cache deleted it. */
