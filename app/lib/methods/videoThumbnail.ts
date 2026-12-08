@@ -12,7 +12,7 @@ type TFailedEntry = { state: 'failed'; videoVersion: TVideoVersion };
 
 type TSettledEntry = { state: 'ready'; uri: string } | TFailedEntry;
 
-type TThumbnailEntry = { state: 'pending' } | TSettledEntry;
+type TThumbnailEntry = { state: 'pending'; settled: Promise<void> } | TSettledEntry;
 
 type TWaitingExtraction = { start: () => void; isOnScreen: () => boolean };
 
@@ -138,21 +138,25 @@ export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 
 export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean = isNotOnScreen): Promise<void> => {
 	const entry = entries.get(videoUri);
-	if (entry?.state === 'ready' || entry?.state === 'pending') {
+	if (entry?.state === 'ready') {
 		return Promise.resolve();
+	}
+	if (entry?.state === 'pending') {
+		return entry.settled;
 	}
 
 	const requestGeneration = cacheGeneration;
 	const isCurrentRequest = () => requestGeneration === cacheGeneration;
-	entries.set(videoUri, { state: 'pending' });
-	return resolveThumbnail(videoUri, isCurrentRequest, isOnScreen, entry)
+	const settled = resolveThumbnail(videoUri, isCurrentRequest, isOnScreen, entry)
 		.catch((error): TSettledEntry => {
 			log(error);
 			return entry ?? { state: 'failed', videoVersion: null };
 		})
-		.then(settled => {
-			if (settled && isCurrentRequest()) {
-				setEntry(videoUri, settled);
+		.then(settledEntry => {
+			if (settledEntry && isCurrentRequest()) {
+				setEntry(videoUri, settledEntry);
 			}
 		});
+	entries.set(videoUri, { state: 'pending', settled });
+	return settled;
 };

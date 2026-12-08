@@ -129,6 +129,23 @@ describe('videoThumbnail', () => {
 		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
 	});
 
+	it('lets a second caller wait until the frame of a pending extraction is ready', async () => {
+		const extraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(extraction.promise);
+		videoThumbnail.loadVideoThumbnail(VIDEO_A);
+		let isSecondCallerDone = false;
+
+		const second = videoThumbnail.loadVideoThumbnail(VIDEO_A).then(() => {
+			isSecondCallerDone = true;
+		});
+		await Promise.resolve();
+		expect(isSecondCallerDone).toBe(false);
+		extraction.resolve({ uri: 'file:///cache/frame.jpg' });
+		await second;
+
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+	});
+
 	it('extracts one video at a time', async () => {
 		const firstExtraction = deferred<{ uri: string }>();
 		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
