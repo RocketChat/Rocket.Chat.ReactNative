@@ -6,7 +6,7 @@ DEADLINE_SECONDS=60
 SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 MODEL_DIR="$SKILL_DIR/model"
-CONFORMANCE_TEST="$SKILL_DIR/__tests__/videoThumbnail.conform.test.ts"
+CONFORMANCE_CONFIG="$SKILL_DIR/harness/jest.config.js"
 WORK="$(mktemp -d)"
 STATUS=0
 
@@ -152,7 +152,7 @@ expect_known_finding() {
 check_conformance() {
 	local log="$WORK/conformance.log"
 	mkdir -p "$WORK/traces"
-	if (cd "$REPO_ROOT" && VIDEO_THUMBNAIL_TRACE_DIR="$WORK/traces" pnpm -s jest --ci --runTestsByPath "$CONFORMANCE_TEST" >"$log" 2>&1); then
+	if (cd "$REPO_ROOT" && VIDEO_THUMBNAIL_TRACE_DIR="$WORK/traces" pnpm -s jest -c "$CONFORMANCE_CONFIG" --ci >"$log" 2>&1); then
 		echo "PASS  conformance: recorded runs of videoThumbnail.ts conform to the models"
 	else
 		echo "FAIL  conformance: see $log (traces in $WORK/traces)"
