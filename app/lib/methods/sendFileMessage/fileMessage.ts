@@ -3,7 +3,6 @@ import { firstValueFrom, merge, timer } from 'rxjs';
 import { filter, map } from 'rxjs/operators';
 
 const FILE_MESSAGE_WAIT_MS = 5000;
-const MESSAGE_TABLES = ['messages', 'thread_messages'] as const;
 
 interface IFileMessageQuery {
 	rid: string;
@@ -11,21 +10,16 @@ interface IFileMessageQuery {
 	fileId: string;
 }
 
-type TMessageTable = (typeof MESSAGE_TABLES)[number];
+const queryFileMessagesIn = (db: Database, table: 'messages' | 'thread_messages', roomId: string, fileId: string) =>
+	db.get(table).query(Q.where('rid', roomId), Q.where('attachments', Q.like(`%/file-upload/${Q.sanitizeLikeString(fileId)}/%`)));
 
-const getMessageRoomId = (table: TMessageTable, { rid, tmid }: Pick<IFileMessageQuery, 'rid' | 'tmid'>) =>
-	table === 'thread_messages' && tmid ? tmid : rid;
-
-const queryFileMessages = (db: Database, table: TMessageTable, query: IFileMessageQuery) =>
-	db
-		.get(table)
-		.query(
-			Q.where('rid', getMessageRoomId(table, query)),
-			Q.where('attachments', Q.like(`%/file-upload/${Q.sanitizeLikeString(query.fileId)}/%`))
-		);
+const queryFileMessages = (db: Database, { rid, tmid, fileId }: IFileMessageQuery) => [
+	queryFileMessagesIn(db, 'messages', rid, fileId),
+	...(tmid ? [queryFileMessagesIn(db, 'thread_messages', tmid, fileId)] : [])
+];
 
 export const hasFileMessage = async (db: Database, query: IFileMessageQuery): Promise<boolean> => {
-	const counts = await Promise.all(MESSAGE_TABLES.map(table => queryFileMessages(db, table, query).fetchCount()));
+	const counts = await Promise.all(queryFileMessages(db, query).map(fileMessages => fileMessages.fetchCount()));
 	return counts.some(count => count > 0);
 };
 
@@ -37,7 +31,7 @@ export const waitForFileMessage = (
 		return Promise.resolve(false);
 	}
 	const stored = merge(
-		...MESSAGE_TABLES.map(table => queryFileMessages(db, table, { rid, tmid, fileId }).observeCount(false))
+		...queryFileMessages(db, { rid, tmid, fileId }).map(fileMessages => fileMessages.observeCount(false))
 	).pipe(
 		filter(count => count > 0),
 		map(() => true)

@@ -447,6 +447,18 @@ describe.each([
 		expect(mockWritesToDeletedRows).toEqual([]);
 	});
 
+	it('marks the row failed when the upload fails while switching back, before its workspace database reopens', async () => {
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		mockWorkspace.server = server;
+		latestSend().reject({ status: 500 });
+
+		await expect(sent).rejects.toEqual({ status: 500 });
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
+		expect(mockWritesToDeletedRows).toEqual([]);
+	});
+
 	it('marks the row failed when copying the file to the cache fails, and lets the file be sent again', async () => {
 		const sharedPath = 'content://media/pic.jpg';
 		const copyError = new Error('copy failed');
@@ -536,6 +548,15 @@ describe('sendFileMessageV2 confirm step', () => {
 
 		await expect(sent).rejects.toThrow('rooms.mediaConfirm failed with status 500');
 		expect(mockRows.get(uploadPath)?.error).toBe(true);
+	});
+
+	it('marks the row failed when encryption throws before the upload starts', async () => {
+		const encryptionError = new Error('Room encryption key is not available');
+		(Encryption.encryptFile as jest.Mock).mockRejectedValueOnce(encryptionError);
+
+		await expect(sendFileMessageV2(rid, file(), undefined, server, user)).rejects.toBe(encryptionError);
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
+		expect(mockSends).toHaveLength(0);
 	});
 
 	it('does not cache an encrypted file before confirming it', async () => {

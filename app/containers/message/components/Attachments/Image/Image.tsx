@@ -18,14 +18,13 @@ const NO_DIMENSIONS = { width: 0, height: 0 };
 
 export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType, knownDimensions }: IMessageImage) => {
 	const { colors } = useTheme();
-	const [measuredDimensions, setMeasuredDimensions] = useState(NO_DIMENSIONS);
+	const knownSize =
+		knownDimensions?.width && knownDimensions?.height ? { width: knownDimensions.width, height: knownDimensions.height } : null;
+	const [measuredDimensions, setMeasuredDimensions] = useState(knownSize ?? NO_DIMENSIONS);
 	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
 	const maxSize = useContext(WidthAwareContext);
-	const hasKnownDimensions = !!knownDimensions?.width && !!knownDimensions?.height;
-	const imageDimensions =
-		knownDimensions?.width && knownDimensions?.height
-			? { width: knownDimensions.width, height: knownDimensions.height }
-			: measuredDimensions;
+	const hasKnownDimensions = !!knownSize;
+	const imageDimensions = knownSize ?? measuredDimensions;
 	const showImage = isValidUrl(uri) && imageDimensions.width && status === 'downloaded';
 	const isGif = imageType === 'image/gif';
 

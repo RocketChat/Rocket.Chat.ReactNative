@@ -61,10 +61,12 @@ const isUploadWorkspaceActive = (server: string | undefined): boolean => !!serve
 const getUploadDatabase = (uploadRecord: TUploadModel, server: string | undefined): Database =>
 	isUploadWorkspaceActive(server) ? database.active : uploadRecord.database;
 
-const getCurrentUploadRecord = (uploadRecord: TUploadModel, server: string | undefined): Promise<TUploadModel | null> =>
-	isUploadWorkspaceActive(server) && database.active !== uploadRecord.database
-		? findUploadRecord(database.active, uploadRecord.id)
-		: Promise.resolve(uploadRecord);
+const getCurrentUploadRecord = async (uploadRecord: TUploadModel, server: string | undefined): Promise<TUploadModel> => {
+	if (!isUploadWorkspaceActive(server) || database.active === uploadRecord.database) {
+		return uploadRecord;
+	}
+	return (await findUploadRecord(database.active, uploadRecord.id)) ?? uploadRecord;
+};
 
 const writeToCurrentUploadRecord = async (
 	uploadRecord: TUploadModel,
@@ -72,9 +74,6 @@ const writeToCurrentUploadRecord = async (
 	work: (currentRecord: TUploadModel) => Promise<unknown>
 ): Promise<void> => {
 	const currentRecord = await getCurrentUploadRecord(uploadRecord, server);
-	if (!currentRecord) {
-		return;
-	}
 	await currentRecord.database.write(async () => {
 		if (currentRecord.syncStatus !== 'deleted') {
 			await work(currentRecord);
@@ -105,7 +104,7 @@ export const settleUpload = async (
 		canSettle
 	}: { rid: string; server?: string; fileId: string | null | undefined; canSettle: () => boolean }
 ): Promise<boolean> => {
-	const fileIdBeforeWait = (await getCurrentUploadRecord(uploadRecord, server))?.fileId;
+	const fileIdBeforeWait = (await getCurrentUploadRecord(uploadRecord, server)).fileId;
 	const isSent = await waitForUploadMessage(uploadRecord, { rid, server, fileId });
 	await writeToCurrentUploadRecord(uploadRecord, server, async currentRecord => {
 		if (currentRecord.fileId !== fileIdBeforeWait || !canSettle()) {

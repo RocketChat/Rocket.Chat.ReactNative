@@ -46,10 +46,10 @@ export const collectSentFileIds = (rows: TAnyMessageModel[]): Set<string> => new
 export const listPendingMessages = ({ sending, failed }: IPendingMessages): TAnyMessageModel[] => [...sending, ...failed];
 
 const withoutSent = (pendingMessages: IPendingMessages, rows: TAnyMessageModel[]): IPendingMessages => {
-	const { sending, failed } = pendingMessages;
 	if (!listPendingMessages(pendingMessages).some(getUploadedFileId)) {
-		return { sending, failed };
+		return pendingMessages;
 	}
+	const { sending, failed } = pendingMessages;
 	const sentFileIds = collectSentFileIds(rows);
 	const isUnsent = (message: TAnyMessageModel) => {
 		const fileId = getUploadedFileId(message);

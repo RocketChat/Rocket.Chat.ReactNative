@@ -52,13 +52,6 @@ describe('waitForFileMessage', () => {
 					{ column: 'rid', value: 'rid1' },
 					{ column: 'attachments', value: { like: '%/file-upload/file-id/%' } }
 				]
-			},
-			{
-				table: 'thread_messages',
-				conditions: [
-					{ column: 'rid', value: 'rid1' },
-					{ column: 'attachments', value: { like: '%/file-upload/file-id/%' } }
-				]
 			}
 		]);
 	});
@@ -73,7 +66,7 @@ describe('waitForFileMessage', () => {
 	});
 
 	it('resolves true once the sent message is stored in either table', async () => {
-		const waiting = waitForFileMessage(db, { rid: 'rid1', fileId: 'file-id' });
+		const waiting = waitForFileMessage(db, { rid: 'rid1', tmid: 'thread-id', fileId: 'file-id' });
 		mockCounts.messages.next(0);
 		expect(await isSettled(waiting)).toBe(false);
 
