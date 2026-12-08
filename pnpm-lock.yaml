@@ -484,6 +484,9 @@ importers:
       ai-sdk-provider-claude-code:
         specifier: 4.3.3
         version: 4.3.3(@anthropic-ai/sdk@0.134.0(zod@4.6.1))(@modelcontextprotocol/sdk@1.32.1(zod@4.6.1))(zod@4.6.1)
+      appduct:
+        specifier: 0.16.0
+        version: 0.16.0(react@19.3.0)(zod@4.6.1)
       babel-jest:
         specifier: ~29.7.0
         version: 29.7.0(@babel/core@7.29.7)
