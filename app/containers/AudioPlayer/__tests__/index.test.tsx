@@ -125,6 +125,18 @@ describe('AudioPlayer', () => {
 			});
 		});
 
+		it('stops offering the previous audio for autoplay when the file changes', async () => {
+			(AudioManager.loadAudio as jest.Mock).mockResolvedValueOnce('old-audio-key').mockResolvedValueOnce('new-audio-key');
+			const { rerender } = render(<AudioPlayer {...defaultProps} />);
+			await flushDeferredLoad();
+
+			rerender(<AudioPlayer {...defaultProps} fileUri='file:///cached.mp3' />);
+			await flushDeferredLoad();
+
+			expect(AudioManager.removeAudioRendered).toHaveBeenCalledWith('old-audio-key');
+			expect(AudioManager.removeAudioRendered).not.toHaveBeenCalledWith('new-audio-key');
+		});
+
 		it('re-runs loadAudio when fileUri transitions from empty to populated', async () => {
 			const { rerender } = render(<AudioPlayer {...defaultProps} fileUri='' downloadState='downloaded' />);
 

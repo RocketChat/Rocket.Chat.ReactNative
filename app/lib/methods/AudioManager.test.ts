@@ -151,6 +151,25 @@ describe('AudioManager', () => {
 		expect(playerExact.release).not.toHaveBeenCalled();
 	});
 
+	it('unloadRoomAudios releases only the players of the given thread, or of the room screen without a tmid', async () => {
+		const { AudioManager, players } = setup();
+		AudioManager.loadAudio({ msgId: 'm1', rid: 'room-1', uri: 'file://a.mp3' });
+		AudioManager.loadAudio({ msgId: 'm1', rid: 'room-1', tmid: 't1', uri: 'file://a.mp3' });
+		AudioManager.loadAudio({ msgId: 'm2', rid: 'room-1', tmid: 't2', uri: 'file://b.mp3' });
+		const [roomPlayer, firstThreadPlayer, secondThreadPlayer] = players;
+
+		await AudioManager.unloadRoomAudios('room-1', 't1');
+
+		expect(firstThreadPlayer.release).toHaveBeenCalled();
+		expect(roomPlayer.release).not.toHaveBeenCalled();
+		expect(secondThreadPlayer.release).not.toHaveBeenCalled();
+
+		await AudioManager.unloadRoomAudios('room-1');
+
+		expect(roomPlayer.release).toHaveBeenCalled();
+		expect(secondThreadPlayer.release).not.toHaveBeenCalled();
+	});
+
 	it('onEnd releases the player when didJustFinish is true', async () => {
 		const { AudioManager, players } = setup();
 		const key = await AudioManager.loadAudio({ rid: 'room-1', uri: 'file://a.mp3' });
@@ -316,19 +335,9 @@ describe('AudioManager', () => {
 		}
 		expect(AudioManager['audioUris'][otherKey]).toBe('file://x');
 		expect(AudioManager['audioMeta'][otherKey]).toEqual({ msgId: 'c', rid: 'other' });
-		jest.spyOn(AudioManager, 'getNextAudioMessage').mockResolvedValue({ id: 'a', attachments: [{}] } as TMessageModel);
 		const playAudio = jest.spyOn(AudioManager, 'playAudio');
 		await AudioManager.playNextAudioInSequence(liveKey);
 		expect(playAudio).not.toHaveBeenCalled();
-	});
-
-	it('keeps separate players for a message loaded in the room and in its thread', () => {
-		const { AudioManager } = setup();
-		const roomKey = AudioManager.loadAudio({ msgId: 'm1', rid: 'r1', uri: 'file://a.mp3' });
-		const threadKey = AudioManager.loadAudio({ msgId: 'm1', rid: 'r1', tmid: 't1', uri: 'file://a.mp3' });
-
-		expect(threadKey).not.toBe(roomKey);
-		expect(AudioManager['audioQueue'][threadKey]).not.toBe(AudioManager['audioQueue'][roomKey]);
 	});
 
 	describe('next audio in sequence', () => {
@@ -449,6 +458,20 @@ describe('AudioManager', () => {
 			expect(playAudio).not.toHaveBeenCalled();
 		});
 
+		it("in the room, a finished message plays the next message's first voice attachment, whichever loaded first", async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next' ? { ...message, attachments: [...audio, { audio_url: '/second' }] } : message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/second', uri: 'file://second' });
+			const firstAttachment = AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/x', uri: 'file://first' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).toHaveBeenCalledWith(firstAttachment);
+		});
+
 		it('in the room, a finished thread reply plays nothing', async () => {
 			const { AudioManager } = setup();
 			const reply = AudioManager.loadAudio({ msgId: 'reply-1', rid: 'room', audioUrl: '/x', uri: 'file://x' });
@@ -469,7 +492,7 @@ describe('AudioManager', () => {
 				AudioManager.loadAudio({ msgId: 'reply-1', rid: 'room', tmid: 'parent', audioUrl: '/x', uri: 'file://x' })
 			];
 			threadAudios.forEach(AudioManager.removeAudioRendered);
-			[roomParent, roomNext].forEach(AudioManager.addAudioRendered);
+			await AudioManager.unloadRoomAudios('room', 'parent');
 
 			const playAudio = await playToEnd(AudioManager, roomParent);
 

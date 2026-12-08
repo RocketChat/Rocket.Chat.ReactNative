@@ -175,15 +175,27 @@ class AudioManagerClass {
 		}
 	}
 
-	findRenderedAudioKey = ({ msgId, rid, tmid, audioUrls }: { msgId: string; rid: string; tmid?: string; audioUrls: string[] }) =>
-		[...this.audiosRendered].find(audioKey => {
+	private findRenderedAudioKey({
+		msgId,
+		rid,
+		tmid,
+		audioUrls
+	}: {
+		msgId: string;
+		rid: string;
+		tmid?: string;
+		audioUrls: string[];
+	}) {
+		const messageAudioKeys = [...this.audiosRendered].filter(audioKey => {
 			const meta = this.audioMeta[audioKey];
-			return (
-				meta?.msgId === msgId && meta.rid === rid && meta.tmid === tmid && !!meta.audioUrl && audioUrls.includes(meta.audioUrl)
-			);
+			return meta?.msgId === msgId && meta.rid === rid && meta.tmid === tmid;
 		});
+		return audioUrls
+			.map(audioUrl => messageAudioKeys.find(audioKey => this.audioMeta[audioKey].audioUrl === audioUrl))
+			.find(audioKey => audioKey !== undefined);
+	}
 
-	async getNextThreadAudioMessage(msgId: string, tmid: string) {
+	private async getNextThreadAudioMessage(msgId: string, tmid: string) {
 		const isThreadParent = msgId === tmid;
 		const finishedTs = isThreadParent ? 0 : (await getThreadMessageById(msgId))?.ts;
 		if (finishedTs === undefined) {
@@ -196,7 +208,7 @@ class AudioManagerClass {
 		return message ?? null;
 	}
 
-	async getNextRoomAudioMessage(msgId: string, rid: string) {
+	private async getNextRoomAudioMessage(msgId: string, rid: string) {
 		const finished = await getMessageById(msgId);
 		if (!finished || finished.tmid) {
 			return null;
@@ -219,23 +231,25 @@ class AudioManagerClass {
 		}
 		const { msgId, rid, tmid } = meta;
 		const nextMessage = await this.getNextAudioMessage(msgId, rid, tmid);
-		const ownAudioUrls = (nextMessage?.attachments ?? []).flatMap(attachment =>
-			attachment.audio_url ? [attachment.audio_url] : []
-		);
-		if (!nextMessage || ownAudioUrls.length === 0) {
+		if (!nextMessage) {
 			return;
 		}
+		const ownAudioUrls = (nextMessage.attachments ?? []).flatMap(attachment =>
+			attachment.audio_url ? [attachment.audio_url] : []
+		);
 		const nextAudioKey = this.findRenderedAudioKey({ msgId: nextMessage.id, rid, tmid, audioUrls: ownAudioUrls });
 		if (nextAudioKey) {
 			await this.playAudio(nextAudioKey);
 		}
 	}
 
-	async unloadRoomAudios(rid?: string) {
+	async unloadRoomAudios(rid?: string, tmid?: string) {
 		if (!rid) {
 			return;
 		}
-		const roomAudioKeysLoaded = Object.keys(this.audioMeta).filter(audioKey => this.audioMeta[audioKey].rid === rid);
+		const roomAudioKeysLoaded = Object.keys(this.audioMeta).filter(
+			audioKey => this.audioMeta[audioKey].rid === rid && this.audioMeta[audioKey].tmid === tmid
+		);
 		const roomAudiosLoaded = roomAudioKeysLoaded.map(key => this.audioQueue[key]);
 		try {
 			await Promise.all(roomAudiosLoaded.map(audio => audio?.release()));

@@ -14,11 +14,7 @@ export function useRoomAudioLifecycle(rid: string | undefined, tmid: string | un
 
 	useEffect(
 		() => () => {
-			// Audio keys are rid-scoped; a thread shares its parent's rid, so unloading here would wipe
-			// the parent screen's audio. Only the parent screen (no tmid) owns the unload.
-			if (!tmid) {
-				AudioManager.unloadRoomAudios(rid);
-			}
+			AudioManager.unloadRoomAudios(rid, tmid);
 		},
 		[rid, tmid]
 	);
