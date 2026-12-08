@@ -25,8 +25,14 @@ const fileLabel: Record<string, string> = {
 
 const requestsOf = (video: VideoName) => (video === 'v1' ? ['v1x', 'v1y'] : ['v2x', 'v2y']);
 
+const requesterLabel: Record<string, string> = {
+	message: '',
+	upload: "the upload's request ",
+	composer: "the composer's request "
+};
+
 const requestLabel = (vars: Vars, request: string) =>
-	`${vars.requestedByUpload[request] ? "the upload's request " : ''}${stageLabel[vars.stage[request]]}${vars.requestGeneration[request] !== vars.cacheGeneration ? ' (started before Clear cache)' : ''}`;
+	`${requesterLabel[vars.requester[request]]}${vars.uploadWaitsOn === request ? '(the upload waits for it) ' : ''}${stageLabel[vars.stage[request]]}${vars.requestGeneration[request] !== vars.cacheGeneration ? ' (started before Clear cache)' : ''}`;
 
 const thumbnailLabel = (vars: Vars, video: VideoName) => {
 	const inFlight = requestsOf(video).filter(request => vars.stage[request] !== 'idle');
@@ -48,7 +54,9 @@ export const state = (vars: Vars) => ({
 
 const stepLabels: Record<string, string | null> = {
 	thumbnailEffectRuns: 'a message with the video mounts, or its local video path changes',
-	uploadRequestsThumbnail: 'you send video 1 and its upload asks for the frame before its row appears',
+	uploadRequestsThumbnail:
+		'you send video 1 and its upload asks for the frame before its row appears, joining a request already in flight',
+	composerRequestsThumbnail: 'you pick video 1 and the composer thumbnail asks for its frame',
 	downloadStarts: 'the video starts downloading',
 	downloadCancelled: 'the download is cancelled',
 	downloadFinishes: 'the video finishes downloading',

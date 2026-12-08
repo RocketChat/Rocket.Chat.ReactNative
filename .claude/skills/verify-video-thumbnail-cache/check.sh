@@ -13,14 +13,16 @@ echo "Tool output: $WORK"
 source "$SKILL_DIR/anchors.sh"
 check_anchors
 
-python3 - "$SKILL_DIR/model/$MODEL.ts" "$WORK/$MODEL.ts" <<'PY' || { echo "STALE the liveness rule pendingEntrySettles is gone from the model"; exit 1; }
+python3 - "$SKILL_DIR/model/$MODEL.ts" "$WORK/$MODEL.ts" <<'PY' || { echo "STALE a liveness rule (pendingEntrySettles, uploadNeverHangs) is gone from the model"; exit 1; }
 import sys
 source, target = sys.argv[1:3]
 text = open(source).read()
-liveness = "/** @leadsTo entrySettled */\nexport const pendingEntrySettles = "
-if liveness not in text:
-    sys.exit(1)
-open(target, "w").write(text.replace(liveness, "const pendingEntrySettles = ", 1))
+for rule, condition in (("pendingEntrySettles", "entrySettled"), ("uploadNeverHangs", "uploadDone")):
+    liveness = f"/** @leadsTo {condition} */\nexport const {rule} = "
+    if liveness not in text:
+        sys.exit(1)
+    text = text.replace(liveness, f"const {rule} = ", 1)
+open(target, "w").write(text)
 PY
 
 (cd "$WORK" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers auto >tlc.out 2>&1)

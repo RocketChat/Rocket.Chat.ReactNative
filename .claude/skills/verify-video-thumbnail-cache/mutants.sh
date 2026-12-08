@@ -10,7 +10,7 @@ MODEL="videoThumbnail"
 WORKERS="${WORKERS:-auto}"
 SELECTED=" $* "
 
-RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst pendingEntrySettles"
+RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst uploadWaitsForPendingFrame pendingEntrySettles uploadNeverHangs"
 
 echo "Tool output: $WORK"
 
@@ -36,6 +36,8 @@ for rule in rules.split():
         continue
     if rule == "pendingEntrySettles":
         text = text.replace("/** @leadsTo entrySettled */\nexport const pendingEntrySettles = ", "const pendingEntrySettles = ", 1)
+    elif rule == "uploadNeverHangs":
+        text = text.replace("/** @leadsTo uploadDone */\nexport const uploadNeverHangs = ", "const uploadNeverHangs = ", 1)
     else:
         text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
 open(target, "w").write(text)
@@ -119,7 +121,17 @@ CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on ev
 	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
 
 mutant no-shared-request oneExtractionPerVideoVersion \
-	"if (entries[v] === 'ready' || entries[v] === 'pending') {" "if (entries[v] === 'ready') {"
+	"	if (entries[v] === 'pending') {
+		awaitedBy(from, pendingRequest(v));
+		return;
+	}
+" ""
+mutant upload-skips-pending-frame uploadWaitsForPendingFrame \
+	"		awaitedBy(from, pendingRequest(v));" "		awaitedBy(from, 'none');"
+mutant upload-waits-for-ready-frame uploadNeverHangs \
+	"	if (uploadWaitsOn === r) {
+		uploadGoesOn();" "	if (uploadWaitsOn !== 'none' && entries.v1 === 'ready') {
+		uploadGoesOn();"
 mutant retries-unchanged-file oneExtractionPerVideoVersion \
 	"} else if (isSameVideoVersion(getVideoVersion(videoOf(r)), previousFailure[r])) {" "} else if (false) {"
 mutant failure-recorded-without-version oneExtractionPerVideoVersion \
@@ -165,18 +177,25 @@ mutant ignores-on-screen extractsOnScreenFirst \
 	"	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
 	return newestOnScreen === -1 ? waitingExtractions.length - 1 : waitingExtractions.length - 1 - newestOnScreen;" "	return waitingExtractions.length - 1;"
 mutant hook-omits-on-screen extractsOnScreenFirst \
-	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : false);"
+	"const isOnScreen = (r: Request) => (requester[r] === 'message' ? messageOnScreen[videoOf(r)] : isShownFirst());" "const isOnScreen = (r: Request) => (requester[r] === 'message' ? false : isShownFirst());"
 mutant upload-off-screen-default extractsOnScreenFirst \
-	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? false : messageOnScreen[videoOf(r)]);"
+	"const isOnScreen = (r: Request) => (requester[r] === 'message' ? messageOnScreen[videoOf(r)] : isShownFirst());" "const isOnScreen = (r: Request) =>
+	requester[r] === 'message' ? messageOnScreen[videoOf(r)] : requester[r] === 'upload' ? false : isShownFirst();"
+mutant composer-off-screen-default extractsOnScreenFirst \
+	"const isOnScreen = (r: Request) => (requester[r] === 'message' ? messageOnScreen[videoOf(r)] : isShownFirst());" "const isOnScreen = (r: Request) =>
+	requester[r] === 'message' ? messageOnScreen[videoOf(r)] : requester[r] === 'composer' ? false : isShownFirst();"
 mutant upload-ignores-type extractsOnlyEligibleVideos \
 	"	if (!isPlayableVideoType('v1')) return;
-" ""
+	uploadRequested = true;" "	uploadRequested = true;"
+mutant composer-ignores-type extractsOnlyEligibleVideos \
+	"	if (!isPlayableVideoType('v1')) return;
+	composerRequested = true;" "	composerRequested = true;"
 mutant on-screen-read-when-queued extractsOnScreenFirst \
 	"let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 " "let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 let onScreenWhenQueued: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
 " \
-	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : onScreenWhenQueued[r]);" \
+	"const isOnScreen = (r: Request) => (requester[r] === 'message' ? messageOnScreen[videoOf(r)] : isShownFirst());" "const isOnScreen = (r: Request) => (requester[r] === 'message' ? onScreenWhenQueued[r] : isShownFirst());" \
 	"	stage[r] = 'queued';
 	waitingExtractions.push(r);" "	stage[r] = 'queued';
 	onScreenWhenQueued[r] = messageOnScreen[videoOf(r)];
