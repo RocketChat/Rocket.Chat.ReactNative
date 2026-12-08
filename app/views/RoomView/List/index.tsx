@@ -10,7 +10,7 @@ import { useScroll } from './hooks/useScroll';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
-		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey }] = useMessages({
+		const [messages, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey }] = useMessages({
 			rid,
 			tmid,
 			showMessageInMainThread,
@@ -34,7 +34,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 		useImperativeHandle(ref, () => ({
 			jumpToMessage,
 			cancelJumpToMessage,
-			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false
+			isMessageInWindow: (messageId: string) => messages.some(message => message.id === messageId)
 		}));
 
 		const listData = messages.toReversed();

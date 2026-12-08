@@ -56,8 +56,6 @@ export interface IUseE2EEStatusResult {
 
 export type TListRef = RefObject<LegendListRef | null>;
 
-export type TMessagesIdsRef = RefObject<string[]>;
-
 export interface IListProps {
 	listRef: TListRef;
 	data: TAnyMessageModel[];

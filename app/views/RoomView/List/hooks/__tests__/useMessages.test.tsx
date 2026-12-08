@@ -191,7 +191,7 @@ describe('useMessages', () => {
 		emittedRows = [msg({ id: 'm1' })];
 		const { result } = renderUseMessages();
 		await waitFor(() => {
-			expect(typeof result.current[2]).toBe('function');
+			expect(typeof result.current[1]).toBe('function');
 		});
 	});
 
@@ -208,7 +208,7 @@ describe('useMessages', () => {
 		emittedRows = [msg({ id: 'x' })];
 		const { result } = renderUseMessages({ rid: '' });
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 		expect(mockDbGet).not.toHaveBeenCalled();
 	});
@@ -221,12 +221,33 @@ describe('useMessages', () => {
 		expect(queryCalls[0]).toContainEqual(buildVisibleSystemTypesClause(['uj']));
 	});
 
-	it('returns visibleMessagesIds aligned with visible messages', async () => {
-		emittedRows = [msg({ id: 'p' }), msg({ id: 'q' })];
-		const { result } = renderUseMessages();
+	it('changes the window key only together with the rows of the new window', async () => {
+		emittedRows = [msg({ id: 'live-1' }), msg({ id: 'live-2' })];
+		const renders: { windowKey: number; ids: string[] }[] = [];
+		const { result } = renderHook(
+			() => {
+				const value = useMessages(baseArgs);
+				renders.push({ windowKey: value[2].windowKey, ids: value[0].map(({ id }) => id) });
+				return value;
+			},
+			{ wrapper }
+		);
 		await waitFor(() => {
-			expect(result.current[1].current).toEqual(['p', 'q']);
+			expect(result.current[0]).toHaveLength(2);
 		});
+		const liveWindowKey = result.current[2].windowKey;
+
+		emittedRows = [msg({ id: 'anchored-1' })];
+		act(() => {
+			result.current[2].setHighTs(1500);
+		});
+		await waitFor(() => {
+			expect(result.current[0].map(({ id }) => id)).toEqual(['anchored-1']);
+		});
+
+		expect(result.current[2].windowKey).not.toBe(liveWindowKey);
+		const rendersWithNewKey = renders.filter(({ windowKey }) => windowKey !== liveWindowKey);
+		expect(rendersWithNewKey.every(({ ids }) => ids.join() === 'anchored-1')).toBe(true);
 	});
 
 	it('dispatches room history request when server is 3.16+, user hides system messages, and a load row exists', async () => {
@@ -427,7 +448,7 @@ describe('useMessages', () => {
 		emittedRows = [...emittedRows, msg({ id: 'oldest', tmid: 'THREAD_ID' })];
 
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 
 		expect(result.current[0].map(m => m.id).slice(-2)).toEqual(['oldest', 'parent-thread']);
@@ -453,7 +474,7 @@ describe('useMessages', () => {
 		const queriesBefore = queryCalls.length;
 
 		await act(async () => {
-			result.current[3].loadOlderMessages();
+			result.current[2].loadOlderMessages();
 		});
 
 		expect(mockLoadOlderThreadMessages).toHaveBeenCalledWith({ tmid: 'THREAD_ID', rid: 'ROOM_ID' });
@@ -468,7 +489,7 @@ describe('useMessages', () => {
 		});
 
 		await act(async () => {
-			result.current[3].loadOlderMessages();
+			result.current[2].loadOlderMessages();
 		});
 
 		expect(mockLoadOlderThreadMessages).not.toHaveBeenCalled();
@@ -601,7 +622,7 @@ describe('useMessages', () => {
 		expect(initialTake).toEqual(expect.objectContaining({ type: 'take' }));
 
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 
 		await waitFor(() => {
@@ -661,7 +682,7 @@ describe('useMessages', () => {
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeUndefined();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 
 		await waitFor(() => {
@@ -685,14 +706,14 @@ describe('useMessages', () => {
 
 		// Grow the Live Window a couple of pages first.
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 
 		await waitFor(() => {
@@ -712,15 +733,15 @@ describe('useMessages', () => {
 		await waitFor(() => {
 			expect(queryCalls.length).toBeGreaterThan(0);
 		});
-		expect(result.current[3].highTs).toBeNull();
-		expect(typeof result.current[3].setHighTs).toBe('function');
+		expect(result.current[2].highTs).toBeNull();
+		expect(typeof result.current[2].setHighTs).toBe('function');
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBe(1500);
+			expect(result.current[2].highTs).toBe(1500);
 		});
 	});
 
@@ -745,7 +766,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages({ tmid: 'THREAD_ID' });
 
 		act(() => {
-			result.current[2]();
+			result.current[1]();
 		});
 		await act(async () => {
 			releaseLookup(null);
@@ -769,7 +790,7 @@ describe('useMessages', () => {
 
 		// Anchor the window at the boundary loader's ts.
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -784,7 +805,7 @@ describe('useMessages', () => {
 
 		// Rejoin RAISE: bound climbs to the surviving loader's ts (1900) AND the window grows by a page.
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBe(1900);
+			expect(result.current[2].highTs).toBe(1900);
 		});
 		const lastCall = queryCalls[queryCalls.length - 1];
 		expect(findBoundClause(lastCall)?.comparison.right.value).toBe(1900);
@@ -796,7 +817,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -809,7 +830,7 @@ describe('useMessages', () => {
 
 		// Rejoin RELEASE: bound becomes null → Live Window. The captured query drops the Q.lte clause.
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBeNull();
+			expect(result.current[2].highTs).toBeNull();
 		});
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeUndefined();
 	});
@@ -822,7 +843,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -837,7 +858,7 @@ describe('useMessages', () => {
 		emitRows([msg({ id: 'm1', ts: at(1000) })]);
 
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBeNull();
+			expect(result.current[2].highTs).toBeNull();
 		});
 
 		// The released Live Window's take spans the anchored window PLUS the 120 messages above it, so the
@@ -851,7 +872,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].setHighTs(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -865,9 +886,9 @@ describe('useMessages', () => {
 		// The Gap is still open, so the window must NOT release to a Live Window: highTs stays finite
 		// (it climbs to the surviving loader instead of becoming null), and the upper bound persists.
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBe(1900);
+			expect(result.current[2].highTs).toBe(1900);
 		});
-		expect(result.current[3].highTs).not.toBeNull();
+		expect(result.current[2].highTs).not.toBeNull();
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeDefined();
 	});
 });

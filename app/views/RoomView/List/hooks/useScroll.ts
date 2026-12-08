@@ -128,7 +128,7 @@ export const useScroll = ({
 			}
 			return;
 		}
-		listRef.current?.scrollToItem({ item: target, ...JUMP_SCROLL_POSITION });
+		listRef.current?.scrollToKey({ key: target.id, ...JUMP_SCROLL_POSITION });
 		completeJump(jump);
 	};
 

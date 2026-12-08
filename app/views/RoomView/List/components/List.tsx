@@ -55,12 +55,18 @@ const List = ({
 			scheduleOnRN(setDragging, true);
 			scheduleOnRN(onDragStart);
 		},
-		onMomentumBegin,
+		onMomentumBegin: () => {
+			onMomentumBegin();
+			scheduleOnRN(setDragging, false);
+		},
 		onEndDrag: () => {
 			onEndDrag();
 			scheduleOnRN(setDragging, false);
 		},
-		onMomentumEnd,
+		onMomentumEnd: () => {
+			onMomentumEnd();
+			scheduleOnRN(setDragging, false);
+		},
 		onScroll: event => {
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
 			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
@@ -75,7 +81,7 @@ const List = ({
 	const visible = scrolledPastLimit || isAnchored;
 
 	return (
-		<View style={styles.list} onLayout={onLayout}>
+		<View style={styles.list}>
 			<AnimatedLegendList
 				accessibilityElementsHidden={isAutocompleteVisible}
 				importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
@@ -83,6 +89,7 @@ const List = ({
 				ref={listRef}
 				data={data}
 				dataKey={dataKey}
+				onLayout={onLayout}
 				extraData={extraData}
 				renderItem={renderItem}
 				keyExtractor={item => item.id}

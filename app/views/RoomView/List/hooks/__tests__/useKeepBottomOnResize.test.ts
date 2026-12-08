@@ -58,7 +58,7 @@ describe('useKeepBottomOnResize', () => {
 		expect(scrollToOffset).not.toHaveBeenCalled();
 	});
 
-	it('does nothing while the user drags the list', () => {
+	it('waits for the drag to end, then makes up the whole height change at once', () => {
 		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500, isAtEnd: false });
 
 		result.current.onLayout(layoutOf(500));
@@ -68,6 +68,6 @@ describe('useKeepBottomOnResize', () => {
 		result.current.onLayout(layoutOf(800));
 
 		expect(scrollToOffset).toHaveBeenCalledTimes(1);
-		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 300, animated: false });
+		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 200, animated: false });
 	});
 });

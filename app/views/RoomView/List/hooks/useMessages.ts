@@ -30,9 +30,10 @@ const findFirstLoaderId = (messages: TAnyMessageModel[]): string | null => messa
 interface IObservedWindow {
 	rows: TAnyMessageModel[];
 	threadParent: TAnyMessageModel | null;
+	generation: number;
 }
 
-const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null };
+const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null, generation: 0 };
 
 export const useMessages = ({
 	rid,
@@ -61,11 +62,10 @@ export const useMessages = ({
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [highTs, setHighTsState] = useState<number | null>(null);
-	const [windowKey, setWindowKey] = useState(0);
+	const windowGeneration = useRef(0);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
-	const messagesIds = useRef<string[]>([]);
 	const lastDispatchedLoaderId = useRef<string | null>(null);
 	const autoLoadCount = useRef(0);
 	// Tracks whether the boundary Newer Loader of the current Anchored Window (t === NEXT_CHUNK,
@@ -155,6 +155,7 @@ export const useMessages = ({
 
 	const fetchMessages = useCallback(async () => {
 		unsubscribe();
+		const generation = windowGeneration.current;
 		if (!rid) {
 			return;
 		}
@@ -205,7 +206,7 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent });
+			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, generation });
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating fetchMessages; hideSystemMessages must stay so the DB re-queries for proper pagination
 	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, unsubscribe, raiseOrReleaseAnchor]);
@@ -219,7 +220,7 @@ export const useMessages = ({
 		// Fresh anchor (jump / jump-to-bottom): clear the boundary-loader tracking so the first emit of
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
-		setWindowKey(key => key + 1);
+		windowGeneration.current += 1;
 		setHighTsState(next);
 	}, []);
 
@@ -241,10 +242,6 @@ export const useMessages = ({
 			loadOlderThreadMessages({ tmid, rid });
 		}
 	}, [fetchMessages, tmid, rid]);
-
-	useLayoutEffect(() => {
-		messagesIds.current = messages.map(m => m.id);
-	}, [messages]);
 
 	useEffect(
 		() => {
@@ -286,5 +283,5 @@ export const useMessages = ({
 		}
 	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey }] as const;
+	return [messages, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey: observedWindow.generation }] as const;
 };

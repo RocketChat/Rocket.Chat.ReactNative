@@ -8,15 +8,18 @@ export const useKeepBottomOnResize = (listRef: TListRef) => {
 	const isDragging = useRef(false);
 
 	const onLayout = (event: LayoutChangeEvent) => {
+		const list = listRef.current;
+		if (isDragging.current || !list) {
+			return;
+		}
 		const { height } = event.nativeEvent.layout;
 		const heightChange = previousHeight.current == null ? 0 : previousHeight.current - height;
 		previousHeight.current = height;
-		const list = listRef.current;
-		const state = list?.getState();
-		if (!heightChange || isDragging.current || !state || state.isAtEnd) {
+		const state = list.getState();
+		if (!heightChange || state.isAtEnd) {
 			return;
 		}
-		list?.scrollToOffset({ offset: state.scroll + heightChange, animated: false });
+		list.scrollToOffset({ offset: state.scroll + heightChange, animated: false });
 	};
 
 	const setDragging = (dragging: boolean) => {
