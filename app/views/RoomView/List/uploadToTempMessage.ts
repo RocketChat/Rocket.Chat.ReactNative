@@ -3,7 +3,7 @@ import { type IUserMessage, type TAnyMessageModel } from '~/definitions/IMessage
 import { type IUpload } from '~/definitions/IUpload';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { getMediaTypeFromMimeType } from '~/lib/methods/helpers/getMediaTypeFromMimeType';
-import { toFileUri } from '~/lib/methods/helpers/formatAttachmentUrl';
+import { toFileUri } from '~/lib/methods/helpers/toFileUri';
 
 const APP_START_TIME = new Date();
 

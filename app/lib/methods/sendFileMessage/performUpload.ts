@@ -6,6 +6,8 @@ import { type IUser } from '~/definitions/IUser';
 import i18n from '~/i18n';
 import database from '~/lib/database';
 import FileUpload from '../helpers/fileUpload';
+import { toFileUri } from '../helpers/toFileUri';
+import { getMediaTypeFromMimeType } from '../helpers/getMediaTypeFromMimeType';
 import { type IFormData, type TUploadHeaders } from '../helpers/fileUpload/definitions';
 import log from '../helpers/log';
 import {
@@ -23,6 +25,7 @@ import {
 	waitForUploadMessage
 } from './utils';
 import { seedSentMediaCache } from './seedSentMediaCache';
+import { loadVideoThumbnail } from '../videoThumbnail';
 
 interface IUploadedFile {
 	_id: string;
@@ -35,6 +38,19 @@ interface IUploadRequest<TResponse> {
 	getUploadedFile: (response: TResponse) => IUploadedFile | undefined;
 	confirm: (response: TResponse) => Promise<void>;
 }
+
+const isShownFirst = () => true;
+
+const makeVideoThumbnail = async (fileInfo: IUpload): Promise<void> => {
+	if (getMediaTypeFromMimeType(fileInfo.type) !== 'video') {
+		return;
+	}
+	try {
+		await loadVideoThumbnail(toFileUri(fileInfo.path), isShownFirst);
+	} catch (error) {
+		log(error);
+	}
+};
 
 const removeOnMessageArrival = async (
 	uploadRecord: TUploadModel,
@@ -84,6 +100,7 @@ export const performUpload = async <TResponse>({
 	let uploadedFileId: string | undefined;
 	let isRemovedOnMessageArrival = false;
 	try {
+		await makeVideoThumbnail(fileInfo);
 		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, isRetry });
 		if (!uploadRecord) {
 			return;

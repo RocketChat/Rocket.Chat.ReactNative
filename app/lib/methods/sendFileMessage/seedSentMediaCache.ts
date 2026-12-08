@@ -1,7 +1,8 @@
 import { type IUpload } from '~/definitions/IUpload';
 import { type IUser } from '~/definitions/IUser';
 import { copyToMediaCache } from '../handleMediaDownload';
-import { formatAttachmentUrl, toFileUri } from '../helpers/formatAttachmentUrl';
+import { formatAttachmentUrl } from '../helpers/formatAttachmentUrl';
+import { toFileUri } from '../helpers/toFileUri';
 import { getMediaTypeFromMimeType } from '../helpers/getMediaTypeFromMimeType';
 import { copyVideoThumbnail } from '../videoThumbnail';
 

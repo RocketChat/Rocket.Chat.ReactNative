@@ -10,6 +10,7 @@ import fetch from '../../helpers/fetch';
 import { Encryption } from '~/lib/encryption';
 import log from '../../helpers/log';
 import database from '~/lib/database';
+import { loadVideoThumbnail } from '../../videoThumbnail';
 
 type UploadRow = {
 	id: string;
@@ -41,6 +42,7 @@ jest.mock('../fileMessage', () => ({
 	hasFileMessage: jest.fn(() => Promise.resolve(false)),
 	waitForFileMessage: jest.fn(() => Promise.resolve(false))
 }));
+jest.mock('../../videoThumbnail', () => ({ loadVideoThumbnail: jest.fn(() => Promise.resolve()) }));
 jest.mock('../seedSentMediaCache', () => ({ seedSentMediaCache: jest.fn(() => Promise.resolve(null)) }));
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
@@ -218,6 +220,7 @@ beforeEach(() => {
 	(seedSentMediaCache as jest.Mock).mockReset().mockResolvedValue(null);
 	(hasFileMessage as jest.Mock).mockReset().mockResolvedValue(false);
 	(waitForFileMessage as jest.Mock).mockReset().mockResolvedValue(false);
+	(loadVideoThumbnail as jest.Mock).mockReset().mockResolvedValue(undefined);
 	jest.spyOn(console, 'error').mockImplementation(() => {});
 	jest.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -355,6 +358,43 @@ describe.each([
 		await flush();
 		expect(mockRows.has(uploadPath)).toBe(false);
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
+	});
+
+	it('makes the video thumbnail before showing the upload, so the upload and its sent message show it at once', async () => {
+		const video = { ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' };
+		let finishThumbnail = () => {};
+		(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishThumbnail = resolve;
+				})
+		);
+		const sent = send(rid, video, undefined, server, user);
+		await flush();
+		expect(loadVideoThumbnail).toHaveBeenCalledWith('file:///tmp/clip.mp4', expect.any(Function));
+		expect(mockRows.has(getUploadPath('/tmp/clip.mp4', rid))).toBe(false);
+
+		finishThumbnail();
+		await flush();
+		expect(mockRows.has(getUploadPath('/tmp/clip.mp4', rid))).toBe(true);
+		latestSend().resolve(acceptedResponse);
+		await expect(sent).resolves.toBeUndefined();
+	});
+
+	it('sends a video whose thumbnail cannot be made', async () => {
+		(loadVideoThumbnail as jest.Mock).mockRejectedValueOnce(new Error('no frame'));
+		const sent = send(rid, { ...file(), path: '/tmp/clip.mp4', type: 'video/mp4' }, undefined, server, user);
+		await flush();
+		latestSend().resolve(acceptedResponse);
+		await expect(sent).resolves.toBeUndefined();
+	});
+
+	it('does not make a thumbnail for an image', async () => {
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve(acceptedResponse);
+		await sent;
+		expect(loadVideoThumbnail).not.toHaveBeenCalled();
 	});
 
 	it('keeps an upload whose file is still being prepared from being marked failed', async () => {
