@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
-import { Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { Text } from 'react-native';
 import { Provider } from 'react-redux';
 import { applyMiddleware, createStore } from 'redux';
 import createSagaMiddleware from 'redux-saga';
@@ -34,6 +35,7 @@ jest.mock('~/lib/services/restApi', () => ({
 		Promise.resolve({ success: true, data: { type: 'direct', calleeId: 'peer', callId: 'vc-2' } })
 	),
 	videoConferenceCancel: jest.fn(() => Promise.resolve({ success: true })),
+	videoConferenceGetCapabilities: jest.fn(() => Promise.resolve({ success: true, providerName: 'jitsi' })),
 	notifyUser: jest.fn(() => Promise.resolve(true)),
 	mediaCallsStateSignals: jest.fn()
 }));
@@ -47,7 +49,12 @@ jest.mock('~/containers/CallHeader', () => {
 });
 jest.mock('~/containers/Ringer', () => ({ __esModule: true, default: () => null, ERingerSounds: { DIALTONE: 'x' } }));
 jest.mock('~/containers/Avatar', () => ({ __esModule: true, default: () => null }));
-jest.mock('expo-camera', () => ({ CameraView: () => null }));
+jest.mock('expo-camera', () => ({
+	CameraView: () => null,
+	Camera: { getCameraPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true })) }
+}));
+jest.mock('~/lib/methods/voipCallPermissions', () => ({ requestVoipCallPermissions: jest.fn(() => Promise.resolve()) }));
+jest.mock('./useVideoConfCall', () => ({ useVideoConfCall: () => ({ callEnabled: true, roomType: 'd' }) }));
 jest.mock('react-native-webrtc', () => ({ registerGlobals: jest.fn(), mediaDevices: { getUserMedia: jest.fn() } }));
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
@@ -56,7 +63,7 @@ import { ActionSheetProvider, hideActionSheetRef, showActionSheetRef } from '~/c
 import { START_A_CALL_SHEET_ID } from '~/lib/constants/videoConf';
 import reducers from '~/reducers';
 import videoConfRootSaga from '~/sagas/videoConf';
-import StartACallActionSheet from './StartACallActionSheet';
+import { useVideoConf } from './index';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mediaSessionInstance } from '~/lib/services/voip/MediaSessionInstance';
 import { videoConferenceCancel } from '~/lib/services/restApi';
@@ -90,6 +97,15 @@ const makeStore = () => {
 	return store;
 };
 
+const videoCall: { start: () => Promise<void> } = { start: () => Promise.resolve() };
+const VideoCallStarter = () => {
+	const { startCall } = useVideoConf('dm-rid');
+	useEffect(() => {
+		videoCall.start = startCall;
+	});
+	return null;
+};
+
 const finishPresent = () => act(() => screen.UNSAFE_getByType(TrueSheet).props.onDidPresent());
 
 describe('escalating a voice call to video', () => {
@@ -103,7 +119,7 @@ describe('escalating a voice call to video', () => {
 		render(
 			<Provider store={store}>
 				<ActionSheetProvider>
-					<View />
+					<VideoCallStarter />
 				</ActionSheetProvider>
 			</Provider>
 		);
@@ -112,12 +128,7 @@ describe('escalating a voice call to video', () => {
 
 	const escalate = async () => {
 		act(() => useCallStore.getState().endCall());
-		act(() =>
-			showActionSheetRef({
-				id: START_A_CALL_SHEET_ID,
-				children: <StartACallActionSheet rid='dm-rid' roomType={'d' as any} autoStart />
-			})
-		);
+		await act(() => videoCall.start());
 		finishPresent();
 		await waitFor(() =>
 			expect(store.getState().videoConf.calls).toEqual([expect.objectContaining({ callId: 'vc-2', action: 'calling' })])
