@@ -45,6 +45,25 @@ jest.mock('~/lib/methods/helpers/ImagePicker/ImagePicker', () => ({
 	}
 }));
 
+jest.mock('expo-camera', () => ({
+	CameraView: {
+		isDocumentScannerAvailable: true,
+		scanDocumentAsync: jest.fn()
+	}
+}));
+
+jest.mock('expo-file-system/legacy', () => ({
+	getInfoAsync: jest.fn()
+}));
+
+jest.mock('~/lib/methods/helpers/log', () => ({
+	__esModule: true,
+	default: jest.fn()
+}));
+
+const mockScanDocumentAsync = require('expo-camera').CameraView.scanDocumentAsync as jest.Mock;
+const mockGetInfoAsync = require('expo-file-system/legacy').getInfoAsync as jest.Mock;
+const mockLog = require('~/lib/methods/helpers/log').default as jest.Mock;
 const mockGetDocumentAsync = require('expo-document-picker').getDocumentAsync as jest.Mock;
 const mockUseAppSelector = require('~/lib/hooks/useAppSelector').useAppSelector as jest.Mock;
 const mockUseMessageComposerApi = require('../context').useMessageComposerApi as jest.Mock;
@@ -202,5 +221,160 @@ describe('useChooseMedia', () => {
 		const { action, startShareView } = mockNavigate.mock.calls[0][1];
 		expect(action).toBe('edit');
 		expect(startShareView().selectedMessages).toEqual([]);
+	});
+
+	describe('scanDocument', () => {
+		const pdfUri = 'file:///tmp/scan.pdf';
+		const filenamePattern = /^Scan_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/;
+
+		const renderChooseMedia = () =>
+			renderHook(() => useChooseMedia({ rid: 'room-id', tmid: 'thread-id', permissionToUpload: true })).result;
+
+		beforeEach(() => {
+			mockScanDocumentAsync.mockResolvedValue({ pages: ['file:///tmp/p1.jpg'], pdfUri });
+			mockGetInfoAsync.mockResolvedValue({ exists: true, size: 321 });
+		});
+
+		it('AC3: calls scanDocumentAsync with exactly requestPdf true and quality 0.8', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(mockScanDocumentAsync).toHaveBeenCalledTimes(1);
+			expect(mockScanDocumentAsync).toHaveBeenCalledWith({ requestPdf: true, quality: 0.8 });
+		});
+
+		it('AC4: attaches one PDF inline with the real byte size on servers 8.4 and above', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(mockGetInfoAsync).toHaveBeenCalledWith(pdfUri);
+			expect(addAttachments).toHaveBeenCalledTimes(1);
+			const [attachments] = addAttachments.mock.calls[0];
+			expect(attachments).toHaveLength(1);
+			expect(attachments[0]).toEqual(
+				expect.objectContaining({
+					mime: 'application/pdf',
+					path: pdfUri,
+					size: 321,
+					canUpload: true,
+					filename: expect.stringMatching(filenamePattern)
+				})
+			);
+			expect(mockNavigate).not.toHaveBeenCalled();
+		});
+
+		it('AC4: opens ShareView with the scanned PDF below servers 8.4', async () => {
+			mockUseAltTextSupported.mockReturnValue(false);
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			await waitFor(() => expect(mockNavigate).toHaveBeenCalledTimes(1));
+			expect(mockNavigate).toHaveBeenCalledWith(
+				'ShareView',
+				expect.objectContaining({
+					room: expect.objectContaining({ rid: 'room-id' }),
+					thread: expect.objectContaining({ id: 'thread-id' }),
+					attachments: [
+						expect.objectContaining({
+							mime: 'application/pdf',
+							path: pdfUri,
+							size: 321,
+							filename: expect.stringMatching(filenamePattern)
+						})
+					]
+				})
+			);
+			expect(addAttachments).not.toHaveBeenCalled();
+		});
+
+		it('AC4: attaches size 0 when getInfoAsync reports the file does not exist', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			mockGetInfoAsync.mockResolvedValue({ exists: false });
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(addAttachments).toHaveBeenCalledTimes(1);
+			expect(addAttachments.mock.calls[0][0]).toEqual([expect.objectContaining({ path: pdfUri, size: 0 })]);
+		});
+
+		it('AC5: attaches nothing and does not navigate when the scan is cancelled', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			mockScanDocumentAsync.mockResolvedValue(null);
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(mockScanDocumentAsync).toHaveBeenCalledTimes(1);
+			expect(addAttachments).not.toHaveBeenCalled();
+			expect(mockNavigate).not.toHaveBeenCalled();
+			expect(mockLog).not.toHaveBeenCalled();
+		});
+
+		it('AC5: attaches nothing and does not navigate when the result has no pdfUri', async () => {
+			mockUseAltTextSupported.mockReturnValue(false);
+			mockScanDocumentAsync.mockResolvedValue({ pages: ['file:///tmp/p1.jpg'] });
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(mockScanDocumentAsync).toHaveBeenCalledTimes(1);
+			expect(addAttachments).not.toHaveBeenCalled();
+			expect(mockNavigate).not.toHaveBeenCalled();
+		});
+
+		it('AC6: logs the error and attaches nothing when the scanner rejects', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			const error = new Error('DocumentScannerUnavailable');
+			mockScanDocumentAsync.mockRejectedValue(error);
+			const result = renderChooseMedia();
+
+			await expect(result.current.scanDocument()).resolves.toBeUndefined();
+
+			expect(mockScanDocumentAsync).toHaveBeenCalledTimes(1);
+			expect(mockLog).toHaveBeenCalledWith(error);
+			expect(addAttachments).not.toHaveBeenCalled();
+			expect(mockNavigate).not.toHaveBeenCalled();
+		});
+
+		it('AC7: marks a scan above FileUpload_MaxFileSize as canUpload false with error-file-too-large', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			mockGetInfoAsync.mockResolvedValue({ exists: true, size: 1001 });
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(addAttachments).toHaveBeenCalledTimes(1);
+			expect(addAttachments.mock.calls[0][0]).toEqual([
+				expect.objectContaining({ size: 1001, canUpload: false, error: 'error-file-too-large' })
+			]);
+		});
+
+		it('AC7: marks the PDF as canUpload false with error-invalid-file-type when the allow-list excludes it', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			mockUseAppSelector.mockImplementation(selector =>
+				selector({ settings: { FileUpload_MediaTypeWhiteList: 'image/*', FileUpload_MaxFileSize: 1000 } })
+			);
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(addAttachments).toHaveBeenCalledTimes(1);
+			expect(addAttachments.mock.calls[0][0]).toEqual([
+				expect.objectContaining({ mime: 'application/pdf', canUpload: false, error: 'error-invalid-file-type' })
+			]);
+		});
+
+		it('AC1: exposes isDocumentScannerAvailable from CameraView', () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			const result = renderChooseMedia();
+
+			expect(result.current.isDocumentScannerAvailable).toBe(true);
+		});
 	});
 });
