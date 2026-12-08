@@ -52,6 +52,7 @@ const ActionSheet = memo(
 		const { keyboardShown, keyboardHeight } = useKeyboard();
 		const onCloseSnapshotRef = useRef<TActionSheetOptions['onClose']>(undefined);
 		const dismissedOnCloseRef = useRef<TActionSheetOptions['onClose']>(undefined);
+		const shownIdRef = useRef<TActionSheetOptions['id']>(undefined);
 
 		const itemHeight = useActionSheetItemHeight();
 
@@ -74,6 +75,12 @@ const ActionSheet = memo(
 			Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 		};
 
+		const hideById = (id?: string) => {
+			const sheetId = desiredOptionsRef.current ? desiredOptionsRef.current.id : shownIdRef.current;
+			if (sheetId && sheetId !== id) return;
+			hide();
+		};
+
 		useEffect(() => {
 			if (isVisible) return;
 			const dismissedOnClose = dismissedOnCloseRef.current;
@@ -84,6 +91,7 @@ const ActionSheet = memo(
 		// Keep contentHeight to avoid flickering on next show
 		const onDidDismiss = () => {
 			phaseRef.current = 'idle';
+			shownIdRef.current = undefined;
 			dismissedOnCloseRef.current = onCloseSnapshotRef.current;
 			onCloseSnapshotRef.current = undefined;
 			setIsVisible(false);
@@ -97,6 +105,7 @@ const ActionSheet = memo(
 			if (!options || phaseRef.current === 'dismissing') return;
 			desiredOptionsRef.current = null;
 			setData(options);
+			shownIdRef.current = options.id;
 			onCloseSnapshotRef.current = options.onClose;
 			if (phaseRef.current !== 'idle') return;
 			phaseRef.current = 'presenting';
@@ -121,7 +130,8 @@ const ActionSheet = memo(
 
 		useImperativeHandle(ref, () => ({
 			showActionSheet: show,
-			hideActionSheet: hide
+			hideActionSheet: hideById,
+			forceHideActionSheet: hide
 		}));
 
 		const focusHandle = () => {

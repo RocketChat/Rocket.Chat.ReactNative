@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { Text, View } from 'react-native';
 
-import { ActionSheetProvider, hideActionSheetRef, showActionSheetRef } from '../Provider';
+import { ActionSheetProvider, forceHideActionSheetRef, hideActionSheetRef, showActionSheetRef } from '../Provider';
 
 const mockPresent = jest.fn((): Promise<void> => Promise.resolve());
 const mockDismiss = jest.fn(() => Promise.resolve());
@@ -185,5 +185,82 @@ describe('ActionSheet', () => {
 
 		expect(screen.getByText('second sheet')).toBeOnTheScreen();
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+	describe('sheets with an id', () => {
+		it('stay open on a bare hide', () => {
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef());
+
+			expect(mockDismiss).not.toHaveBeenCalled();
+		});
+
+		it('stay open on a hide with another id', () => {
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef('other'));
+
+			expect(mockDismiss).not.toHaveBeenCalled();
+		});
+
+		it('close on a hide with their id', () => {
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef('call'));
+
+			expect(mockDismiss).toHaveBeenCalledTimes(1);
+		});
+
+		it('stay queued on a bare hide while the previous sheet is dismissing', () => {
+			act(() => showActionSheetRef({ children: <Text>first sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef());
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			act(() => hideActionSheetRef());
+			finishDismiss();
+			act(() => jest.runAllTimers());
+
+			expect(screen.getByText('call sheet')).toBeOnTheScreen();
+		});
+
+		it('do not protect the next sheet without an id', () => {
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef('call'));
+			finishDismiss();
+			act(() => showActionSheetRef({ children: <Text>plain sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef());
+
+			expect(mockDismiss).toHaveBeenCalledTimes(2);
+		});
+
+		it('close on a forced hide', () => {
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			finishPresent();
+			act(() => forceHideActionSheetRef());
+
+			expect(mockDismiss).toHaveBeenCalledTimes(1);
+		});
+
+		it('drop a queued presentation on a forced hide', () => {
+			act(() => showActionSheetRef({ children: <Text>first sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef());
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			act(() => forceHideActionSheetRef());
+			finishDismiss();
+			act(() => jest.runAllTimers());
+
+			expect(screen.queryByText('call sheet')).toBeNull();
+		});
+
+		it('let a hide with an id close a sheet without one', () => {
+			act(() => showActionSheetRef({ children: <Text>plain sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef('call'));
+
+			expect(mockDismiss).toHaveBeenCalledTimes(1);
+		});
 	});
 });

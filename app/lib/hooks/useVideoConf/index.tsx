@@ -2,6 +2,7 @@ import { Camera } from 'expo-camera';
 import { useMemo } from 'react';
 
 import { useActionSheet } from '~/containers/ActionSheet/Provider';
+import { START_A_CALL_SHEET_ID } from '~/lib/constants/videoConf';
 import i18n from '~/i18n';
 import { getUserSelector } from '~/selectors/login';
 import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
@@ -72,6 +73,7 @@ export const useVideoConf = (
 			}
 
 			showActionSheet({
+				id: START_A_CALL_SHEET_ID,
 				children: <StartACallActionSheet rid={rid} roomType={roomType} autoStart={autoStart} />,
 				portraitSnaps: ['60%'],
 				landscapeSnaps: ['90%'],
