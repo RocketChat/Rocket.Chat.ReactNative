@@ -21,15 +21,16 @@ export const state = (vars: Vars) => ({
 });
 
 const stepLabels: Record<string, string> = {
-	historyRequested: 'you tap the load-more row',
-	serverAnswers: 'the server answers the history request',
-	clearCacheStarts: 'you tap Clear cache',
-	otherWriteQueued: 'a stream message or missed-messages sync arrives',
-	roomResyncQueued: 'the room syncs again after Clear cache',
-	unsafeResetDatabase: 'Clear cache resets the database',
-	roomResyncWrites: 'the room sync writes the newest messages',
-	otherWriteRuns: 'the stream or missed-messages write runs',
-	updateMessages: 'the history request writes'
+	HistoryRequested: 'you tap the load-more row',
+	ServerAnswers: 'the server answers the history request',
+	ClearCacheStarts: 'you tap Clear cache',
+	OtherWriteQueued: 'a stream message or missed-messages sync arrives',
+	RoomResyncQueued: 'the room syncs again after Clear cache',
+	UnsafeResetDatabase: 'Clear cache resets the database',
+	RoomResyncWrites: 'the room sync writes the newest messages',
+	OtherWriteRuns: 'the stream or missed-messages write runs',
+	UpdateMessages: 'the history request writes',
+	Done: 'every write has settled'
 };
 
 export const step = (action: string) => stepLabels[action.split('(')[0]] ?? action;

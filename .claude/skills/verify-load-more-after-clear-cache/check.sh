@@ -1,15 +1,29 @@
 #!/usr/bin/env bash
 set -uo pipefail
 
-TLA_TS="tla-ts@0.0.10"
+DEADLINE_SECONDS="${DEADLINE_SECONDS:-60}"
+if [ -z "${VERIFY_UNDER_DEADLINE:-}" ]; then
+	TIMEOUT_BIN="$(command -v timeout || command -v gtimeout || true)"
+	if [ -z "$TIMEOUT_BIN" ]; then
+		echo "ERROR   no timeout command (GNU coreutils) to stop the check at ${DEADLINE_SECONDS}s"
+		exit 2
+	fi
+	VERIFY_UNDER_DEADLINE=1 "$TIMEOUT_BIN" "$DEADLINE_SECONDS" "$0" "$@"
+	code=$?
+	if [ $code -eq 124 ]; then
+		echo "TIMEOUT the check ran past ${DEADLINE_SECONDS}s and certifies nothing"
+	fi
+	exit $code
+fi
+
+EVERYSTATE="everystate@0.4.6"
 SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 WORK="$(mktemp -d)"
 STATUS=0
-MODEL="loadMoreAfterClearCache"
-WORKERS="${WORKERS:-auto}"
-
-RULES="loaderGoneNeverWrites storedLoaderWrittenOnce"
+MODEL="LoadMoreAfterClearCache"
+RULES="LoaderGoneNeverWrites StoredLoaderWrittenOnce"
+TRACES="page double-request reset-then-answer reset-aborts-queued other-write"
 
 echo "Tool output: $WORK"
 
@@ -60,48 +74,52 @@ if [ "$(grep -c "updateMessages({" "$REPO_ROOT/app/lib/methods/loadMessagesForRo
 	STATUS=1
 fi
 
+everystate() {
+	pnpm -s dlx "$EVERYSTATE" "$@"
+}
+
 variant() {
-	local run="$1" only="$2"
+	local run="$1" rules="$2"
 	shift 2
 	local dir="$WORK/$run"
 	mkdir -p "$dir"
-	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$only" "$RULES" "$@" <<'PY' || return 3
+	python3 - "$SKILL_DIR/model/$MODEL.tla" "$dir/$MODEL.tla" "$@" <<'PY' || return 3
 import sys
-source, target, only, rules = sys.argv[1:5]
-edits = sys.argv[5:]
+source, target = sys.argv[1:3]
+edits = sys.argv[3:]
 text = open(source).read()
 for find, replace in zip(edits[0::2], edits[1::2]):
     if find not in text:
         sys.exit(1)
     text = text.replace(find, replace, 1)
-if only != "all":
-    for rule in rules.split():
-        if rule != only:
-            text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
 open(target, "w").write(text)
 PY
-	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$WORKERS" >tlc.out 2>&1)
+	printf 'SPECIFICATION Spec\nINVARIANTS %s\n' "$rules" >"$dir/$MODEL.cfg"
+	(cd "$dir" && everystate -json -workers auto "$MODEL.tla" >checker.out 2>&1)
 	local code=$?
-	if grep -q "Invariant [A-Za-z]* is violated" "$dir/tlc.out"; then
-		grep -o "Invariant [A-Za-z]* is violated" "$dir/tlc.out" | head -1 | awk '{print $2}'
-	elif grep -q "Deadlock reached" "$dir/tlc.out"; then
-		echo "deadlock"
-	elif [ $code -ne 0 ] || ! grep -q "Model checking completed. No error has been found." "$dir/tlc.out"; then
-		echo "ERROR $run: the model did not check (see $dir/tlc.out)" >&2
-		return 2
-	fi
+	local result
+	result="$(tail -1 "$dir/checker.out")"
+	case $code in
+		0) echo "holds $(node -e 'console.log(JSON.parse(process.argv[1]).distinct)' "$result")" ;;
+		11) echo "deadlock" ;;
+		12) echo "breaks $(node -e 'console.log(JSON.parse(process.argv[1]).name)' "$result")" ;;
+		*)
+			echo "ERROR $run: the model did not check (see $dir/checker.out)" >&2
+			return 2
+			;;
+	esac
 }
 
 current() {
 	local out
-	out="$(variant current all)" || return 1
-	if [ -z "$out" ]; then
-		echo "PASS    current code: every rule holds"
-	else
-		echo "FAIL    current code: breaks $out (see $WORK/current/tlc.out)"
-		return 1
-	fi
-	return $STATUS
+	out="$(variant current "$RULES")" || return 1
+	case $out in
+		holds*) echo "PASS    current code: every rule holds (${out#holds } distinct states)" ;;
+		*)
+			echo "FAIL    current code: $out (see $WORK/current/checker.out)"
+			return 1
+			;;
+	esac
 }
 
 mutant() {
@@ -111,48 +129,66 @@ mutant() {
 	out="$(variant "mutant-$label-$rule" "$rule" "$@")"
 	case $? in
 		0) ;;
-		3) echo "STALE   mutant $label: a mutated text is gone from the model"; return 1 ;;
+		3)
+			echo "STALE   mutant $label: a mutated text is gone from the model"
+			return 1
+			;;
 		*) return 1 ;;
 	esac
-	if [ "$out" = "$rule" ]; then
-		echo "CAUGHT  mutant $label: $rule"
-	elif [ "$out" = "deadlock" ]; then
-		echo "DEADLOCK mutant $label: TLC reached a deadlock before $rule could fail"
-		return 1
-	else
-		echo "MISSED  mutant $label: $rule still holds"
-		return 1
-	fi
-	return $STATUS
+	case $out in
+		"breaks $rule") echo "CAUGHT  mutant $label: $rule" ;;
+		deadlock)
+			echo "DEADLOCK mutant $label: the checker reached a deadlock before $rule could break"
+			return 1
+			;;
+		*)
+			echo "MISSED  mutant $label: $rule still holds"
+			return 1
+			;;
+	esac
 }
 
-NO_LOADER_GUARD=("	if (isLoaderGone(r)) {
-		stage[r] = 'skipped';
-		return;
-	}
-" "")
+conformance() {
+	local dir="$WORK/conformance"
+	mkdir -p "$dir"
+	if ! (cd "$REPO_ROOT" && VERIFY_TRACE_DIR="$dir" pnpm -s jest -c "$SKILL_DIR/harness/jest.config.js" --ci >"$dir/jest.log" 2>&1); then
+		echo "FAIL    conformance: the harness did not pass (see $dir/jest.log)"
+		return 1
+	fi
+	local failed=0 trace
+	for trace in $TRACES; do
+		if [ ! -f "$dir/$trace.jsonl" ]; then
+			echo "FAIL    conformance $trace: no recorded run (see $dir/jest.log)"
+			failed=1
+		elif (cd "$SKILL_DIR/model" && everystate conform -trace "$dir/$trace.jsonl" "$MODEL.tla" >"$dir/$trace.out" 2>&1); then
+			echo "CONFORMS $trace"
+		else
+			echo "FAIL    conformance $trace: the real updateMessages left the model (see $dir/$trace.out)"
+			failed=1
+		fi
+	done
+	return $failed
+}
 
 PIDS=()
 current &
 PIDS+=($!)
-mutant no-loader-guard loaderGoneNeverWrites "${NO_LOADER_GUARD[@]}" &
+conformance &
 PIDS+=($!)
-mutant no-loader-guard storedLoaderWrittenOnce "${NO_LOADER_GUARD[@]}" &
+mutant no-loader-guard LoaderGoneNeverWrites "ELSE IF IsLoaderGone(r)" "ELSE IF FALSE" &
 PIDS+=($!)
-mutant guard-before-write loaderGoneNeverWrites \
-	"	if (isLoaderGone(r)) {" "	if (!loaderStoredWhenCalled[r]) {" &
+mutant no-loader-guard StoredLoaderWrittenOnce "ELSE IF IsLoaderGone(r)" "ELSE IF FALSE" &
 PIDS+=($!)
-mutant guard-always-skips storedLoaderWrittenOnce \
-	"const isLoaderGone = (r: Request) => !loaderStored;" "const isLoaderGone = (r: Request) => true;" &
+mutant guard-before-write LoaderGoneNeverWrites "ELSE IF IsLoaderGone(r)" "ELSE IF ~storedWhenAnswered[r]" &
 PIDS+=($!)
-mutant loader-not-destroyed storedLoaderWrittenOnce \
-	"	destroyLoader();
-	leftLoaderStored[r] = loaderStored;" "	leftLoaderStored[r] = loaderStored;" &
+mutant guard-always-skips StoredLoaderWrittenOnce "IsLoaderGone(r) == ~loaderStored" "IsLoaderGone(r) == TRUE" &
 PIDS+=($!)
-mutant empty-next-chunk-ignores-store storedLoaderWrittenOnce \
-	"		if (loaderStored) {
-			destroyLoader();" "		if (true) {
-			destroyLoader();" &
+mutant loader-not-destroyed StoredLoaderWrittenOnce \
+	"/\ DestroyLoader
+            /\ leftLoaderStored'" "/\ UNCHANGED <<loaderStored, loaderRemovals>>
+            /\ leftLoaderStored'" &
+PIDS+=($!)
+mutant empty-next-chunk-ignores-store StoredLoaderWrittenOnce "THEN /\ IF loaderStored" "THEN /\ IF TRUE" &
 PIDS+=($!)
 
 FAILED=0
