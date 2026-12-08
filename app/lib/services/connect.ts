@@ -38,6 +38,7 @@ import { fetchForWorkspace, withBasicAuth } from '../methods/serverBasicAuth';
 
 interface IServices {
 	[index: string]: string | boolean;
+	_id: string;
 	name: string;
 	custom: boolean;
 	showButton: boolean;
@@ -456,7 +457,7 @@ async function getWebsocketInfo({
 
 async function getLoginServices(server: string, signal?: AbortSignal) {
 	try {
-		let loginServices = [];
+		let loginServices: IServices[] = [];
 		const loginServicesResult = await fetchForWorkspace(server, `${server}/api/v1/settings.oauth`, { signal }).then(response =>
 			response.json()
 		);
@@ -465,12 +466,12 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 			const { services } = loginServicesResult;
 			loginServices = services;
 
-			const loginServicesReducer = loginServices.reduce((ret: IServices[], item: IServices) => {
+			const loginServicesReducer = loginServices.reduce<Record<string, IServices>>((ret, item) => {
 				const authType = determineAuthType(item);
 				const name = authType === 'apple' ? 'apple' : item.name || item.buttonLabelText || item.service;
 
 				if (authType !== 'not_supported') {
-					ret[(item._id || name) as unknown as number] = { ...item, name, authType };
+					ret[item._id] = { ...item, name, authType };
 				}
 
 				return ret;
@@ -488,7 +489,7 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 	}
 }
 
-function determineAuthType(services: IServices) {
+function determineAuthType(services: Pick<IServices, 'name' | 'custom' | 'showButton' | 'service'>) {
 	const { name, custom, showButton, service } = services;
 
 	const authName = name || service;

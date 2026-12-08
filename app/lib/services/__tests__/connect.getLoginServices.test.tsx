@@ -71,7 +71,7 @@ const loadServices = async (services: unknown[]) => {
 	return action.data as Record<string, any>;
 };
 
-const byAuthType = (map: Record<string, any>) => Object.values(map).map(service => [service.authType, service.name]);
+const authTypesAndNames = (map: Record<string, any>) => Object.values(map).map(service => [service.authType, service.name]);
 
 const apple = {
 	_id: 'ooA7ThRfomqrxuYHh',
@@ -93,7 +93,7 @@ describe('getLoginServices', () => {
 	it('names Apple sign-in "apple" instead of its button label', async () => {
 		const map = await loadServices([apple, { ...apple, _id: 'a2', buttonLabelText: 'Continuar con Apple' }]);
 
-		expect(byAuthType(map)).toEqual([
+		expect(authTypesAndNames(map)).toEqual([
 			['apple', 'apple'],
 			['apple', 'apple']
 		]);
@@ -109,7 +109,7 @@ describe('getLoginServices', () => {
 			{ _id: 'cas', service: 'cas' }
 		]);
 
-		expect(byAuthType(map)).toEqual([
+		expect(authTypesAndNames(map)).toEqual([
 			['oauth', 'google'],
 			['saml', 'Company SSO'],
 			['oauth_custom', 'My SSO'],
@@ -125,7 +125,7 @@ describe('getLoginServices', () => {
 			{ _id: 'c', service: 'x', custom: true, showButton: true, buttonLabelText: 'apple' }
 		]);
 
-		expect(byAuthType(map)).toEqual([
+		expect(authTypesAndNames(map)).toEqual([
 			['saml', 'apple'],
 			['apple', 'apple'],
 			['oauth_custom', 'apple']
@@ -143,13 +143,13 @@ describe('getLoginServices', () => {
 		const mockedStore = createMockedStore();
 		mockedStore.dispatch(setLoginServices(map));
 
-		const { UNSAFE_getAllByProps } = render(
+		const { UNSAFE_queryAllByProps } = render(
 			<Provider store={mockedStore}>
 				<LoginServices separator={false} />
 			</Provider>
 		);
 
-		expect(UNSAFE_getAllByProps({ name: 'apple-monochromatic' }).length).toBeGreaterThan(0);
+		expect(UNSAFE_queryAllByProps({ name: 'apple-monochromatic' })).not.toHaveLength(0);
 		expect(screen.getByLabelText('Continue_with Apple')).toBeTruthy();
 		expect(screen.queryByText(/Sign in with Apple/)).toBeNull();
 	});
