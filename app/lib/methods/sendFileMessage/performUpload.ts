@@ -8,6 +8,7 @@ import database from '~/lib/database';
 import FileUpload from '../helpers/fileUpload';
 import { toFileUri } from '../helpers/toFileUri';
 import { getMediaTypeFromMimeType } from '../helpers/getMediaTypeFromMimeType';
+import { isPlayableVideoType } from '../helpers/isPlayableVideoType';
 import { type IFormData, type TUploadHeaders } from '../helpers/fileUpload/definitions';
 import log from '../helpers/log';
 import {
@@ -42,7 +43,7 @@ interface IUploadRequest<TResponse> {
 const isShownFirst = () => true;
 
 const makeVideoThumbnail = async (fileInfo: IUpload): Promise<void> => {
-	if (getMediaTypeFromMimeType(fileInfo.type) !== 'video') {
+	if (getMediaTypeFromMimeType(fileInfo.type) !== 'video' || !isPlayableVideoType(fileInfo.type)) {
 		return;
 	}
 	try {

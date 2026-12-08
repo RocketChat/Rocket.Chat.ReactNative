@@ -44,7 +44,7 @@ jest.mock('../fileMessage', () => ({
 }));
 jest.mock('../../videoThumbnail', () => ({ loadVideoThumbnail: jest.fn(() => Promise.resolve()) }));
 jest.mock('../seedSentMediaCache', () => ({ seedSentMediaCache: jest.fn(() => Promise.resolve(null)) }));
-jest.mock('react-native', () => ({ Alert: { alert: jest.fn() } }));
+jest.mock('react-native', () => ({ Alert: { alert: jest.fn() }, Platform: { OS: 'ios' } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../helpers/fetch', () => ({
@@ -387,6 +387,14 @@ describe.each([
 		await flush();
 		latestSend().resolve(acceptedResponse);
 		await expect(sent).resolves.toBeUndefined();
+	});
+
+	it('does not make a thumbnail for a video type the app cannot play', async () => {
+		const sent = send(rid, { ...file(), path: '/tmp/clip.webm', type: 'video/webm' }, undefined, server, user);
+		await flush();
+		latestSend().resolve(acceptedResponse);
+		await sent;
+		expect(loadVideoThumbnail).not.toHaveBeenCalled();
 	});
 
 	it('does not make a thumbnail for an image', async () => {
