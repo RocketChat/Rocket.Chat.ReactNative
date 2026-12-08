@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +15,11 @@ const createStateDir = async () => {
 	return stateDir;
 };
 
-const stopDaemon = (stateDir: string) => runCommand('appduct', ['daemon', 'stop', '--state-dir', stateDir]);
+const stopDaemonIfStarted = async (stateDir: string) => {
+	if (existsSync(join(stateDir, 'daemon.pid'))) {
+		await runCommand('appduct', ['daemon', 'stop', '--state-dir', stateDir]);
+	}
+};
 
 export const ownAppductDaemon = async ({}, provide: (stateDir: string) => Promise<void>) => {
 	const sharedStateDir = process.env.APPDUCT_STATE_DIR;
@@ -28,6 +33,6 @@ export const ownAppductDaemon = async ({}, provide: (stateDir: string) => Promis
 		await provide(stateDir);
 	} finally {
 		delete process.env.APPDUCT_STATE_DIR;
-		await stopDaemon(stateDir).finally(() => rm(stateDir, { recursive: true, force: true }));
+		await stopDaemonIfStarted(stateDir).finally(() => rm(stateDir, { recursive: true, force: true }));
 	}
 };

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ownAppductDaemon } from '../appductDaemon';
@@ -15,9 +15,14 @@ jest.mock('node:child_process', () => ({
 
 const daemonCommands = () => mockExecFile.mock.calls.map(([file, args]) => [file, ...args]);
 
-const runWorker = async () => {
+const startDaemon = (stateDir: string) => writeFileSync(join(stateDir, 'daemon.pid'), '4242');
+
+const runWorker = async ({ startsDaemon = true } = {}) => {
 	let seen = { stateDir: '', environment: '' as string | undefined, config: undefined as unknown };
 	await ownAppductDaemon({}, async stateDir => {
+		if (startsDaemon) {
+			startDaemon(stateDir);
+		}
 		seen = {
 			stateDir,
 			environment: process.env.APPDUCT_STATE_DIR,
@@ -52,6 +57,12 @@ describe('ownAppductDaemon', () => {
 		expect(daemonCommands()).toEqual([['appduct', 'daemon', 'stop', '--state-dir', stateDir]]);
 		expect(existsSync(stateDir)).toBe(false);
 		expect(process.env.APPDUCT_STATE_DIR).toBeUndefined();
+	});
+
+	it('stops nothing when the worker never started a daemon', async () => {
+		const { stateDir } = await runWorker({ startsDaemon: false });
+		expect(mockExecFile).not.toHaveBeenCalled();
+		expect(existsSync(stateDir)).toBe(false);
 	});
 
 	it('gives two workers different state dirs', async () => {
