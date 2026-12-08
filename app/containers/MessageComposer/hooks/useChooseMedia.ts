@@ -1,6 +1,6 @@
 import { CameraView } from 'expo-camera';
 import * as DocumentPicker from 'expo-document-picker';
-import { getInfoAsync } from 'expo-file-system/legacy';
+import { getInfoAsync, moveAsync } from 'expo-file-system/legacy';
 import { useContext } from 'react';
 
 import { IMAGE_PICKER_CONFIG, LIBRARY_PICKER_CONFIG, VIDEO_PICKER_CONFIG } from '../constants';
@@ -108,12 +108,15 @@ export const useChooseMedia = ({
 			if (!result?.pdfUri) {
 				return;
 			}
-			const info = await getInfoAsync(result.pdfUri);
+			const filename = `Scan_${dayjs().format('YYYY-MM-DD_HH-mm-ss')}.pdf`;
+			const path = result.pdfUri.replace(/[^/]+$/, filename);
+			await moveAsync({ from: result.pdfUri, to: path });
+			const info = await getInfoAsync(path);
 			const file: IShareAttachment = {
-				filename: `Scan_${dayjs().format('YYYY-MM-DD_HH-mm-ss')}.pdf`,
+				filename,
 				size: info.exists ? info.size : 0,
 				mime: 'application/pdf',
-				path: result.pdfUri
+				path
 			};
 			await handleSelectedAttachments([file]);
 		} catch (e) {

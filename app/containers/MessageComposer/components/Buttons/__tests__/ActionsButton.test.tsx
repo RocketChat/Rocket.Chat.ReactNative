@@ -71,10 +71,6 @@ describe('ActionsButton', () => {
 		mockIsDocumentScannerAvailable = false;
 	});
 
-	afterEach(() => {
-		jest.useRealTimers();
-	});
-
 	it('lists app actions after the built-in ones', () => {
 		const options = openSheet();
 
@@ -123,21 +119,32 @@ describe('ActionsButton', () => {
 		]);
 	});
 
-	it('AC3: pressing Scan document hides the sheet then calls scanDocument after 550 ms', () => {
-		jest.useFakeTimers();
+	it('AC3: pressing Scan document opens the scanner only once the sheet has closed', () => {
 		mockPermissionToUpload = true;
 		mockIsDocumentScannerAvailable = true;
-		const options = openSheet() as { title: string; onPress: () => void }[];
+		openSheet();
+		const { options, onClose } = mockShowActionSheet.mock.calls[0][0] as {
+			options: { title: string; onPress: () => void }[];
+			onClose: () => void;
+		};
 		const scan = options.find(option => option.title === 'Scan document');
 		expect(scan).toBeDefined();
 
 		scan!.onPress();
 
-		expect(mockHideActionSheet).toHaveBeenCalledTimes(1);
 		expect(mockScanDocument).not.toHaveBeenCalled();
-		jest.advanceTimersByTime(549);
-		expect(mockScanDocument).not.toHaveBeenCalled();
-		jest.advanceTimersByTime(1);
+		onClose();
 		expect(mockScanDocument).toHaveBeenCalledTimes(1);
+	});
+
+	it('AC3: closing the sheet without picking Scan document does not open the scanner', () => {
+		mockPermissionToUpload = true;
+		mockIsDocumentScannerAvailable = true;
+		openSheet();
+		const { onClose } = mockShowActionSheet.mock.calls[0][0] as { onClose: () => void };
+
+		onClose();
+
+		expect(mockScanDocument).not.toHaveBeenCalled();
 	});
 });

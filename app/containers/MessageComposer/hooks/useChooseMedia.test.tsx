@@ -53,7 +53,8 @@ jest.mock('expo-camera', () => ({
 }));
 
 jest.mock('expo-file-system/legacy', () => ({
-	getInfoAsync: jest.fn()
+	getInfoAsync: jest.fn(),
+	moveAsync: jest.fn()
 }));
 
 jest.mock('~/lib/methods/helpers/log', () => ({
@@ -63,6 +64,7 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 
 const mockScanDocumentAsync = require('expo-camera').CameraView.scanDocumentAsync as jest.Mock;
 const mockGetInfoAsync = require('expo-file-system/legacy').getInfoAsync as jest.Mock;
+const mockMoveAsync = require('expo-file-system/legacy').moveAsync as jest.Mock;
 const mockLog = require('~/lib/methods/helpers/log').default as jest.Mock;
 const mockGetDocumentAsync = require('expo-document-picker').getDocumentAsync as jest.Mock;
 const mockUseAppSelector = require('~/lib/hooks/useAppSelector').useAppSelector as jest.Mock;
@@ -226,6 +228,7 @@ describe('useChooseMedia', () => {
 	describe('scanDocument', () => {
 		const pdfUri = 'file:///tmp/scan.pdf';
 		const filenamePattern = /^Scan_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/;
+		const renamedPathPattern = /^file:\/\/\/tmp\/Scan_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.pdf$/;
 
 		const renderChooseMedia = () =>
 			renderHook(() => useChooseMedia({ rid: 'room-id', tmid: 'thread-id', permissionToUpload: true })).result;
@@ -233,6 +236,7 @@ describe('useChooseMedia', () => {
 		beforeEach(() => {
 			mockScanDocumentAsync.mockResolvedValue({ pages: ['file:///tmp/p1.jpg'], pdfUri });
 			mockGetInfoAsync.mockResolvedValue({ exists: true, size: 321 });
+			mockMoveAsync.mockResolvedValue(undefined);
 		});
 
 		it('AC3: calls scanDocumentAsync with exactly requestPdf true and quality 0.8', async () => {
@@ -251,14 +255,16 @@ describe('useChooseMedia', () => {
 
 			await result.current.scanDocument();
 
-			expect(mockGetInfoAsync).toHaveBeenCalledWith(pdfUri);
 			expect(addAttachments).toHaveBeenCalledTimes(1);
 			const [attachments] = addAttachments.mock.calls[0];
 			expect(attachments).toHaveLength(1);
+			expect(mockMoveAsync).toHaveBeenCalledWith({ from: pdfUri, to: attachments[0].path });
+			expect(mockGetInfoAsync).toHaveBeenCalledWith(attachments[0].path);
+			expect(attachments[0].path).toBe(`file:///tmp/${attachments[0].filename}`);
 			expect(attachments[0]).toEqual(
 				expect.objectContaining({
 					mime: 'application/pdf',
-					path: pdfUri,
+					path: expect.stringMatching(renamedPathPattern),
 					size: 321,
 					canUpload: true,
 					filename: expect.stringMatching(filenamePattern)
@@ -282,7 +288,7 @@ describe('useChooseMedia', () => {
 					attachments: [
 						expect.objectContaining({
 							mime: 'application/pdf',
-							path: pdfUri,
+							path: expect.stringMatching(renamedPathPattern),
 							size: 321,
 							filename: expect.stringMatching(filenamePattern)
 						})
@@ -300,7 +306,9 @@ describe('useChooseMedia', () => {
 			await result.current.scanDocument();
 
 			expect(addAttachments).toHaveBeenCalledTimes(1);
-			expect(addAttachments.mock.calls[0][0]).toEqual([expect.objectContaining({ path: pdfUri, size: 0 })]);
+			expect(addAttachments.mock.calls[0][0]).toEqual([
+				expect.objectContaining({ path: expect.stringMatching(renamedPathPattern), size: 0 })
+			]);
 		});
 
 		it('AC5: attaches nothing and does not navigate when the scan is cancelled', async () => {
@@ -340,6 +348,18 @@ describe('useChooseMedia', () => {
 			expect(mockLog).toHaveBeenCalledWith(error);
 			expect(addAttachments).not.toHaveBeenCalled();
 			expect(mockNavigate).not.toHaveBeenCalled();
+		});
+
+		it('AC6: logs the error and attaches nothing when renaming the PDF fails', async () => {
+			mockUseAltTextSupported.mockReturnValue(true);
+			const error = new Error('move failed');
+			mockMoveAsync.mockRejectedValue(error);
+			const result = renderChooseMedia();
+
+			await result.current.scanDocument();
+
+			expect(mockLog).toHaveBeenCalledWith(error);
+			expect(addAttachments).not.toHaveBeenCalled();
 		});
 
 		it('AC7: marks a scan above FileUpload_MaxFileSize as canUpload false with error-file-too-large', async () => {

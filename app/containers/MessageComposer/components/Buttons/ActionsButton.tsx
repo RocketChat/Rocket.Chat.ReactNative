@@ -46,6 +46,7 @@ export const ActionsButton = () => {
 	};
 
 	const onPress = () => {
+		let runOnSheetClose: (() => void) | undefined;
 		const options: TActionSheetOptionsItem[] = [];
 		if (t === 'l' && permissionToViewCannedResponses) {
 			options.push({
@@ -81,7 +82,9 @@ export const ActionsButton = () => {
 				options.push({
 					title: I18n.t('Scan_document'),
 					icon: 'file-document',
-					onPress: runAfterSheetCloses(scanDocument)
+					onPress: () => {
+						runOnSheetClose = scanDocument;
+					}
 				});
 			}
 		}
@@ -94,7 +97,7 @@ export const ActionsButton = () => {
 
 		options.push(...appOptions);
 
-		closeEmojiKeyboardAndAction(showActionSheet, { options });
+		closeEmojiKeyboardAndAction(showActionSheet, { options, onClose: () => runOnSheetClose?.() });
 	};
 
 	return <BaseButton onPress={onPress} testID='message-composer-actions' accessibilityLabel='Actions' icon='add' />;
