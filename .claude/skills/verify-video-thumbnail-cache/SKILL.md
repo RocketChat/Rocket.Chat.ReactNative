@@ -70,35 +70,35 @@ Run it when a diff touches a file in `metadata.covers`, adds another caller of `
 From the repo root:
 
 ```sh
-.claude/skills/verify-video-thumbnail-cache/check.sh           # the gate: about 30 s
-.claude/skills/verify-video-thumbnail-cache/check.sh --model   # liveness, the 2024 counter-model and every mutant: about 40 s
+.claude/skills/verify-video-thumbnail-cache/check.sh           # the gate, every rule: about 35 s
+.claude/skills/verify-video-thumbnail-cache/check.sh --model   # the 2024 counter-model and every mutant: about 30 s
 ```
 
 The model runs in three configurations. Each is a set of text edits `check.sh` applies to a copy of the model:
 
 - `wide`: `MAX_EFFECTS = 2`, every start state that `consistentStart` allows.
 - `queue`: `MAX_EFFECTS = 3`, both videos start downloaded, decrypted, under the document directory, `video/mp4`, with no thumbnail on disk. Three effect runs are what puts two requests in `waitingExtractions` while a third extracts, so `findNextExtractionIndex` has a choice to make.
-- `single`: `MAX_EFFECTS = 1` from the `queue` start, for the liveness rule.
+- `liveness`: `MAX_EFFECTS = 2` from the `queue` start, for `pendingEntrySettles`. Two effect runs are what let a failed entry be retried, so the version read before a retry (`versionCheckSettles`) is explored.
 
 The gate (no argument):
 
 1. Greps the covered files for the lines the model mirrors (the `ANCHORS` list), and checks that `resetVideoThumbnails()` is the line right after `await deleteMediaFiles(server);`. `DRIFT` means one is gone: the code changed under the model.
-2. Copies the model into a fresh `mktemp -d` (printed as `Tool output:`) and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts -workers auto` twice, `wide` then `queue`, with every invariant exported. `pendingEntrySettles` is liveness and stays out of the gate.
+2. Copies the model into a fresh `mktemp -d` (printed as `Tool output:`) and runs `pnpm dlx tla-ts@0.0.10 videoThumbnail.ts -workers auto` three times: `wide` then `queue` with every invariant exported, then `liveness` with only `pendingEntrySettles` exported and `-lncheck final`.
 
-`--model` runs the anchors again, then, in parallel on every core (`-workers 1` per run, one run per core left after the liveness run's four):
+`--model` runs the anchors again, then, in parallel on every core (`-workers 1` per run):
 
-1. `pendingEntrySettles` on the current code in `single`, with `-lncheck final`.
-2. The 2024 counter-model in `wide`, once per rule it must break (the other rules describe a cache the 2024 code does not have).
-3. One mutant per guard, in the configuration its `mutant` line names, with only its rule exported, because TLC stops at the first broken rule. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule.
+1. The 2024 counter-model in `wide`, once per rule it must break (the other rules describe a cache the 2024 code does not have).
+2. One mutant per guard, in the configuration its `mutant` line names, with only its rule exported, because TLC stops at the first broken rule. Each mutant puts back one bug in the model's mirror of the code and must be `CAUGHT` by its rule.
 
 The gate exits 0 exactly when the output is:
 
 ```
 PASS  current code (wide): invariants hold
 PASS  current code (queue): invariants hold
+PASS  current code (liveness): pendingEntrySettles hold
 ```
 
-`--model` exits 0 exactly when every line is `CAUGHT` and the last one is `PASS  current code (single): pendingEntrySettles hold`.
+`--model` exits 0 exactly when every line after `Tool output:` is `CAUGHT`: 3 for the 2024 counter-model and one per mutant below.
 
 There are no open bugs: the current code must pass every rule. When `current code` breaks one, replay its path (see Reading a result) before changing the model or the rule.
 
@@ -124,6 +124,7 @@ The mutants, as code changes:
 - `no-next-after-extraction`: drop `.finally(startNextExtraction)`, so the queue stops after its first extraction.
 - `extracting-flag-never-reset`: never set `isExtracting` back to false (`isExtracting = isExtracting || !!next`), so a request queued after the queue emptied never starts.
 - `rejection-never-settles`: `.then(resolve)` without `reject`, so a version read that rejects inside the queue leaves that request's promise, and its entry, `pending` forever (the `.finally` still starts the next one).
+- `retry-read-rejection-never-settles`: the `getVideoVersion` at the start of `resolveThumbnail` on a retry rejects and the request resolves without settling the entry, so it stays `pending`. It needs a failure and then a second effect run, so it is what keeps the `liveness` configuration at two effect runs.
 - `no-failure-handler-rejects` and `no-failure-handler-hangs`: drop the `.catch` before `.then` in `loadVideoThumbnail`, so a rejected version read or disk check rejects the promise and skips the `.then`, leaving the entry `pending` (checked for both the rejection and the entry that never settles).
 - `settle-without-notify`: write the settled entry with `entries.set` instead of `setEntry`, so subscribers are not notified.
 - `source-ignores-*`: drop each clause of `getThumbnailSource` (`status === 'downloaded'`, `!encrypted`, `startsWith(LOCAL_DOCUMENT_DIRECTORY)`, `isPlayable`).
@@ -145,7 +146,7 @@ When a diff changes covered code, mirror it in the model (each model function is
 
 ## Scope and assumptions
 
-- Bounds: two video URIs, two request slots per video, one Clear cache, every outcome of every async call. Effect runs: two from every start state (`wide`), three from both videos downloaded and playable (`queue`), one from that start for liveness (`single`). Three effect runs from every start state, and liveness from every start state, do not fit the 60-second budget; the mutants show which bug each configuration still catches. A pass covers this model, not every number of videos or mounts.
+- Bounds: two video URIs, two request slots per video, one Clear cache, every outcome of every async call. Effect runs: two from every start state (`wide`), three from both videos downloaded and playable (`queue`), two from that start for liveness (`liveness`). Three effect runs from every start state, and liveness from every start state, do not fit the 60-second budget; the mutants show which bug each configuration still catches. Liveness from a download in progress, an encrypted file or a remote `title_link` is not checked. A pass covers this model, not every number of videos or mounts.
 - One step per JS task: a `.then` continuation runs with no other app event in between, as on the JS thread. `extractionStarts` is its own step even though, with an idle queue, the task starts in the same microtask flush as the disk check; that only adds orders, so it cannot hide a bug. Clear cache is one step: the app shows `ROOT_LOADING` from before `deleteMediaFiles` until after the reset, so no message mounts in between.
 - The version read inside the queue and the decoder opening the file are one step: a download or decryption cannot finish between `getVideoVersion` in `extractThumbnail` and `getThumbnailAsync` reading the file. This is an accepted window of one native round trip; inside it, a download that completes leaves a failed decode recorded with the older version, and the next mount decodes the complete file a second time. The wait in the queue is not part of that step: a download can finish there, and `oneExtractionPerVideoVersion` holds across it.
 - One partial version: a partial file that grows but stays partial keeps its version in the model, so a retry on a grown partial file is not explored. Each such retry is on a new version, so it cannot break `oneExtractionPerVideoVersion`.
@@ -168,4 +169,4 @@ When a diff changes covered code, mirror it in the model (each model function is
 | `app/containers/message/hooks/useMediaAutoDownload.tsx`: `isEncrypted`, the `title_link` override after download, `checkCache`                                                                                                                                                                                                               | `encrypted`, `fileDecrypted`, `otherCopyMountsDuringDecryption`, `downloadFinishes`, `messageRemountsOnCachedFile`                                                                                                                                                                                                                              |
 | `app/lib/methods/handleMediaDownload.ts`: `downloadMediaFile` (with the `addFileToDecryptFileQueue` call), `getMediaCache`, `cancelDownload`, `deleteMediaFiles`; `app/lib/methods/clearCache.ts`: `clearCacheAndReconnect`                                                                                                                  | `videoFile`, `downloading`, `thumbnailOnDisk`, `downloadStarts`, `downloadCancelled`, `mediaCacheCleared`                                                                                                                                                                                                                                       |
 
-Sync commit: `ebd3a49038` (feat: show video thumbnails in message attachments (#7958)), the squash of `379e1f82d2` on develop with the same covered code. Move it forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `ebd3a49038` (feat: show video thumbnails in message attachments (#7958)), the squash of `379e1f82d2` on develop with the same covered code; the covered code is unchanged and `check.sh` and `check.sh --model` pass at `ad6c922ae8`. Move it forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.

@@ -4,7 +4,7 @@ set -uo pipefail
 TLA_TS="tla-ts@0.0.10"
 SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
-WORK="${WORK:-$(mktemp -d)}"
+if [ "${1:-}" = "--run-job" ]; then WORK="$2"; else WORK="$(mktemp -d)"; fi
 STATUS=0
 MODEL="videoThumbnail"
 
@@ -127,7 +127,7 @@ DOWNLOADED_START = (
 )
 CONFIGS = {
     "wide": [("const MAX_EFFECTS = 3;", "const MAX_EFFECTS = 2;")],
-    "single": [("const MAX_EFFECTS = 3;", "const MAX_EFFECTS = 1;"), DOWNLOADED_START],
+    "liveness": [("const MAX_EFFECTS = 3;", "const MAX_EFFECTS = 2;"), DOWNLOADED_START],
     "queue": [DOWNLOADED_START],
 }
 text = open(source).read()
@@ -215,7 +215,7 @@ run_job() {
 collect() {
 	local index
 	for ((index = 0; index < JOBS; index++)); do echo "$index"; done |
-		xargs -P "$PARALLEL" -I{} env WORK="$WORK" SKILL_DIR="$SKILL_DIR" WORKERS=1 bash "$0" --run-job {} || STATUS=1
+		xargs -P "$PARALLEL" -I{} env SKILL_DIR="$SKILL_DIR" WORKERS=1 bash "$0" --run-job "$WORK" {} || STATUS=1
 	for ((index = 0; index < JOBS; index++)); do
 		cat "$WORK/job-$index.txt"
 		if [ "$(cat "$WORK/job-$index.txt.code" 2>/dev/null)" != 0 ]; then STATUS=1; fi
@@ -230,7 +230,7 @@ mutant() {
 
 if [ "${1:-}" = "--run-job" ]; then
 	WORKERS="${WORKERS:-1}"
-	run_job "$2"
+	run_job "$3"
 	exit 0
 fi
 
@@ -240,14 +240,12 @@ if [ "${1:-}" != "--model" ]; then
 	WORKERS="${WORKERS:-auto}"
 	holds "current code" wide invariants || STATUS=1
 	holds "current code" queue invariants || STATUS=1
+	holds "current code" liveness pendingEntrySettles || STATUS=1
 	exit $STATUS
 fi
 
 CORES="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
-LIVENESS_WORKERS=4
-PARALLEL=$((CORES > LIVENESS_WORKERS + 1 ? CORES - LIVENESS_WORKERS : 1))
-WORKERS="$LIVENESS_WORKERS" holds "current code" single pendingEntrySettles >"$WORK/liveness.txt" 2>&1 &
-LIVENESS=$!
+PARALLEL="$CORES"
 for rule in oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos; do
 	job breaks "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" wide "$rule" \
 		"const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
@@ -322,15 +320,21 @@ mutant no-next-after-extraction queueNeverStalls wide \
 		startNextExtraction();" "		failOnOwnReadError(r);"
 mutant extracting-flag-never-reset queueNeverStalls wide \
 	"	isExtracting = hasNext;" "	isExtracting = isExtracting || hasNext;"
-mutant rejection-never-settles pendingEntrySettles single \
+mutant rejection-never-settles pendingEntrySettles liveness \
 	"		failOnOwnReadError(r);
 		startNextExtraction();" "		settleRequest(r, 'skipped', 'null');
 		startNextExtraction();"
+mutant retry-read-rejection-never-settles pendingEntrySettles liveness \
+	"	if (outcome === 'rejects') {
+		failOnOwnReadError(r);
+	} else if (isSameVideoVersion(" "	if (outcome === 'rejects') {
+		settleRequest(r, 'skipped', 'null');
+	} else if (isSameVideoVersion("
 mutant no-failure-handler-rejects loadNeverRejects wide \
 	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
-mutant no-failure-handler-hangs pendingEntrySettles single \
+mutant no-failure-handler-hangs pendingEntrySettles liveness \
 	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
@@ -350,6 +354,4 @@ mutant no-exists-check shownThumbnailIsOnDisk wide \
 " ""
 
 collect
-wait "$LIVENESS" || STATUS=1
-cat "$WORK/liveness.txt"
 exit $STATUS
