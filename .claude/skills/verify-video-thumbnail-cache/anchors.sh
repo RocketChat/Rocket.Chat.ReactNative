@@ -77,7 +77,7 @@ ANCHORS=(
 	"app/lib/methods/handleMediaDownload.ts|downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {"
 	"app/lib/methods/handleMediaDownload.ts|const file = await getFileInfoAsync(filePath);"
 	"app/lib/methods/handleMediaDownload.ts|await FileSystem.deleteAsync(path, { idempotent: true });"
-	"app/lib/methods/helpers/formatAttachmentUrl.ts|export const toFileUri = (path: string): string => (path.startsWith('/') ? \`file://\${path}\` : path);"
+	"app/lib/methods/helpers/toFileUri.ts|export const toFileUri = (path: string): string => (path.startsWith('/') ? \`file://\${path}\` : path);"
 	"app/views/RoomView/List/uploadToTempMessage.ts|const uri = toFileUri(upload.path);"
 	"app/lib/methods/sendFileMessage/performUpload.ts|const cachedFileUri = uploadedFile?.url"
 	"app/lib/methods/sendFileMessage/performUpload.ts|? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {"
@@ -100,6 +100,11 @@ ANCHORS=(
 	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|await copyVideoThumbnail(pickedFileUri, cachedFileUri);"
 	"app/lib/methods/videoThumbnail.ts|setEntry(toVideoUri, { state: 'ready', uri: source.uri });"
 	"app/views/RoomView/List/uploadToTempMessage.ts|return { ...base, video_url: uri, video_type: upload.type, video_size: upload.size };"
+	"app/lib/methods/sendFileMessage/performUpload.ts|const isShownFirst = () => true;"
+	"app/lib/methods/sendFileMessage/performUpload.ts|if (getMediaTypeFromMimeType(fileInfo.type) !== 'video') {"
+	"app/lib/methods/sendFileMessage/performUpload.ts|await loadVideoThumbnail(toFileUri(fileInfo.path), isShownFirst);"
+	"app/lib/methods/sendFileMessage/performUpload.ts|await makeVideoThumbnail(fileInfo);"
+	"app/lib/methods/sendFileMessage/sendFileMessageV2.ts|const { file, getContent, fileContent } = await Encryption.encryptFile(rid, fileInfo);"
 	"app/lib/methods/clearCache.ts|await deleteMediaFiles(server);"
 	"app/lib/methods/clearCache.ts|resetVideoThumbnails();"
 )
@@ -121,6 +126,12 @@ check_anchors() {
 
 	if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "notifyListeners();"; then
 		echo "DRIFT app/lib/methods/videoThumbnail.ts: setEntry no longer notifies listeners right after entries.set"
+		STATUS=1
+	fi
+
+	local upload="$REPO_ROOT/app/lib/methods/sendFileMessage/performUpload.ts"
+	if ! grep -A1 -F "await makeVideoThumbnail(fileInfo);" "$upload" | grep -qF "uploadRecord = await createUploadRecord("; then
+		echo "DRIFT app/lib/methods/sendFileMessage/performUpload.ts no longer makes the video thumbnail right before createUploadRecord"
 		STATUS=1
 	fi
 

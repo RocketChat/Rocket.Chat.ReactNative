@@ -23,6 +23,7 @@ let videoFile!: Record<Video, VideoFile>;
 let downloading!: Record<Video, boolean>;
 let thumbnailOnDisk!: Record<Video, boolean>;
 let cacheCleared = false;
+let uploadRequested = false;
 
 let effectsRun = 0;
 let cacheGeneration = 0;
@@ -42,6 +43,7 @@ let extractionVideoVersion: Record<Request, VideoVersion> = { v1x: 'null', v1y: 
 let waitingExtractions: Request[] = [];
 let isExtracting = false;
 let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
+let requestedByUpload: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
 let running: Request[] = [];
 
 let eligibleWhenRequested: Record<Request, boolean> = { v1x: true, v1y: true, v2x: true, v2y: true };
@@ -72,7 +74,9 @@ const isPlayable = (v: Video) => videoType[v] === 'video/mp4';
 
 const getThumbnailSource = (v: Video) => localTitleLink[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);
 
-const isEligible = (v: Video) => videoFile[v] !== 'absent' && !encrypted[v] && localTitleLink[v] && videoType[v] !== 'video/webm';
+const isDecryptedLocalFile = (v: Video) => videoFile[v] !== 'absent' && !encrypted[v] && localTitleLink[v];
+
+const isEligible = (v: Video) => isDecryptedLocalFile(v) && videoType[v] !== 'video/webm';
 
 /** @initially */
 export const consistentStart = () =>
@@ -122,6 +126,7 @@ const settleRequest = (r: Request, outcome: RequestOutcome, version: VideoVersio
 	extractionVideoVersion[r] = 'null';
 	eligibleWhenRequested[r] = true;
 	ownError[r] = false;
+	requestedByUpload[r] = false;
 };
 
 const outerCatchFailureVersion = (r: Request): VideoVersion => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);
@@ -150,7 +155,11 @@ const getThumbnailAsync = (r: Request) => {
 	running.push(r);
 };
 
-const isOnScreen = (r: Request) => messageOnScreen[videoOf(r)];
+const isShownFirst = () => true;
+
+const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);
+
+const goesFirst = (r: Request) => requestedByUpload[r] || messageOnScreen[videoOf(r)];
 
 const findNextExtractionIndex = () => {
 	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
@@ -164,8 +173,7 @@ const startNextExtraction = () => {
 		const index = findNextExtractionIndex();
 		const next = waitingExtractions[index];
 		startedOffScreenOverOnScreen =
-			startedOffScreenOverOnScreen ||
-			(!messageOnScreen[videoOf(next)] && waitingExtractions.some(waiting => messageOnScreen[videoOf(waiting)]));
+			startedOffScreenOverOnScreen || (!goesFirst(next) && waitingExtractions.some(waiting => goesFirst(waiting)));
 		stage[next] = 'started';
 		waitingExtractions = waitingExtractions.slice(0, index).concat(waitingExtractions.slice(index + 1));
 	}
@@ -179,16 +187,17 @@ const runOnScreenFirst = (r: Request) => {
 	}
 };
 
-const loadVideoThumbnail = (v: Video) => {
+const loadVideoThumbnail = (v: Video, fromUpload: boolean) => {
 	if (entries[v] === 'ready' || entries[v] === 'pending') {
 		return;
 	}
 	const r = freeSlot(v);
 	if (stage[r] !== 'idle') return;
+	requestedByUpload[r] = fromUpload;
 	requestGeneration[r] = cacheGeneration;
 	previousFailure[r] = entries[v] === 'failed' ? failedVideoVersion[v] : 'noFailure';
 	stage[r] = entries[v] === 'failed' ? 'versionCheck' : 'diskCheck';
-	eligibleWhenRequested[r] = isEligible(v);
+	eligibleWhenRequested[r] = fromUpload ? isDecryptedLocalFile(v) : isEligible(v);
 	ownError[r] = false;
 	failedVideoVersion[v] = 'null';
 	entries[v] = 'pending';
@@ -205,10 +214,18 @@ export const thumbnailEffectRuns = (v: Video) => {
 		if (entries[v] === 'failed' && videoFile[v] === 'complete' && !frameTriedOnCurrentFile[v]) {
 			owedCompleteFileThumbnail[v] = true;
 		}
-		loadVideoThumbnail(v);
+		loadVideoThumbnail(v, false);
 		completeFileLeftWithoutThumbnail =
 			completeFileLeftWithoutThumbnail || (owedCompleteFileThumbnail[v] && entries[v] !== 'pending');
 	}
+};
+
+export const uploadRequestsThumbnail = () => {
+	if (CODE_2024 === 1 || uploadRequested || effectsRun >= MAX_EFFECTS) return;
+	if (status.v1 !== 'downloaded' || !localTitleLink.v1 || encrypted.v1 || videoFile.v1 !== 'complete') return;
+	uploadRequested = true;
+	effectsRun += 1;
+	loadVideoThumbnail('v1', true);
 };
 
 export const downloadStarts = (v: Video) => {
@@ -369,7 +386,7 @@ export const loadNeverRejects = () => !loadRejected;
 export const subscribersNotifiedOnSettle = () =>
 	subscribersSeeReady.v1 === (entries.v1 === 'ready') && subscribersSeeReady.v2 === (entries.v2 === 'ready');
 
-/** A frame is extracted only from a video file on disk that is decrypted, local (title_link is a file:// URI) and of a supported type. */
+/** A frame is extracted only from a video file on disk that is decrypted and local (title_link is a file:// URI), and of a supported type when a message asked for it. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
 
 /** A message shows a video thumbnail only when the thumbnail file is on disk, also after Clear cache deleted it. */
@@ -380,7 +397,7 @@ export const shownThumbnailIsOnDisk = () =>
 /** When a message mounts with the complete video file after its thumbnail failed on an older file, that request extracts a frame from the complete file or finds its thumbnail on disk, unless its own read fails. */
 export const completedVideoGetsThumbnail = () => !completeFileLeftWithoutThumbnail;
 
-/** When an extraction is taken from the queue while some waiting request's message is on screen, the one taken is on screen. */
+/** When an extraction is taken from the queue while some waiting request is an upload's or its message is on screen, the one taken is an upload's or on screen. */
 export const extractsOnScreenFirst = () => !startedOffScreenOverOnScreen;
 
 // eslint-disable-next-line no-unused-vars

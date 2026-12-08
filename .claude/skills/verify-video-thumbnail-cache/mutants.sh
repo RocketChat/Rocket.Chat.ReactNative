@@ -165,13 +165,15 @@ mutant ignores-on-screen extractsOnScreenFirst \
 	"	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
 	return newestOnScreen === -1 ? waitingExtractions.length - 1 : waitingExtractions.length - 1 - newestOnScreen;" "	return waitingExtractions.length - 1;"
 mutant hook-omits-on-screen extractsOnScreenFirst \
-	"const isOnScreen = (r: Request) => messageOnScreen[videoOf(r)];" "const isOnScreen = (r: Request) => false;"
+	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : false);"
+mutant upload-off-screen-default extractsOnScreenFirst \
+	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? false : messageOnScreen[videoOf(r)]);"
 mutant on-screen-read-when-queued extractsOnScreenFirst \
 	"let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 " "let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 let onScreenWhenQueued: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
 " \
-	"const isOnScreen = (r: Request) => messageOnScreen[videoOf(r)];" "const isOnScreen = (r: Request) => onScreenWhenQueued[r];" \
+	"const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : messageOnScreen[videoOf(r)]);" "const isOnScreen = (r: Request) => (requestedByUpload[r] ? isShownFirst() : onScreenWhenQueued[r]);" \
 	"	stage[r] = 'queued';
 	waitingExtractions.push(r);" "	stage[r] = 'queued';
 	onScreenWhenQueued[r] = messageOnScreen[videoOf(r)];
