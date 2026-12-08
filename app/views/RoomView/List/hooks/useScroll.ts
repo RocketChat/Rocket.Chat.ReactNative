@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-import { type IListContainerRef, type TListRef, type TMessagesIdsRef } from '~/views/RoomView/definitions';
+import { type IListContainerRef, type TListRef } from '~/views/RoomView/definitions';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { toListIndex } from '../listOrder';
 
 // Abort a jump whose target never re-observes within this window: release the anchor, drop to the Live
 // Tail, resolve the jump. Does not cancel an in-flight scroll — completion is reactive on re-observe.
@@ -20,7 +19,6 @@ const JUMP_SCROLL_POSITION = {
 interface IPendingJump {
 	messageId: string;
 	anchored: boolean; // set an Anchored Window bound? the abort path releases it
-	scrolled: boolean; // guards against scrolling more than once as rows re-emit
 	resolve: () => void;
 	safety: ReturnType<typeof setTimeout> | null;
 }
@@ -28,7 +26,6 @@ interface IPendingJump {
 export const useScroll = ({
 	listRef,
 	messages,
-	messagesIds,
 	highTs,
 	setHighTs,
 	fetchMessages,
@@ -36,7 +33,6 @@ export const useScroll = ({
 }: {
 	listRef: TListRef;
 	messages: TAnyMessageModel[];
-	messagesIds: TMessagesIdsRef;
 	highTs: number | null;
 	setHighTs: (next: number | null) => void;
 	fetchMessages: () => Promise<void>;
@@ -108,23 +104,21 @@ export const useScroll = ({
 			clearTimeout(jump.safety);
 		}
 		jump.safety = setTimeout(() => {
-			if (pendingJump.current === jump && !jump.scrolled) {
+			if (pendingJump.current === jump) {
 				abortJump(jump);
 			}
 		}, JUMP_SAFETY_TIMEOUT);
 	};
 
-	const indexOfMessage = (messageId: string) => messagesIds.current?.findIndex(id => id === messageId) ?? -1;
-
 	// On every re-observe, check whether the pending target has appeared; the first time it has, scroll
 	// once and complete.
 	const onReObserve = () => {
 		const jump = pendingJump.current;
-		if (!jump || jump.scrolled) {
+		if (!jump) {
 			return;
 		}
-		const index = indexOfMessage(jump.messageId);
-		if (index === -1) {
+		const target = messages.find(message => message.id === jump.messageId);
+		if (!target) {
 			const growsWindowTowardTarget = jump.anchored || !!tmid;
 			if (growsWindowTowardTarget && jumpGrowthRetries.current < MAX_JUMP_GROWTH_RETRIES) {
 				jumpGrowthRetries.current += 1;
@@ -134,8 +128,7 @@ export const useScroll = ({
 			}
 			return;
 		}
-		jump.scrolled = true;
-		listRef.current?.scrollToIndex({ index: toListIndex(index, messagesIds.current.length), ...JUMP_SCROLL_POSITION });
+		listRef.current?.scrollToItem({ item: target, ...JUMP_SCROLL_POSITION });
 		completeJump(jump);
 	};
 
@@ -168,7 +161,6 @@ export const useScroll = ({
 			const jump: IPendingJump = {
 				messageId,
 				anchored,
-				scrolled: false,
 				resolve,
 				safety: null
 			};
@@ -189,10 +181,6 @@ export const useScroll = ({
 	const cancelJumpToMessage: IListContainerRef['cancelJumpToMessage'] = () => {
 		const jump = pendingJump.current;
 		if (!jump) {
-			return;
-		}
-		// Do not yank a valid scroll mid-flight: if we already scrolled, let it complete normally.
-		if (jump.scrolled) {
 			return;
 		}
 		abortJump(jump);

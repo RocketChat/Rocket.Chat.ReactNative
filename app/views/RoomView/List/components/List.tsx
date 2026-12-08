@@ -23,12 +23,22 @@ const styles = StyleSheet.create({
 	}
 });
 
-const List = ({ listRef, data, dataKey, renderItem, onStartReached, jumpToBottom, onDragStart, isAnchored }: IListProps) => {
+const List = ({
+	listRef,
+	data,
+	dataKey,
+	extraData,
+	renderItem,
+	onStartReached,
+	jumpToBottom,
+	onDragStart,
+	isAnchored
+}: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const topInset = useContext(RoomTopInsetContext);
 	const wasScrolledPastLimit = useSharedValue(false);
-	const onLayout = useKeepBottomOnResize(listRef);
+	const { onLayout, setDragging } = useKeepBottomOnResize(listRef);
 	const {
 		ts,
 		opacity: floatingDateOpacity,
@@ -42,10 +52,14 @@ const List = ({ listRef, data, dataKey, renderItem, onStartReached, jumpToBottom
 	const scrollHandler = useAnimatedScrollHandler({
 		onBeginDrag: () => {
 			onBeginDrag();
+			scheduleOnRN(setDragging, true);
 			scheduleOnRN(onDragStart);
 		},
 		onMomentumBegin,
-		onEndDrag,
+		onEndDrag: () => {
+			onEndDrag();
+			scheduleOnRN(setDragging, false);
+		},
 		onMomentumEnd,
 		onScroll: event => {
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
@@ -69,6 +83,7 @@ const List = ({ listRef, data, dataKey, renderItem, onStartReached, jumpToBottom
 				ref={listRef}
 				data={data}
 				dataKey={dataKey}
+				extraData={extraData}
 				renderItem={renderItem}
 				keyExtractor={item => item.id}
 				style={styles.list}

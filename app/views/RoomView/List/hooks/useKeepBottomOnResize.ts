@@ -5,15 +5,23 @@ import { type TListRef } from '~/views/RoomView/definitions';
 
 export const useKeepBottomOnResize = (listRef: TListRef) => {
 	const previousHeight = useRef<number | null>(null);
+	const isDragging = useRef(false);
 
-	return (event: LayoutChangeEvent) => {
+	const onLayout = (event: LayoutChangeEvent) => {
 		const { height } = event.nativeEvent.layout;
 		const heightChange = previousHeight.current == null ? 0 : previousHeight.current - height;
 		previousHeight.current = height;
-		const state = listRef.current?.getState();
-		if (!heightChange || !state || state.isAtEnd) {
+		const list = listRef.current;
+		const state = list?.getState();
+		if (!heightChange || isDragging.current || !state || state.isAtEnd) {
 			return;
 		}
-		listRef.current?.scrollToOffset({ offset: Math.max(0, state.scroll + heightChange), animated: false });
+		list?.scrollToOffset({ offset: state.scroll + heightChange, animated: false });
 	};
+
+	const setDragging = (dragging: boolean) => {
+		isDragging.current = dragging;
+	};
+
+	return { onLayout, setDragging };
 };

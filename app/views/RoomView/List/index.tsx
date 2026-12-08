@@ -7,7 +7,6 @@ import { MessageRow } from '../components/MessageRow';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
-import { toListData } from './listOrder';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
@@ -22,7 +21,6 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId } = useScroll({
 			listRef,
 			messages,
-			messagesIds,
 			highTs,
 			setHighTs,
 			fetchMessages,
@@ -39,7 +37,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false
 		}));
 
-		const listData = toListData(messages);
+		const listData = messages.toReversed();
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (
 			<MessageRow
@@ -57,6 +55,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 					listRef={listRef}
 					data={listData}
 					dataKey={windowKey}
+					extraData={highlightedMessageId}
 					renderItem={renderItem}
 					onStartReached={onStartReached}
 					onDragStart={cancelJumpToMessage}

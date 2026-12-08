@@ -62,6 +62,7 @@ export interface IListProps {
 	listRef: TListRef;
 	data: TAnyMessageModel[];
 	dataKey: number;
+	extraData: string | null;
 	renderItem: (props: LegendListRenderItemProps<TAnyMessageModel>) => ReactNode;
 	onStartReached: () => void;
 	jumpToBottom: () => void;
