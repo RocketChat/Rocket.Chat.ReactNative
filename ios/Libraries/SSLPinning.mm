@@ -8,7 +8,6 @@
 
 #import <objc/runtime.h>
 #import "SSLPinning.h"
-#import <SocketRocket/SRWebSocket.h>
 #import "EXSessionTaskDispatcher.h"
 #import <SDWebImage/SDWebImageDownloader.h>
 #if __has_include(<ExpoModulesCore/ExpoModulesCore-Swift.h>)
@@ -69,34 +68,6 @@ static void hookClientCertificateChallenge(Class cls)
 {
   hookClientCertificateChallenge([SDWebImageDownloader class]);
   hookClientCertificateChallenge([URLSessionSessionDelegateProxy class]);
-}
-
-@end
-
-@implementation SRWebSocket (Challenge)
-
-+(void)load
-{
-    Method original, swizzled;
-
-    original = class_getInstanceMethod(objc_getClass("SRWebSocket"), @selector(_updateSecureStreamOptions));
-    swizzled = class_getInstanceMethod(self, @selector(xxx_updateSecureStreamOptions));
-    method_exchangeImplementations(original, swizzled);
-}
-
-#pragma mark - Method Swizzling
-                
-- (void)xxx_updateSecureStreamOptions {
-    [self xxx_updateSecureStreamOptions];
-
-    NSURLRequest *_urlRequest = [self valueForKey:@"_urlRequest"];
-    NSURLCredential *credential = [Challenge clientCertificateCredentialForHost:_urlRequest.URL.host];
-    if (!credential) {
-      return;
-    }
-    NSArray *certificates = [@[(__bridge id)credential.identity] arrayByAddingObjectsFromArray:credential.certificates ?: @[]];
-    id _outputStream = [self valueForKey:@"_outputStream"];
-    [_outputStream setProperty:@{ (NSString *)kCFStreamSSLCertificates: certificates } forKey:(__bridge id)kCFStreamPropertySSLSettings];
 }
 
 @end

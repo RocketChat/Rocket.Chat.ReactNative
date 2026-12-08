@@ -2,22 +2,26 @@ import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import I18n from '~/i18n';
-import { formatLongDate } from '~/lib/dayjs';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
-import DateSeparator from './DateSeparator';
+import { DateSeparatorLabel } from './DateSeparator';
 import { separatorStyles } from './styles';
 
 const styles = StyleSheet.create({
-	text: {
-		fontSize: 14,
-		...sharedStyles.textMedium
+	container: {
+		gap: 12
 	},
-	marginRight: {
-		marginRight: 14
+	trailing: {
+		flex: 1,
+		flexDirection: 'row',
+		alignItems: 'center'
 	},
-	marginHorizontal: {
-		marginHorizontal: 14
+	unreadText: {
+		fontSize: 12,
+		lineHeight: 16,
+		flexShrink: 1,
+		marginLeft: 8,
+		...sharedStyles.textRegular
 	}
 });
 
@@ -28,24 +32,20 @@ const MessageSeparator = ({ ts, unread }: { ts?: Date | string | null; unread?: 
 		return null;
 	}
 
-	const unreadLine = { backgroundColor: colors.buttonBackgroundDangerDefault };
-	const unreadText = { color: colors.fontDanger };
-	if (ts && unread) {
-		return (
-			<View style={separatorStyles.container}>
-				<Text style={[styles.text, unreadText]}>{I18n.t('unread_messages')}</Text>
-				<View style={[separatorStyles.line, unreadLine, styles.marginHorizontal]} />
-				<Text style={[styles.text, unreadText]}>{formatLongDate(ts)}</Text>
-			</View>
-		);
-	}
-	if (ts) {
-		return <DateSeparator ts={ts} />;
-	}
+	const lineStyle = [separatorStyles.line, { backgroundColor: unread ? colors.strokeError : colors.strokeExtraLight }];
+
 	return (
-		<View style={separatorStyles.container}>
-			<Text style={[styles.text, unreadText, styles.marginRight]}>{I18n.t('unread_messages')}</Text>
-			<View style={[separatorStyles.line, unreadLine]} />
+		<View style={[separatorStyles.container, styles.container]}>
+			{ts ? (
+				<>
+					<View style={lineStyle} />
+					<DateSeparatorLabel ts={ts} />
+				</>
+			) : null}
+			<View style={styles.trailing}>
+				<View style={lineStyle} />
+				{unread ? <Text style={[styles.unreadText, { color: colors.fontDanger }]}>{I18n.t('unread_messages')}</Text> : null}
+			</View>
 		</View>
 	);
 };
