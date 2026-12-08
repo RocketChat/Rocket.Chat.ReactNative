@@ -221,6 +221,23 @@ describe('useMessages', () => {
 		expect(queryCalls[0]).toContainEqual(buildVisibleSystemTypesClause(['uj']));
 	});
 
+	it('keeps the window when the anchor is set to the bound it already has', async () => {
+		emittedRows = [msg({ id: 'live-1' })];
+		const { result } = renderUseMessages();
+		await waitFor(() => {
+			expect(queryCalls.length).toBeGreaterThan(0);
+		});
+		const queriesBefore = queryCalls.length;
+		const windowKeyBefore = result.current[2].windowKey;
+
+		act(() => {
+			result.current[2].setHighTs(null);
+		});
+
+		expect(queryCalls).toHaveLength(queriesBefore);
+		expect(result.current[2].windowKey).toBe(windowKeyBefore);
+	});
+
 	it('changes the window key only together with the rows of the new window', async () => {
 		emittedRows = [msg({ id: 'live-1' }), msg({ id: 'live-2' })];
 		const renders: { windowKey: number; ids: string[] }[] = [];

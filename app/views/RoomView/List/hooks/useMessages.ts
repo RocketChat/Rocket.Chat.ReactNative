@@ -30,10 +30,10 @@ const findFirstLoaderId = (messages: TAnyMessageModel[]): string | null => messa
 interface IObservedWindow {
 	rows: TAnyMessageModel[];
 	threadParent: TAnyMessageModel | null;
-	generation: number;
+	windowKey: number;
 }
 
-const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null, generation: 0 };
+const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null, windowKey: 0 };
 
 export const useMessages = ({
 	rid,
@@ -61,8 +61,13 @@ export const useMessages = ({
 	}, [observedWindow, olderThreadMessagesMissing]);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
-	const [highTs, setHighTsState] = useState<number | null>(null);
-	const windowGeneration = useRef(0);
+	const [bound, setBound] = useState<{ highTs: number | null; windowKey: number }>({ highTs: null, windowKey: 0 });
+	const { highTs, windowKey } = bound;
+	const latestHighTs = useRef<number | null>(null);
+	const moveBound = useCallback((next: number | null) => {
+		latestHighTs.current = next;
+		setBound(current => ({ ...current, highTs: next }));
+	}, []);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
@@ -140,7 +145,7 @@ export const useMessages = ({
 					return;
 				}
 				count.current += aboveCount;
-				setHighTsState(null);
+				moveBound(null);
 				return;
 			}
 			// RAISE: climb the bound toward the Live Tail. We deliberately do NOT re-seed count here (the
@@ -148,14 +153,13 @@ export const useMessages = ({
 			// GROW the window by one page on re-subscribe, so the original Chunk stays visible alongside
 			// the newly-revealed batch and the user's reading position is preserved. The re-subscription's
 			// first emit re-derives boundaryLoaderPresent from the new bound.
-			setHighTsState(next);
+			moveBound(next);
 		},
-		[rid]
+		[rid, moveBound]
 	);
 
 	const fetchMessages = useCallback(async () => {
 		unsubscribe();
-		const generation = windowGeneration.current;
 		if (!rid) {
 			return;
 		}
@@ -206,22 +210,25 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, generation });
+			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey });
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating fetchMessages; hideSystemMessages must stay so the DB re-queries for proper pagination
-	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, unsubscribe, raiseOrReleaseAnchor]);
+	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, windowKey, unsubscribe, raiseOrReleaseAnchor]);
 
 	// Setting an anchor re-seeds the window to a single standard page (QUERY_SIZE) instead of
 	// continuing to grow: reset count, then change the bound. highTs is a fetchMessages dependency,
 	// so the observation re-subscribes and fetchMessages' `count.current += QUERY_SIZE` lands it at
 	// exactly QUERY_SIZE. Passing null releases the Anchored Window back to a Live Window.
 	const setHighTs = useCallback((next: number | null) => {
+		if (latestHighTs.current === next) {
+			return;
+		}
+		latestHighTs.current = next;
 		count.current = 0;
 		// Fresh anchor (jump / jump-to-bottom): clear the boundary-loader tracking so the first emit of
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
-		windowGeneration.current += 1;
-		setHighTsState(next);
+		setBound(current => ({ highTs: next, windowKey: current.windowKey + 1 }));
 	}, []);
 
 	useLayoutEffect(() => {
@@ -283,5 +290,5 @@ export const useMessages = ({
 		}
 	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey: observedWindow.generation }] as const;
+	return [messages, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey: observedWindow.windowKey }] as const;
 };

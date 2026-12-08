@@ -38,7 +38,8 @@ const List = ({
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const topInset = useContext(RoomTopInsetContext);
 	const wasScrolledPastLimit = useSharedValue(false);
-	const { onLayout, setDragging } = useKeepBottomOnResize(listRef);
+	const wasAtEnd = useSharedValue(true);
+	const { onLayout, onReady, setScrolling, setAtEnd } = useKeepBottomOnResize(listRef, dataKey);
 	const {
 		ts,
 		opacity: floatingDateOpacity,
@@ -52,23 +53,28 @@ const List = ({
 	const scrollHandler = useAnimatedScrollHandler({
 		onBeginDrag: () => {
 			onBeginDrag();
-			scheduleOnRN(setDragging, true);
+			scheduleOnRN(setScrolling, true);
 			scheduleOnRN(onDragStart);
 		},
 		onMomentumBegin: () => {
 			onMomentumBegin();
-			scheduleOnRN(setDragging, false);
+			scheduleOnRN(setScrolling, true);
 		},
 		onEndDrag: () => {
 			onEndDrag();
-			scheduleOnRN(setDragging, false);
+			scheduleOnRN(setScrolling, false);
 		},
 		onMomentumEnd: () => {
 			onMomentumEnd();
-			scheduleOnRN(setDragging, false);
+			scheduleOnRN(setScrolling, false);
 		},
 		onScroll: event => {
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
+			const isAtEnd = distanceFromEnd <= 1;
+			if (isAtEnd !== wasAtEnd.get()) {
+				wasAtEnd.set(isAtEnd);
+				scheduleOnRN(setAtEnd, isAtEnd);
+			}
 			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
 			if (isPastLimit !== wasScrolledPastLimit.get()) {
 				wasScrolledPastLimit.set(isPastLimit);
@@ -90,6 +96,7 @@ const List = ({
 				data={data}
 				dataKey={dataKey}
 				onLayout={onLayout}
+				onReady={onReady}
 				extraData={extraData}
 				renderItem={renderItem}
 				keyExtractor={item => item.id}

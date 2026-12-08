@@ -117,8 +117,7 @@ export const useScroll = ({
 		if (!jump) {
 			return;
 		}
-		const target = messages.find(message => message.id === jump.messageId);
-		if (!target) {
+		if (!messages.some(message => message.id === jump.messageId)) {
 			const growsWindowTowardTarget = jump.anchored || !!tmid;
 			if (growsWindowTowardTarget && jumpGrowthRetries.current < MAX_JUMP_GROWTH_RETRIES) {
 				jumpGrowthRetries.current += 1;
@@ -128,7 +127,7 @@ export const useScroll = ({
 			}
 			return;
 		}
-		listRef.current?.scrollToKey({ key: target.id, ...JUMP_SCROLL_POSITION });
+		listRef.current?.scrollToKey({ key: jump.messageId, ...JUMP_SCROLL_POSITION });
 		completeJump(jump);
 	};
 
