@@ -130,7 +130,8 @@ const ActionSheet = memo(
 
 		useImperativeHandle(ref, () => ({
 			showActionSheet: show,
-			hideActionSheet: hideById
+			hideActionSheet: hideById,
+			forceHideActionSheet: hide
 		}));
 
 		const focusHandle = () => {

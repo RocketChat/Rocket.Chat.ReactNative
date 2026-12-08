@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { TrueSheet } from '@lodev09/react-native-true-sheet';
 import { Text, View } from 'react-native';
 
-import { ActionSheetProvider, hideActionSheetRef, showActionSheetRef } from '../Provider';
+import { ActionSheetProvider, forceHideActionSheetRef, hideActionSheetRef, showActionSheetRef } from '../Provider';
 
 const mockPresent = jest.fn((): Promise<void> => Promise.resolve());
 const mockDismiss = jest.fn(() => Promise.resolve());
@@ -233,6 +233,26 @@ describe('ActionSheet', () => {
 			act(() => hideActionSheetRef());
 
 			expect(mockDismiss).toHaveBeenCalledTimes(2);
+		});
+
+		it('close on a forced hide', () => {
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			finishPresent();
+			act(() => forceHideActionSheetRef());
+
+			expect(mockDismiss).toHaveBeenCalledTimes(1);
+		});
+
+		it('drop a queued presentation on a forced hide', () => {
+			act(() => showActionSheetRef({ children: <Text>first sheet</Text> }));
+			finishPresent();
+			act(() => hideActionSheetRef());
+			act(() => showActionSheetRef({ id: 'call', children: <Text>call sheet</Text> }));
+			act(() => forceHideActionSheetRef());
+			finishDismiss();
+			act(() => jest.runAllTimers());
+
+			expect(screen.queryByText('call sheet')).toBeNull();
 		});
 
 		it('let a hide with an id close a sheet without one', () => {

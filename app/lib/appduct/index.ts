@@ -5,7 +5,7 @@ import { first } from 'rxjs';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { appStart } from '~/actions/app';
-import { hideActionSheetRef } from '~/containers/ActionSheet/Provider';
+import { forceHideActionSheetRef } from '~/containers/ActionSheet/Provider';
 import { sendLoadingEvent } from '~/containers/Loading';
 import { deepLinkingOpen } from '~/actions/deepLinking';
 import { logout } from '~/actions/login';
@@ -616,7 +616,7 @@ const remountOutside = async (signal: AbortSignal) => {
 };
 
 const closeOverlays = () => {
-	hideActionSheetRef();
+	forceHideActionSheetRef();
 	sendLoadingEvent({ visible: false });
 };
 

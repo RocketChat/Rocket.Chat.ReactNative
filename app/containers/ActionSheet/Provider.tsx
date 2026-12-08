@@ -43,7 +43,6 @@ export type TActionSheetOptions = {
 	// Optional snaps specifically for landscape orientation
 	landscapeSnaps?: (string | number)[];
 	onClose?: () => void;
-	// A sheet with an id only closes through hideActionSheet(id) or the user, not a bare hideActionSheet()
 	id?: string;
 	enableContentPanningGesture?: boolean;
 	fullContainer?: boolean;
@@ -72,7 +71,9 @@ export const withActionSheet = (Component: ComponentType<any>): typeof Component
 	return WithActionSheetComponent;
 };
 
-const actionSheetRef: Ref<IActionSheetProvider> = createRef();
+export type TActionSheetRef = IActionSheetProvider & { forceHideActionSheet: () => void };
+
+const actionSheetRef: Ref<TActionSheetRef> = createRef();
 
 export const ActionSheetProvider = memo(({ children }: { children: ReactElement | ReactElement[] }) => {
 	const getContext = (): IActionSheetProvider => ({
@@ -99,4 +100,8 @@ export const showActionSheetRef: IActionSheetProvider['showActionSheet'] = optio
 
 export const hideActionSheetRef: IActionSheetProvider['hideActionSheet'] = id => {
 	actionSheetRef?.current?.hideActionSheet(id);
+};
+
+export const forceHideActionSheetRef = () => {
+	actionSheetRef?.current?.forceHideActionSheet();
 };
