@@ -248,6 +248,7 @@ describe.each([
 		await flush();
 		latestSend().resolve(acceptedResponse);
 		await expect(first).resolves.toBeUndefined();
+		await flush();
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 
 		const second = send(rid, file(), undefined, server, user);
@@ -302,6 +303,7 @@ describe.each([
 
 		latestSend().resolve(acceptedResponse);
 		await expect(second).resolves.toBeUndefined();
+		await flush();
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 	});
 
@@ -331,6 +333,28 @@ describe.each([
 		await expect(sent).resolves.toBeUndefined();
 		expect(mockSends).toHaveLength(0);
 		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
+	});
+
+	it('finishes sending once the server accepts the file, and removes the row when its message arrives', async () => {
+		let deliverMessage: (arrived: boolean) => void = () => {};
+		(waitForFileMessage as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<boolean>(resolve => {
+					deliverMessage = resolve;
+				})
+		);
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve(acceptedResponse);
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockRows.has(uploadPath)).toBe(true);
+		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(true);
+
+		deliverMessage(true);
+		await flush();
+		expect(mockRows.has(uploadPath)).toBe(false);
+		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 	});
 
 	it('keeps an upload whose file is still being prepared from being marked failed', async () => {
@@ -672,6 +696,7 @@ describe('sendFileMessageV2 confirm step', () => {
 		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
 
 		await expect(sent).resolves.toBeUndefined();
+		await flush();
 		expect(recordAtConfirm).toEqual({ fileId: 'file-id' });
 		expect(mockRows.has(uploadPath)).toBe(false);
 	});

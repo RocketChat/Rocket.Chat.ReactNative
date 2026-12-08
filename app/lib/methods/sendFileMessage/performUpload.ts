@@ -36,6 +36,18 @@ interface IUploadRequest<TResponse> {
 	confirm: (response: TResponse) => Promise<void>;
 }
 
+const removeOnMessageArrival = async (
+	uploadRecord: TUploadModel,
+	{ rid, fileId, isCancelled }: { rid: string; fileId: string | undefined; isCancelled: () => boolean }
+): Promise<void> => {
+	try {
+		await waitForUploadMessage(uploadRecord, { rid, fileId });
+		await destroyUploadRecord(uploadRecord, () => !isCancelled());
+	} catch (error) {
+		log(error);
+	}
+};
+
 export const performUpload = async <TResponse>({
 	rid,
 	fileInfo,
@@ -70,6 +82,7 @@ export const performUpload = async <TResponse>({
 	};
 	let uploadRecord: TUploadModel | null = null;
 	let uploadedFileId: string | undefined;
+	let isRemovedOnMessageArrival = false;
 	try {
 		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, isRetry });
 		if (!uploadRecord) {
@@ -107,8 +120,10 @@ export const performUpload = async <TResponse>({
 			return;
 		}
 		await confirm(response);
-		await waitForUploadMessage(uploadRecord, { rid, fileId: uploadedFileId });
-		await destroyUploadRecord(uploadRecord, () => !isCancelled());
+		isRemovedOnMessageArrival = true;
+		removeOnMessageArrival(uploadRecord, { rid, fileId: uploadedFileId, isCancelled }).finally(() =>
+			endUploadAttempt(uploadPath, attempt)
+		);
 	} catch (e) {
 		if (isCancelled()) {
 			return;
@@ -129,6 +144,8 @@ export const performUpload = async <TResponse>({
 		}
 		throw e;
 	} finally {
-		endUploadAttempt(uploadPath, attempt);
+		if (!isRemovedOnMessageArrival) {
+			endUploadAttempt(uploadPath, attempt);
+		}
 	}
 };
