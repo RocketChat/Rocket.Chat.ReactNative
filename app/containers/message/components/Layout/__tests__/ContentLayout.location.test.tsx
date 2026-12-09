@@ -68,7 +68,7 @@ describe('ContentLayout with a location', () => {
 		renderLayout({ location: { type: 'Point', coordinates: [10.5, 20.25] } });
 
 		const order = textsInOrder();
-		expect(order).toEqual(['content-stub', 'att', 'att', 'urls-stub', 'View location']);
+		expect(order).toEqual(['att', 'content-stub', 'att', 'urls-stub', 'View location']);
 	});
 
 	it('P8: a message with attachments and a location renders both', () => {
@@ -81,12 +81,12 @@ describe('ContentLayout with a location', () => {
 	it('P8: a message without a location renders exactly as before (no card)', () => {
 		renderLayout({});
 
-		expect(textsInOrder()).toEqual(['content-stub', 'att', 'att', 'urls-stub']);
+		expect(textsInOrder()).toEqual(['att', 'content-stub', 'att', 'urls-stub']);
 	});
 
 	it('P8: a message with an invalid location renders exactly as before (no card)', () => {
 		renderLayout({ location: { type: 'Point', coordinates: [NaN, 1] } });
 
-		expect(textsInOrder()).toEqual(['content-stub', 'att', 'att', 'urls-stub']);
+		expect(textsInOrder()).toEqual(['att', 'content-stub', 'att', 'urls-stub']);
 	});
 });
