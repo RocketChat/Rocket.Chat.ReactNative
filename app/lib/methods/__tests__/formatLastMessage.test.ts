@@ -1,11 +1,12 @@
 import { formatLastMessage } from '../formatLastMessage';
+import { SubscriptionType } from '~/definitions/ISubscription';
 
 const location = { type: 'Point', coordinates: [10.5, 20.25] };
 const base = {
 	showLastMessage: true,
 	username: 'me',
 	useRealName: false,
-	type: 'c'
+	type: SubscriptionType.CHANNEL
 } as const;
 const msg = (extra: Record<string, unknown>) =>
 	({
@@ -58,7 +59,9 @@ describe('formatLastMessage - location', () => {
 	});
 
 	it('P10: the same sentence is used in a direct message (no "name: " prefix)', () => {
-		expect(formatLastMessage({ ...base, type: 'd', lastMessage: msg({ location }) })).toBe('rocket.cat shared a location');
+		expect(formatLastMessage({ ...base, type: SubscriptionType.DIRECT, lastMessage: msg({ location }) })).toBe(
+			'rocket.cat shared a location'
+		);
 	});
 
 	it('P10: [0, 0] is a valid location', () => {
