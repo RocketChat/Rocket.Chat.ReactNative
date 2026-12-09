@@ -624,7 +624,7 @@ describe('sendMessage', () => {
 		it('copies the thread header onto the message when tshow is set', async () => {
 			const header = seedHeader();
 
-			await sendMessage(rid, 'reply', tmid, user, true);
+			await sendMessage(rid, 'reply', tmid, user, { tshow: true });
 
 			const record = createdRecord('messages', [tmid]);
 			expect(record.tmid).toBe(tmid);
