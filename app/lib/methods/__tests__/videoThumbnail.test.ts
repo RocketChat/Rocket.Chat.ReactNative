@@ -6,6 +6,21 @@ jest.mock('expo-file-system/legacy', () => ({
 	copyAsync: jest.fn()
 }));
 
+const mockDeletedFiles = new Set<string>();
+jest.mock('expo-file-system', () => ({
+	File: class {
+		uri: string;
+
+		constructor(mockUri: string) {
+			this.uri = mockUri;
+		}
+
+		get exists() {
+			return !mockDeletedFiles.has(this.uri);
+		}
+	}
+}));
+
 jest.mock('expo-video-thumbnails', () => ({
 	getThumbnailAsync: jest.fn()
 }));
@@ -44,6 +59,7 @@ describe('videoThumbnail', () => {
 		mockMoveAsync = require('expo-file-system/legacy').moveAsync;
 		mockGetThumbnailAsync = require('expo-video-thumbnails').getThumbnailAsync;
 		videoThumbnail = require('../videoThumbnail');
+		mockDeletedFiles.clear();
 		mockGetInfoAsync.mockResolvedValue({ exists: false });
 		mockMoveAsync.mockResolvedValue(undefined);
 		require('expo-file-system/legacy').copyAsync.mockResolvedValue(undefined);
@@ -63,6 +79,45 @@ describe('videoThumbnail', () => {
 		});
 		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBe(pickedFrame);
 		expect(mockGetThumbnailAsync).not.toHaveBeenCalled();
+	});
+
+	it('extracts the frame again when the system deleted the saved frame file', async () => {
+		const frame = await loadThumbnail(VIDEO_A);
+		mockDeletedFiles.add(frame as string);
+		mockGetThumbnailAsync.mockClear();
+
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows no frame while it extracts a deleted frame again, then shows the new file', async () => {
+		const frame = await loadThumbnail(VIDEO_A);
+		mockDeletedFiles.add(frame as string);
+		const extraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(extraction.promise);
+		const listener = jest.fn();
+		videoThumbnail.subscribeToVideoThumbnails(listener);
+
+		const loading = videoThumbnail.loadVideoThumbnail(VIDEO_A);
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBeNull();
+		expect(listener).toHaveBeenCalled();
+		mockDeletedFiles.delete(frame as string);
+		extraction.resolve({ uri: 'file:///cache/frame.jpg' });
+		await loading;
+
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBe(frame);
+	});
+
+	it('copies no frame for the sent video when the system deleted the picked frame file', async () => {
+		const pickedVideo = 'file:///picker/clip.mp4';
+		const pickedFrame = await loadThumbnail(pickedVideo);
+		mockDeletedFiles.add(pickedFrame as string);
+
+		await videoThumbnail.copyVideoThumbnail(pickedVideo, VIDEO_A);
+
+		expect(require('expo-file-system/legacy').copyAsync).not.toHaveBeenCalled();
+		expect(videoThumbnail.getCachedVideoThumbnail(VIDEO_A)).toBeNull();
 	});
 
 	it('copies no frame when the picked video has none yet', async () => {

@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import { getThumbnailAsync } from 'expo-video-thumbnails';
 import { sha256 } from 'js-sha256';
 
@@ -120,9 +121,11 @@ const resolveThumbnail = async (
 	);
 };
 
+const isFrameOnDisk = (frameUri: string) => new File(frameUri).exists;
+
 export const copyVideoThumbnail = async (fromVideoUri: string, toVideoUri: string): Promise<void> => {
 	const source = entries.get(fromVideoUri);
-	if (source?.state !== 'ready' || entries.has(toVideoUri)) {
+	if (source?.state !== 'ready' || !isFrameOnDisk(source.uri) || entries.has(toVideoUri)) {
 		return;
 	}
 	const requestGeneration = cacheGeneration;
@@ -140,7 +143,7 @@ export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 
 export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean = isNotOnScreen): Promise<void> => {
 	const entry = entries.get(videoUri);
-	if (entry?.state === 'ready') {
+	if (entry?.state === 'ready' && isFrameOnDisk(entry.uri)) {
 		return Promise.resolve();
 	}
 	if (entry?.state === 'pending') {
@@ -152,16 +155,22 @@ export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean =
 	const isCurrentRequest = () => requestGeneration === cacheGeneration;
 	const onScreenChecks = [isOnScreen];
 	const isAnyRequesterOnScreen = () => onScreenChecks.some(check => check());
-	const settled = resolveThumbnail(videoUri, isCurrentRequest, isAnyRequesterOnScreen, entry)
+	const previousFailure = entry?.state === 'failed' ? entry : undefined;
+	const settled = resolveThumbnail(videoUri, isCurrentRequest, isAnyRequesterOnScreen, previousFailure)
 		.catch((error): TSettledEntry => {
 			log(error);
-			return entry ?? { state: 'failed', videoVersion: null };
+			return previousFailure ?? { state: 'failed', videoVersion: null };
 		})
 		.then(settledEntry => {
 			if (settledEntry && isCurrentRequest()) {
 				setEntry(videoUri, settledEntry);
 			}
 		});
-	entries.set(videoUri, { state: 'pending', settled, onScreenChecks });
+	const pendingEntry: TPendingEntry = { state: 'pending', settled, onScreenChecks };
+	if (entry?.state === 'ready') {
+		setEntry(videoUri, pendingEntry);
+	} else {
+		entries.set(videoUri, pendingEntry);
+	}
 	return settled;
 };
