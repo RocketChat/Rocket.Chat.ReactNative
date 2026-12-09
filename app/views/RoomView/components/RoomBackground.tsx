@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react';
-import { ImageBackground, StyleSheet } from 'react-native';
+import { Image, StyleSheet } from 'react-native';
 
 import { useTheme } from '~/theme';
 
@@ -14,9 +14,10 @@ const styles = StyleSheet.create({
 export const RoomBackground = (): ReactElement => {
 	const { theme } = useTheme();
 	return (
-		<ImageBackground
+		<Image
 			source={{ uri: `message_empty_${theme === 'dark' ? 'black' : theme}` }}
 			style={styles.image}
+			accessibilityIgnoresInvertColors
 			testID='room-view-empty'
 		/>
 	);

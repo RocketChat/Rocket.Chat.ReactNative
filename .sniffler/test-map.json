@@ -383,6 +383,10 @@
 		]
 	},
 	{
+		"test": "e2e/tests/room/paste-media.e2e.ts",
+		"dependsOn": ["app/containers/MessageComposer/**", "modules/paste-input/**", "app/lib/methods/sendFileMessage/**"]
+	},
+	{
 		"test": "e2e/tests/room/reaction-picker-small-screen.e2e.ts",
 		"dependsOn": ["app/containers/EmojiPicker/**", "app/containers/ReactionsList/**"]
 	},
