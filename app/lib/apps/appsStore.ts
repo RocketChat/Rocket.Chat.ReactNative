@@ -2,8 +2,10 @@ import { create } from 'zustand';
 
 import { type IAppActionButton, type TAppTranslations } from './definitions';
 import { normalizeLanguage } from './translations';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
 import log from '~/lib/methods/helpers/log';
 import { AppsApiError, getAppActionButtons, getAppsLanguages } from '~/lib/services/appsApiFetch';
+import { store as reduxStore } from '~/lib/store/auxStore';
 
 type TAppsState = {
 	actionButtons: IAppActionButton[];
@@ -21,10 +23,10 @@ const initialState: TAppsState = {
 	translations: {}
 };
 
-const APPS_UNAVAILABLE_STATUSES = new Set([401, 403, 404]);
+const serverHasActionButtons = () => compareServerVersion(reduxStore.getState().server.version, 'greaterThanOrEqualTo', '4.3.0');
 
 const logUnlessAppsUnavailable = (e: unknown) => {
-	if (e instanceof AppsApiError && APPS_UNAVAILABLE_STATUSES.has(e.status)) {
+	if (e instanceof AppsApiError && e.status === 404) {
 		return;
 	}
 	log(e);
@@ -37,6 +39,9 @@ export const useAppsStore = create<TAppsState & TAppsActions>(set => ({
 	...initialState,
 
 	fetchActionButtons: async () => {
+		if (!serverHasActionButtons()) {
+			return;
+		}
 		const current = ++actionButtonsRequest;
 		try {
 			const actionButtons = await getAppActionButtons();

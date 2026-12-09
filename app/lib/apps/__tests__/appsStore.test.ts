@@ -29,11 +29,17 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 	default: jest.fn()
 }));
 
+let mockServerVersion: string | null = '8.9.0';
+jest.mock('~/lib/store/auxStore', () => ({
+	store: { getState: () => ({ server: { version: mockServerVersion } }) }
+}));
+
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 describe('appsStore', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockServerVersion = '8.9.0';
 		useAppsStore.getState().reset();
 	});
 
@@ -65,12 +71,14 @@ describe('appsStore', () => {
 		expect(log).not.toHaveBeenCalled();
 	});
 
-	it('logs any other failure', async () => {
-		mockGetAppActionButtons.mockRejectedValueOnce(new AppsApiError('Server error', 500));
+	it.each([401, 403, 500, 502])('logs a %i from a server that has the route', async status => {
+		const error = new AppsApiError('Rejected', status);
+		mockGetAppActionButtons.mockRejectedValueOnce(error);
 
 		await useAppsStore.getState().fetchActionButtons();
 
 		expect(log).toHaveBeenCalledTimes(1);
+		expect(log).toHaveBeenCalledWith(error);
 	});
 
 	it('refetches only the action buttons on actions/changed', async () => {
@@ -87,5 +95,26 @@ describe('appsStore', () => {
 
 		expect(mockGetAppsLanguages).toHaveBeenCalledTimes(1);
 		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
+	});
+
+	it.each(['3.11.6', '4.2.4'])('does not request the action buttons from a %s server, which has no such route', async version => {
+		mockServerVersion = version;
+
+		await useAppsStore.getState().fetchActionButtons();
+		onAppsStreamData({ fields: { args: [['app/added', ['app-id']]] } });
+		await flush();
+
+		expect(mockGetAppActionButtons).not.toHaveBeenCalled();
+		expect(useAppsStore.getState().actionButtons).toEqual([]);
+		expect(log).not.toHaveBeenCalled();
+	});
+
+	it.each(['4.3.0', '9.0.0'])('requests the action buttons from a %s server', async version => {
+		mockServerVersion = version;
+
+		await useAppsStore.getState().fetchActionButtons();
+
+		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
+		expect(useAppsStore.getState().actionButtons).toHaveLength(1);
 	});
 });
