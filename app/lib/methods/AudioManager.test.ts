@@ -1,10 +1,56 @@
-jest.mock('../database/services/Message', () => ({
-	getMessageById: jest.fn(() => Promise.resolve(null))
-}));
+type TMockRow = { id: string; [column: string]: unknown };
+type TMockClause = {
+	type: string;
+	left?: string;
+	comparison?: { operator: string; right: { value: unknown } };
+	sortColumn?: string;
+	sortOrder?: string;
+	count?: number;
+};
 
-jest.mock('./getFilePathAudio', () => ({
-	getFilePathAudio: jest.fn(() => 'file://x')
-}));
+const mockTables: Record<string, TMockRow[]> = {};
+jest.mock('../database', () => {
+	const matchesClause = (row: TMockRow, clause: TMockClause) => {
+		if (clause.type === 'take' || (clause.type === 'sortBy' && clause.sortOrder === 'asc')) {
+			return true;
+		}
+		if (clause.type !== 'where' || !clause.left || !clause.comparison) {
+			throw new Error(`unsupported clause ${clause.type}`);
+		}
+		const cell = row[clause.left] ?? null;
+		const { operator, right } = clause.comparison;
+		if (operator === 'eq') {
+			return cell === right.value;
+		}
+		if (operator === 'gt') {
+			return (cell as number) > (right.value as number);
+		}
+		throw new Error(`unsupported operator ${operator}`);
+	};
+	const runQuery = (rows: TMockRow[], clauses: TMockClause[]) => {
+		const sortColumn = clauses.find(clause => clause.type === 'sortBy')?.sortColumn;
+		const limit = clauses.find(clause => clause.type === 'take')?.count;
+		const matching = rows.filter(row => clauses.every(clause => matchesClause(row, clause)));
+		const sorted = sortColumn ? matching.sort((a, b) => (a[sortColumn] as number) - (b[sortColumn] as number)) : matching;
+		return limit === undefined ? sorted : sorted.slice(0, limit);
+	};
+	return {
+		__esModule: true,
+		default: {
+			active: {
+				get: (table: string) => ({
+					find: (id: string) => {
+						const row = (mockTables[table] ?? []).find(candidate => candidate.id === id);
+						return row ? Promise.resolve(row) : Promise.reject(new Error('Record not found'));
+					},
+					query: (...clauses: TMockClause[]) => ({
+						fetch: () => Promise.resolve(runQuery(mockTables[table] ?? [], clauses))
+					})
+				})
+			}
+		}
+	};
+});
 
 import type AudioManagerInstance from './AudioManager';
 import type { AudioStatus } from 'expo-audio';
@@ -87,7 +133,7 @@ describe('AudioManager', () => {
 		await AudioManager.loadAudio({ rid: 'room-2', uri: 'file://b.mp3' });
 		const [player1, player2] = players;
 
-		await AudioManager.unloadRoomAudios('room-1');
+		AudioManager.retainRoomAudios('room-1')();
 
 		expect(player1.release).toHaveBeenCalled();
 		expect(player2.release).not.toHaveBeenCalled();
@@ -99,10 +145,41 @@ describe('AudioManager', () => {
 		await AudioManager.loadAudio({ rid: 'room-10', uri: 'file://x.mp3' });
 		const [playerSubstring, playerExact] = players;
 
-		await AudioManager.unloadRoomAudios('room-1');
+		AudioManager.retainRoomAudios('room-1')();
 
 		expect(playerSubstring.release).toHaveBeenCalled();
 		expect(playerExact.release).not.toHaveBeenCalled();
+	});
+
+	it("keeps a room's players until the last of its screens closes", async () => {
+		const { AudioManager, players } = setup();
+		const releaseRoomScreen = AudioManager.retainRoomAudios('room-1');
+		const releaseThreadScreen = AudioManager.retainRoomAudios('room-1');
+		const releaseSameThreadScreen = AudioManager.retainRoomAudios('room-1');
+		const key = AudioManager.loadAudio({ msgId: 'm1', rid: 'room-1', audioUrl: '/a', uri: 'file://a.mp3' });
+		const [player] = players;
+
+		releaseSameThreadScreen();
+		releaseThreadScreen();
+		await AudioManager.playAudio(key);
+
+		expect(player.release).not.toHaveBeenCalled();
+		expect(player.play).toHaveBeenCalled();
+
+		releaseRoomScreen();
+
+		expect(player.release).toHaveBeenCalled();
+	});
+
+	it('loadAudio keeps one key for a voice message and replaces its player when its file changes', () => {
+		const { AudioManager, players } = setup();
+		const firstKey = AudioManager.loadAudio({ msgId: 'm1', rid: 'room-1', audioUrl: '/a', uri: 'https://server/a.m4a' });
+		const secondKey = AudioManager.loadAudio({ msgId: 'm1', rid: 'room-1', audioUrl: '/a', uri: 'file://a.m4a' });
+
+		expect(secondKey).toBe(firstKey);
+		expect(players).toHaveLength(2);
+		expect(players[0].release).toHaveBeenCalled();
+		expect(AudioManager['audioQueue'][firstKey]).toBe(players[1]);
 	});
 
 	it('onEnd releases the player when didJustFinish is true', async () => {
@@ -192,8 +269,8 @@ describe('AudioManager', () => {
 
 	it('recreates the next completed audio when replaying a sequence', async () => {
 		const { AudioManager, players } = setup();
-		const firstKey = AudioManager.loadAudio({ msgId: 'a', rid: 'room', uri: 'file://x' });
-		const nextKey = AudioManager.loadAudio({ msgId: 'b', rid: 'room', uri: 'file://x' });
+		const firstKey = AudioManager.loadAudio({ msgId: 'a', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+		const nextKey = AudioManager.loadAudio({ msgId: 'b', rid: 'room', audioUrl: '/x', uri: 'file://x' });
 		const nextMessage = { id: 'b', attachments: [{ audio_url: '/x', audio_type: 'audio/mp3' }] } as TMessageModel;
 		jest
 			.spyOn(AudioManager, 'getNextAudioMessage')
@@ -251,7 +328,7 @@ describe('AudioManager', () => {
 		AudioManager.setRate(completedKey, 2);
 		await AudioManager.onEnd(completedKey, { isLoaded: true, didJustFinish: true } as AudioStatus);
 
-		await AudioManager.unloadRoomAudios('room');
+		AudioManager.retainRoomAudios('room')();
 
 		expect(players[0].release).toHaveBeenCalledTimes(1);
 		expect(players[1].release).toHaveBeenCalledTimes(1);
@@ -270,30 +347,190 @@ describe('AudioManager', () => {
 		}
 		expect(AudioManager['audioUris'][otherKey]).toBe('file://x');
 		expect(AudioManager['audioMeta'][otherKey]).toEqual({ msgId: 'c', rid: 'other' });
-		jest.spyOn(AudioManager, 'getNextAudioMessage').mockResolvedValue({ id: 'a', attachments: [{}] } as TMessageModel);
 		const playAudio = jest.spyOn(AudioManager, 'playAudio');
 		await AudioManager.playNextAudioInSequence(liveKey);
 		expect(playAudio).not.toHaveBeenCalled();
 	});
 
-	describe('key helpers', () => {
-		it('getAudioKey: builds the composite key from its inputs (rid/mid/uri parts)', () => {
-			const { AudioManager } = setup();
-			expect(AudioManager.loadAudio({ msgId: 'm1', rid: 'r1', uri: 'file://a.mp3' })).toBe('m1-r1-file://a.mp3');
+	describe('next audio in sequence', () => {
+		const audio = [{ audio_url: '/x', audio_type: 'audio/mp3' }];
+		const finished = { isLoaded: true, didJustFinish: true } as AudioStatus;
+
+		beforeEach(() => {
+			mockTables.messages = [
+				{ id: 'parent', rid: 'room', ts: 1000, attachments: audio },
+				{ id: 'reply-1', rid: 'room', tmid: 'parent', ts: 2000, attachments: audio },
+				{ id: 'reply-2', rid: 'room', tmid: 'parent', ts: 2500, attachments: audio },
+				{ id: 'room-next', rid: 'room', ts: 3000, attachments: audio }
+			];
+			mockTables.thread_messages = [
+				{ id: 'reply-1', rid: 'parent', ts: 2000, attachments: audio },
+				{ id: 'reply-2', rid: 'parent', ts: 2500, attachments: audio }
+			];
 		});
 
-		it('getNextAudioKey: returns the next key from the rendered-set ordering', () => {
+		const playToEnd = async (AudioManager: typeof AudioManagerInstance, audioKey: string, tmid?: string) => {
+			await AudioManager.playAudio(audioKey, { tmid });
+			const playAudio = jest.spyOn(AudioManager, 'playAudio');
+			await AudioManager.onEnd(audioKey, finished);
+			return playAudio;
+		};
+
+		it('in a thread, a finished reply plays the next reply', async () => {
 			const { AudioManager } = setup();
-			const message = { id: 'b', attachments: [{ audio_url: '/x', audio_type: 'audio/mp3' }] } as TMessageModel;
-			expect(AudioManager.getNextAudioKey({ message, rid: 'room' })).toBe('b-room-file://x');
+			const firstReply = AudioManager.loadAudio({
+				msgId: 'reply-1',
+				rid: 'room',
+				audioUrl: '/x',
+				uri: 'file://x'
+			});
+			const secondReply = AudioManager.loadAudio({
+				msgId: 'reply-2',
+				rid: 'room',
+				audioUrl: '/x',
+				uri: 'file://x'
+			});
+
+			const playAudio = await playToEnd(AudioManager, firstReply, 'parent');
+
+			expect(playAudio).toHaveBeenCalledWith(secondReply, { tmid: 'parent' });
 		});
 
-		it('getNextAudioKey: returns undefined when there is no next audio', () => {
+		it('in a thread, the finished thread parent plays the first reply even when only the threads table has it', async () => {
 			const { AudioManager } = setup();
-			expect(AudioManager.getNextAudioKey({ message: { id: 'b' } as TMessageModel, rid: 'room' })).toBeUndefined();
-			(require('./getFilePathAudio').getFilePathAudio as jest.Mock).mockReturnValueOnce(null);
-			const message = { id: 'b', attachments: [{ audio_url: '/x' }] } as TMessageModel;
-			expect(AudioManager.getNextAudioKey({ message, rid: 'room' })).toBeUndefined();
+			mockTables.messages = mockTables.messages.filter(message => message.id !== 'parent');
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			const firstReply = AudioManager.loadAudio({
+				msgId: 'reply-1',
+				rid: 'room',
+				audioUrl: '/x',
+				uri: 'https://server/reply-1.m4a'
+			});
+
+			const playAudio = await playToEnd(AudioManager, parent, 'parent');
+
+			expect(playAudio).toHaveBeenCalledWith(firstReply, { tmid: 'parent' });
+		});
+
+		it('in the room, a finished message plays the next room message, skipping thread replies', async () => {
+			const { AudioManager } = setup();
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'reply-1', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			const roomNext = AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).toHaveBeenCalledWith(roomNext, { tmid: undefined });
+		});
+
+		it('in the room, a finished message does not play a voice message quoted by the next message', async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next' ? { ...message, attachments: [{ message_link: '/quoted', attachments: audio }] } : message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/quoted', uri: 'file://quoted' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).not.toHaveBeenCalled();
+		});
+
+		it("in the room, a finished message plays the next message's own voice, not the voice it quotes", async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next'
+					? { ...message, attachments: [{ message_link: '/quoted', attachments: [{ audio_url: '/quoted' }] }, ...audio] }
+					: message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/quoted', uri: 'file://quoted' });
+			const ownVoice = AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/x', uri: 'file://own' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).toHaveBeenCalledWith(ownVoice, { tmid: undefined });
+		});
+
+		it('in the room, a finished message plays nothing when only the voice quoted by the next message is loaded', async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next'
+					? { ...message, attachments: [{ message_link: '/quoted', attachments: [{ audio_url: '/quoted' }] }, ...audio] }
+					: message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/quoted', uri: 'file://quoted' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).not.toHaveBeenCalled();
+		});
+
+		it("in the room, a finished message plays the next message's first voice attachment, whichever loaded first", async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next' ? { ...message, attachments: [...audio, { audio_url: '/second' }] } : message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/second', uri: 'file://second' });
+			const firstAttachment = AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/x', uri: 'file://first' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).toHaveBeenCalledWith(firstAttachment, { tmid: undefined });
+		});
+
+		it('in the room, a finished message plays nothing when the next voice message is not downloaded', async () => {
+			const { AudioManager } = setup();
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).not.toHaveBeenCalled();
+		});
+
+		it("in the room, a finished message plays the next message's downloaded voice when its first voice is not downloaded", async () => {
+			const { AudioManager } = setup();
+			mockTables.messages = mockTables.messages.map(message =>
+				message.id === 'room-next' ? { ...message, attachments: [...audio, { audio_url: '/second' }] } : message
+			);
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			const secondAttachment = AudioManager.loadAudio({
+				msgId: 'room-next',
+				rid: 'room',
+				audioUrl: '/second',
+				uri: 'file://second'
+			});
+
+			const playAudio = await playToEnd(AudioManager, parent);
+
+			expect(playAudio).toHaveBeenCalledWith(secondAttachment, { tmid: undefined });
+		});
+
+		it('in the room, a finished thread reply plays nothing', async () => {
+			const { AudioManager } = setup();
+			const reply = AudioManager.loadAudio({ msgId: 'reply-1', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'reply-2', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+
+			const playAudio = await playToEnd(AudioManager, reply);
+
+			expect(playAudio).not.toHaveBeenCalled();
+		});
+
+		it('a message shown in the room and its thread follows the sequence of the screen it was played from', async () => {
+			const { AudioManager } = setup();
+			const parent = AudioManager.loadAudio({ msgId: 'parent', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			const firstReply = AudioManager.loadAudio({ msgId: 'reply-1', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+			const roomNext = AudioManager.loadAudio({ msgId: 'room-next', rid: 'room', audioUrl: '/x', uri: 'file://x' });
+
+			const playedFromThread = await playToEnd(AudioManager, parent, 'parent');
+			expect(playedFromThread).toHaveBeenCalledWith(firstReply, { tmid: 'parent' });
+			playedFromThread.mockRestore();
+
+			const playedFromRoom = await playToEnd(AudioManager, parent);
+			expect(playedFromRoom).toHaveBeenCalledWith(roomNext, { tmid: undefined });
 		});
 	});
 });

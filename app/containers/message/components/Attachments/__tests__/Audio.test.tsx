@@ -15,7 +15,8 @@ jest.mock('~/containers/AudioPlayer', () => (props: { fileUri: string }) => mock
 jest.mock('~/containers/markdown', () => () => null);
 jest.mock('~/containers/message/stores/MessageRoomStore', () => ({
 	useMessageUser: () => ({ username: 'user' }),
-	useRid: () => 'rid'
+	useRid: () => 'rid',
+	useTmid: () => undefined
 }));
 jest.mock('~/containers/message/stores/MessageStore', () => ({ useMessageId: () => 'msg' }));
 

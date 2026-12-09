@@ -24,6 +24,8 @@ interface IAudioPlayerProps {
 	onPlayButtonPress?: Function;
 	downloadState: TDownloadState;
 	rid: string;
+	tmid?: string;
+	audioUrl?: string;
 	// It's optional when comes from MessagesView
 	msgId?: string;
 }
@@ -34,7 +36,9 @@ const AudioPlayer = ({
 	onPlayButtonPress = () => {},
 	downloadState,
 	msgId,
-	rid
+	rid,
+	tmid,
+	audioUrl
 }: IAudioPlayerProps) => {
 	const isLoading = downloadState === 'loading';
 	const isDownloaded = downloadState === 'downloaded';
@@ -83,7 +87,7 @@ const AudioPlayer = ({
 				playbackClock.pause();
 				await AudioManager.pauseAudio();
 			} else {
-				await AudioManager.playAudio(audioUri.current);
+				await AudioManager.playAudio(audioUri.current, { tmid });
 			}
 		} catch {
 			// Do nothing
@@ -108,7 +112,7 @@ const AudioPlayer = ({
 		if (fileUri && isDownloaded) {
 			const immediate = setImmediate(async () => {
 				try {
-					audioUri.current = await AudioManager.loadAudio({ msgId, rid, uri: fileUri });
+					audioUri.current = await AudioManager.loadAudio({ msgId, rid, audioUrl, uri: fileUri });
 					AudioManager.setOnPlaybackStatusUpdate(audioUri.current, onPlaybackStatusUpdate);
 					AudioManager.setRate(audioUri.current, playbackSpeed);
 				} catch {
@@ -117,7 +121,7 @@ const AudioPlayer = ({
 			});
 			return () => clearImmediate(immediate);
 		}
-	}, [fileUri, isDownloaded]);
+	}, [fileUri, isDownloaded, msgId, rid, audioUrl]);
 
 	useEffect(() => {
 		if (paused) {

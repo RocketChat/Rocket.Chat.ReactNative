@@ -4,14 +4,13 @@ set -uo pipefail
 TLA_TS="tla-ts@0.0.10"
 SKILL_DIR="${SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
-WORK="$(mktemp -d)"
+if [ "${1:-}" = "--run-job" ]; then WORK="$2"; else WORK="$(mktemp -d)"; fi
 STATUS=0
 MODEL="videoThumbnail"
-WORKERS="${WORKERS:-4}"
 
 RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst pendingEntrySettles"
 
-echo "Tool output: $WORK"
+[ "${1:-}" = "--run-job" ] || echo "Tool output: $WORK"
 
 ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready' || entry?.state === 'pending') {"
@@ -84,41 +83,61 @@ ANCHORS=(
 	"app/lib/methods/clearCache.ts|resetVideoThumbnails();"
 )
 
-for anchor in "${ANCHORS[@]}"; do
-	file="${anchor%%|*}"
-	text="${anchor#*|}"
-	if ! grep -qF -- "$text" "$REPO_ROOT/$file"; then
-		echo "DRIFT $file no longer has: $text"
+check_anchors() {
+	for anchor in "${ANCHORS[@]}"; do
+		file="${anchor%%|*}"
+		text="${anchor#*|}"
+		if ! grep -qF -- "$text" "$REPO_ROOT/$file"; then
+			echo "DRIFT $file no longer has: $text"
+			STATUS=1
+		fi
+	done
+
+	if ! grep -A1 -F "await deleteMediaFiles(server);" "$REPO_ROOT/app/lib/methods/clearCache.ts" | grep -qF "resetVideoThumbnails();"; then
+		echo "DRIFT app/lib/methods/clearCache.ts no longer calls resetVideoThumbnails() right after deleteMediaFiles(server)"
 		STATUS=1
 	fi
-done
 
-if ! grep -A1 -F "await deleteMediaFiles(server);" "$REPO_ROOT/app/lib/methods/clearCache.ts" | grep -qF "resetVideoThumbnails();"; then
-	echo "DRIFT app/lib/methods/clearCache.ts no longer calls resetVideoThumbnails() right after deleteMediaFiles(server)"
-	STATUS=1
-fi
-
-if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "notifyListeners();"; then
-	echo "DRIFT app/lib/methods/videoThumbnail.ts: setEntry no longer notifies listeners right after entries.set"
-	STATUS=1
-fi
+	if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "notifyListeners();"; then
+		echo "DRIFT app/lib/methods/videoThumbnail.ts: setEntry no longer notifies listeners right after entries.set"
+		STATUS=1
+	fi
+}
 
 variant() {
-	local run="$1" only="$2"
-	shift 2
+	local run="$1" config="$2" only="$3"
+	shift 3
 	local dir="$WORK/$run"
 	mkdir -p "$dir"
-	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$only" "$RULES" "$@" <<'PY' || return 3
+	python3 - "$SKILL_DIR/model/$MODEL.ts" "$dir/$MODEL.ts" "$config" "$only" "$RULES" "$@" <<'PY' || return 3
 import sys
-source, target, only, rules = sys.argv[1:5]
-edits = sys.argv[5:]
+source, target, config, only, rules = sys.argv[1:6]
+edits = sys.argv[6:]
+DOWNLOADED_START = (
+    "export const consistentStart = () =>\n",
+    "export const consistentStart = () =>\n"
+    "\t(['v1', 'v2'] as Video[]).every(\n"
+    "\t\tv =>\n"
+    "\t\t\tstatus[v] === 'downloaded' &&\n"
+    "\t\t\t!encrypted[v] &&\n"
+    "\t\t\tunderDocumentDirectory[v] &&\n"
+    "\t\t\tvideoType[v] === 'video/mp4' &&\n"
+    "\t\t\t!thumbnailOnDisk[v]\n"
+    "\t) &&\n",
+)
+CONFIGS = {
+    "wide": [("const MAX_EFFECTS = 3;", "const MAX_EFFECTS = 2;")],
+    "liveness": [("const MAX_EFFECTS = 3;", "const MAX_EFFECTS = 2;"), DOWNLOADED_START],
+    "queue": [DOWNLOADED_START],
+}
 text = open(source).read()
-for find, replace in zip(edits[0::2], edits[1::2]):
+for find, replace in CONFIGS[config] + list(zip(edits[0::2], edits[1::2])):
     if find not in text:
         sys.exit(1)
     text = text.replace(find, replace, 1)
 for rule in rules.split():
-    if rule == only:
+    keep = rule == only or (only == "invariants" and rule != "pendingEntrySettles")
+    if keep:
         continue
     if rule == "pendingEntrySettles":
         text = text.replace("/** @leadsTo entrySettled */\nexport const pendingEntrySettles = ", "const pendingEntrySettles = ", 1)
@@ -126,10 +145,13 @@ for rule in rules.split():
         text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
 open(target, "w").write(text)
 PY
-	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$WORKERS" >tlc.out 2>&1)
+	cp "$SKILL_DIR/model/$MODEL.view.ts" "$dir/" 2>/dev/null
+	local liveness=()
+	if [ "$only" = "pendingEntrySettles" ]; then liveness=(-lncheck final); fi
+	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$WORKERS" ${liveness[@]+"${liveness[@]}"} >tlc.out 2>&1)
 	local code=$?
 	if grep -q "Invariant [A-Za-z]* is violated\|Temporal property [A-Za-z]* was violated" "$dir/tlc.out"; then
-		echo "$only"
+		grep -o "Invariant [A-Za-z]* is violated\|Temporal property [A-Za-z]* was violated" "$dir/tlc.out" | head -1 | sed -E 's/^(Invariant|Temporal property) ([A-Za-z]+) .*/\2/'
 	elif grep -q "Deadlock reached" "$dir/tlc.out"; then
 		echo "deadlock"
 	elif [ $code -ne 0 ] || ! grep -q "Model checking completed. No error has been found." "$dir/tlc.out"; then
@@ -138,89 +160,120 @@ PY
 	fi
 }
 
-broken() {
-	local run="$1"
-	shift
-	local found="" rule out
-	for rule in ${CHECKED_RULES:-$RULES}; do
-		out="$(variant "$run-$rule" "$rule" "$@")" || return $?
-		if [ -n "$out" ]; then found="$found $out"; fi
-	done
-	echo "${found# }"
-}
-
-expect() {
-	local label="$1" recorded="$2"
-	shift 2
-	local found
-	found="$(broken "$@")"
+holds() {
+	local label="$1" config="$2" only="$3"
+	shift 3
+	local out
+	out="$(variant "$label-$config-$only" "$config" "$only" "$@")"
 	case $? in
 		0) ;;
-		3) echo "STALE $label: a mutated text is gone from the model"; STATUS=1; return ;;
-		*) STATUS=1; return ;;
+		3) echo "STALE $label ($config): a text the run edits is gone from the model"; return 1 ;;
+		*) return 1 ;;
 	esac
-	if [ "$found" = "$recorded" ]; then
-		if [ -z "$found" ]; then
-			echo "PASS  $label: every rule holds"
-		else
-			echo "KNOWN $label: breaks $found"
-		fi
+	if [ -z "$out" ]; then
+		echo "PASS  $label ($config): $only hold"
 	else
-		echo "FAIL  $label: breaks '${found:-nothing}', recorded '${recorded:-nothing}'"
-		STATUS=1
+		echo "FAIL  $label ($config): breaks $out"
+		return 1
 	fi
+}
+
+breaks() {
+	local label="$1" config="$2" rule="$3"
+	shift 3
+	local out
+	out="$(variant "$label-$config-$rule" "$config" "$rule" "$@")"
+	case $? in
+		0) ;;
+		3) echo "STALE   $label ($config): a mutated text is gone from the model"; return 1 ;;
+		*) return 1 ;;
+	esac
+	if [ "$out" = "$rule" ]; then
+		echo "CAUGHT  $label ($config): $rule"
+	elif [ "$out" = "deadlock" ]; then
+		echo "DEADLOCK $label ($config): TLC reached a deadlock before $rule could fail"
+		return 1
+	else
+		echo "MISSED  $label ($config): $rule still holds"
+		return 1
+	fi
+}
+
+JOBS=0
+job() {
+	printf '%s\0' "$@" >"$WORK/job-$JOBS.args"
+	JOBS=$((JOBS + 1))
+}
+
+run_job() {
+	local index="$1" out="$WORK/job-$1.txt" args=() arg
+	while IFS= read -r -d '' arg; do args+=("$arg"); done <"$WORK/job-$index.args"
+	"${args[@]}" >"$out" 2>&1
+	echo $? >"$out.code"
+}
+
+collect() {
+	local index
+	for ((index = 0; index < JOBS; index++)); do echo "$index"; done |
+		xargs -P "$PARALLEL" -I{} env SKILL_DIR="$SKILL_DIR" WORKERS=1 bash "$0" --run-job "$WORK" {} || STATUS=1
+	for ((index = 0; index < JOBS; index++)); do
+		cat "$WORK/job-$index.txt"
+		if [ "$(cat "$WORK/job-$index.txt.code" 2>/dev/null)" != 0 ]; then STATUS=1; fi
+	done
 }
 
 mutant() {
-	local label="$1" rule="$2"
-	shift 2
-	local out
-	out="$(variant "mutant-$label" "$rule" "$@")"
-	case $? in
-		0) ;;
-		3) echo "STALE   mutant $label: a mutated text is gone from the model"; STATUS=1; return ;;
-		*) STATUS=1; return ;;
-	esac
-	if [ "$out" = "$rule" ]; then
-		echo "CAUGHT  mutant $label: $rule"
-	elif [ "$out" = "deadlock" ]; then
-		echo "DEADLOCK mutant $label: TLC reached a deadlock before $rule could fail"
-		STATUS=1
-	else
-		echo "MISSED  mutant $label: $rule still holds"
-		STATUS=1
-	fi
+	local label="$1" rule="$2" config="$3"
+	shift 3
+	job breaks "mutant $label" "$config" "$rule" "$@"
 }
 
-expect "current code" "" current
-CODE_2024_RULES="oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos"
-CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" \
-	"$CODE_2024_RULES" \
-	v2024 "const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
+if [ "${1:-}" = "--run-job" ]; then
+	WORKERS="${WORKERS:-1}"
+	run_job "$3"
+	exit 0
+fi
 
-mutant no-shared-request oneExtractionPerVideoVersion \
+check_anchors
+
+if [ "${1:-}" != "--model" ]; then
+	WORKERS="${WORKERS:-auto}"
+	holds "current code" wide invariants || STATUS=1
+	holds "current code" queue invariants || STATUS=1
+	holds "current code" liveness pendingEntrySettles || STATUS=1
+	exit $STATUS
+fi
+
+CORES="$(sysctl -n hw.ncpu 2>/dev/null || nproc)"
+PARALLEL="$CORES"
+for rule in oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos; do
+	job breaks "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" wide "$rule" \
+		"const CODE_2024: number = 0;" "const CODE_2024: number = 1;"
+done
+
+mutant no-shared-request oneExtractionPerVideoVersion wide \
 	"if (entries[v] === 'ready' || entries[v] === 'pending') {" "if (entries[v] === 'ready') {"
-mutant retries-unchanged-file oneExtractionPerVideoVersion \
+mutant retries-unchanged-file oneExtractionPerVideoVersion wide \
 	"} else if (isSameVideoVersion(getVideoVersion(videoOf(r)), previousFailure[r])) {" "} else if (false) {"
-mutant failure-recorded-without-version oneExtractionPerVideoVersion \
+mutant failure-recorded-without-version oneExtractionPerVideoVersion wide \
 	"		ownError[r] = true;
 		settleRequest(r, 'failed', extractionVideoVersion[r]);" "		ownError[r] = true;
 		settleRequest(r, 'failed', 'null');"
-mutant version-read-after-failure completedVideoGetsThumbnail \
+mutant version-read-after-failure completedVideoGetsThumbnail wide \
 	"		ownError[r] = true;
 		settleRequest(r, 'failed', extractionVideoVersion[r]);" "		ownError[r] = true;
 		settleRequest(r, 'failed', getVideoVersion(videoOf(r)));"
-mutant pre-queue-version-recorded oneExtractionPerVideoVersion \
+mutant pre-queue-version-recorded oneExtractionPerVideoVersion wide \
 	"	stage[r] = entries[v] === 'failed' ? 'versionCheck' : 'diskCheck';" "	stage[r] = 'versionCheck';" \
 	"		ownError[r] = true;
 		settleRequest(r, 'failed', extractionVideoVersion[r]);" "		ownError[r] = true;
 		settleRequest(r, 'failed', requestVideoVersion[r]);"
-mutant outer-catch-records-null oneExtractionPerVideoVersion \
+mutant outer-catch-records-null oneExtractionPerVideoVersion queue \
 	"const outerCatchFailureVersion = (r: Request): VideoVersion => (previousFailure[r] === 'noFailure' ? 'null' : previousFailure[r]);" "const outerCatchFailureVersion = (r: Request): VideoVersion => 'null';"
-mutant size-only-comparison completedVideoGetsThumbnail \
+mutant size-only-comparison completedVideoGetsThumbnail wide \
 	"const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) => first === second;" "const isSameVideoVersion = (first: VideoVersion, second: PreviousFailure) =>
 	(first === 'encrypted' ? 'complete' : first) === (second === 'encrypted' ? 'complete' : second);"
-mutant failure-never-retried completedVideoGetsThumbnail \
+mutant failure-never-retried completedVideoGetsThumbnail wide \
 	"	previousFailure[r] = entries[v] === 'failed' ? failedVideoVersion[v] : 'noFailure';
 " "	previousFailure[r] = entries[v] === 'failed' ? failedVideoVersion[v] : 'noFailure';
 	if (previousFailure[r] !== 'noFailure') {
@@ -229,24 +282,24 @@ mutant failure-never-retried completedVideoGetsThumbnail \
 		return;
 	}
 "
-mutant no-reset-call shownThumbnailIsOnDisk \
+mutant no-reset-call shownThumbnailIsOnDisk wide \
 	"	resetVideoThumbnails();
 };" "};"
-mutant no-generation-check completedVideoGetsThumbnail \
+mutant no-generation-check completedVideoGetsThumbnail wide \
 	"} else if (outcome !== 'skipped' && isCurrentRequest(r)) {" "} else if (outcome !== 'skipped') {"
-mutant no-generation-check-in-queue oldGenerationNeverExtracts \
+mutant no-generation-check-in-queue oldGenerationNeverExtracts wide \
 	"	if (!isCurrentRequest(r)) {
 		settleRequest(r, 'skipped', 'null');
 		startNextExtraction();
 	} else if (outcome === 'rejects') {" "	if (outcome === 'rejects') {"
-mutant no-serial-queue oneExtractionAtATime \
+mutant no-serial-queue oneExtractionAtATime wide \
 	"	if (!isExtracting) {" "	if (true) {"
-mutant ignores-on-screen extractsOnScreenFirst \
+mutant ignores-on-screen extractsOnScreenFirst queue \
 	"	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
 	return newestOnScreen === -1 ? waitingExtractions.length - 1 : waitingExtractions.length - 1 - newestOnScreen;" "	return waitingExtractions.length - 1;"
-mutant hook-omits-on-screen extractsOnScreenFirst \
+mutant hook-omits-on-screen extractsOnScreenFirst queue \
 	"const isOnScreen = (r: Request) => messageOnScreen[videoOf(r)];" "const isOnScreen = (r: Request) => false;"
-mutant on-screen-read-when-queued extractsOnScreenFirst \
+mutant on-screen-read-when-queued extractsOnScreenFirst queue \
 	"let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 " "let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 let onScreenWhenQueued: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
@@ -256,7 +309,7 @@ let onScreenWhenQueued: Record<Request, boolean> = { v1x: false, v1y: false, v2x
 	waitingExtractions.push(r);" "	stage[r] = 'queued';
 	onScreenWhenQueued[r] = messageOnScreen[videoOf(r)];
 	waitingExtractions.push(r);"
-mutant no-next-after-extraction queueNeverStalls \
+mutant no-next-after-extraction queueNeverStalls wide \
 	"	}
 	startNextExtraction();
 };" "	}
@@ -265,33 +318,40 @@ mutant no-next-after-extraction queueNeverStalls \
 		startNextExtraction();" "		settleRequest(r, 'skipped', 'null');" \
 	"		failOnOwnReadError(r);
 		startNextExtraction();" "		failOnOwnReadError(r);"
-mutant extracting-flag-never-reset queueNeverStalls \
+mutant extracting-flag-never-reset queueNeverStalls wide \
 	"	isExtracting = hasNext;" "	isExtracting = isExtracting || hasNext;"
-mutant rejection-never-settles pendingEntrySettles \
+mutant rejection-never-settles pendingEntrySettles liveness \
 	"		failOnOwnReadError(r);
 		startNextExtraction();" "		settleRequest(r, 'skipped', 'null');
 		startNextExtraction();"
-mutant no-failure-handler-rejects loadNeverRejects \
+mutant retry-read-rejection-never-settles pendingEntrySettles liveness \
+	"	if (outcome === 'rejects') {
+		failOnOwnReadError(r);
+	} else if (isSameVideoVersion(" "	if (outcome === 'rejects') {
+		settleRequest(r, 'skipped', 'null');
+	} else if (isSameVideoVersion("
+mutant no-failure-handler-rejects loadNeverRejects wide \
 	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
-mutant no-failure-handler-hangs pendingEntrySettles \
+mutant no-failure-handler-hangs pendingEntrySettles liveness \
 	"	settleRequest(r, 'failed', outerCatchFailureVersion(r));
 };" "	settleRequest(r, 'rejected', 'null');
 };"
-mutant settle-without-notify subscribersNotifiedOnSettle \
+mutant settle-without-notify subscribersNotifiedOnSettle wide \
 	"	subscribersSeeReady[v] = entry === 'ready';
 " ""
-mutant source-ignores-download-status extractsOnlyEligibleVideos \
+mutant source-ignores-download-status extractsOnlyEligibleVideos wide \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "underDocumentDirectory[v] && !encrypted[v] && isPlayable(v);"
-mutant source-ignores-encryption extractsOnlyEligibleVideos \
+mutant source-ignores-encryption extractsOnlyEligibleVideos wide \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "underDocumentDirectory[v] && status[v] === 'downloaded' && isPlayable(v);"
-mutant source-ignores-document-directory extractsOnlyEligibleVideos \
+mutant source-ignores-document-directory extractsOnlyEligibleVideos wide \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);"
-mutant source-ignores-type extractsOnlyEligibleVideos \
+mutant source-ignores-type extractsOnlyEligibleVideos wide \
 	"underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v] && isPlayable(v);" "underDocumentDirectory[v] && status[v] === 'downloaded' && !encrypted[v];"
-mutant no-exists-check shownThumbnailIsOnDisk \
+mutant no-exists-check shownThumbnailIsOnDisk wide \
 	"	if (outcome === 'exists' && !thumbnailOnDisk[videoOf(r)]) return;
 " ""
 
+collect
 exit $STATUS

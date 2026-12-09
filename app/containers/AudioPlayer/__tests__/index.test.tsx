@@ -218,14 +218,14 @@ describe('AudioPlayer', () => {
 			expect(AudioManager.pauseAudio).not.toHaveBeenCalled();
 		});
 
-		it('triggers playback when downloaded and play button is pressed', async () => {
-			const { getByTestId } = render(<AudioPlayer {...defaultProps} />);
+		it("triggers playback from the screen's thread when downloaded and play button is pressed", async () => {
+			const { getByTestId } = render(<AudioPlayer {...defaultProps} tmid='thread-1' />);
 
 			await waitFor(() => expect(AudioManager.loadAudio).toHaveBeenCalled());
 
 			fireEvent.press(getByTestId('play-button'));
 
-			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key', { tmid: 'thread-1' }));
 		});
 	});
 
@@ -237,7 +237,7 @@ describe('AudioPlayer', () => {
 
 			fireEvent.press(getByTestId('play-button'));
 
-			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key', { tmid: undefined }));
 		});
 
 		it('calls AudioManager.pauseAudio when audio is currently playing', async () => {
@@ -540,7 +540,7 @@ describe('AudioPlayer', () => {
 			const currentTimeValue = seekProp('currentTime');
 
 			fireEvent.press(getByTestId('play-button'));
-			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key'));
+			await waitFor(() => expect(AudioManager.playAudio).toHaveBeenCalledWith('mock-audio-key', { tmid: undefined }));
 
 			act(() => {
 				statusCb({ isLoaded: true, playing: true, currentTime: 5, duration: 30 });

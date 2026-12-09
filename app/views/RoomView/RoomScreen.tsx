@@ -64,7 +64,7 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 		quoteMessageId: route.params?.messageId
 	});
 	useRoomSubscription(rid, tmid);
-	useRoomAudioLifecycle(rid, tmid);
+	useRoomAudioLifecycle(rid);
 	useRoomRemoved(rid, isMasterDetail, roomStore);
 	useInAppFeedback();
 	useOmnichannelPermissions({ rid, t, roomStore });
