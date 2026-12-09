@@ -157,6 +157,18 @@ describe('startSeedingSentMediaCache', () => {
 		expect([...mockFiles.keys()]).toEqual([cachedFileUri]);
 	});
 
+	it('keeps the cached video when its frame cannot be copied', async () => {
+		(copyVideoThumbnail as jest.Mock).mockRejectedValueOnce(new Error('Source thumbnail does not exist'));
+
+		const cachedFileUri = await seed({ path: '/private/tmp/clip.mp4', type: 'video/mp4' }).place({
+			fileUrl: '/file-upload/file-id/clip.mp4',
+			user
+		});
+
+		expect(cachedFileUri).toMatch(/\/file-id\/clip\.mp4$/);
+		expect([...mockFiles.keys()]).toEqual([cachedFileUri]);
+	});
+
 	it('hands the picked video frame to the cached copy', async () => {
 		await seed({ path: '/private/tmp/clip.mp4', type: 'video/mp4' }).place({ fileUrl: '/file-upload/file-id/clip.mp4', user });
 

@@ -114,7 +114,7 @@ ANCHORS=(
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|return startMediaState(action.originalUrl, action.cachedUri, action.isPendingUpload);"
 	"app/lib/methods/videoThumbnail.ts|if (source?.state !== 'ready' || entries.has(toVideoUri)) {"
 	"app/lib/methods/videoThumbnail.ts|if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {"
-	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|await copyVideoThumbnail(pickedFileUri, cachedFileUri);"
+	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|await copyVideoThumbnail(pickedFileUri, cachedFileUri).catch(log);"
 	"app/lib/methods/videoThumbnail.ts|setEntry(toVideoUri, { state: 'ready', uri: source.uri });"
 	"app/views/RoomView/List/uploadToTempMessage.ts|return { ...base, video_url: uri, video_type: upload.type, video_size: upload.size };"
 	"app/lib/methods/sendFileMessage/performUpload.ts|const isShownFirst = () => true;"

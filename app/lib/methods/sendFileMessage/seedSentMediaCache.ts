@@ -2,6 +2,7 @@ import { type IUpload } from '~/definitions/IUpload';
 import { type IUser } from '~/definitions/IUser';
 import { discardStagedMediaFile, placeStagedMediaFile, stageMediaFile } from '../handleMediaDownload';
 import { formatAttachmentUrl } from '../helpers/formatAttachmentUrl';
+import log from '../helpers/log';
 import { toFileUri } from '../helpers/toFileUri';
 import { getMediaTypeFromMimeType } from '../helpers/getMediaTypeFromMimeType';
 import { copyVideoThumbnail } from '../videoThumbnail';
@@ -34,7 +35,7 @@ export const startSeedingSentMediaCache = ({ fileInfo, server }: { fileInfo: IUp
 				serverUrl: server
 			});
 			if (type === 'video' && cachedFileUri) {
-				await copyVideoThumbnail(pickedFileUri, cachedFileUri);
+				await copyVideoThumbnail(pickedFileUri, cachedFileUri).catch(log);
 			}
 			return cachedFileUri;
 		},
