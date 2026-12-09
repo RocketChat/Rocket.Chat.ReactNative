@@ -57,6 +57,12 @@ describe('Thumbs', () => {
 		expect(shownImageUris()).toEqual([]);
 	});
 
+	it('asks for the frame of an m4v video picked from Files', () => {
+		renderThumbs(attachmentWith({ mime: 'video/x-m4v', path: 'file:///tmp/Inbox/clip.m4v' }));
+
+		expect(loadVideoThumbnail).toHaveBeenCalledWith('file:///tmp/Inbox/clip.m4v', expect.any(Function));
+	});
+
 	it('extracts no frame from a video type the app cannot play', () => {
 		renderThumbs(attachmentWith({ mime: 'video/webm' }));
 
