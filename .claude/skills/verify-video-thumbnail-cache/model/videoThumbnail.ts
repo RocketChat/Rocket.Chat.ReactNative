@@ -13,9 +13,13 @@ type ExtractionOutcome = 'saved' | 'thumbnailRejects' | 'moveRejects';
 type VideoFile = 'absent' | 'partial' | 'encrypted' | 'complete';
 type Requester = 'message' | 'upload' | 'composer';
 type UploadWait = Request | 'none';
+type CopyStage = 'idle' | 'copying' | 'done';
+type CopyOutcome = 'copied' | 'rejects';
 
 const CODE_2024: number = 0;
 const MAX_EFFECTS = 3;
+const SLICES = 64;
+const SLICE: number = -1;
 
 let status!: Record<Video, DownloadStatus>;
 let encrypted!: Record<Video, boolean>;
@@ -27,12 +31,16 @@ let thumbnailOnDisk!: Record<Video, boolean>;
 let cacheCleared = false;
 let uploadRequested = false;
 let composerRequested = false;
+let copyStage: CopyStage = 'idle';
+let copyGeneration = 0;
 
 let effectsRun = 0;
 let cacheGeneration = 0;
 let entries: Record<Video, EntryState> = { v1: 'none', v2: 'none' };
 let failedVideoVersion: Record<Video, VideoVersion> = { v1: 'null', v2: 'null' };
 let subscribersSeeReady: Record<Video, boolean> = { v1: false, v2: false };
+let entryFrame: Record<Video, Video> = { v1: 'v1', v2: 'v2' };
+let frameDeletedUnderReadyEntry: Record<Video, boolean> = { v1: false, v2: false };
 let stage: Record<Request, RequestStage> = { v1x: 'idle', v1y: 'idle', v2x: 'idle', v2y: 'idle' };
 let requestGeneration: Record<Request, number> = { v1x: 0, v1y: 0, v2x: 0, v2y: 0 };
 let previousFailure: Record<Request, PreviousFailure> = {
@@ -66,6 +74,10 @@ let extractedIneligible = false;
 let extractedForOldGeneration = false;
 let startedOffScreenOverOnScreen = false;
 let uploadWentOnWhileFramePending = false;
+let loadKeptDeletedFrame = false;
+let readySetOnDeletedFrame = false;
+let copyStartedOnDeletedFrame = false;
+let cachedCopyLost = false;
 
 const videoOf = (r: Request): Video => (r === 'v1x' || r === 'v1y' ? 'v1' : 'v2');
 const firstSlot = (v: Video): Request => (v === 'v1' ? 'v1x' : 'v2x');
@@ -86,8 +98,26 @@ const getThumbnailSource = (v: Video) => localTitleLink[v] && status[v] === 'dow
 
 const isEligible = (v: Video) => videoFile[v] !== 'absent' && !encrypted[v] && localTitleLink[v] && videoType[v] !== 'video/webm';
 
+const statusIndex = (s: DownloadStatus) => (s === 'notDownloaded' ? 0 : s === 'loading' ? 1 : 2);
+
+const fileIndex = (f: VideoFile) => (f === 'absent' ? 0 : f === 'partial' ? 1 : f === 'encrypted' ? 2 : 3);
+
+const startIndex = () =>
+	(videoType.v1 === 'video/mp4' ? 0 : 1) +
+	(videoType.v2 === 'video/mp4' ? 0 : 2) +
+	(encrypted.v1 ? 0 : 4) +
+	(encrypted.v2 ? 0 : 8) +
+	(thumbnailOnDisk.v1 ? 0 : 16) +
+	(thumbnailOnDisk.v2 ? 0 : 32) +
+	(localTitleLink.v1 ? 0 : 64) +
+	(localTitleLink.v2 ? 0 : 128) +
+	256 * (statusIndex(status.v1) + 3 * statusIndex(status.v2) + 9 * fileIndex(videoFile.v1) + 36 * fileIndex(videoFile.v2));
+
+const inSlice = () => SLICE === -1 || startIndex() % SLICES === SLICE;
+
 /** @initially */
 export const consistentStart = () =>
+	inSlice() &&
 	(status.v1 === 'loading') === downloading.v1 &&
 	(status.v2 === 'loading') === downloading.v2 &&
 	(!downloading.v1 || videoFile.v1 === 'partial') &&
@@ -106,9 +136,18 @@ const changeVideoFile = (v: Video, file: VideoFile) => {
 	currentRequestExtractedCurrentFile[v] = false;
 };
 
+const isFrameOnDisk = (v: Video) => thumbnailOnDisk[entryFrame[v]];
+
 const setEntry = (v: Video, entry: EntryState) => {
 	entries[v] = entry;
 	subscribersSeeReady[v] = entry === 'ready';
+	frameDeletedUnderReadyEntry[v] = false;
+	readySetOnDeletedFrame = readySetOnDeletedFrame || (entry === 'ready' && !isFrameOnDisk(v));
+};
+
+const setReadyEntry = (v: Video, frame: Video) => {
+	entryFrame[v] = frame;
+	setEntry(v, 'ready');
 };
 
 const uploadGoesOn = () => {
@@ -123,7 +162,7 @@ const settleRequest = (r: Request, outcome: RequestOutcome, version: VideoVersio
 		loadRejected = true;
 	} else if (outcome !== 'skipped' && isCurrentRequest(r)) {
 		if (outcome === 'ready') {
-			setEntry(v, 'ready');
+			setReadyEntry(v, v);
 			failedVideoVersion[v] = 'null';
 			owedCompleteFileThumbnail[v] = false;
 		} else {
@@ -233,7 +272,7 @@ const joinPendingRequest = (v: Video, from: Requester) => {
 };
 
 const loadVideoThumbnail = (v: Video, from: Requester) => {
-	if (entries[v] === 'ready') {
+	if (entries[v] === 'ready' && isFrameOnDisk(v)) {
 		return;
 	}
 	if (entries[v] === 'pending') {
@@ -250,8 +289,16 @@ const loadVideoThumbnail = (v: Video, from: Requester) => {
 	eligibleWhenRequested[r] = isEligible(v);
 	ownError[r] = false;
 	failedVideoVersion[v] = 'null';
-	entries[v] = 'pending';
+	if (entries[v] === 'ready') {
+		setEntry(v, 'pending');
+	} else {
+		entries[v] = 'pending';
+	}
 	awaitedBy(from, r);
+};
+
+const keepsNoDeletedFrameAfterLoad = (v: Video) => {
+	loadKeptDeletedFrame = loadKeptDeletedFrame || (entries[v] === 'ready' && !isFrameOnDisk(v));
 };
 
 export const thumbnailEffectRuns = (v: Video) => {
@@ -266,6 +313,7 @@ export const thumbnailEffectRuns = (v: Video) => {
 			owedCompleteFileThumbnail[v] = true;
 		}
 		loadVideoThumbnail(v, 'message');
+		keepsNoDeletedFrameAfterLoad(v);
 		completeFileLeftWithoutThumbnail =
 			completeFileLeftWithoutThumbnail || (owedCompleteFileThumbnail[v] && entries[v] !== 'pending');
 	}
@@ -281,6 +329,7 @@ export const uploadRequestsThumbnail = () => {
 	effectsRun += 1;
 	uploadGeneration = cacheGeneration;
 	loadVideoThumbnail('v1', 'upload');
+	keepsNoDeletedFrameAfterLoad('v1');
 	if (uploadWaitsOn === 'none') {
 		uploadGoesOn();
 	}
@@ -293,6 +342,7 @@ export const composerRequestsThumbnail = () => {
 	composerRequested = true;
 	effectsRun += 1;
 	loadVideoThumbnail('v1', 'composer');
+	keepsNoDeletedFrameAfterLoad('v1');
 };
 
 export const downloadStarts = (v: Video) => {
@@ -332,6 +382,8 @@ const resetVideoThumbnails = () => {
 	entries = { v1: 'none', v2: 'none' };
 	failedVideoVersion = { v1: 'null', v2: 'null' };
 	subscribersSeeReady = { v1: false, v2: false };
+	entryFrame = { v1: 'v1', v2: 'v2' };
+	frameDeletedUnderReadyEntry = { v1: false, v2: false };
 };
 
 export const mediaCacheCleared = () => {
@@ -365,6 +417,46 @@ export const otherCopyMountsDuringDecryption = (v: Video) => {
 export const messageScrollsOnOrOffScreen = (v: Video) => {
 	if (waitingExtractions.length === 0) return;
 	messageOnScreen[v] = !messageOnScreen[v];
+};
+
+export const systemDeletesPickedFrame = () => {
+	if (!thumbnailOnDisk.v1) return;
+	thumbnailOnDisk.v1 = false;
+	currentRequestExtractedCurrentFile.v1 = false;
+	frameDeletedUnderReadyEntry = {
+		v1: frameDeletedUnderReadyEntry.v1 || entries.v1 === 'ready',
+		v2: frameDeletedUnderReadyEntry.v2 || (entries.v2 === 'ready' && entryFrame.v2 === 'v1')
+	};
+};
+
+const isSentFilePlaced = () => videoFile.v2 === 'complete' && !encrypted.v2 && !downloading.v2;
+
+export const copyVideoThumbnail = () => {
+	if (CODE_2024 === 1 || copyStage !== 'idle' || !uploadRequested || uploadWaitsOn !== 'none' || !isSentFilePlaced()) return;
+	if (entries.v1 !== 'ready' || !isFrameOnDisk('v1') || entries.v2 !== 'none') {
+		copyStage = 'done';
+		return;
+	}
+	copyStartedOnDeletedFrame = copyStartedOnDeletedFrame || !isFrameOnDisk('v1');
+	copyGeneration = cacheGeneration;
+	copyStage = 'copying';
+};
+
+const COPY_ERROR_CAUGHT = true;
+
+/** @fair */
+export const copySettles = (outcome: CopyOutcome) => {
+	if (copyStage !== 'copying') return;
+	if (outcome === 'copied' && !thumbnailOnDisk.v1) return;
+	copyStage = 'done';
+	if (outcome === 'rejects') {
+		cachedCopyLost = !COPY_ERROR_CAUGHT;
+		return;
+	}
+	thumbnailOnDisk.v2 = true;
+	if (copyGeneration === cacheGeneration && entries.v2 === 'none') {
+		setReadyEntry('v2', 'v1');
+	}
 };
 
 /** @fair */
@@ -456,10 +548,22 @@ export const subscribersNotifiedOnSettle = () =>
 /** A frame is extracted only from a video file on disk that is decrypted, local (title_link is a file:// URI) and of a supported type. */
 export const extractsOnlyEligibleVideos = () => !extractedIneligible;
 
-/** A message shows a video thumbnail only when the thumbnail file is on disk, also after Clear cache deleted it. */
+/** A message shows a video thumbnail only when the frame file is on disk, also after Clear cache deleted it, unless the system deleted that file after the entry became ready and no load has run since. */
 export const shownThumbnailIsOnDisk = () =>
-	(entries.v1 !== 'ready' || !getThumbnailSource('v1') || thumbnailOnDisk.v1) &&
-	(entries.v2 !== 'ready' || !getThumbnailSource('v2') || thumbnailOnDisk.v2);
+	(entries.v1 !== 'ready' || !getThumbnailSource('v1') || isFrameOnDisk('v1') || frameDeletedUnderReadyEntry.v1) &&
+	(entries.v2 !== 'ready' || !getThumbnailSource('v2') || isFrameOnDisk('v2') || frameDeletedUnderReadyEntry.v2);
+
+/** After loadVideoThumbnail returns (a message mount, the upload or the composer), the entry is never ready on a frame file the system deleted: the load resolves the frame again. */
+export const loadRetriesDeletedFrame = () => !loadKeptDeletedFrame;
+
+/** A request or the copy sets an entry ready only while the frame file it names is on disk. */
+export const readyOnlyOnFrameOnDisk = () => !readySetOnDeletedFrame;
+
+/** copyVideoThumbnail never starts copying a picked video's frame file that is already gone. */
+export const copySkipsDeletedFrame = () => !copyStartedOnDeletedFrame;
+
+/** A frame copy that fails never drops the sent video's cached copy. */
+export const placeKeepsCachedCopy = () => !cachedCopyLost;
 
 /** When a message mounts with the complete video file after its thumbnail failed on an older file, that request extracts a frame from the complete file or finds its thumbnail on disk, unless its own read fails. */
 export const completedVideoGetsThumbnail = () => !completeFileLeftWithoutThumbnail;
@@ -484,4 +588,9 @@ export const pendingEntrySettles = (v: Video) => entries[v] === 'pending';
 
 /** @terminating */
 export const nothingInFlight = () =>
-	effectsRun === MAX_EFFECTS && stage.v1x === 'idle' && stage.v1y === 'idle' && stage.v2x === 'idle' && stage.v2y === 'idle';
+	effectsRun === MAX_EFFECTS &&
+	copyStage !== 'copying' &&
+	stage.v1x === 'idle' &&
+	stage.v1y === 'idle' &&
+	stage.v2x === 'idle' &&
+	stage.v2y === 'idle';

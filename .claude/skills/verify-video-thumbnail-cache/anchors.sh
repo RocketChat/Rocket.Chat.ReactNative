@@ -6,18 +6,22 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|entry.onScreenChecks.push(isOnScreen);"
 	"app/lib/methods/videoThumbnail.ts|const onScreenChecks = [isOnScreen];"
 	"app/lib/methods/videoThumbnail.ts|const isAnyRequesterOnScreen = () => onScreenChecks.some(check => check());"
-	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready') {"
+	"app/lib/methods/videoThumbnail.ts|const isFrameOnDisk = (frameUri: string) => new File(frameUri).exists;"
+	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready' && isFrameOnDisk(entry.uri)) {"
 	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'pending') {"
 	"app/lib/methods/videoThumbnail.ts|return entry.settled;"
 	"app/lib/methods/videoThumbnail.ts|return Promise.resolve();"
 	"app/lib/methods/videoThumbnail.ts|const requestGeneration = cacheGeneration;"
 	"app/lib/methods/videoThumbnail.ts|const isCurrentRequest = () => requestGeneration === cacheGeneration;"
 	"app/lib/methods/videoThumbnail.ts|export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean = isNotOnScreen): Promise<void> => {"
-	"app/lib/methods/videoThumbnail.ts|const settled = resolveThumbnail(videoUri, isCurrentRequest, isAnyRequesterOnScreen, entry)"
-	"app/lib/methods/videoThumbnail.ts|return entry ?? { state: 'failed', videoVersion: null };"
+	"app/lib/methods/videoThumbnail.ts|const previousFailure = entry?.state === 'failed' ? entry : undefined;"
+	"app/lib/methods/videoThumbnail.ts|const settled = resolveThumbnail(videoUri, isCurrentRequest, isAnyRequesterOnScreen, previousFailure)"
+	"app/lib/methods/videoThumbnail.ts|return previousFailure ?? { state: 'failed', videoVersion: null };"
 	"app/lib/methods/videoThumbnail.ts|if (settledEntry && isCurrentRequest()) {"
 	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, settledEntry);"
-	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending', settled, onScreenChecks });"
+	"app/lib/methods/videoThumbnail.ts|const pendingEntry: TPendingEntry = { state: 'pending', settled, onScreenChecks };"
+	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, pendingEntry);"
+	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, pendingEntry);"
 	"app/lib/methods/videoThumbnail.ts|return settled;"
 	"app/lib/methods/videoThumbnail.ts|const notifyListeners = () => listeners.forEach(listener => listener());"
 	"app/lib/methods/videoThumbnail.ts|cacheGeneration += 1;"
@@ -112,7 +116,8 @@ ANCHORS=(
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|dispatch({ type: 'source_changed', originalUrl, cachedUri: lookUpCachedUri(), isPendingUpload });"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|fileOverrides: cachedUri ? { title_link: cachedUri } : null"
 	"app/containers/message/hooks/useMediaAutoDownload.tsx|return startMediaState(action.originalUrl, action.cachedUri, action.isPendingUpload);"
-	"app/lib/methods/videoThumbnail.ts|if (source?.state !== 'ready' || entries.has(toVideoUri)) {"
+	"app/lib/methods/videoThumbnail.ts|if (source?.state !== 'ready' || !isFrameOnDisk(source.uri) || entries.has(toVideoUri)) {"
+	"app/lib/methods/videoThumbnail.ts|await FileSystem.copyAsync({ from: source.uri, to: thumbnailPath });"
 	"app/lib/methods/videoThumbnail.ts|if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {"
 	"app/lib/methods/sendFileMessage/seedSentMediaCache.ts|await copyVideoThumbnail(pickedFileUri, cachedFileUri).catch(log);"
 	"app/lib/methods/videoThumbnail.ts|setEntry(toVideoUri, { state: 'ready', uri: source.uri });"
@@ -143,6 +148,12 @@ check_anchors() {
 
 	if ! grep -A1 -F "entries.set(videoUri, entry);" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "notifyListeners();"; then
 		echo "DRIFT app/lib/methods/videoThumbnail.ts: setEntry no longer notifies listeners right after entries.set"
+		STATUS=1
+	fi
+
+	if ! grep -A1 -F "const pendingEntry: TPendingEntry" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "if (entry?.state === 'ready') {" ||
+		! grep -A1 -F "if (entry?.state === 'ready') {" "$REPO_ROOT/app/lib/methods/videoThumbnail.ts" | grep -qF "setEntry(videoUri, pendingEntry);"; then
+		echo "DRIFT app/lib/methods/videoThumbnail.ts: loadVideoThumbnail no longer replaces a ready entry whose frame file is gone through setEntry"
 		STATUS=1
 	fi
 

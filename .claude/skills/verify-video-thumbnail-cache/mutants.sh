@@ -10,11 +10,12 @@ MODEL="videoThumbnail"
 WORKERS="${WORKERS:-auto}"
 SELECTED=" $* "
 
-RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk completedVideoGetsThumbnail extractsOnScreenFirst uploadWaitsForPendingFrame pendingEntrySettles uploadNeverHangs"
+RULES="oneExtractionPerVideoVersion oldGenerationNeverExtracts oneExtractionAtATime queueNeverStalls failsOnlyOnOwnError loadNeverRejects subscribersNotifiedOnSettle extractsOnlyEligibleVideos shownThumbnailIsOnDisk loadRetriesDeletedFrame readyOnlyOnFrameOnDisk copySkipsDeletedFrame placeKeepsCachedCopy completedVideoGetsThumbnail extractsOnScreenFirst uploadWaitsForPendingFrame pendingEntrySettles uploadNeverHangs"
 
 echo "Tool output: $WORK"
 
 source "$SKILL_DIR/anchors.sh"
+source "$SKILL_DIR/tlc.sh"
 check_anchors
 
 variant() {
@@ -42,12 +43,15 @@ for rule in rules.split():
         text = text.replace(f"export const {rule} = ", f"const {rule} = ", 1)
 open(target, "w").write(text)
 PY
-	(cd "$dir" && pnpm dlx "$TLA_TS" "$MODEL.ts" -workers "$WORKERS" >tlc.out 2>&1)
+	run_tlc "$dir" "$WORKERS" 2>/dev/null
 	local code=$?
 	if grep -q "Invariant [A-Za-z]* is violated\|Temporal property [A-Za-z]* was violated" "$dir/tlc.out"; then
 		echo "$only"
 	elif grep -q "Deadlock reached" "$dir/tlc.out"; then
 		echo "deadlock"
+	elif [ $code -eq 124 ]; then
+		echo "TIMEOUT $run: stopped at ${LIMIT:-58}s before TLC finished (see $dir/tlc.out)" >&2
+		return 2
 	elif [ $code -ne 0 ] || ! grep -q "Model checking completed. No error has been found." "$dir/tlc.out"; then
 		echo "ERROR $run: the model did not check (see $dir/tlc.out)" >&2
 		return 2
@@ -246,5 +250,32 @@ mutant source-ignores-type extractsOnlyEligibleVideos \
 mutant no-exists-check shownThumbnailIsOnDisk \
 	"	if (outcome === 'exists' && !thumbnailOnDisk[videoOf(r)]) return;
 " ""
+mutant no-frame-file-check loadRetriesDeletedFrame \
+	"	if (entries[v] === 'ready' && isFrameOnDisk(v)) {" "	if (entries[v] === 'ready' && frameAssumedOnDisk()) {" \
+	"const loadVideoThumbnail = (v: Video, from: Requester) => {" "const frameAssumedOnDisk = (): boolean => true;
+
+const loadVideoThumbnail = (v: Video, from: Requester) => {"
+mutant deleted-frame-replaced-silently subscribersNotifiedOnSettle \
+	"	if (entries[v] === 'ready') {
+		setEntry(v, 'pending');
+	} else {
+		entries[v] = 'pending';
+	}" "	entries[v] = 'pending';"
+mutant catch-restores-deleted-frame readyOnlyOnFrameOnDisk \
+	"let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
+" "let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
+let startedFromReady: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
+" \
+	"	requester[r] = from;
+	requestGeneration[r] = cacheGeneration;" "	requester[r] = from;
+	startedFromReady[r] = entries[v] === 'ready';
+	requestGeneration[r] = cacheGeneration;" \
+	"	owedCompleteFileThumbnail[videoOf(r)] = false;
+	settleRequest(r, 'failed', outerCatchFailureVersion(r));" "	owedCompleteFileThumbnail[videoOf(r)] = false;
+	settleRequest(r, startedFromReady[r] ? 'ready' : 'failed', outerCatchFailureVersion(r));"
+mutant copy-skips-frame-check copySkipsDeletedFrame \
+	"	if (entries.v1 !== 'ready' || !isFrameOnDisk('v1') || entries.v2 !== 'none') {" "	if (entries.v1 !== 'ready' || entries.v2 !== 'none') {"
+mutant copy-error-uncaught placeKeepsCachedCopy \
+	"const COPY_ERROR_CAUGHT = true;" "const COPY_ERROR_CAUGHT = false;"
 
 exit $STATUS
