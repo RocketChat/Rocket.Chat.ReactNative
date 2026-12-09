@@ -7,7 +7,7 @@ import { random } from './helpers/random';
 import normalizeMessage from './helpers/normalizeMessage';
 import { closeUnclosedCodeBlock } from './helpers/closeUnclosedCodeBlock';
 import { Encryption } from '../encryption';
-import type { E2EType, IMessage, MessageType, TMessageModel } from '~/definitions/IMessage';
+import type { E2EType, IMessage, IMessageLocation, MessageType, TMessageModel } from '~/definitions/IMessage';
 import type { IUser } from '~/definitions/IUser';
 import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
 import sdk from '../services/sdk';
@@ -84,7 +84,8 @@ export async function resendMessage(message: TMessageModel, tmid?: string) {
 			_id: message.id,
 			rid: message.subscription ? message.subscription.id : '',
 			msg: message.msg,
-			...(tmid && { tmid })
+			...(tmid && { tmid }),
+			...(message.location && { location: message.location })
 		} as IMessage);
 		if (!m) {
 			await changeMessageStatus(message.id, messagesStatus.ERROR, tmid);
@@ -102,9 +103,10 @@ export async function sendMessage(
 	text: string,
 	tmid: string | undefined,
 	user: Partial<Pick<IUser, 'id' | 'username' | 'name'>>,
-	tshow?: boolean
+	options: { tshow?: boolean; location?: IMessageLocation } = {}
 ): Promise<void> {
 	try {
+		const { tshow, location } = options;
 		const msg = closeUnclosedCodeBlock(text);
 		const db = database.active;
 		const subsCollection = db.get('subscriptions');
@@ -118,7 +120,8 @@ export async function sendMessage(
 			rid,
 			msg,
 			tmid,
-			tshow
+			tshow,
+			...(location && { location })
 		} as IMessage);
 
 		const messageDate = new Date();
@@ -178,6 +181,9 @@ export async function sendMessage(
 								}
 								tm.rid = tmid;
 								tm.msg = msg;
+								if (location) {
+									tm.location = location;
+								}
 								tm.ts = messageDate;
 								tm._updatedAt = messageDate;
 								tm.status = status;
@@ -205,6 +211,9 @@ export async function sendMessage(
 							m.subscription.id = rid;
 						}
 						m.msg = msg;
+						if (location) {
+							m.location = location;
+						}
 						m.ts = messageDate;
 						m._updatedAt = messageDate;
 						m.status = status;

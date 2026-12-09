@@ -102,7 +102,7 @@ describe('useRoomMessaging', () => {
 			'hello',
 			'thread-1',
 			expect.objectContaining({ id: 'user-1', username: 'alice', token: 'token-1' }),
-			true
+			{ tshow: true }
 		);
 		expect(mockLogEvent).toHaveBeenCalledWith(events.ROOM_SEND_MESSAGE);
 		expect(result.current.messageActionStore.getState().action).toBeNull();
