@@ -43,6 +43,15 @@ const makeService = (overrides: Partial<IItemService> = {}): IItemService =>
 		...overrides
 	}) as IItemService;
 
+const makeWebOnlyService = (name: string): IItemService =>
+	makeService({
+		_id: name.toLowerCase(),
+		name: name as IItemService['name'],
+		service: name.toLowerCase(),
+		authType: 'not_supported',
+		hideButtonOnMobile: true
+	});
+
 const buildServices = (count: number, extra: Partial<IItemService> = {}): IServices => {
 	const names = ['github', 'gitlab', 'google', 'facebook', 'linkedin', 'twitter', 'wordpress'] as const;
 	return Object.fromEntries(
@@ -110,9 +119,72 @@ describe('LoginServices', () => {
 			</Wrapper>
 		);
 
+		expect(screen.getByText('Continue with Github')).toBeTruthy();
+		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
 		expect(screen.queryByText('Continue with Facebook')).toBeNull();
 		expect(screen.queryByText('More options')).toBeNull();
 		expect(screen.getByText('Login on web')).toBeTruthy();
+	});
+
+	it('shows only Login on web when the sole service is not supported natively', () => {
+		const store = createMockedStore();
+		const services = {
+			Nextcloud: makeWebOnlyService('Nextcloud')
+		} as unknown as IServices;
+		store.dispatch(setLoginServices(services));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator />
+			</Wrapper>
+		);
+
+		expect(screen.getByText('Login on web')).toBeTruthy();
+		expect(screen.queryByText(/Nextcloud/)).toBeNull();
+		expect(screen.queryByText('More options')).toBeNull();
+	});
+
+	it('keeps the collapsed list at three rows when Login on web shows above native buttons', () => {
+		const store = createMockedStore();
+		const services = {
+			...buildServices(4),
+			drupal: makeWebOnlyService('drupal')
+		} as unknown as IServices;
+		store.dispatch(setLoginServices(services));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator />
+			</Wrapper>
+		);
+
+		expect(screen.getByText('Login on web')).toBeTruthy();
+		expect(screen.getByText('Continue with Github')).toBeTruthy();
+		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
+		expect(screen.queryByText('Continue with Google')).toBeNull();
+
+		fireEvent.press(screen.getByText('More options'));
+
+		expect(screen.getByText('Continue with Google')).toBeTruthy();
+		expect(screen.getByText('Continue with Facebook')).toBeTruthy();
+	});
+
+	it('shows every native button next to Login on web when the list does not collapse', () => {
+		const store = createMockedStore();
+		const services = {
+			...buildServices(3),
+			drupal: makeWebOnlyService('drupal')
+		} as unknown as IServices;
+		store.dispatch(setLoginServices(services));
+		render(
+			<Wrapper store={store}>
+				<LoginServices separator={false} />
+			</Wrapper>
+		);
+
+		expect(screen.getByText('Login on web')).toBeTruthy();
+		expect(screen.getByText('Continue with Github')).toBeTruthy();
+		expect(screen.getByText('Continue with Gitlab')).toBeTruthy();
+		expect(screen.getByText('Continue with Google')).toBeTruthy();
+		expect(screen.queryByText('More options')).toBeNull();
 	});
 
 	it('does not show Login_on_web button when no services are hidden', () => {
