@@ -683,4 +683,171 @@ describe('sendMessage', () => {
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 	});
+	describe('sendMessage - location', () => {
+		const location = { type: 'Point' as const, coordinates: [10.5, 20.25] as [number, number] };
+		const tmid = 'threadHeaderId';
+
+		const seedHeader = () => {
+			const header = makeRecord(`messages#${tmid}`, {
+				msg: 'thread header',
+				ts: new Date(0),
+				tcount: 1,
+				u: { _id: 'other', username: 'other' },
+				attachments: []
+			});
+			mockGetCollection('messages').records.set(tmid, header);
+			return header;
+		};
+
+		const postedMessage = () => (mockPost.mock.calls[0][1] as { message: FakeRecord }).message;
+
+		it('P5: posts location as { type: Point, coordinates: [lng, lat] } in chat.sendMessage', async () => {
+			await sendMessage(rid, '', undefined, user, { location });
+
+			expect(mockPost).toHaveBeenCalledTimes(1);
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ rid, msg: '', location: { type: 'Point', coordinates: [10.5, 20.25] } })
+			});
+		});
+
+		it('P5: stores the location on the Temp message record before the server answers', async () => {
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				return { success: true, message: {} };
+			});
+
+			const send = sendMessage(rid, '', undefined, user, { location });
+			await flush();
+
+			const record = createdRecord('messages');
+			expect(record.status).toBe(messagesStatus.TEMP);
+			expect(record.location).toEqual(location);
+
+			post.resolve();
+			await send;
+		});
+
+		it('P5: carries the location on the Temp thread message record and posts the tmid', async () => {
+			seedHeader();
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				return { success: true, message: {} };
+			});
+
+			const send = sendMessage(rid, '', tmid, user, { location });
+			await flush();
+
+			expect(createdRecord('thread_messages').location).toEqual(location);
+			expect(createdRecord('messages', [tmid]).location).toEqual(location);
+			post.resolve();
+			await send;
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ rid, tmid, location })
+			});
+		});
+
+		it('P5: a location can be sent in a thread together with tshow', async () => {
+			const header = seedHeader();
+
+			await sendMessage(rid, '', tmid, user, { tshow: true, location });
+
+			const record = createdRecord('messages', [tmid]);
+			expect(record.tshow).toBe(true);
+			expect(record.tmsg).toBe(header.msg);
+			expect(record.location).toEqual(location);
+			expect(postedMessage()).toEqual(expect.objectContaining({ tshow: true, tmid, location }));
+		});
+
+		it('P5: the options object carries tshow (a { tshow: true } reply is shown in the channel)', async () => {
+			seedHeader();
+
+			await sendMessage(rid, 'reply', tmid, user, { tshow: true });
+
+			expect(createdRecord('messages', [tmid]).tshow).toBe(true);
+			expect(postedMessage()).toEqual(expect.objectContaining({ tshow: true }));
+		});
+
+		it('P5: a text send has no location key in the payload or in any record', async () => {
+			seedHeader();
+
+			await sendMessage(rid, 'hello', undefined, user);
+			await sendMessage(rid, 'reply', tmid, user);
+
+			mockPost.mock.calls.forEach(call => {
+				expect((call[1] as { message: FakeRecord }).message).not.toHaveProperty('location');
+			});
+			['messages', 'thread_messages', 'threads'].forEach(table => {
+				[...mockGetCollection(table).records.values()].forEach(record => {
+					expect(Object.keys(record)).not.toContain('location');
+					expect(record.location).toBeUndefined();
+				});
+			});
+		});
+
+		it('P5: empty options behave like a text send (no location key)', async () => {
+			await sendMessage(rid, 'hello', undefined, user, {});
+
+			expect(postedMessage()).not.toHaveProperty('location');
+			expect(createdRecord('messages').location).toBeUndefined();
+		});
+
+		it('P5/AC6: a failed location send keeps the location on the Error record', async () => {
+			mockPost.mockImplementation(() => Promise.reject(new Error('offline')));
+
+			await sendMessage(rid, '', undefined, user, { location });
+
+			const record = createdRecord('messages');
+			expect(record.status).toBe(messagesStatus.ERROR);
+			expect(record.location).toEqual(location);
+		});
+
+		it('P5: the optimistic record is written before the server is called', async () => {
+			await sendMessage(rid, '', undefined, user, { location });
+
+			expect(createdRecord('messages').location).toEqual(location);
+			expect(mockDbBatch.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0]);
+		});
+	});
+
+	describe('resendMessage - location', () => {
+		const location = { type: 'Point' as const, coordinates: [10.5, 20.25] as [number, number] };
+		const makeLocationModel = (fields: FakeRecord = {}): FakeRecord => {
+			const model: FakeRecord = {
+				id: 'messageId',
+				msg: '',
+				subscription: { id: rid },
+				status: messagesStatus.ERROR,
+				...fields
+			};
+			model.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(model)));
+			return model;
+		};
+
+		it('AC6/P5: resends the location kept on the record', async () => {
+			await resendMessage(makeLocationModel({ location }) as any);
+
+			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ _id: 'messageId', rid, location }));
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ _id: 'messageId', rid, location })
+			});
+		});
+
+		it('AC6/P5: keeps both the tmid and the location when resending a thread reply', async () => {
+			await resendMessage(makeLocationModel({ location }) as any, 'threadHeaderId');
+
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ tmid: 'threadHeaderId', location })
+			});
+		});
+
+		it('P5: resending a text message adds no location key', async () => {
+			await resendMessage(makeLocationModel({ msg: 'hello' }) as any);
+
+			const { message } = mockPost.mock.calls[0][1] as { message: FakeRecord };
+			expect(message).not.toHaveProperty('location');
+			expect(message).toEqual({ _id: 'messageId', rid, msg: 'hello' });
+		});
+	});
 });
