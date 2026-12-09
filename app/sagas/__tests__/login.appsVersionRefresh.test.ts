@@ -106,7 +106,7 @@ jest.mock('~/lib/services/appsApiFetch', () => ({
 
 import loginRoot from '../login';
 import { loginSuccess } from '~/actions/login';
-import { selectServerRequest, selectServerSuccess } from '~/actions/server';
+import { selectServerCancel, selectServerRequest, selectServerSuccess } from '~/actions/server';
 import { useAppsStore } from '~/lib/apps/appsStore';
 import { initStore } from '~/lib/store/auxStore';
 import { cancelSagaTasks, createRecordingStore, flushSagaMicrotasks } from '~/lib/testUtils/sagaStore';
@@ -155,6 +155,16 @@ describe('login saga — action buttons after the server version refresh', () =>
 		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
 
 		store.dispatch(selectServerSuccess({ server: SERVER, version: '8.9.0', name: 'Current' }));
+		await flushSagaMicrotasks();
+
+		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
+	});
+
+	it('fetches the buttons when reselecting the connected workspace reports a supported version', async () => {
+		const store = await resumeWithCachedVersion('4.2.4');
+
+		store.dispatch(selectServerRequest(SERVER, '4.3.0', false));
+		store.dispatch(selectServerCancel());
 		await flushSagaMicrotasks();
 
 		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
