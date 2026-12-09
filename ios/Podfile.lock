@@ -119,6 +119,8 @@ PODS:
     - ExpoModulesCore
   - ExpoLocalAuthentication (58.0.2):
     - ExpoModulesCore
+  - ExpoLocation (58.0.24):
+    - ExpoModulesCore
   - ExpoLogBox (58.0.13):
     - React-Core
   - ExpoModulesCore (58.0.26):
@@ -3150,6 +3152,7 @@ DEPENDENCIES:
   - ExpoImage (from `../node_modules/expo-image/ios`)
   - ExpoKeepAwake (from `../node_modules/expo-keep-awake/ios`)
   - ExpoLocalAuthentication (from `../node_modules/expo-local-authentication/ios`)
+  - ExpoLocation (from `../node_modules/expo-location/ios`)
   - "ExpoLogBox (from `../node_modules/@expo/log-box`)"
   - ExpoModulesCore (from `../node_modules/expo-modules-core`)
   - ExpoModulesJSI (from `../node_modules/expo-modules-jsi/apple`)
@@ -3366,6 +3369,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-keep-awake/ios"
   ExpoLocalAuthentication:
     :path: "../node_modules/expo-local-authentication/ios"
+  ExpoLocation:
+    :path: "../node_modules/expo-location/ios"
   ExpoLogBox:
     :path: "../node_modules/@expo/log-box"
   ExpoModulesCore:
@@ -3662,6 +3667,7 @@ SPEC CHECKSUMS:
   ExpoImage: 04f6e13379ea155eec04e99499baefba1c313f77
   ExpoKeepAwake: fd18a5d233329013c578030ad399d8e10b252b5f
   ExpoLocalAuthentication: ac9c695d877aafc2d7b33b3fdc47ed8fdf90053e
+  ExpoLocation: 6167917442602c006084b367eeaf85aa3a875454
   ExpoLogBox: 624d64042d73abe0dc230a24b1a9f835adb2cec9
   ExpoModulesCore: af9ed0865a1ea870751e9af562c5173c7ca38974
   ExpoModulesJSI: 87b753f5491b015cb4abb3fed25f65b516d58d1d
