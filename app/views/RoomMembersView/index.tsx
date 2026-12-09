@@ -445,7 +445,7 @@ const RoomMembersView = (): ReactElement => {
 						username={item.username}
 						onPress={() => onPressUser(item)}
 						testID={`room-members-view-item-${item.username}`}
-						style={{ backgroundColor: colors.surfaceLight }}
+						style={{ backgroundColor: colors.surfaceListItem }}
 						isFirst={index === 0}
 						isLast={index === state.members.length - 1}
 					/>

@@ -47,7 +47,7 @@ const NativeListSection = ({ children, title, translateTitle, headerTrailing }: 
 				</View>
 			) : null}
 			{rows.length ? (
-				<View style={[styles.card, { backgroundColor: colors.surfaceLight }]}>
+				<View style={[styles.card, { backgroundColor: colors.surfaceListItem }]}>
 					{rows.map((row, index) => {
 						const next = rows[index + 1];
 						const hasSeparator = Boolean(next) && !isSelected(row) && !isSelected(next);
