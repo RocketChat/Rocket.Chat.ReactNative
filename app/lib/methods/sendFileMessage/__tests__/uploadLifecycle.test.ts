@@ -5,7 +5,7 @@ import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
 import { cancelUpload, getUploadPath, isUploadActive, settleInactiveUploads } from '../utils';
 import { hasFileMessage, waitForFileMessage } from '../fileMessage';
-import { seedSentMediaCache } from '../seedSentMediaCache';
+import { startSeedingSentMediaCache } from '../seedSentMediaCache';
 import fetch from '../../helpers/fetch';
 import { Encryption } from '~/lib/encryption';
 import log from '../../helpers/log';
@@ -43,7 +43,8 @@ jest.mock('../fileMessage', () => ({
 	waitForFileMessage: jest.fn(() => Promise.resolve(false))
 }));
 jest.mock('../../videoThumbnail', () => ({ loadVideoThumbnail: jest.fn(() => Promise.resolve()) }));
-jest.mock('../seedSentMediaCache', () => ({ seedSentMediaCache: jest.fn(() => Promise.resolve(null)) }));
+const mockSeed = { place: jest.fn(), discard: jest.fn() };
+jest.mock('../seedSentMediaCache', () => ({ startSeedingSentMediaCache: jest.fn(() => mockSeed) }));
 jest.mock('react-native', () => ({ Alert: { alert: jest.fn() }, Platform: { OS: 'ios' } }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
@@ -217,7 +218,9 @@ beforeEach(() => {
 	mockCancelledSends.length = 0;
 	(Alert.alert as jest.Mock).mockClear();
 	(fetch as jest.Mock).mockReset().mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
-	(seedSentMediaCache as jest.Mock).mockReset().mockResolvedValue(null);
+	mockSeed.place.mockReset().mockResolvedValue(null);
+	mockSeed.discard.mockReset().mockResolvedValue(undefined);
+	(startSeedingSentMediaCache as jest.Mock).mockClear();
 	(hasFileMessage as jest.Mock).mockReset().mockResolvedValue(false);
 	(waitForFileMessage as jest.Mock).mockReset().mockResolvedValue(false);
 	(loadVideoThumbnail as jest.Mock).mockReset().mockResolvedValue(undefined);
@@ -583,8 +586,50 @@ describe.each([
 });
 
 describe('sendFileMessageV2 confirm step', () => {
+	it('starts caching the picked file while its bytes upload, and places the copy only once the server answers', async () => {
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+
+		expect(startSeedingSentMediaCache).toHaveBeenCalledTimes(1);
+		expect(mockSeed.place).not.toHaveBeenCalled();
+
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockSeed.place).toHaveBeenCalledTimes(1);
+	});
+
+	it('discards the cache copy of an upload the server rejects', async () => {
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+
+		await expect(sent).rejects.toEqual({ status: 403 });
+		expect(mockSeed.place).not.toHaveBeenCalled();
+		expect(mockSeed.discard).toHaveBeenCalledTimes(1);
+	});
+
+	it('discards the cache copy of an upload cancelled while its bytes upload', async () => {
+		const sent = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		await cancelUpload(mockRows.get(uploadPath) as any, rid);
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockSeed.place).not.toHaveBeenCalled();
+		expect(mockSeed.discard).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not cache the file on servers below 6.10, where the message exists before the upload answers', async () => {
+		const sent = sendFileMessage(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({});
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(startSeedingSentMediaCache).not.toHaveBeenCalled();
+	});
+
 	it('stores the uploaded file id and the cached copy before confirming', async () => {
-		(seedSentMediaCache as jest.Mock).mockResolvedValueOnce('file:///documents/file-id/pic.jpg');
+		mockSeed.place.mockResolvedValueOnce('file:///documents/file-id/pic.jpg');
 		let recordAtConfirm: Partial<UploadRow> | undefined;
 		(fetch as jest.Mock).mockImplementationOnce(() => {
 			const row = mockRows.get(uploadPath);
@@ -597,9 +642,8 @@ describe('sendFileMessageV2 confirm step', () => {
 		await expect(sent).resolves.toBeUndefined();
 
 		expect(recordAtConfirm).toEqual({ fileId: 'file-id', cachedFileUri: 'file:///documents/file-id/pic.jpg' });
-		expect(seedSentMediaCache).toHaveBeenCalledWith(
-			expect.objectContaining({ fileUrl: '/file-upload/file-id/pic.jpg', server, user })
-		);
+		expect(startSeedingSentMediaCache).toHaveBeenCalledWith({ fileInfo: expect.objectContaining({ path: file().path }), server });
+		expect(mockSeed.place).toHaveBeenCalledWith({ fileUrl: '/file-upload/file-id/pic.jpg', user });
 		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), { rid, tmid: undefined, fileId: 'file-id' });
 	});
 
@@ -626,7 +670,7 @@ describe('sendFileMessageV2 confirm step', () => {
 	});
 
 	it('confirms the upload and settles its row after switching workspace while the file was uploading', async () => {
-		(seedSentMediaCache as jest.Mock).mockResolvedValueOnce('file:///documents/file-id/pic.jpg');
+		mockSeed.place.mockResolvedValueOnce('file:///documents/file-id/pic.jpg');
 		let recordAtConfirm: Partial<UploadRow> | undefined;
 		(fetch as jest.Mock).mockImplementationOnce(() => {
 			const row = mockRows.get(uploadPath);
@@ -673,7 +717,7 @@ describe('sendFileMessageV2 confirm step', () => {
 		latestSend().resolve({ file: { _id: 'file-id', url: '/file-upload/file-id/pic.jpg' } });
 
 		await expect(sent).resolves.toBeUndefined();
-		expect(seedSentMediaCache).not.toHaveBeenCalled();
+		expect(startSeedingSentMediaCache).not.toHaveBeenCalled();
 		expect(waitForFileMessage).toHaveBeenLastCalledWith(expect.anything(), { rid, tmid: undefined, fileId: 'file-id' });
 	});
 
@@ -711,7 +755,7 @@ describe('sendFileMessageV2 confirm step', () => {
 	it('does not save the uploaded file on a row cancelled while the file was being cached', async () => {
 		let finishCaching: (cachedFileUri: string | null) => void = () => {};
 		const caching = new Promise<void>(startCaching => {
-			(seedSentMediaCache as jest.Mock).mockImplementationOnce(
+			mockSeed.place.mockImplementationOnce(
 				() =>
 					new Promise<string | null>(resolve => {
 						finishCaching = resolve;

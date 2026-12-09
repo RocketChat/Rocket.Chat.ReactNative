@@ -16,6 +16,7 @@ import { getThreadMessageById } from '../database/services/ThreadMessage';
 import database from '../database';
 import { getThreadById } from '../database/services/Thread';
 import { headers } from './helpers/fetch';
+import { random } from './helpers/random';
 
 export type MediaTypes = 'audio' | 'image' | 'video';
 export type TDownloadState = 'to-download' | 'loading' | 'downloaded';
@@ -193,34 +194,46 @@ export const getMediaCache = async ({
 	}
 };
 
-export const copyToMediaCache = async ({
+export const stageMediaFile = async ({ sourceUri, serverUrl }: { sourceUri: string; serverUrl: string }): Promise<string> => {
+	const stagingFolder = `${LOCAL_DOCUMENT_DIRECTORY}${serverUrlParsedAsPath(serverUrl)}staging/`;
+	await ensureDirAsync(stagingFolder);
+	const stagedFile = new File(`${stagingFolder}${Date.now()}-${random(8)}.partial`);
+	try {
+		await new File(sourceUri).copy(stagedFile, { overwrite: true });
+	} catch (error) {
+		discardStagedMediaFile(stagedFile.uri);
+		throw error;
+	}
+	return stagedFile.uri;
+};
+
+export const discardStagedMediaFile = (stagedUri: string): void => {
+	const stagedFile = new File(stagedUri);
+	if (stagedFile.exists) {
+		stagedFile.delete();
+	}
+};
+
+export const placeStagedMediaFile = async ({
+	stagedUri,
 	type,
 	mimeType,
 	urlToCache,
-	sourceUri,
 	serverUrl
 }: {
+	stagedUri: string;
 	type: MediaTypes;
 	mimeType?: string;
 	urlToCache: string;
-	sourceUri: string;
 	serverUrl: string;
 }): Promise<string | null> => {
 	const filePath = getFilePath({ type, mimeType, urlToCache, serverUrl });
 	if (!filePath) {
+		discardStagedMediaFile(stagedUri);
 		return null;
 	}
 	await ensureDirAsync(getFolderPath(urlToCache, serverUrl));
-	const partialFile = new File(`${filePath}.partial`);
-	try {
-		await new File(sourceUri).copy(partialFile, { overwrite: true });
-		await partialFile.move(new File(filePath), { overwrite: true });
-	} catch (error) {
-		if (partialFile.exists) {
-			partialFile.delete();
-		}
-		throw error;
-	}
+	await new File(stagedUri).move(new File(filePath), { overwrite: true });
 	return filePath;
 };
 

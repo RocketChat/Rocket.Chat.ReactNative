@@ -1,8 +1,8 @@
 import { makeDirectoryAsync } from 'expo-file-system/legacy';
 
-import { getFilePath, getMediaCache } from '../../handleMediaDownload';
+import { getFilePath } from '../../handleMediaDownload';
 import { sanitizeLikeString } from '~/lib/database/utils';
-import { seedSentMediaCache } from '../seedSentMediaCache';
+import { startSeedingSentMediaCache } from '../seedSentMediaCache';
 import { copyVideoThumbnail } from '../../videoThumbnail';
 
 jest.mock('expo-file-system/legacy', () => ({
@@ -57,6 +57,7 @@ jest.mock('~/lib/database/services/ThreadMessage', () => ({ getThreadMessageById
 
 const user = { id: 'user-id', token: 'token' };
 const server = 'https://server.com';
+const flushPromises = () => new Promise(resolve => setImmediate(resolve));
 
 beforeEach(() => {
 	mockFiles.clear();
@@ -65,39 +66,43 @@ beforeEach(() => {
 	(makeDirectoryAsync as jest.Mock).mockClear();
 });
 
-describe('seedSentMediaCache', () => {
-	it('copies the picked file to where the sent message looks for its media', async () => {
-		const fileUrl = '/file-upload/file-id/my%20pic.jpg';
-		const cachedFileUri = await seedSentMediaCache({
-			fileInfo: { path: '/private/tmp/my pic.jpg', type: 'image/jpeg', size: 1 },
-			fileUrl,
-			server,
-			user
-		});
+const seed = (fileInfo: { path: string; type: string }, seedServer = server) =>
+	startSeedingSentMediaCache({ fileInfo: { ...fileInfo, size: 1 }, server: seedServer });
 
-		const sentMessageCache = await getMediaCache({
+const stagedFiles = () => [...mockFiles.keys()].filter(uri => uri.includes('/staging/'));
+
+describe('startSeedingSentMediaCache', () => {
+	it('starts copying the picked file before the upload answers', async () => {
+		seed({ path: '/private/tmp/my pic.jpg', type: 'image/jpeg' });
+		await flushPromises();
+
+		expect(mockCopies).toEqual([
+			{ from: 'file:///private/tmp/my pic.jpg', to: expect.stringMatching(/^file:\/\/\/documents\/.+\/staging\/.+\.partial$/) }
+		]);
+	});
+
+	it('moves the copy to where the sent message looks for its media', async () => {
+		const fileUrl = '/file-upload/file-id/my%20pic.jpg';
+		const cachedFileUri = await seed({ path: '/private/tmp/my pic.jpg', type: 'image/jpeg' }).place({ fileUrl, user });
+
+		const sentMessagePath = getFilePath({
 			type: 'image',
 			mimeType: 'image/jpeg',
 			urlToCache: `${server}${fileUrl}?rc_token=token&rc_uid=user-id`
 		});
-		expect(sentMessageCache).toEqual({ exists: false });
-		const checkedPath = (require('expo-file-system/legacy').getInfoAsync as jest.Mock).mock.calls.at(-1)[0];
-		expect(mockCopies).toEqual([{ from: 'file:///private/tmp/my pic.jpg', to: `${checkedPath}.partial` }]);
-		expect([...mockFiles.keys()]).toEqual([checkedPath]);
-		expect(cachedFileUri).toBe(checkedPath);
-		expect(checkedPath).toMatch(/^file:\/\/\/documents\/.+\/file-id\/.+\.jpg$/);
+		expect(cachedFileUri).toBe(sentMessagePath);
+		expect([...mockFiles.keys()]).toEqual([sentMessagePath]);
+		expect(mockCopies).toHaveLength(1);
+		expect(cachedFileUri).toMatch(/^file:\/\/\/documents\/.+\/file-id\/.+\.jpg$/);
 	});
 
 	it('leaves the cache alone for a file that is not image, video or audio', async () => {
-		const cachedFileUri = await seedSentMediaCache({
-			fileInfo: { path: 'file:///tmp/report.pdf', type: 'application/pdf', size: 1 },
+		const cachedFileUri = await seed({ path: 'file:///tmp/report.pdf', type: 'application/pdf' }).place({
 			fileUrl: '/file-upload/file-id/report.pdf',
-			server,
 			user
 		});
 
 		expect(cachedFileUri).toBeNull();
-
 		expect(mockCopies).toHaveLength(0);
 	});
 
@@ -106,10 +111,8 @@ describe('seedSentMediaCache', () => {
 		mockCopyResult.error = copyError;
 
 		await expect(
-			seedSentMediaCache({
-				fileInfo: { path: 'file:///sdcard/.transforms/synthetic/picker/0/media/94.mp4', type: 'video/mp4', size: 1 },
+			seed({ path: 'file:///sdcard/.transforms/synthetic/picker/0/media/94.mp4', type: 'video/mp4' }).place({
 				fileUrl: '/file-upload/file-id/94.mp4',
-				server,
 				user
 			})
 		).rejects.toBe(copyError);
@@ -117,13 +120,30 @@ describe('seedSentMediaCache', () => {
 		expect(mockFiles.size).toBe(0);
 	});
 
+	it('deletes the copy of an upload that never reaches the server', async () => {
+		const unsent = seed({ path: '/private/tmp/clip.mp4', type: 'video/mp4' });
+		await flushPromises();
+		expect(stagedFiles()).toHaveLength(1);
+
+		await unsent.discard();
+
+		expect(mockFiles.size).toBe(0);
+	});
+
+	it('keeps the placed copy when the upload discards its seed afterwards', async () => {
+		const sent = seed({ path: '/private/tmp/pic.jpg', type: 'image/jpeg' });
+		const cachedFileUri = await sent.place({ fileUrl: '/file-upload/file-id/pic.jpg', user });
+
+		await sent.discard();
+
+		expect([...mockFiles.keys()]).toEqual([cachedFileUri]);
+	});
+
 	it('caches the file in the folder of the workspace it was sent to, not the active one', async () => {
 		const uploadServer = 'https://upload.server.com';
 		const fileUrl = '/file-upload/file-id/pic.jpg';
-		const cachedFileUri = await seedSentMediaCache({
-			fileInfo: { path: '/private/tmp/pic.jpg', type: 'image/jpeg', size: 1 },
+		const cachedFileUri = await seed({ path: '/private/tmp/pic.jpg', type: 'image/jpeg' }, uploadServer).place({
 			fileUrl,
-			server: uploadServer,
 			user
 		});
 
@@ -138,12 +158,7 @@ describe('seedSentMediaCache', () => {
 	});
 
 	it('hands the picked video frame to the cached copy', async () => {
-		await seedSentMediaCache({
-			fileInfo: { path: '/private/tmp/clip.mp4', type: 'video/mp4', size: 1 },
-			fileUrl: '/file-upload/file-id/clip.mp4',
-			server,
-			user
-		});
+		await seed({ path: '/private/tmp/clip.mp4', type: 'video/mp4' }).place({ fileUrl: '/file-upload/file-id/clip.mp4', user });
 
 		expect(copyVideoThumbnail).toHaveBeenCalledWith(
 			'file:///private/tmp/clip.mp4',

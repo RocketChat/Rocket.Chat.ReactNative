@@ -25,7 +25,7 @@ import {
 	settleUpload,
 	waitForUploadMessage
 } from './utils';
-import { seedSentMediaCache } from './seedSentMediaCache';
+import { type ISentMediaCacheSeed, startSeedingSentMediaCache } from './seedSentMediaCache';
 import { loadVideoThumbnail } from '../videoThumbnail';
 
 interface IUploadedFile {
@@ -37,6 +37,7 @@ interface IUploadRequest<TResponse> {
 	url: string;
 	formData: IFormData[];
 	getUploadedFile: (response: TResponse) => IUploadedFile | undefined;
+	seedsMediaCache: boolean;
 	confirm: (response: TResponse) => Promise<void>;
 }
 
@@ -100,6 +101,7 @@ export const performUpload = async <TResponse>({
 	let uploadRecord: TUploadModel | null = null;
 	let uploadedFileId: string | undefined;
 	let isRemovedOnMessageArrival = false;
+	let mediaCacheSeed: ISentMediaCacheSeed | null = null;
 	try {
 		await makeVideoThumbnail(fileInfo);
 		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, isRetry });
@@ -110,10 +112,11 @@ export const performUpload = async <TResponse>({
 			await discardCancelledUploadRecord(uploadRecord, rid);
 			return;
 		}
-		const { url, formData, getUploadedFile, confirm } = await prepareRequest(headers);
+		const { url, formData, getUploadedFile, seedsMediaCache, confirm } = await prepareRequest(headers);
 		if (isCancelled()) {
 			return;
 		}
+		mediaCacheSeed = seedsMediaCache ? startSeedingSentMediaCache({ fileInfo, server }) : null;
 		const upload = new FileUpload<TResponse>(url, headers, formData, createProgressWriter(uploadRecord, isCancelled));
 		attempt.start(upload);
 		const response = await upload.send();
@@ -122,12 +125,13 @@ export const performUpload = async <TResponse>({
 		}
 		const uploadedFile = getUploadedFile(response);
 		uploadedFileId = uploadedFile?._id;
-		const cachedFileUri = uploadedFile?.url
-			? await seedSentMediaCache({ fileInfo, fileUrl: uploadedFile.url, server, user }).catch(error => {
-					log(error);
-					return null;
-				})
-			: null;
+		const cachedFileUri =
+			mediaCacheSeed && uploadedFile?.url
+				? await mediaCacheSeed.place({ fileUrl: uploadedFile.url, user }).catch(error => {
+						log(error);
+						return null;
+					})
+				: null;
 		if (isCancelled()) {
 			return;
 		}
@@ -162,6 +166,7 @@ export const performUpload = async <TResponse>({
 		}
 		throw e;
 	} finally {
+		mediaCacheSeed?.discard().catch(log);
 		if (!isRemovedOnMessageArrival) {
 			endUploadAttempt(uploadPath, attempt);
 		}

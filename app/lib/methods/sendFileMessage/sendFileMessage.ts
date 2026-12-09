@@ -46,6 +46,7 @@ export async function sendFileMessage(
 				url: `${server}/api/v1/rooms.upload/${rid}`,
 				formData,
 				getUploadedFile: ({ message }) => (message?.file ? { _id: message.file._id } : undefined),
+				seedsMediaCache: false,
 				confirm: () => Promise.resolve()
 			};
 		}
