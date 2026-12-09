@@ -14,6 +14,7 @@ type TAppsState = {
 
 type TAppsActions = {
 	fetchActionButtons: () => Promise<void>;
+	retrySkippedActionButtons: () => Promise<void>;
 	fetchTranslations: () => Promise<void>;
 	reset: () => void;
 };
@@ -33,13 +34,15 @@ const logUnlessAppsUnavailable = (e: unknown) => {
 };
 
 let actionButtonsRequest = 0;
+let actionButtonsSkipped = false;
 let translationsRequest = 0;
 
-export const useAppsStore = create<TAppsState & TAppsActions>(set => ({
+export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	...initialState,
 
 	fetchActionButtons: async () => {
-		if (!serverHasActionButtons()) {
+		actionButtonsSkipped = !serverHasActionButtons();
+		if (actionButtonsSkipped) {
 			return;
 		}
 		const current = ++actionButtonsRequest;
@@ -48,6 +51,12 @@ export const useAppsStore = create<TAppsState & TAppsActions>(set => ({
 			if (current === actionButtonsRequest) set({ actionButtons });
 		} catch (e) {
 			logUnlessAppsUnavailable(e);
+		}
+	},
+
+	retrySkippedActionButtons: async () => {
+		if (actionButtonsSkipped) {
+			await get().fetchActionButtons();
 		}
 	},
 
@@ -69,6 +78,7 @@ export const useAppsStore = create<TAppsState & TAppsActions>(set => ({
 
 	reset: () => {
 		actionButtonsRequest += 1;
+		actionButtonsSkipped = false;
 		translationsRequest += 1;
 		set(initialState);
 	}

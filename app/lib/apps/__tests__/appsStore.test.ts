@@ -117,4 +117,26 @@ describe('appsStore', () => {
 		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
 		expect(useAppsStore.getState().actionButtons).toHaveLength(1);
 	});
+
+	it('retries a skipped fetch once the server version supports the route', async () => {
+		mockServerVersion = '4.2.4';
+		await useAppsStore.getState().fetchActionButtons();
+
+		mockServerVersion = '4.3.0';
+		await useAppsStore.getState().retrySkippedActionButtons();
+		await useAppsStore.getState().retrySkippedActionButtons();
+
+		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
+	});
+
+	it('drops a skipped fetch on reset', async () => {
+		mockServerVersion = '4.2.4';
+		await useAppsStore.getState().fetchActionButtons();
+		useAppsStore.getState().reset();
+
+		mockServerVersion = '4.3.0';
+		await useAppsStore.getState().retrySkippedActionButtons();
+
+		expect(mockGetAppActionButtons).not.toHaveBeenCalled();
+	});
 });
