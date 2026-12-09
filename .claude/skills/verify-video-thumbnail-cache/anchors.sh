@@ -2,7 +2,10 @@
 # Needs REPO_ROOT and STATUS set; sets STATUS=1 and prints DRIFT for each line that is gone.
 
 ANCHORS=(
-	"app/lib/methods/videoThumbnail.ts|type TThumbnailEntry = { state: 'pending'; settled: Promise<void> } | TSettledEntry;"
+	"app/lib/methods/videoThumbnail.ts|type TPendingEntry = { state: 'pending'; settled: Promise<void>; onScreenChecks: (() => boolean)[] };"
+	"app/lib/methods/videoThumbnail.ts|entry.onScreenChecks.push(isOnScreen);"
+	"app/lib/methods/videoThumbnail.ts|const onScreenChecks = [isOnScreen];"
+	"app/lib/methods/videoThumbnail.ts|const isAnyRequesterOnScreen = () => onScreenChecks.some(check => check());"
 	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'ready') {"
 	"app/lib/methods/videoThumbnail.ts|if (entry?.state === 'pending') {"
 	"app/lib/methods/videoThumbnail.ts|return entry.settled;"
@@ -10,11 +13,11 @@ ANCHORS=(
 	"app/lib/methods/videoThumbnail.ts|const requestGeneration = cacheGeneration;"
 	"app/lib/methods/videoThumbnail.ts|const isCurrentRequest = () => requestGeneration === cacheGeneration;"
 	"app/lib/methods/videoThumbnail.ts|export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean = isNotOnScreen): Promise<void> => {"
-	"app/lib/methods/videoThumbnail.ts|const settled = resolveThumbnail(videoUri, isCurrentRequest, isOnScreen, entry)"
+	"app/lib/methods/videoThumbnail.ts|const settled = resolveThumbnail(videoUri, isCurrentRequest, isAnyRequesterOnScreen, entry)"
 	"app/lib/methods/videoThumbnail.ts|return entry ?? { state: 'failed', videoVersion: null };"
 	"app/lib/methods/videoThumbnail.ts|if (settledEntry && isCurrentRequest()) {"
 	"app/lib/methods/videoThumbnail.ts|setEntry(videoUri, settledEntry);"
-	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending', settled });"
+	"app/lib/methods/videoThumbnail.ts|entries.set(videoUri, { state: 'pending', settled, onScreenChecks });"
 	"app/lib/methods/videoThumbnail.ts|return settled;"
 	"app/lib/methods/videoThumbnail.ts|const notifyListeners = () => listeners.forEach(listener => listener());"
 	"app/lib/methods/videoThumbnail.ts|cacheGeneration += 1;"

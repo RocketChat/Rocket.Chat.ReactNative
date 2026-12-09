@@ -47,6 +47,8 @@ let waitingExtractions: Request[] = [];
 let isExtracting = false;
 let messageOnScreen: Record<Video, boolean> = { v1: false, v2: false };
 let requester: Record<Request, Requester> = { v1x: 'message', v1y: 'message', v2x: 'message', v2y: 'message' };
+let joinedShownFirst: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
+let joinedByComposer: Record<Request, boolean> = { v1x: false, v1y: false, v2x: false, v2y: false };
 let uploadWaitsOn: UploadWait = 'none';
 let uploadGeneration = 0;
 let running: Request[] = [];
@@ -139,6 +141,8 @@ const settleRequest = (r: Request, outcome: RequestOutcome, version: VideoVersio
 	eligibleWhenRequested[r] = true;
 	ownError[r] = false;
 	requester[r] = 'message';
+	joinedShownFirst[r] = false;
+	joinedByComposer[r] = false;
 	if (uploadWaitsOn === r) {
 		uploadGoesOn();
 	}
@@ -174,10 +178,13 @@ const isShownFirst = () => true;
 
 const isOnScreen = (r: Request) => (requester[r] === 'message' ? messageOnScreen[videoOf(r)] : isShownFirst());
 
-const goesFirst = (r: Request) => requester[r] !== 'message' || uploadWaitsOn === r || messageOnScreen[videoOf(r)];
+const isAnyRequesterOnScreen = (r: Request) => isOnScreen(r) || joinedShownFirst[r];
+
+const goesFirst = (r: Request) =>
+	requester[r] !== 'message' || joinedByComposer[r] || uploadWaitsOn === r || messageOnScreen[videoOf(r)];
 
 const findNextExtractionIndex = () => {
-	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
+	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isAnyRequesterOnScreen(r));
 	return newestOnScreen === -1 ? waitingExtractions.length - 1 : waitingExtractions.length - 1 - newestOnScreen;
 };
 
@@ -214,11 +221,23 @@ const awaitedBy = (from: Requester, r: UploadWait) => {
 	}
 };
 
+const joinPendingRequest = (v: Video, from: Requester) => {
+	const r = pendingRequest(v);
+	if (r === 'none') return;
+	if (from !== 'message') {
+		joinedShownFirst[r] = true;
+	}
+	if (from === 'composer') {
+		joinedByComposer[r] = true;
+	}
+};
+
 const loadVideoThumbnail = (v: Video, from: Requester) => {
 	if (entries[v] === 'ready') {
 		return;
 	}
 	if (entries[v] === 'pending') {
+		joinPendingRequest(v, from);
 		awaitedBy(from, pendingRequest(v));
 		return;
 	}

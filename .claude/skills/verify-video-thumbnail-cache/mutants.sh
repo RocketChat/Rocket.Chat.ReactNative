@@ -115,6 +115,8 @@ mutant() {
 }
 
 expect "current code" "" current
+CHECKED_RULES="extractsOnScreenFirst" expect "current code at four effect runs" "" \
+	current4 "const MAX_EFFECTS = 3;" "const MAX_EFFECTS = 4;"
 CODE_2024_RULES="oneExtractionPerVideoVersion oneExtractionAtATime extractsOnlyEligibleVideos"
 CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on every mount, no cache)" \
 	"$CODE_2024_RULES" \
@@ -122,8 +124,15 @@ CHECKED_RULES="$CODE_2024_RULES" expect "2024 Video.tsx (getThumbnailAsync on ev
 
 mutant no-shared-request oneExtractionPerVideoVersion \
 	"	if (entries[v] === 'pending') {
+		joinPendingRequest(v, from);
 		awaitedBy(from, pendingRequest(v));
 		return;
+	}
+" ""
+mutant joiner-check-ignored extractsOnScreenFirst \
+	"const MAX_EFFECTS = 3;" "const MAX_EFFECTS = 4;" \
+	"	if (from !== 'message') {
+		joinedShownFirst[r] = true;
 	}
 " ""
 mutant upload-skips-pending-frame uploadWaitsForPendingFrame \
@@ -174,7 +183,7 @@ mutant no-generation-check-in-queue oldGenerationNeverExtracts \
 mutant no-serial-queue oneExtractionAtATime \
 	"	if (!isExtracting) {" "	if (true) {"
 mutant ignores-on-screen extractsOnScreenFirst \
-	"	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isOnScreen(r));
+	"	const newestOnScreen = waitingExtractions.toReversed().findIndex(r => isAnyRequesterOnScreen(r));
 	return newestOnScreen === -1 ? waitingExtractions.length - 1 : waitingExtractions.length - 1 - newestOnScreen;" "	return waitingExtractions.length - 1;"
 mutant hook-omits-on-screen extractsOnScreenFirst \
 	"const isOnScreen = (r: Request) => (requester[r] === 'message' ? messageOnScreen[videoOf(r)] : isShownFirst());" "const isOnScreen = (r: Request) => (requester[r] === 'message' ? false : isShownFirst());"
