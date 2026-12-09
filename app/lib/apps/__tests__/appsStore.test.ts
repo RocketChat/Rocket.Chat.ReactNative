@@ -124,6 +124,7 @@ describe('appsStore', () => {
 
 		mockServerVersion = '4.3.0';
 		await useAppsStore.getState().retrySkippedActionButtons();
+		expect(useAppsStore.getState().actionButtons).toHaveLength(1);
 		await useAppsStore.getState().retrySkippedActionButtons();
 
 		expect(mockGetAppActionButtons).toHaveBeenCalledTimes(1);
