@@ -64,6 +64,8 @@
 	<string>$(PRODUCT_NAME) uses your camera for video calls and to take photos to share with other users</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock the app with FaceID</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>$(PRODUCT_NAME) uses your location only when you choose to share it in a conversation</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>$(PRODUCT_NAME) uses your microphone to make voice calls and record audio messages</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
