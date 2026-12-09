@@ -2,7 +2,7 @@ import { type Model, Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { MESSAGE_TYPE_ANY_LOAD } from '../constants/messageTypeLoad';
-import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
+import { type IMessage, type IMessageLocation, type TMessageModel } from '~/definitions/IMessage';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
@@ -19,6 +19,12 @@ interface IUpdateMessages {
 	remove?: Partial<IMessage>[];
 	loaderItem?: TMessageModel;
 }
+
+const clearAbsentLocation = (message?: { location?: IMessageLocation }) => {
+	if (message && !message.location) {
+		message.location = undefined;
+	}
+};
 
 export default async function updateMessages({
 	rid,
@@ -154,6 +160,7 @@ export default async function updateMessages({
 						if (newMessage && !newMessage?.md) {
 							newMessage.md = undefined;
 						}
+						clearAbsentLocation(newMessage);
 						if (!m?.unread && newMessage?.unread) {
 							newMessage.unread = false;
 							m.unread = false;
@@ -180,6 +187,7 @@ export default async function updateMessages({
 				return thread.prepareUpdate(
 					protectedFunction((t: TThreadModel) => {
 						const { urls } = t;
+						clearAbsentLocation(newThread);
 						Object.assign(t, newThread);
 
 						if (!newThread?.urls?.length && urls?.length) {
@@ -200,6 +208,7 @@ export default async function updateMessages({
 						if (newThreadMessage && !newThreadMessage?.blocks) {
 							newThreadMessage.blocks = null;
 						}
+						clearAbsentLocation(newThreadMessage);
 						Object.assign(tm, newThreadMessage);
 
 						if (!newThreadMessage?.urls?.length && urls?.length) {

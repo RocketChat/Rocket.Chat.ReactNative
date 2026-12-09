@@ -80,6 +80,8 @@ export default class ThreadMessage extends Model {
 
 	@json('content', sanitizer, { memo: true }) content;
 
+	@json('location', sanitizer, { memo: true }) location;
+
 	asPlain() {
 		return {
 			id: this.id,
@@ -115,7 +117,8 @@ export default class ThreadMessage extends Model {
 			translations: this.translations,
 			draftMessage: this.draftMessage,
 			e2e: this.e2e,
-			content: this.content
+			content: this.content,
+			location: this.location
 		};
 	}
 }
