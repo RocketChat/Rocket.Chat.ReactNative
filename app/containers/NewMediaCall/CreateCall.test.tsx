@@ -6,8 +6,6 @@ import { CreateCall } from './CreateCall';
 import { usePeerAutocompleteStore } from '~/lib/services/voip/usePeerAutocompleteStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import type { TPeerItem } from '~/lib/services/voip/getPeerAutocompleteOptions';
-import * as stories from './CreateCall.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import { initStore } from '~/lib/store/auxStore';
 import { setUser } from '~/actions/login';
 
@@ -189,5 +187,3 @@ describe('CreateCall', () => {
 		expect(mockHideActionSheet).not.toHaveBeenCalled();
 	});
 });
-
-generateSnapshots(stories);

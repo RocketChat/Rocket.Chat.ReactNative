@@ -1,8 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
 import UIKitButton from './Button';
-import * as stories from './Button.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const onPressMock = jest.fn();
 
@@ -55,5 +53,3 @@ describe('UIKitButtonTests', () => {
 		expect(onPressMock).toHaveBeenCalled();
 	});
 });
-
-generateSnapshots(stories);

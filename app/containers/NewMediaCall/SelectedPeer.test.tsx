@@ -6,8 +6,6 @@ import { SelectedPeer } from './SelectedPeer';
 import { usePeerAutocompleteStore } from '~/lib/services/voip/usePeerAutocompleteStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import type { TPeerItem } from '~/lib/services/voip/getPeerAutocompleteOptions';
-import * as stories from './SelectedPeer.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const setStoreState = (selectedPeer: TPeerItem | null) => {
 	usePeerAutocompleteStore.setState({ selectedPeer });
@@ -82,5 +80,3 @@ describe('SelectedPeer', () => {
 		expect(usePeerAutocompleteStore.getState().selectedPeer).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

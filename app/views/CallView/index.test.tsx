@@ -7,8 +7,6 @@ import CallView from '.';
 import { navigateToCallRoom } from '~/lib/services/voip/navigateToCallRoom';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './CallView.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const mockStartRingback = jest.fn(() => Promise.resolve());
 const mockStopRingback = jest.fn(() => Promise.resolve());
@@ -663,5 +661,3 @@ describe('CallView outgoing ringback', () => {
 		});
 	});
 });
-
-generateSnapshots(stories);

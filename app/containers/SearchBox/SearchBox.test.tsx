@@ -1,8 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
 import SearchBox from '.';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
-import * as stories from './SearchBox.stories';
 
 const onChangeTextMock = jest.fn();
 
@@ -43,5 +41,3 @@ describe('SearchBox', () => {
 		expect(onChangeTextMock).toHaveBeenCalledWith('');
 	});
 });
-
-generateSnapshots(stories);

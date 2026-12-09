@@ -3,8 +3,6 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import type { ReactNode } from 'react';
 
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
-import * as stories from './LoginServices.stories';
 import LoginServices from './index';
 import { createMockedStore } from '~/reducers/mockedStore';
 import { setLoginServices } from '~/actions/login';
@@ -13,8 +11,6 @@ import { type IServices } from '~/selectors/login';
 import { type IItemService } from './interfaces';
 
 jest.mock('~/lib/services/connect', () => ({}));
-
-generateSnapshots(stories);
 
 jest.mock('./serviceLogin', () => ({}));
 

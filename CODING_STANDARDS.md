@@ -30,5 +30,12 @@ Code carries its own meaning. Names and structure say what a comment would.
 
 New test files go in a `__tests__/` folder beside the source, named `*.test.ts(x)`. Existing co-located tests stay where they are until their source is otherwise touched.
 
-- Tautological tests considered harmful.
+Every test fails on a **plausible wrong edit** to the code it covers: a flipped condition, a dropped `case`, a wrong argument, a missing guard. The test title states the behavior that edit would break: `it('keeps the user signed out after LOGOUT')`, not `it('should return modified store after logout')`. Code that hasn't shipped is no exception: the edit is the mistake the next change could make.
+
+- Assert what the logic produces: a returned value, the state after an action, arguments the code computes, what the user sees change.
+- One test per path. A second test on the same path and outcome repeats the first.
+- Mock the boundaries (network, native modules, storage) and run the unit under test for real.
+- Assert the one property that must hold instead of a snapshot. Snapshots (`toMatchSnapshot`, `toMatchInlineSnapshot`) are not used: they fail on every refactor and pass on layout bugs.
+- Flag a test whose only assertion is that something rendered, a static string or style passed straight through, or a bare `toHaveBeenCalled()`.
+- Cover layout and visual bugs with an e2e flow; a Jest render calculates no layout.
 - No test-only code inside non-test-only files.

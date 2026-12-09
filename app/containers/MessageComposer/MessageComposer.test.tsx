@@ -270,30 +270,6 @@ describe('MessageComposer', () => {
 	});
 
 	describe('Toolbar', () => {
-		test('tap actions', async () => {
-			render(<Render />);
-
-			await fireEvent(screen.getByTestId('message-composer-input'), 'focus');
-			await user.press(screen.getByTestId('message-composer-actions'));
-			expect(screen.toJSON()).toMatchSnapshot();
-		});
-
-		test('tap emoji', async () => {
-			const { rerender } = render(<Render />);
-
-			await fireEvent(screen.getByTestId('message-composer-input'), 'focus');
-			await user.press(screen.getByTestId('message-composer-open-emoji'));
-
-			// Simulate the state change that would happen when emoji button is pressed
-			sharedValue.value = true;
-			mockEmojiKeyboard({ showEmojiKeyboard: true });
-
-			rerender(<Render />);
-
-			// expect(screen.getByTestId('message-composer-close-emoji')).toBeOnTheScreen();
-			expect(screen.toJSON()).toMatchSnapshot();
-		});
-
 		describe('Markdown', () => {
 			test('tap markdown', async () => {
 				render(<Render />);
@@ -308,7 +284,6 @@ describe('MessageComposer', () => {
 				expect(screen.getByTestId('message-composer-strike')).toBeOnTheScreen();
 				expect(screen.getByTestId('message-composer-code')).toBeOnTheScreen();
 				expect(screen.getByTestId('message-composer-code-block')).toBeOnTheScreen();
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('tap bold', async () => {
@@ -323,7 +298,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('**', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('type test and tap bold', async () => {
@@ -342,7 +316,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('*test*', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('tap italic', async () => {
@@ -357,7 +330,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('__', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('type test and tap italic', async () => {
@@ -376,7 +348,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('_test_', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('tap strike', async () => {
@@ -391,7 +362,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('~~', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('type test and tap strike', async () => {
@@ -410,7 +380,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('~test~', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('tap code', async () => {
@@ -425,7 +394,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('``', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('type test and tap code', async () => {
@@ -444,7 +412,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('`test`', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('tap code-block', async () => {
@@ -459,7 +426,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('``````', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 
 			test('type test and tap code-block', async () => {
@@ -478,7 +444,6 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('```test```', false);
-				expect(screen.toJSON()).toMatchSnapshot();
 			});
 		});
 
@@ -492,7 +457,6 @@ describe('MessageComposer', () => {
 			await user.press(screen.getByTestId('message-composer-send'));
 			expect(onSendMessage).toHaveBeenCalledTimes(1);
 			expect(onSendMessage).toHaveBeenCalledWith('@', false);
-			expect(screen.toJSON()).toMatchSnapshot();
 		});
 	});
 
@@ -789,7 +753,6 @@ describe('MessageComposer', () => {
 			render(<Render action={{ kind: 'quote', messageIds: ['abc'] }} />);
 			await screen.findByTestId('composer-quote-abc');
 			expect(screen.queryByTestId('composer-quote-abc')).toBeOnTheScreen();
-			expect(screen.toJSON()).toMatchSnapshot();
 		});
 
 		test('Add quote `def`', async () => {
@@ -797,7 +760,6 @@ describe('MessageComposer', () => {
 			await screen.findByTestId('composer-quote-abc');
 			expect(screen.queryByTestId('composer-quote-abc')).toBeOnTheScreen();
 			expect(screen.queryByTestId('composer-quote-def')).toBeOnTheScreen();
-			expect(screen.toJSON()).toMatchSnapshot();
 		});
 
 		test('Remove a quote', async () => {
@@ -807,7 +769,6 @@ describe('MessageComposer', () => {
 			await user.press(screen.getByTestId('composer-quote-remove-def'));
 			expect(onRemoveQuoteMessage).toHaveBeenCalledTimes(1);
 			expect(onRemoveQuoteMessage).toHaveBeenCalledWith('def');
-			expect(screen.toJSON()).toMatchSnapshot();
 		});
 	});
 
@@ -843,7 +804,6 @@ describe('MessageComposer', () => {
 			render(<Render />);
 			expect(screen.getByTestId('message-composer-send-audio')).toBeOnTheScreen();
 			await user.press(screen.getByTestId('message-composer-send-audio'));
-			expect(screen.toJSON()).toMatchSnapshot();
 		});
 	});
 
