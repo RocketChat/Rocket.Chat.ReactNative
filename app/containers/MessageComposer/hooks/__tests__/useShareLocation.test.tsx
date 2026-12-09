@@ -13,17 +13,13 @@ import { setUser } from '~/actions/login';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
 import { openAppSettings } from '~/lib/methods/helpers/openAppSettings';
 
-jest.mock(
-	'expo-location',
-	() => ({
-		hasServicesEnabledAsync: jest.fn(),
-		getForegroundPermissionsAsync: jest.fn(),
-		requestForegroundPermissionsAsync: jest.fn(),
-		getCurrentPositionAsync: jest.fn(),
-		Accuracy: { Balanced: 3, High: 4 }
-	}),
-	{ virtual: true }
-);
+jest.mock('expo-location', () => ({
+	hasServicesEnabledAsync: jest.fn(),
+	getForegroundPermissionsAsync: jest.fn(),
+	requestForegroundPermissionsAsync: jest.fn(),
+	getCurrentPositionAsync: jest.fn(),
+	Accuracy: { Balanced: 3, High: 4 }
+}));
 
 jest.mock('~/lib/database/services/Subscription', () => ({
 	getSubscriptionByRoomId: jest.fn()

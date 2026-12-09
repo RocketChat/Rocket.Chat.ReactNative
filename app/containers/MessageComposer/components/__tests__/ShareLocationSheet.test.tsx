@@ -10,17 +10,13 @@ import { updateSettings } from '~/actions/settings';
 import { selectServerSuccess } from '~/actions/server';
 import { sendMessage } from '~/lib/methods/sendMessage';
 
-jest.mock(
-	'expo-location',
-	() => ({
-		hasServicesEnabledAsync: jest.fn(),
-		getForegroundPermissionsAsync: jest.fn(),
-		requestForegroundPermissionsAsync: jest.fn(),
-		getCurrentPositionAsync: jest.fn(),
-		Accuracy: { Balanced: 3, High: 4 }
-	}),
-	{ virtual: true }
-);
+jest.mock('expo-location', () => ({
+	hasServicesEnabledAsync: jest.fn(),
+	getForegroundPermissionsAsync: jest.fn(),
+	requestForegroundPermissionsAsync: jest.fn(),
+	getCurrentPositionAsync: jest.fn(),
+	Accuracy: { Balanced: 3, High: 4 }
+}));
 jest.mock('~/lib/methods/sendMessage', () => ({
 	sendMessage: jest.fn(() => Promise.resolve())
 }));
