@@ -2,6 +2,7 @@ package chat.rocket.reactnative.voip
 
 import android.app.Activity
 import chat.rocket.reactnative.BuildConfig
+import android.app.KeyguardManager
 import java.util.concurrent.atomic.AtomicBoolean
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -60,6 +61,12 @@ class IncomingCallActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Samsung/Xiaomi fix: Request keyguard dismissal BEFORE setting content view
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            val keyguardManager = getSystemService(Context.KEYGUARD_SERVICE) as KeyguardManager
+            keyguardManager.requestDismissKeyguard(this, null)
+        }
 
         // Android 14+ fix: Must call programmatically (XML attributes ignored)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
