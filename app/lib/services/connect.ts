@@ -491,8 +491,7 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 	}
 }
 
-const isHiddenCustomService = ({ custom, showButton }: Pick<IServices, 'custom' | 'showButton'>) =>
-	custom && showButton === false;
+const isHiddenCustomService = ({ custom, showButton }: IServices) => custom && showButton === false;
 
 function determineAuthType(services: Pick<IServices, 'name' | 'custom' | 'service'>) {
 	const { name, custom, service } = services;

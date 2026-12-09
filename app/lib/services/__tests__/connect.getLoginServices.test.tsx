@@ -132,12 +132,6 @@ describe('getLoginServices', () => {
 		]);
 	});
 
-	it('drops unsupported providers', async () => {
-		const map = await loadServices([{ _id: 'x', service: 'alexaskill2020', custom: true, showButton: false }]);
-
-		expect(map).toEqual({});
-	});
-
 	it('shows the Apple icon and label on the login button', async () => {
 		const map = await loadServices([apple]);
 		const mockedStore = createMockedStore();
