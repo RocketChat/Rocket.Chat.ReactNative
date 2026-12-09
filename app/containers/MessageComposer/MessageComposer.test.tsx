@@ -28,6 +28,7 @@ import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { RECORDING_SETTINGS } from '~/lib/constants/audio';
 import { useBackHandler } from '@react-native-community/hooks';
+import { Alert } from 'react-native';
 
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
@@ -976,6 +977,34 @@ describe('MessageComposer', () => {
 
 				expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
 			});
+		});
+
+		test('explains a file the workspace refuses and keeps the composer as it was, sending nothing', async () => {
+			const alert = jest.spyOn(Alert, 'alert');
+			const tooLargeVideo = {
+				filename: 'video.mp4',
+				size: 150 * 1024 * 1024,
+				mime: 'video/mp4',
+				path: 'file:///tmp/video.mp4',
+				canUpload: false,
+				error: 'error-file-too-large'
+			} as IShareAttachment;
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			render(
+				<Render forwardedRef={composerRef}>
+					<AttachmentSeeder attachments={[attachment, tooLargeVideo]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-1');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+
+			expect(alert).toHaveBeenCalledWith('File upload error', 'File is too large');
+			expect(sendFileMessage).not.toHaveBeenCalled();
+			expect(composerRef.current?.getText()).toBe('caption');
+			expect(screen.getByTestId('message-composer-attachment-0')).toBeOnTheScreen();
+			expect(screen.getByTestId('message-composer-attachment-1')).toBeOnTheScreen();
+			alert.mockRestore();
 		});
 
 		test('clears the composer when the upload fails, leaving retry to the failed upload', async () => {

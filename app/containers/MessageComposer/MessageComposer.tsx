@@ -25,6 +25,7 @@ import { withTriggerId } from '~/lib/apps/actions';
 import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { prepareQuoteMessage } from './helpers/prepareQuoteMessage';
+import { alertRefusedAttachment } from './helpers/alertRefusedAttachment';
 import { insertEmojiAtCursor } from './helpers/insertEmojiAtCursor';
 import { lastGlyphLength } from './helpers/lastGlyphLength';
 import useShortnameToUnicode from '~/lib/hooks/useShortnameToUnicode';
@@ -107,6 +108,10 @@ export const MessageComposer = ({
 		const { action } = messageActionStore.getState();
 		const editingMessageId = action?.kind === 'edit' ? action.messageId : undefined;
 		const quotedMessageIds = action?.kind === 'quote' ? action.messageIds : [];
+
+		if (!sharing && !editingMessageId && alertRefusedAttachment(attachments)) {
+			return;
+		}
 
 		if (alsoSendThreadToChannel) {
 			setAlsoSendThreadToChannel(false);
