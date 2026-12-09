@@ -59,10 +59,14 @@ export class Upload {
 	public send(): Promise<unknown> {
 		return new Promise((resolve, reject) => {
 			this.xhr.onload = () => {
-				if (this.xhr.status >= 200 && this.xhr.status < 400) {
-					resolve(JSON.parse(this.xhr.responseText));
-				} else {
+				if (this.xhr.status < 200 || this.xhr.status >= 400) {
 					reject(new Error(`Error: ${this.xhr.statusText}`));
+					return;
+				}
+				try {
+					resolve(JSON.parse(this.xhr.responseText));
+				} catch (error) {
+					reject(error);
 				}
 			};
 
@@ -70,10 +74,12 @@ export class Upload {
 				reject(new Error('Network Error'));
 			};
 
+			this.xhr.ontimeout = () => {
+				reject(new Error('Upload Timed Out'));
+			};
+
 			this.xhr.onabort = () => {
-				if (this.isCancelled) {
-					reject(new Error('Upload Cancelled'));
-				}
+				reject(new Error(this.isCancelled ? 'Upload Cancelled' : 'Upload Aborted'));
 			};
 
 			this.xhr.send(this.formData);
