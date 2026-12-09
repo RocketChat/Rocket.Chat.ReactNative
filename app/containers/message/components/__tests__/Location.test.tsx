@@ -27,7 +27,9 @@ const KEY = 'AIza-key-1';
 // GeoJSON order: [longitude, latitude]
 const VALID = { type: 'Point', coordinates: [10.5, 20.25] };
 
-const makeStore = ({ key = KEY as string | undefined, enabled = true as boolean | undefined } = {}) => {
+const makeStore = (options: { key?: string; enabled?: boolean } = {}) => {
+	const key = 'key' in options ? options.key : KEY;
+	const enabled = options.enabled ?? true;
 	const store = createMockedStore();
 	store.dispatch(selectServerSuccess({ server: SERVER, version: '', name: '' }));
 	store.dispatch(updateSettings('MapView_Enabled', enabled as boolean));

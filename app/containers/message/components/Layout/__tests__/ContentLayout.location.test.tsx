@@ -60,7 +60,8 @@ const textsInOrder = (): string[] => {
 			return;
 		}
 		if (node.type === 'Text') {
-			out.push(node.children.flat().join(''));
+			const text = node.children.flat().join('');
+			if (/[\p{L}\p{N}]/u.test(text)) out.push(text);
 			return;
 		}
 		walk(node.children);

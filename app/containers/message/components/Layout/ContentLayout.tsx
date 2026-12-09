@@ -1,6 +1,7 @@
 import Content from '../Content';
 import Attachments from '../Attachments';
 import Urls from '../Urls';
+import { Location } from '../Location';
 import { useAttachments } from '~/containers/message/stores/MessageStore';
 
 export const ContentLayout = () => {
@@ -12,6 +13,7 @@ export const ContentLayout = () => {
 			<Content />
 			<Attachments attachments={attachments} />
 			<Urls />
+			<Location />
 		</>
 	);
 };

@@ -949,6 +949,8 @@ exports[`Story Snapshots: GIF should match snapshot 1`] = `
 </View>
 `;
 
+exports[`Story Snapshots: InvalidCoordinates should match snapshot 1`] = `null`;
+
 exports[`Story Snapshots: Item should match snapshot 1`] = `
 <View
   style={
@@ -3622,6 +3624,94 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
 </View>
 `;
 
+exports[`Story Snapshots: OriginCoordinates should match snapshot 1`] = `
+<View
+  accessibilityLabel="Shared location"
+  accessibilityRole="link"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "overflow": "hidden",
+      },
+      {
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <ViewManagerAdapter_ExpoImage
+    aspectRatio={1.6666666666666667}
+    containerViewRef={{"current":"Object"}}
+    contentFit="cover"
+    contentPosition={
+      {
+        "left": "50%",
+        "top": "50%",
+      }
+    }
+    nativeViewRef={{"current":"NativeComponent"}}
+    onError={[Function]}
+    onLoad={[Function]}
+    onLoadStart={[Function]}
+    onProgress={[Function]}
+    placeholder={[]}
+    sfEffect={null}
+    source={
+      [
+        {
+          "headers": {
+            "Referer": "https://open.rocket.chat/",
+          },
+          "uri": "https://maps.googleapis.com/maps/api/staticmap?center=0,0&zoom=15&size=1x1&scale=2&markers=color:red%7C0,0&key=STORY-KEY",
+        },
+      ]
+    }
+    style={
+      {
+        "aspectRatio": 1.6666666666666667,
+        "width": "100%",
+      }
+    }
+    svgVariables={null}
+    symbolSize={null}
+    symbolWeight={null}
+    transition={null}
+    width="100%"
+  />
+</View>
+`;
+
 exports[`Story Snapshots: Pinned should match snapshot 1`] = `
 <Text
   allowFontScaling={false}
@@ -5713,5 +5803,200 @@ exports[`Story Snapshots: WithAltTextOldServer should match snapshot 1`] = `
       }
     }
   />
+</View>
+`;
+
+exports[`Story Snapshots: WithKey should match snapshot 1`] = `
+<View
+  accessibilityLabel="Shared location"
+  accessibilityRole="link"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "overflow": "hidden",
+      },
+      {
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <ViewManagerAdapter_ExpoImage
+    aspectRatio={1.6666666666666667}
+    containerViewRef={{"current":"Object"}}
+    contentFit="cover"
+    contentPosition={
+      {
+        "left": "50%",
+        "top": "50%",
+      }
+    }
+    nativeViewRef={{"current":"NativeComponent"}}
+    onError={[Function]}
+    onLoad={[Function]}
+    onLoadStart={[Function]}
+    onProgress={[Function]}
+    placeholder={[]}
+    sfEffect={null}
+    source={
+      [
+        {
+          "headers": {
+            "Referer": "https://open.rocket.chat/",
+          },
+          "uri": "https://maps.googleapis.com/maps/api/staticmap?center=20.25,10.5&zoom=15&size=1x1&scale=2&markers=color:red%7C20.25,10.5&key=STORY-KEY",
+        },
+      ]
+    }
+    style={
+      {
+        "aspectRatio": 1.6666666666666667,
+        "width": "100%",
+      }
+    }
+    svgVariables={null}
+    symbolSize={null}
+    symbolWeight={null}
+    transition={null}
+    width="100%"
+  />
+</View>
+`;
+
+exports[`Story Snapshots: WithoutKey should match snapshot 1`] = `
+<View
+  accessibilityLabel="Shared location"
+  accessibilityRole="link"
+  accessibilityState={
+    {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    }
+  }
+  accessibilityValue={
+    {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    }
+  }
+  accessible={true}
+  collapsable={false}
+  focusable={true}
+  onBlur={[Function]}
+  onClick={[Function]}
+  onFocus={[Function]}
+  onResponderGrant={[Function]}
+  onResponderMove={[Function]}
+  onResponderRelease={[Function]}
+  onResponderTerminate={[Function]}
+  onResponderTerminationRequest={[Function]}
+  onStartShouldSetResponder={[Function]}
+  style={
+    [
+      {
+        "borderRadius": 4,
+        "borderWidth": 1,
+        "overflow": "hidden",
+      },
+      {
+        "borderColor": "#CBCED1",
+      },
+    ]
+  }
+>
+  <View
+    style={
+      {
+        "alignItems": "center",
+        "flexDirection": "row",
+        "gap": 8,
+        "padding": 12,
+      }
+    }
+  >
+    <Text
+      allowFontScaling={false}
+      selectable={false}
+      style={
+        [
+          {
+            "color": "#095AD2",
+            "fontSize": 20,
+          },
+          [
+            {
+              "lineHeight": 20,
+            },
+            undefined,
+          ],
+          {
+            "fontFamily": "custom",
+            "fontStyle": "normal",
+            "fontWeight": "normal",
+          },
+          {},
+        ]
+      }
+    >
+      
+    </Text>
+    <Text
+      style={
+        [
+          {
+            "backgroundColor": "transparent",
+            "fontFamily": "Inter",
+            "fontSize": 16,
+            "fontVariant": [
+              "tabular-nums",
+            ],
+            "fontWeight": "500",
+            "textAlign": "left",
+          },
+          {
+            "color": "#095AD2",
+          },
+        ]
+      }
+    >
+      View location
+    </Text>
+  </View>
 </View>
 `;

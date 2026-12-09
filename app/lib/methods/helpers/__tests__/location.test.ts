@@ -226,6 +226,7 @@ describe('openLocationInMaps', () => {
 
 	beforeEach(() => {
 		openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
+		openURL.mockClear();
 	});
 
 	afterEach(() => {

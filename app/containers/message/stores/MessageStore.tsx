@@ -177,6 +177,8 @@ export const useReactions = (): TAnyMessageModel['reactions'] => useMessageField
 
 export const useUrls = (): TAnyMessageModel['urls'] => useMessageField(item => item.urls);
 
+export const useLocation = (): TAnyMessageModel['location'] => useMessageField(item => item.location);
+
 export const useBlocks = (): Pick<TAnyMessageModel, 'blocks' | 'id'> =>
 	useMessageStore(useShallow(s => ({ blocks: s.item.blocks, id: s.item.id })));
 
