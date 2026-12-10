@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import { runOnUISync } from 'react-native-worklets';
 
 import { useActionSheet } from '../ActionSheet/Provider';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
@@ -11,6 +12,7 @@ import { getRoomActionsOptions } from './getRoomActionsOptions';
 import { isInviteSubscription } from '~/lib/methods/isInviteSubscription';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
 import { useRoomSnapshot } from './hooks/useRoomSnapshot';
+import { closeOpenSwipeItem } from './utils/openSwipeItem';
 import MoveToCategorySheet from '../MoveToCategorySheet';
 import { useIsCustomCategoriesAvailable } from '~/views/RoomsListView/hooks/useSidebarCategories';
 
@@ -19,7 +21,7 @@ const RoomItemContainer = memo(
 		item,
 		id,
 		onPress,
-		onLongPress,
+		onShowActions,
 		width,
 		isFocused,
 		showLastMessage,
@@ -58,15 +60,10 @@ const RoomItemContainer = memo(
 		const canMoveToCategory = isCustomCategoriesAvailable && room.t !== 'l';
 		const onMoveToCategoryPress = canMoveToCategory ? showMoveToCategory : undefined;
 
-		const handleOnLongPress = async () => {
-			if (onLongPress) {
-				onLongPress(item);
-				return;
-			}
-			const isScreenReaderEnabled = await AccessibilityInfo.isScreenReaderEnabled();
-			const hasExternalKeyboard = isExternalKeyboardConnected();
-
-			if (item.separator || !swipeEnabled || (!isScreenReaderEnabled && !hasExternalKeyboard)) {
+		const showRoomActions = () => {
+			runOnUISync(closeOpenSwipeItem);
+			if (onShowActions) {
+				onShowActions(item);
 				return;
 			}
 			let isMoveToCategoryPicked = false;
@@ -90,6 +87,14 @@ const RoomItemContainer = memo(
 			});
 		};
 
+		const handleOnLongPress = async () => {
+			if (onShowActions || isExternalKeyboardConnected() || (await AccessibilityInfo.isScreenReaderEnabled())) {
+				showRoomActions();
+			}
+		};
+
+		const onShowRoomActions = onShowActions || swipeEnabled ? showRoomActions : undefined;
+
 		return (
 			<RoomItem
 				name={name}
@@ -98,7 +103,8 @@ const RoomItemContainer = memo(
 				isInvited={isInvited}
 				isRead={isRead}
 				onPress={handleOnPress}
-				onLongPress={handleOnLongPress}
+				onLongPress={onShowRoomActions && handleOnLongPress}
+				onShowActions={onShowRoomActions}
 				onMoveToCategoryPress={onMoveToCategoryPress}
 				date={date}
 				accessibilityDate={accessibilityDate}
