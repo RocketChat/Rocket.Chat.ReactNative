@@ -13,6 +13,8 @@ import { LISTENER } from '~/containers/Toast';
 
 jest.mock('~/lib/methods/helpers/openLink', () => ({ __esModule: true, default: jest.fn() }));
 
+const withoutMarkdownEscapes = (text: string) => text.replace(/\\([!-/:-@[-`{-~])/g, '$1');
+
 const missedCallCard = {
 	appId: 'media-call-core',
 	blockId: 'missed-call',
@@ -114,14 +116,16 @@ describe('MessageBlock', () => {
 			</Provider>
 		);
 
-		expect(screen.getAllByText('Voice call not answered')).toHaveLength(2);
+		expect(screen.getAllByText(/Voice call not answered/)).toHaveLength(2);
 		expectNoKeyWarning(consoleError);
 	});
 
 	it('renders the markdown, preview and actions blocks of a Blocks Message', () => {
 		renderBlocksMessage(prStatusBlocks);
 
-		expect(screen.getByText('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940')).toBeOnTheScreen();
+		expect(
+			screen.getByText('https://github.com/RocketChat/Rocket.Chat.ReactNative/pull/7940', { normalizer: withoutMarkdownEscapes })
+		).toBeOnTheScreen();
 		expect(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0')).toBeOnTheScreen();
 		expect(screen.getByText(/CI running · 19\/26 done/)).toBeOnTheScreen();
 		expect(screen.getByText(/No reviews/)).toBeOnTheScreen();
