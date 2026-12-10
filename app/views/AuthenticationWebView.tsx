@@ -15,7 +15,8 @@ import { loginOAuthOrSso } from '../lib/services/connect';
 import { type OutsideModalParamList } from '../stacks/types';
 import { type TMethods } from '../lib/methods/helpers/fetch';
 import { fetchForWorkspace } from '../lib/methods/serverBasicAuth';
-import { parseSamlOrCasRedirect } from '../lib/methods/helpers/parseSamlOrCasRedirect';
+import { parseSamlRedirect } from '../lib/methods/helpers/parseSamlRedirect';
+import { casCallbackScript, getCasCredentialToken } from '../lib/methods/helpers/casLogin';
 
 // iframe uses a postMessage to send the token to the client
 // We'll handle this sending the token to the hash of the window.location
@@ -109,17 +110,21 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		{ leading: true }
 	);
 
-	const handleSamlOrCasRedirect = (url: string): boolean => {
-		const result = parseSamlOrCasRedirect(url, authType, ssoToken);
+	const handleSamlRedirect = (url: string): boolean => {
+		const result = parseSamlRedirect(url, authType);
 		if (!result) return false;
 		if (redirectHandledRef.current) return true;
 		redirectHandledRef.current = true;
-		if (result.kind === 'saml') {
-			login(result.payload);
-		} else {
-			debouncedLogin(result.payload);
-		}
+		login(result.payload);
 		return true;
+	};
+
+	const onCasMessage = ({ url: pageUrl, data }: WebViewMessage) => {
+		if (!ssoToken) return;
+		const credentialToken = getCasCredentialToken({ pageUrl, data, server, ssoToken });
+		if (!credentialToken || redirectHandledRef.current) return;
+		redirectHandledRef.current = true;
+		login({ cas: { credentialToken } });
 	};
 
 	const onNavigationStateChange = (webViewState: WebViewNavigation | WebViewMessage) => {
@@ -128,8 +133,11 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		if (SSO_AUTH_TYPES.includes(authType)) {
 			setHeaderTitle(getHostOrUrl(url));
 		}
-		if (authType === 'saml' || authType === 'cas') {
-			handleSamlOrCasRedirect(url);
+		if (authType === 'saml') {
+			handleSamlRedirect(url);
+			return;
+		}
+		if (authType === 'cas') {
 			return;
 		}
 
@@ -159,7 +167,11 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		}
 	};
 
-	const isIframe = authType === 'iframe';
+	const getInjectedJavaScript = () => {
+		if (authType === 'iframe') return injectedJavaScript;
+		if (authType === 'cas') return casCallbackScript;
+		return undefined;
+	};
 
 	useLayoutEffect(() => {
 		const urlTitle = headerTitle || parse(url, true).host;
@@ -178,15 +190,15 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 				source={{ uri: url }}
 				userAgent={userAgent}
 				// https://github.com/react-native-community/react-native-webview/issues/24#issuecomment-540130141
-				onMessage={({ nativeEvent }) => onNavigationStateChange(nativeEvent)}
+				onMessage={({ nativeEvent }) => (authType === 'cas' ? onCasMessage(nativeEvent) : onNavigationStateChange(nativeEvent))}
 				onNavigationStateChange={onNavigationStateChange}
 				onShouldStartLoadWithRequest={req => {
 					if (authType === 'saml') {
-						return !handleSamlOrCasRedirect(req.url);
+						return !handleSamlRedirect(req.url);
 					}
 					return true;
 				}}
-				injectedJavaScript={isIframe ? injectedJavaScript : undefined}
+				injectedJavaScript={getInjectedJavaScript()}
 				onLoadStart={() => setLoading(true)}
 				onLoadEnd={() => setLoading(false)}
 				incognito
