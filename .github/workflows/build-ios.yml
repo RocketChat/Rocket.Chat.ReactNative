@@ -141,9 +141,11 @@ jobs:
     runs-on: macos-26
     permissions:
       contents: read
-      pull-requests: write
     needs: [build-ios]
     if: ${{ always() && needs.build-ios.result == 'success' }}
+    outputs:
+      VERSION_NAME: ${{ steps.upload.outputs.VERSION_NAME }}
+      BUILD_VERSION: ${{ steps.upload.outputs.BUILD_VERSION }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -175,13 +177,6 @@ jobs:
               name: ios-build-info-plist
               path: ios/RocketChatRN/
 
-          - name: Download changelog
-            if: ${{ inputs.trigger == 'develop' || inputs.trigger == 'pr' }}
-            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-            with:
-              name: release-changelog
-              path: .
-
           - name: Restore Pod Cache
             uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
             with:
@@ -199,9 +194,9 @@ jobs:
               bundler-cache: true
 
       - name: Upload iOS
+        id: upload
         uses: ./.github/actions/upload-ios
         with:
-          trigger: ${{ inputs.trigger }}
           MATCH_KEYCHAIN_NAME: ${{ secrets.MATCH_KEYCHAIN_NAME }}
           MATCH_KEYCHAIN_PASSWORD: ${{ secrets.MATCH_KEYCHAIN_PASSWORD }}
           MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
@@ -209,4 +204,41 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           FASTLANE_REPO_PAT: ${{ secrets.FASTLANE_REPO_PAT }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+
+  distribute-ios:
+    name: Distribute
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    needs: [upload-ios]
+    if: ${{ always() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || inputs.trigger == 'pr') }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - parallel:
+          - name: Download changelog
+            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+            with:
+              name: release-changelog
+              path: .
+
+          - name: Set up Ruby
+            uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
+            with:
+              ruby-version: 2.7.7
+              rubygems: 3.4.22
+              bundler: 2.4.22
+              bundler-cache: true
+
+      - name: Distribute iOS
+        uses: ./.github/actions/distribute-ios
+        with:
+          trigger: ${{ inputs.trigger }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          VERSION_NAME: ${{ needs.upload-ios.outputs.VERSION_NAME }}
+          BUILD_VERSION: ${{ needs.upload-ios.outputs.BUILD_VERSION }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,57 @@
+name: 'Distribute iOS'
+description: 'Waits for App Store Connect to process an uploaded build, then sets its TestFlight changelog and distributes it'
+inputs:
+  APP_STORE_CONNECT_API_KEY_ID:
+    description: 'App Store Connect API Key ID'
+    required: true
+  APP_STORE_CONNECT_API_KEY_ISSUER_ID:
+    description: 'App Store Connect API Key Issuer ID'
+    required: true
+  APP_STORE_CONNECT_API_KEY_BASE64:
+    description: 'Base64 encoded App Store Connect API Key'
+    required: true
+  VERSION_NAME:
+    description: 'CFBundleShortVersionString of the uploaded build'
+    required: true
+  BUILD_VERSION:
+    description: 'CFBundleVersion of the uploaded build'
+    required: true
+  GITHUB_TOKEN:
+    description: 'GitHub token for commenting'
+    required: true
+  trigger:
+    description: 'Trigger for build'
+    required: false
+    default: pr
+
+runs:
+  using: "composite"
+  steps:
+    - name: Decode p8
+      run: |
+        echo ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }} | base64 --decode > ./ios/fastlane/app_store_connect_api_key.p8
+      shell: bash
+
+    - name: Fastlane Distribute on TestFlight
+      working-directory: ios
+      run: bundle exec fastlane ios distribute
+      env:
+        APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
+        APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+        VERSION_NAME: ${{ inputs.VERSION_NAME }}
+        BUILD_VERSION: ${{ inputs.BUILD_VERSION }}
+        TRIGGER: ${{ inputs.trigger }}
+      shell: bash
+
+    - name: Comment on PR with TestFlight Info
+      if: ${{ inputs.trigger == 'pr' }}
+      env:
+        GH_TOKEN: ${{ inputs.GITHUB_TOKEN }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        VERSION_NAME: ${{ inputs.VERSION_NAME }}
+        BUILD_VERSION: ${{ inputs.BUILD_VERSION }}
+      run: |
+        message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
+
+        gh pr comment "$PR_NUMBER" --body "$message"
+      shell: bash

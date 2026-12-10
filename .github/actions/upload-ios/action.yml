@@ -22,13 +22,13 @@ inputs:
   APP_STORE_CONNECT_API_KEY_BASE64:
     description: 'Base64 encoded App Store Connect API Key'
     required: true
-  GITHUB_TOKEN:
-    description: 'GitHub token for commenting'
-    required: true
-  trigger:
-    description: 'Trigger for build'
-    required: false
-    default: pr
+outputs:
+  VERSION_NAME:
+    description: 'CFBundleShortVersionString of the uploaded build'
+    value: ${{ steps.extract_ios_version.outputs.VERSION_NAME }}
+  BUILD_VERSION:
+    description: 'CFBundleVersion of the uploaded build'
+    value: ${{ steps.extract_ios_version.outputs.BUILD_VERSION }}
 
 runs:
   using: "composite"
@@ -55,7 +55,6 @@ runs:
         APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
         APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
         FASTLANE_REPO_PAT: ${{ inputs.FASTLANE_REPO_PAT }}
-        TRIGGER: ${{ inputs.trigger }}
       shell: bash
 
     - name: Extract version info from Info.plist
@@ -66,17 +65,6 @@ runs:
         version_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plist")
         build_version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$plist")
 
-        echo "VERSION_NAME=$version_name" >> $GITHUB_ENV
-        echo "BUILD_VERSION=$build_version" >> $GITHUB_ENV
-      shell: bash
-
-    - name: Comment on PR with TestFlight Info
-      if: ${{ inputs.trigger == 'pr' }}
-      env:
-        GH_TOKEN: ${{ inputs.GITHUB_TOKEN }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-      run: |
-        message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
-
-        gh pr comment "$PR_NUMBER" --body "$message"
+        echo "VERSION_NAME=$version_name" >> "$GITHUB_OUTPUT"
+        echo "BUILD_VERSION=$build_version" >> "$GITHUB_OUTPUT"
       shell: bash

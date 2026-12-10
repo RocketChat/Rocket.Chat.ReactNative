@@ -21,7 +21,15 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 [bundle exec] fastlane ios beta
 ```
 
-Submit a new Beta Build to Apple TestFlight
+Upload a new Beta Build to Apple TestFlight without waiting for App Store Connect processing
+
+### ios distribute
+
+```sh
+[bundle exec] fastlane ios distribute
+```
+
+Wait for App Store Connect to process an uploaded build, then set its changelog and distribute it
 
 ### ios build
 
