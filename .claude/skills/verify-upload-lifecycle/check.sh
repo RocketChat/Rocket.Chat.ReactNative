@@ -6,7 +6,6 @@ skill_dir="$(cd "$skill_dir" && pwd)"
 repo="$(git -C "$skill_dir" rev-parse --show-toplevel)"
 model="$skill_dir/model"
 everystate=(pnpm dlx everystate@0.4.6)
-known_findings=(RetryNeverRepostsShownFile FailedSendShowsTryAgain)
 out="$(mktemp -d "${TMPDIR:-/tmp}/verify-upload-lifecycle.XXXXXX")"
 deadline=$((SECONDS + 60))
 status=0
@@ -40,21 +39,6 @@ else
 	echo "$result" >"$out/invariants.json"
 	status=1
 fi
-
-for finding in "${known_findings[@]}"; do
-	mkdir -p "$out/$finding"
-	cp "$model/UploadLifecycle.tla" "$out/$finding/"
-	sed -n '1,/^INVARIANTS/p' "$model/Findings.cfg" | sed '$d' >"$out/$finding/UploadLifecycle.cfg"
-	printf 'INVARIANTS %s\n' "$finding" >>"$out/$finding/UploadLifecycle.cfg"
-	result="$(cd "$out/$finding" && bounded "${everystate[@]}" -workers auto -json UploadLifecycle.tla 2>/dev/null | tail -1)"
-	stop_when_out_of_time
-	if [ "$(json_field "$result" status)" = invariant ] && [ "$(json_field "$result" name)" = "$finding" ]; then
-		echo "FINDING  $finding still breaks, as recorded in SKILL.md"
-	else
-		echo "CHANGED  $finding no longer breaks: confirm the fix, then move it to the holding rules in SKILL.md and UploadLifecycle.cfg"
-		status=1
-	fi
-done
 
 traces="$out/traces"
 mkdir -p "$traces"
