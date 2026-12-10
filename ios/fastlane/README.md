@@ -23,6 +23,14 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 Upload a new Beta Build to Apple TestFlight without waiting for App Store Connect processing
 
+### ios upload_symbols
+
+```sh
+[bundle exec] fastlane ios upload_symbols
+```
+
+Upload the dSYMs of the uploaded build to Crashlytics and Bugsnag
+
 ### ios distribute
 
 ```sh

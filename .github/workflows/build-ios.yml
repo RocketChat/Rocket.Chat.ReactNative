@@ -146,6 +146,7 @@ jobs:
     outputs:
       VERSION_NAME: ${{ steps.upload.outputs.VERSION_NAME }}
       BUILD_VERSION: ${{ steps.upload.outputs.BUILD_VERSION }}
+      RUN_ATTEMPT: ${{ github.run_attempt }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -242,4 +243,5 @@ jobs:
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           VERSION_NAME: ${{ needs.upload-ios.outputs.VERSION_NAME }}
           BUILD_VERSION: ${{ needs.upload-ios.outputs.BUILD_VERSION }}
+          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

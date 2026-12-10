@@ -68,3 +68,12 @@ runs:
         echo "VERSION_NAME=$version_name" >> "$GITHUB_OUTPUT"
         echo "BUILD_VERSION=$build_version" >> "$GITHUB_OUTPUT"
       shell: bash
+
+    - name: Fastlane Upload dSYMs
+      continue-on-error: true
+      working-directory: ios
+      run: bundle exec fastlane ios upload_symbols
+      env:
+        MATCH_KEYCHAIN_NAME: ${{ inputs.MATCH_KEYCHAIN_NAME }}
+        MATCH_KEYCHAIN_PASSWORD: ${{ inputs.MATCH_KEYCHAIN_PASSWORD }}
+      shell: bash

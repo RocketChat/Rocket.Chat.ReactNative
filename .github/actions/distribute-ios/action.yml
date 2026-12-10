@@ -16,6 +16,10 @@ inputs:
   BUILD_VERSION:
     description: 'CFBundleVersion of the uploaded build'
     required: true
+  REJECT_BUILD_WAITING_FOR_REVIEW:
+    description: 'Expire the build of the same version waiting for beta review; true only when this run attempt uploaded the build'
+    required: false
+    default: 'false'
   GITHUB_TOKEN:
     description: 'GitHub token for commenting'
     required: true
@@ -41,6 +45,7 @@ runs:
         VERSION_NAME: ${{ inputs.VERSION_NAME }}
         BUILD_VERSION: ${{ inputs.BUILD_VERSION }}
         TRIGGER: ${{ inputs.trigger }}
+        REJECT_BUILD_WAITING_FOR_REVIEW: ${{ inputs.REJECT_BUILD_WAITING_FOR_REVIEW }}
       shell: bash
 
     - name: Comment on PR with TestFlight Info

@@ -33,10 +33,6 @@ platform :ios do
     content.length > 4000 ? content[0, 3997] + "..." : content
   end
 
-  def first_distribution_attempt?
-    ENV.fetch("GITHUB_RUN_ATTEMPT", "1") == "1"
-  end
-
   before_all do |lane|
     next if lane == :distribute
 
@@ -59,6 +55,10 @@ platform :ios do
       app_identifier: 'chat.rocket.ios',
       skip_waiting_for_build_processing: true
     )
+  end
+
+  desc "Upload the dSYMs of the uploaded build to Crashlytics and Bugsnag"
+  lane :upload_symbols do
     upload_symbols_to_crashlytics(dsym_path: "Rocket.Chat.app.dSYM.zip")
     upload_symbols_to_bugsnag(
       config_file: "RocketChatRN/Info.plist",
@@ -78,13 +78,13 @@ platform :ios do
         app_version: ENV.fetch("VERSION_NAME"),
         build_number: ENV.fetch("BUILD_VERSION"),
         changelog: release_changelog,
-        reject_build_waiting_for_review: first_distribution_attempt?,
     }
 
     if ENV["TRIGGER"] == "develop"
         pilot_options[:distribute_external] = true
         pilot_options[:notify_external_testers] = true
         pilot_options[:groups] = ["External Testers"]
+        pilot_options[:reject_build_waiting_for_review] = ENV["REJECT_BUILD_WAITING_FOR_REVIEW"] == "true"
     end
 
     pilot(pilot_options)
