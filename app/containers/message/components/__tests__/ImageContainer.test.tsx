@@ -20,7 +20,6 @@ jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
 	useMediaAutoDownload: jest.fn(() => ({
 		status: 'downloaded',
 		onPress: jest.fn(),
-		url: 'https://open.rocket.chat/image.png',
 		fileUri: 'file:///local/image.png',
 		isEncrypted: false
 	}))

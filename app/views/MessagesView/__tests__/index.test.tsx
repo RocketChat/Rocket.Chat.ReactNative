@@ -59,22 +59,21 @@ jest.mock('~/lib/encryption', () => ({
 jest.mock('~/containers/message', () => {
 	const { Text: RNText } = require('react-native');
 	const { createElement } = require('react');
-	return (props: any) => {
-		const { item } = props;
-		const encrypted = item.t === 'e2e' && item.e2e !== 'done';
-		return createElement(
-			RNText,
-			{ testID: encrypted ? 'message-encrypted' : `message-${item._id}` },
-			encrypted ? 'Encrypted_message' : item.msg
-		);
-	};
+	return ({ item }: any) => createElement(RNText, null, item.msg);
 });
 
 const mockedDecryptMessages = Encryption.decryptMessages as jest.Mock;
 const mockedGetPinned = getPinnedMessages as jest.Mock;
 const mockedGetMessages = getMessages as jest.Mock;
 
-const enc = (id: string) => ({ _id: id, rid: 'rid', t: 'e2e', e2e: 'pending', msg: `CIPHER-${id}`, ts: '2024-01-01' });
+const encryptedMessage = (id: string) => ({
+	_id: id,
+	rid: 'rid',
+	t: 'e2e',
+	e2e: 'pending',
+	msg: `CIPHER-${id}`,
+	ts: '2024-01-01'
+});
 
 const renderView = (name: string) =>
 	render(
@@ -98,28 +97,15 @@ describe('MessagesView encrypted messages', () => {
 		['Pinned', mockedGetPinned],
 		['Starred', mockedGetMessages],
 		['Mentions', mockedGetMessages]
-	])('%s decrypts REST messages before rendering them', async (name, fetchMock) => {
-		fetchMock.mockResolvedValue({ success: true, messages: [enc('m1')], total: 1 });
-		const { findByText, queryByTestId } = renderView(name);
-
-		expect(await findByText('clear-m1')).toBeTruthy();
-		expect(queryByTestId('message-encrypted')).toBeNull();
-		expect(mockedDecryptMessages).toHaveBeenCalledTimes(1);
-		expect(mockedDecryptMessages.mock.calls[0][0]).toEqual([expect.objectContaining({ _id: 'm1', msg: 'CIPHER-m1' })]);
-	});
-
-	it.each([
-		['Pinned', mockedGetPinned],
-		['Starred', mockedGetMessages],
-		['Mentions', mockedGetMessages]
-	])('%s decrypts the second page, fetched at offset 50, and stops at the total', async (name, fetchMock) => {
-		const page1 = Array.from({ length: 50 }, (_, i) => enc(`p1-${i}`));
+	])('%s decrypts each page, fetches the second at offset 50, and stops at the total', async (name, fetchMock) => {
+		const page1 = Array.from({ length: 50 }, (_, i) => encryptedMessage(`p1-${i}`));
 		fetchMock
 			.mockResolvedValueOnce({ success: true, messages: page1, total: 51 })
-			.mockResolvedValueOnce({ success: true, messages: [enc('p2-0')], total: 51 });
+			.mockResolvedValueOnce({ success: true, messages: [encryptedMessage('p2-0')], total: 51 });
 
 		const view = renderView(name);
 		await view.findByText('clear-p1-0');
+		expect(mockedDecryptMessages.mock.calls[0][0][0]).toEqual(expect.objectContaining({ _id: 'p1-0', msg: 'CIPHER-p1-0' }));
 		const list = () => view.UNSAFE_getByType(FlatList);
 
 		await act(async () => {
