@@ -809,6 +809,40 @@ describe('MessageComposer', () => {
 			expect(onRemoveQuoteMessage).toHaveBeenCalledWith('def');
 			expect(screen.toJSON()).toMatchSnapshot();
 		});
+
+		test('Send a quoted message in a main room passes false for tshow', async () => {
+			const onSendMessage = jest.fn();
+			render(<Render context={{ onSendMessage }} action={{ kind: 'quote', messageIds: ['abc'] }} />);
+			await screen.findByTestId('composer-quote-abc');
+			await user.type(screen.getByTestId('message-composer-input'), 'reply');
+			await user.press(screen.getByTestId('message-composer-send'));
+			expect(onSendMessage).toHaveBeenCalledTimes(1);
+			expect(onSendMessage).toHaveBeenCalledWith(expect.stringContaining('reply'), false);
+		});
+
+		test('Send a quoted message in a thread with "Also send to channel" unchecked passes false', async () => {
+			const onSendMessage = jest.fn();
+			render(<Render context={{ tmid: 'tmid', onSendMessage }} action={{ kind: 'quote', messageIds: ['abc'] }} />);
+			await screen.findByTestId('composer-quote-abc');
+			await screen.findByTestId('send-to-channel-unchecked');
+			await user.type(screen.getByTestId('message-composer-input-thread'), 'thread reply');
+			await user.press(screen.getByTestId('message-composer-send'));
+			expect(onSendMessage).toHaveBeenCalledTimes(1);
+			expect(onSendMessage).toHaveBeenCalledWith(expect.stringContaining('thread reply'), false);
+		});
+
+		test('Send a quoted message in a thread with "Also send to channel" checked passes true and resets checkbox', async () => {
+			const onSendMessage = jest.fn();
+			render(<Render context={{ tmid: 'tmid', onSendMessage }} action={{ kind: 'quote', messageIds: ['abc', 'def'] }} />);
+			await screen.findByTestId('composer-quote-abc');
+			await user.press(screen.getByTestId('message-composer-send-to-channel'));
+			await screen.findByTestId('send-to-channel-checked');
+			await user.type(screen.getByTestId('message-composer-input-thread'), 'also in channel');
+			await user.press(screen.getByTestId('message-composer-send'));
+			expect(onSendMessage).toHaveBeenCalledTimes(1);
+			expect(onSendMessage).toHaveBeenCalledWith(expect.stringContaining('also in channel'), true);
+			await screen.findByTestId('send-to-channel-unchecked');
+		});
 	});
 
 	describe('Audio', () => {

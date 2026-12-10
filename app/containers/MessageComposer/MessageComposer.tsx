@@ -163,7 +163,7 @@ export const MessageComposer = ({
 
 		if (quotedMessageIds.length) {
 			const quoteMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);
-			onSendMessage?.(quoteMessage);
+			onSendMessage?.(quoteMessage, alsoSendThreadToChannel);
 			return;
 		}
 
