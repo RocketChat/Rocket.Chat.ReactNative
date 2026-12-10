@@ -24,7 +24,7 @@ const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, image
 		<Button accessibilityLabel={accessibilityLabel} onPress={onPress}>
 			<WidthAwareView>
 				<MessageImage
-					uri={status === 'downloaded' ? (currentFile.title_link ?? url) : url}
+					uri={status === 'downloaded' ? currentFile.title_link || url : url}
 					status={status}
 					encrypted={isEncrypted}
 					imagePreview={imagePreview}
