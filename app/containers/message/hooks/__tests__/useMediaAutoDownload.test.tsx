@@ -315,9 +315,17 @@ describe('useMediaAutoDownload', () => {
 		});
 
 		it('stays on the workspace url while an encrypted file is not downloaded', async () => {
-			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption } });
+			const { result } = renderMediaHook({ file: { image_url: URL, title_link: '/file-upload/x', e2e: 'pending', encryption } });
 			await flushMount();
 			expect(result.current.status).toBe('to-download');
+			expect(result.current.fileUri).toBe(result.current.url);
+		});
+
+		it('stays on the workspace url when the download returns no local file', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockDownloadMediaFile.mockResolvedValue('');
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
 			expect(result.current.fileUri).toBe(URL);
 		});
 	});

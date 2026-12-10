@@ -21,12 +21,14 @@ jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
 		status: 'downloaded',
 		onPress: jest.fn(),
 		url: 'https://open.rocket.chat/image.png',
+		fileUri: 'file:///local/image.png',
 		isEncrypted: false
 	}))
 }));
 
+const mockMessageImage = jest.fn((_props: { uri: string }) => null);
 jest.mock('../Attachments/Image/Image', () => ({
-	MessageImage: () => null
+	MessageImage: (props: { uri: string }) => mockMessageImage(props)
 }));
 
 const mockUseAltTextSupported = jest.fn();
@@ -86,5 +88,12 @@ describe('ImageContainer', () => {
 
 		expect(button.props.accessibilityLabel).toBe('Image without description');
 		expect(button.props.accessibilityRole).toBe('imagebutton');
+	});
+
+	it('renders the file uri from the download hook', () => {
+		mockUseAltTextSupported.mockReturnValue(true);
+		renderImageContainer();
+
+		expect(mockMessageImage).toHaveBeenLastCalledWith(expect.objectContaining({ uri: 'file:///local/image.png' }));
 	});
 });
