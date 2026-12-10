@@ -344,4 +344,24 @@ describe('upload lifecycle recorded for everystate conform', () => {
 		expect(isUploadActive(picked, rid)).toBe(false);
 		writeTrace('cancelled');
 	});
+
+	it('removed old row: Remove on a failed row while the same file is sent again leaves the new send running', async () => {
+		const first = startSend('A');
+		await flush();
+		answerUpload(null);
+		await first;
+		await flush();
+		const again = startSend('B');
+		await tapCancel();
+		await flush();
+		expect(isUploadActive(picked, rid)).toBe(true);
+		answerUpload('f2');
+		await flush();
+		await again;
+		messageArrives('f2');
+		await flush();
+		expect(mockRun.rows.has(uploadPath)).toBe(false);
+		expect([...mockRun.posted]).toEqual(['f2']);
+		writeTrace('removed-old-row');
+	});
 });
