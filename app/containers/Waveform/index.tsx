@@ -1,10 +1,14 @@
-import { View } from 'react-native';
-import { type SharedValue } from 'react-native-reanimated';
+import MaskedView from '@react-native-masked-view/masked-view';
+import { type ComponentType, type ReactElement } from 'react';
+import { View, type ViewProps } from 'react-native';
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { useTheme } from '~/theme';
 import styles from './styles';
 import WaveformBar from './WaveformBar';
 import { useWaveformBars } from './hooks/useWaveformBars';
+
+const BarsMask = MaskedView as ComponentType<ViewProps & { maskElement: ReactElement }>;
 
 interface IWaveform {
 	peaks?: number[];
@@ -13,20 +17,28 @@ interface IWaveform {
 
 const Waveform = ({ peaks, progress }: IWaveform) => {
 	const { colors } = useTheme();
-	const { bars, onLayout } = useWaveformBars(peaks);
+	const { bars, maskKey, onLayout } = useWaveformBars(peaks);
+	const playedStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: progress.get() }] }));
 	return (
-		<View testID='waveform' style={styles.track} onLayout={onLayout}>
-			{bars.map(({ peak, position }, index) => (
-				<WaveformBar
-					key={index}
-					peak={peak}
-					position={position}
-					progress={progress}
-					playedColor={colors.badgeBackgroundLevel2}
-					unplayedColor={colors.badgeBackgroundLevel1}
+		<BarsMask
+			key={maskKey}
+			testID='waveform'
+			style={styles.track}
+			onLayout={onLayout}
+			maskElement={
+				<View style={styles.bars}>
+					{bars.map((peak, index) => (
+						<WaveformBar key={index} peak={peak} />
+					))}
+				</View>
+			}>
+			<View style={[styles.unplayed, { backgroundColor: colors.badgeBackgroundLevel1 }]}>
+				<Animated.View
+					testID='waveform-played'
+					style={[styles.played, { backgroundColor: colors.badgeBackgroundLevel2 }, playedStyle]}
 				/>
-			))}
-		</View>
+			</View>
+		</BarsMask>
 	);
 };
 
