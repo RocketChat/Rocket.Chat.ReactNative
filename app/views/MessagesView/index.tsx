@@ -72,6 +72,13 @@ interface IParams {
 	roomUserId?: string;
 }
 
+const decryptPage = async <T extends { success: boolean; messages?: Partial<IMessage>[] }>(result: T): Promise<T> => {
+	if (!result.success) {
+		return result;
+	}
+	return { ...result, messages: await Encryption.decryptMessages(result.messages ?? []) };
+};
+
 class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 	private rid: string;
 	private t: SubscriptionType;
@@ -195,11 +202,9 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 				name: I18n.t('Mentions'),
 				fetchFunc: async () => {
 					const { messages } = this.state;
-					const result = await getMessages({ roomId: this.rid, type: this.t, offset: messages.length, mentionIds: [user.id] });
-					if (result.success) {
-						return { ...result, messages: await Encryption.decryptMessages(result.messages) };
-					}
-					return result;
+					return decryptPage(
+						await getMessages({ roomId: this.rid, type: this.t, offset: messages.length, mentionIds: [user.id] })
+					);
 				},
 				noDataMsg: I18n.t('No_mentioned_messages'),
 				testID: 'mentioned-messages-view',
@@ -210,11 +215,9 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 				name: I18n.t('Starred'),
 				fetchFunc: async () => {
 					const { messages } = this.state;
-					const result = await getMessages({ roomId: this.rid, type: this.t, offset: messages.length, starredIds: [user.id] });
-					if (result.success) {
-						return { ...result, messages: await Encryption.decryptMessages(result.messages) };
-					}
-					return result;
+					return decryptPage(
+						await getMessages({ roomId: this.rid, type: this.t, offset: messages.length, starredIds: [user.id] })
+					);
 				},
 				noDataMsg: I18n.t('No_starred_messages'),
 				testID: 'starred-messages-view',
@@ -233,11 +236,7 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 				name: I18n.t('Pinned'),
 				fetchFunc: async () => {
 					const { messages } = this.state;
-					const result = await getPinnedMessages({ roomId: this.rid, offset: messages.length, count: 50 });
-					if (result.success) {
-						return { ...result, messages: await Encryption.decryptMessages(result.messages) };
-					}
-					return result;
+					return decryptPage(await getPinnedMessages({ roomId: this.rid, offset: messages.length, count: 50 }));
 				},
 				noDataMsg: I18n.t('No_pinned_messages'),
 				testID: 'pinned-messages-view',
