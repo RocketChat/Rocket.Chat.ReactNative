@@ -3,7 +3,7 @@ set -uo pipefail
 
 skill_dir="${SKILL_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 model="$(cd "$skill_dir/model" && pwd)"
-caught_by_invariants=(endAnyAttempt noDiscardCancelled destroyWithoutCancelCheck settleIgnoresFileIdChange settleWithoutCanSettle cancelKeepsQueue retryIgnoresShownFile noAwaitRemoval retryInsertsWithoutRecord)
+caught_by_invariants=(endAnyAttempt destroyWithoutCancelCheck settleIgnoresFileIdChange settleWithoutCanSettle cancelKeepsQueue retryIgnoresShownFile noAwaitRemoval retryInsertsWithoutRecord cancelAnyAttempt removeClaimedRow resetDeletedThrows)
 equivalent=(noCancelCheckInCatch)
 out="$(mktemp -d "${TMPDIR:-/tmp}/verify-upload-lifecycle-mutants.XXXXXX")"
 status=0

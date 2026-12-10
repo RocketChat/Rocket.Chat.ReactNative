@@ -10,27 +10,27 @@ FileIds == {"none", "f1", "f2"}
 VARIABLES queue,
           rowGen, rowLive, rowError, rowFileId,
           posted, arrived,
-          pc, ref, fid, fbw, awaited,
-          cancelPc, cancelRef, cancels,
+          pc, ref, fid, fbw, awaited, owns,
+          cancelPc, cancelRef, cancels, tapCancelled, removedUnclaimed,
           sPc, sRef, sFid,
           lastAction, retryOnShown, bIsRetry, droppedFailure, lostFailure
 
 rowVars == <<rowGen, rowLive, rowError, rowFileId, droppedFailure>>
 serverVars == <<posted, arrived>>
-attemptVars == <<pc, ref, fid, fbw, awaited>>
-cancelVars == <<cancelPc, cancelRef, cancels>>
+attemptVars == <<pc, ref, fid, fbw, awaited, owns>>
+cancelVars == <<cancelPc, cancelRef, cancels, tapCancelled, removedUnclaimed>>
 settleVars == <<sPc, sRef, sFid>>
 userVars == <<lastAction, retryOnShown, bIsRetry, lostFailure>>
 intentVars == <<lastAction, retryOnShown, bIsRetry>>
 vars == <<queue, rowVars, serverVars, attemptVars, cancelVars, settleVars, userVars>>
 
-\* app/lib/methods/sendFileMessage/utils.ts:37 isAttemptCancelled
+\* app/lib/methods/sendFileMessage/utils.ts:39 isAttemptCancelled
 Cancelled(a) == queue # a
 
-\* app/lib/methods/sendFileMessage/utils.ts:82 a write through a record object skips it once that object was destroyed
+\* app/lib/methods/sendFileMessage/utils.ts:87 a write through a record object skips it once that object was destroyed
 Live(g) == rowLive /\ rowGen = g
 
-\* app/lib/methods/sendFileMessage/utils.ts:39-43 endUploadAttempt
+\* app/lib/methods/sendFileMessage/utils.ts:41-45 endUploadAttempt
 End(a) ==
   queue' = IF queue = a \/ Mutant = "endAnyAttempt" THEN "none" ELSE queue
 
@@ -55,11 +55,6 @@ DestroyRowByUser(g) ==
        /\ UNCHANGED <<rowGen, droppedFailure>>
   ELSE UNCHANGED rowVars
 
-AfterRecord(a) ==
-  IF Cancelled(a) /\ Mutant # "noDiscardCancelled"     \* app/lib/methods/sendFileMessage/performUpload.ts:111
-  THEN "discardCheck"
-  ELSE "prepare"
-
 Init ==
   /\ queue = "A"
   /\ rowGen = 0
@@ -73,9 +68,12 @@ Init ==
   /\ fid = [a \in Attempts |-> "none"]
   /\ fbw = [a \in Attempts |-> "none"]
   /\ awaited = [a \in Attempts |-> 0]
+  /\ owns = [a \in Attempts |-> FALSE]
   /\ cancelPc = "idle"
   /\ cancelRef = 0
   /\ cancels = 0
+  /\ tapCancelled = {}
+  /\ removedUnclaimed = FALSE
   /\ sPc = "idle"
   /\ sRef = 0
   /\ sFid = "none"
@@ -87,9 +85,9 @@ Init ==
 
 StartSecondUpload(isRetry) ==
   /\ bIsRetry' = isRetry
-  /\ IF queue # "none"                                 \* app/lib/methods/sendFileMessage/performUpload.ts:87
+  /\ IF queue # "none"                                 \* app/lib/methods/sendFileMessage/performUpload.ts:86
      THEN UNCHANGED queue /\ SetPc("B", "done")
-     ELSE queue' = "B" /\ SetPc("B", "readRemoval")   \* app/lib/methods/sendFileMessage/performUpload.ts:93
+     ELSE queue' = "B" /\ SetPc("B", "readRemoval")   \* app/lib/methods/sendFileMessage/performUpload.ts:92
 
 TapRetry ==
   /\ pc["B"] = "idle"
@@ -97,200 +95,215 @@ TapRetry ==
   /\ lastAction' = "retry"
   /\ retryOnShown' = (rowFileId \in arrived)
   /\ StartSecondUpload(TRUE)
-  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, lostFailure>>
+  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, lostFailure>>
 
 SendSameFileAgain ==
   /\ pc["B"] = "idle"
   /\ lastAction' = "send"
   /\ StartSecondUpload(FALSE)
-  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, retryOnShown, lostFailure>>
+  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, retryOnShown, lostFailure>>
 
-\* app/lib/methods/sendFileMessage/utils.ts:228 awaits the removal cancelUpload started for this upload path (utils.ts:53-54), if one is pending
+\* app/lib/methods/sendFileMessage/utils.ts:259 awaits the removal cancelUpload started for this upload path (utils.ts:58-59), if one is pending
 ReadPendingRemoval(a) ==
   /\ pc[a] = "readRemoval"
   /\ IF cancelPc = "destroy" /\ Mutant # "noAwaitRemoval"
      THEN awaited' = [awaited EXCEPT ![a] = cancels] /\ SetPc(a, "awaitRemoval")
      ELSE UNCHANGED awaited /\ SetPc(a, "lookup")
-  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, owns, cancelVars, settleVars, userVars>>
 
 RemovalLands(a) ==
   /\ pc[a] = "awaitRemoval"
   /\ (cancelPc = "idle" \/ cancels # awaited[a])
   /\ SetPc(a, "lookup")
-  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 LookUpRecord(a) ==
   /\ pc[a] = "lookup"
-  /\ IF rowLive                                        \* app/lib/methods/sendFileMessage/utils.ts:229
+  /\ IF rowLive                                        \* app/lib/methods/sendFileMessage/utils.ts:260
      THEN /\ ref' = [ref EXCEPT ![a] = rowGen]
           /\ UNCHANGED queue
-          /\ IF rowFileId # "none" /\ rowFileId \in arrived /\ Mutant # "retryIgnoresShownFile"   \* app/lib/methods/sendFileMessage/utils.ts:235-236
+          /\ IF rowFileId # "none" /\ rowFileId \in arrived /\ Mutant # "retryIgnoresShownFile"   \* app/lib/methods/sendFileMessage/utils.ts:266-267
              THEN SetPc(a, "destroyExisting")
              ELSE SetPc(a, "reset")
      ELSE /\ UNCHANGED ref
-          /\ IF a = "B" /\ bIsRetry /\ Mutant # "retryInsertsWithoutRecord"   \* app/lib/methods/sendFileMessage/utils.ts:230-232
+          /\ IF a = "B" /\ bIsRetry /\ Mutant # "retryInsertsWithoutRecord"   \* app/lib/methods/sendFileMessage/utils.ts:261-263
              THEN Finish(a)
              ELSE UNCHANGED queue /\ SetPc(a, "insert")
-  /\ UNCHANGED <<rowVars, serverVars, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<rowVars, serverVars, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
+
+\* app/lib/methods/sendFileMessage/utils.ts:229-241 claimUploadRecord: the reset or insert and attempt.ownsRecord = true run in one write
+Claim(a) ==
+  /\ owns' = [owns EXCEPT ![a] = TRUE]
+  /\ removedUnclaimed' = FALSE
+  /\ UNCHANGED <<cancelPc, cancelRef, cancels, tapCancelled>>
+
+InsertRow(a) ==
+  /\ rowGen' = rowGen + 1
+  /\ rowLive' = TRUE
+  /\ rowError' = FALSE
+  /\ rowFileId' = "none"
+  /\ ref' = [ref EXCEPT ![a] = rowGen + 1]
+  /\ UNCHANGED droppedFailure
 
 ResetRecord(a) ==
   /\ pc[a] = "reset"
-  /\ IF Live(ref[a])                                   \* WatermelonDB throws on update of a deleted record; utils.ts:177-191 has no deleted check
+  /\ IF Live(ref[a])
      THEN /\ rowError' = FALSE
           /\ rowFileId' = "none"
-          /\ UNCHANGED <<rowGen, rowLive, droppedFailure, queue>>
-          /\ SetPc(a, AfterRecord(a))
-     ELSE UNCHANGED rowVars /\ Finish(a)               \* app/lib/methods/sendFileMessage/performUpload.ts:153-154,171
-  /\ lostFailure' = (lostFailure \/ (~Live(ref[a]) /\ ~Cancelled(a)))
-  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, intentVars>>
+          /\ UNCHANGED <<rowGen, rowLive, droppedFailure, queue, ref, lostFailure>>
+          /\ Claim(a)
+          /\ SetPc(a, "prepare")
+     ELSE IF Mutant = "resetDeletedThrows"
+     THEN /\ UNCHANGED <<rowVars, ref, owns, cancelVars>>
+          /\ lostFailure' = (lostFailure \/ ~Cancelled(a))
+          /\ Finish(a)
+     ELSE IF a = "B" /\ bIsRetry                         \* app/lib/methods/sendFileMessage/utils.ts:233-235
+     THEN UNCHANGED <<rowVars, ref, owns, cancelVars, lostFailure>> /\ Finish(a)
+     ELSE /\ InsertRow(a)                              \* app/lib/methods/sendFileMessage/utils.ts:236-238
+          /\ UNCHANGED <<queue, lostFailure>>
+          /\ Claim(a)
+          /\ SetPc(a, "prepare")
+  /\ UNCHANGED <<serverVars, fid, fbw, awaited, settleVars, intentVars>>
 
 DestroyExistingRecord(a) ==
   /\ pc[a] = "destroyExisting"
-  /\ DestroyRow(ref[a])                                \* app/lib/methods/sendFileMessage/utils.ts:240
-  /\ IF a = "B" /\ bIsRetry                            \* app/lib/methods/sendFileMessage/utils.ts:241-243
+  /\ DestroyRow(ref[a])                                \* app/lib/methods/sendFileMessage/utils.ts:270
+  /\ IF a = "B" /\ bIsRetry                            \* app/lib/methods/sendFileMessage/utils.ts:271-273
      THEN Finish(a)
      ELSE UNCHANGED queue /\ SetPc(a, "insert")
-  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 InsertRecord(a) ==
   /\ pc[a] = "insert"
   /\ IF rowLive
-     THEN UNCHANGED <<rowVars, ref>> /\ Finish(a)
-     ELSE /\ rowGen' = rowGen + 1                     \* app/lib/methods/sendFileMessage/utils.ts:194-211
-          /\ rowLive' = TRUE
-          /\ rowError' = FALSE
-          /\ rowFileId' = "none"
-          /\ ref' = [ref EXCEPT ![a] = rowGen + 1]
-          /\ UNCHANGED <<queue, droppedFailure>>
-          /\ SetPc(a, AfterRecord(a))
-  /\ UNCHANGED <<serverVars, fid, fbw, awaited, cancelVars, settleVars, userVars>>
-
-CheckDiscard(a) ==
-  /\ pc[a] = "discardCheck"
-  /\ IF queue = "none"                                 \* app/lib/methods/sendFileMessage/utils.ts:96
-     THEN UNCHANGED queue /\ SetPc(a, "discardWrite")
-     ELSE Finish(a)
-  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
-
-DiscardCancelledRecord(a) ==
-  /\ pc[a] = "discardWrite"
-  /\ DestroyRowByUser(ref[a])                          \* app/lib/methods/sendFileMessage/utils.ts:97
-  /\ Finish(a)
-  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+     THEN UNCHANGED <<rowVars, ref, owns, cancelVars>> /\ Finish(a)
+     ELSE /\ InsertRow(a)
+          /\ UNCHANGED queue
+          /\ Claim(a)
+          /\ SetPc(a, "prepare")
+  /\ UNCHANGED <<serverVars, fid, fbw, awaited, settleVars, userVars>>
 
 PrepareRequest(a) ==
   /\ pc[a] = "prepare"
-  /\ IF Cancelled(a)                                   \* app/lib/methods/sendFileMessage/performUpload.ts:116
+  /\ IF Cancelled(a)                                   \* app/lib/methods/sendFileMessage/performUpload.ts:111
      THEN Finish(a)
      ELSE UNCHANGED queue /\ SetPc(a, "sending")
-  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 UploadSucceeds(a) ==
   /\ pc[a] = "sending"
-  /\ fid' = [fid EXCEPT ![a] = FileIdOf(a)]            \* app/lib/methods/sendFileMessage/performUpload.ts:126-127
+  /\ fid' = [fid EXCEPT ![a] = FileIdOf(a)]            \* app/lib/methods/sendFileMessage/performUpload.ts:121-122
   /\ SetPc(a, "afterSend")
-  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 UploadFails(a) ==
   /\ pc[a] = "sending"
   /\ SetPc(a, "catch")
-  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 PlaceCachedCopy(a) ==
   /\ pc[a] = "afterSend"
-  /\ IF Cancelled(a)                                   \* app/lib/methods/sendFileMessage/performUpload.ts:123,135
+  /\ IF Cancelled(a)                                   \* app/lib/methods/sendFileMessage/performUpload.ts:118,130
      THEN Finish(a)
      ELSE UNCHANGED queue /\ SetPc(a, "save")
-  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 SaveUploadedFile(a) ==
   /\ pc[a] = "save"
-  /\ IF Live(ref[a])                                   \* app/lib/methods/sendFileMessage/utils.ts:158-167
+  /\ IF Live(ref[a])                                   \* app/lib/methods/sendFileMessage/utils.ts:157-166
      THEN rowFileId' = fid[a] /\ UNCHANGED <<rowGen, rowLive, rowError, droppedFailure>>
      ELSE UNCHANGED rowVars
-  /\ IF Cancelled(a)                                   \* app/lib/methods/sendFileMessage/performUpload.ts:141
+  /\ IF Cancelled(a)                                   \* app/lib/methods/sendFileMessage/performUpload.ts:136
      THEN Finish(a)
      ELSE UNCHANGED queue /\ SetPc(a, "confirming")
-  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 ConfirmSucceeds(a) ==
   /\ pc[a] = "confirming"
   /\ posted' = posted \cup {fid[a]}                    \* app/lib/methods/sendFileMessage/sendFileMessageV2.ts:41-54
   /\ SetPc(a, "removeOnArrival")
-  /\ UNCHANGED <<queue, rowVars, arrived, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, arrived, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 ConfirmFails(a) ==
   /\ pc[a] = "confirming"
   /\ SetPc(a, "catch")
-  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 ConfirmAnswerLost(a) ==
   /\ pc[a] = "confirming"
   /\ posted' = posted \cup {fid[a]}
   /\ SetPc(a, "catch")
-  /\ UNCHANGED <<queue, rowVars, arrived, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, arrived, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 RemoveOnMessageArrival(a) ==
   /\ pc[a] = "removeOnArrival"
-  /\ IF ~Cancelled(a) \/ Mutant = "destroyWithoutCancelCheck"   \* app/lib/methods/sendFileMessage/performUpload.ts:63
+  /\ IF ~Cancelled(a) \/ Mutant = "destroyWithoutCancelCheck"   \* app/lib/methods/sendFileMessage/performUpload.ts:62
      THEN DestroyRow(ref[a])
      ELSE UNCHANGED rowVars
-  /\ Finish(a)                                         \* app/lib/methods/sendFileMessage/performUpload.ts:146-148
-  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ Finish(a)                                         \* app/lib/methods/sendFileMessage/performUpload.ts:141-143
+  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 CatchUploadError(a) ==
   /\ pc[a] = "catch"
-  /\ IF Cancelled(a) /\ Mutant # "noCancelCheckInCatch"   \* app/lib/methods/sendFileMessage/performUpload.ts:150
+  /\ IF Cancelled(a) /\ Mutant # "noCancelCheckInCatch"   \* app/lib/methods/sendFileMessage/performUpload.ts:145
      THEN Finish(a) /\ UNCHANGED fbw
-     ELSE /\ fbw' = [fbw EXCEPT ![a] = IF Live(ref[a]) THEN rowFileId ELSE "none"]   \* app/lib/methods/sendFileMessage/utils.ts:110
+     ELSE /\ fbw' = [fbw EXCEPT ![a] = IF Live(ref[a]) THEN rowFileId ELSE "none"]   \* app/lib/methods/sendFileMessage/utils.ts:109
           /\ UNCHANGED queue
           /\ SetPc(a, "settleWait")
-  /\ UNCHANGED <<rowVars, serverVars, ref, fid, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<rowVars, serverVars, ref, fid, awaited, owns, cancelVars, settleVars, userVars>>
 
 SettleWaitEnds(a) ==
   /\ pc[a] = "settleWait"
   /\ IF fid[a] # "none" /\ fid[a] \in arrived          \* app/lib/methods/sendFileMessage/fileMessage.ts:41,44-50
      THEN SetPc(a, "settleSent")
      ELSE SetPc(a, "settleNotSent")
-  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+  /\ UNCHANGED <<queue, rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
 CanSettle(g, before, mayWrite) ==
   /\ Live(g)
-  /\ (rowFileId = before \/ Mutant = "settleIgnoresFileIdChange")   \* app/lib/methods/sendFileMessage/utils.ts:113
-  /\ (mayWrite \/ Mutant = "settleWithoutCanSettle")                 \* app/lib/methods/sendFileMessage/utils.ts:113
+  /\ (rowFileId = before \/ Mutant = "settleIgnoresFileIdChange")   \* app/lib/methods/sendFileMessage/utils.ts:112
+  /\ (mayWrite \/ Mutant = "settleWithoutCanSettle")                 \* app/lib/methods/sendFileMessage/utils.ts:112
 
 SettleRow(g, isSent) ==
   IF isSent
-  THEN DestroyRow(g)                                   \* app/lib/methods/sendFileMessage/utils.ts:116-118
-  ELSE rowError' = TRUE /\ UNCHANGED <<rowGen, rowLive, rowFileId, droppedFailure>>   \* app/lib/methods/sendFileMessage/utils.ts:120-124
+  THEN DestroyRow(g)                                   \* app/lib/methods/sendFileMessage/utils.ts:115-117
+  ELSE rowError' = TRUE /\ UNCHANGED <<rowGen, rowLive, rowFileId, droppedFailure>>   \* app/lib/methods/sendFileMessage/utils.ts:119-123
 
 SettleAttemptRecord(a) ==
   /\ pc[a] \in {"settleSent", "settleNotSent"}
   /\ IF CanSettle(ref[a], fbw[a], ~Cancelled(a))
      THEN SettleRow(ref[a], pc[a] = "settleSent")
      ELSE UNCHANGED rowVars
-  /\ Finish(a)                                         \* app/lib/methods/sendFileMessage/performUpload.ts:164-171
+  /\ Finish(a)                                         \* app/lib/methods/sendFileMessage/performUpload.ts:159-166
   /\ lostFailure' = (lostFailure \/ (/\ pc[a] = "settleNotSent"
                                       /\ ~Cancelled(a)
                                       /\ ~(Live(ref[a]) /\ (rowError \/ CanSettle(ref[a], fbw[a], TRUE)))))
-  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, cancelVars, settleVars, intentVars>>
+  /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, intentVars>>
+
+OwnedByRunningUpload == queue # "none" /\ owns[queue]
 
 TapCancel ==
   /\ cancelPc = "idle"
   /\ cancels < MaxCancels
   /\ rowLive                                           \* app/containers/message/components/UploadStatus.tsx:146
-  /\ queue' = IF Mutant = "cancelKeepsQueue" THEN queue ELSE "none"   \* app/lib/methods/sendFileMessage/utils.ts:47-49
+  /\ IF OwnedByRunningUpload \/ (queue # "none" /\ Mutant = "cancelAnyAttempt")   \* app/lib/methods/sendFileMessage/utils.ts:50-53
+     THEN /\ queue' = IF Mutant = "cancelKeepsQueue" THEN queue ELSE "none"
+          /\ tapCancelled' = tapCancelled \cup (IF owns[queue] THEN {queue} ELSE {})
+     ELSE UNCHANGED <<queue, tapCancelled>>
   /\ cancelRef' = rowGen
   /\ cancelPc' = "destroy"
   /\ cancels' = cancels + 1
+  /\ removedUnclaimed' = TRUE
   /\ lastAction' = "cancel"
   /\ UNCHANGED <<rowVars, serverVars, attemptVars, settleVars, retryOnShown, bIsRetry, lostFailure>>
 
 CancelDestroysRecord ==
   /\ cancelPc = "destroy"
-  /\ DestroyRowByUser(cancelRef)                             \* app/lib/methods/sendFileMessage/utils.ts:50-58
+  /\ IF ~OwnedByRunningUpload \/ Mutant = "removeClaimedRow"   \* app/lib/methods/sendFileMessage/utils.ts:57-58
+     THEN DestroyRowByUser(cancelRef)
+     ELSE UNCHANGED rowVars
   /\ cancelPc' = "idle"
-  /\ UNCHANGED <<queue, serverVars, attemptVars, cancelRef, cancels, settleVars, userVars>>
+  /\ UNCHANGED <<queue, serverVars, attemptVars, cancelRef, cancels, tapCancelled, removedUnclaimed, settleVars, userVars>>
 
 OpenRoom ==
   /\ sPc = "idle"
@@ -299,7 +312,7 @@ OpenRoom ==
 
 FetchInactiveUploads ==
   /\ sPc = "fetch"
-  /\ IF rowLive /\ queue = "none"                      \* app/lib/methods/sendFileMessage/utils.ts:130
+  /\ IF rowLive /\ queue = "none"                      \* app/lib/methods/sendFileMessage/utils.ts:129
      THEN sRef' = rowGen /\ sFid' = rowFileId /\ sPc' = "wait"
      ELSE UNCHANGED <<sRef, sFid>> /\ sPc' = "done"
   /\ UNCHANGED <<queue, rowVars, serverVars, attemptVars, cancelVars, userVars>>
@@ -311,7 +324,7 @@ RoomSettleWaitEnds ==
 
 SettleInactiveRecord ==
   /\ sPc \in {"sent", "notSent"}
-  /\ IF CanSettle(sRef, sFid, queue = "none")          \* app/lib/methods/sendFileMessage/utils.ts:133
+  /\ IF CanSettle(sRef, sFid, queue = "none")          \* app/lib/methods/sendFileMessage/utils.ts:132
      THEN SettleRow(sRef, sPc = "sent")
      ELSE UNCHANGED rowVars
   /\ sPc' = "done"
@@ -339,8 +352,6 @@ AttemptStep(a) ==
   \/ ResetRecord(a)
   \/ DestroyExistingRecord(a)
   \/ InsertRecord(a)
-  \/ CheckDiscard(a)
-  \/ DiscardCancelledRecord(a)
   \/ PrepareRequest(a)
   \/ UploadSucceeds(a)
   \/ UploadFails(a)
@@ -381,8 +392,11 @@ LiveSpec == Spec /\ WF_vars(AppStep)
 \* Once nothing is uploading, settling or cancelling, a Temp upload message on screen always shows Try again, never a progress bar that no upload drives.
 NoStuckProgress == Quiescent => (rowLive => rowError)
 
-\* After you tap Cancel or Remove on an upload, and nothing else is running, its Temp upload message is gone.
-RemovedStaysGone == (Quiescent /\ lastAction = "cancel") => ~rowLive
+\* After you tap Cancel or Remove, and nothing else is running, the Temp upload message is gone unless a send of the same file took it over afterwards.
+RemovedStaysGone == (Quiescent /\ removedUnclaimed) => ~rowLive
+
+\* A running upload stops only because you tapped Cancel on its own Temp upload message, never because you removed an older one of the same file.
+OnlyOwnRowCancels == \A a \in Attempts : (pc[a] \notin {"idle", "done"} /\ queue # a) => a \in tapCancelled
 
 \* When you tap Try again on a file whose message the Room already shows, the app does not post the file a second time.
 RetryNeverRepostsShownFile == (Cardinality(posted) = 2) => ~retryOnShown
@@ -394,7 +408,7 @@ FailedSendShowsTryAgain == ~lostFailure
 FailedUploadKeptUntilShownOrRemoved == ~droppedFailure
 
 \* A Temp upload message that shows Try again belongs to no running upload of that file.
-FailedRowHasNoRunningUpload == (rowLive /\ rowError) => (queue = "none" \/ pc[queue] \in {"readRemoval", "awaitRemoval", "lookup", "reset", "destroyExisting"})
+FailedRowHasNoRunningUpload == (rowLive /\ rowError) => ~OwnedByRunningUpload
 
 \* Every upload, Cancel and room settle the app starts eventually finishes, so no Temp upload message waits forever.
 EventuallySettles == <>[]Quiescent
