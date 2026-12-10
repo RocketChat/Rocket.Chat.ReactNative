@@ -1,0 +1,26 @@
+diff --git a/node_modules/@legendapp/list/react-native.js b/node_modules/@legendapp/list/react-native.js
+index 0108dc2..75a712f 100644
+--- a/node_modules/@legendapp/list/react-native.js
++++ b/node_modules/@legendapp/list/react-native.js
+@@ -1124,7 +1124,7 @@ function requestAdjust(ctx, positionDiff, source) {
+     const readyToRender = peek$(ctx, "readyToRender");
+     if (readyToRender) {
+       doit();
+-      if (Platform.OS !== "web" && source !== "item-size") {
++      if (Platform.OS !== "web") {
+         const threshold = state.scroll - positionDiff / 2;
+         if (!state.ignoreScrollFromMVCP) {
+           state.ignoreScrollFromMVCP = {};
+diff --git a/node_modules/@legendapp/list/react-native.mjs b/node_modules/@legendapp/list/react-native.mjs
+index d7b200a..d52b976 100644
+--- a/node_modules/@legendapp/list/react-native.mjs
++++ b/node_modules/@legendapp/list/react-native.mjs
+@@ -1103,7 +1103,7 @@ function requestAdjust(ctx, positionDiff, source) {
+     const readyToRender = peek$(ctx, "readyToRender");
+     if (readyToRender) {
+       doit();
+-      if (Platform.OS !== "web" && source !== "item-size") {
++      if (Platform.OS !== "web") {
+         const threshold = state.scroll - positionDiff / 2;
+         if (!state.ignoreScrollFromMVCP) {
+           state.ignoreScrollFromMVCP = {};
