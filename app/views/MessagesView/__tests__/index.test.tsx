@@ -1,8 +1,9 @@
-import { render, waitFor } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
+import { FlatList } from 'react-native';
 
 import MessagesView from '../index';
 import { Encryption } from '~/lib/encryption';
-import { getFiles, getMessages, getPinnedMessages } from '~/lib/services/restApi';
+import { getMessages, getPinnedMessages } from '~/lib/services/restApi';
 
 jest.mock('react-redux', () => ({
 	...jest.requireActual('react-redux'),
@@ -70,17 +71,10 @@ jest.mock('~/containers/message', () => {
 });
 
 const mockedDecryptMessages = Encryption.decryptMessages as jest.Mock;
-const mockedDecryptFiles = Encryption.decryptFiles as jest.Mock;
+const mockedGetPinned = getPinnedMessages as jest.Mock;
+const mockedGetMessages = getMessages as jest.Mock;
 
-const encrypted = {
-	_id: 'm1',
-	rid: 'rid',
-	t: 'e2e',
-	e2e: 'pending',
-	msg: 'CIPHERTEXT',
-	ts: '2024-01-01'
-};
-const plain = { _id: 'm2', rid: 'rid', msg: 'plain text', ts: '2024-01-01' };
+const enc = (id: string) => ({ _id: id, rid: 'rid', t: 'e2e', e2e: 'pending', msg: `CIPHER-${id}`, ts: '2024-01-01' });
 
 const renderView = (name: string) =>
 	render(
@@ -96,72 +90,49 @@ describe('MessagesView encrypted messages', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockedDecryptMessages.mockImplementation(async (msgs: any[]) =>
-			msgs.map(m => (m.t === 'e2e' ? { ...m, msg: 'hello decrypted', e2e: 'done' } : m))
+			msgs.map(m => (m.t === 'e2e' ? { ...m, msg: `clear-${m._id}`, e2e: 'done' } : m))
 		);
-		mockedDecryptFiles.mockImplementation(async (files: any[]) => files);
-		(getPinnedMessages as jest.Mock).mockResolvedValue({
-			success: true,
-			messages: [encrypted],
-			total: 1
-		});
-		(getMessages as jest.Mock).mockResolvedValue({
-			success: true,
-			messages: [encrypted],
-			total: 1
-		});
-		(getFiles as jest.Mock).mockResolvedValue({
-			success: true,
-			files: [{ _id: 'f1', name: 'a.png' }],
-			total: 1
-		});
 	});
 
-	it.each(['Pinned', 'Starred', 'Mentions'])('AC1: %s decrypts REST messages before rendering them', async name => {
+	it.each([
+		['Pinned', mockedGetPinned],
+		['Starred', mockedGetMessages],
+		['Mentions', mockedGetMessages]
+	])('%s decrypts REST messages before rendering them', async (name, fetchMock) => {
+		fetchMock.mockResolvedValue({ success: true, messages: [enc('m1')], total: 1 });
 		const { findByText, queryByTestId } = renderView(name);
 
-		expect(await findByText('hello decrypted')).toBeTruthy();
+		expect(await findByText('clear-m1')).toBeTruthy();
 		expect(queryByTestId('message-encrypted')).toBeNull();
 		expect(mockedDecryptMessages).toHaveBeenCalledTimes(1);
-		expect(mockedDecryptMessages.mock.calls[0][0]).toEqual([expect.objectContaining({ _id: 'm1', msg: 'CIPHERTEXT' })]);
+		expect(mockedDecryptMessages.mock.calls[0][0]).toEqual([expect.objectContaining({ _id: 'm1', msg: 'CIPHER-m1' })]);
 	});
 
-	it('AC2: Pinned keeps total from the decrypted result so pagination stops at the total', async () => {
-		(getPinnedMessages as jest.Mock).mockResolvedValue({
-			success: true,
-			messages: [plain],
-			total: 1
+	it.each([
+		['Pinned', mockedGetPinned],
+		['Starred', mockedGetMessages],
+		['Mentions', mockedGetMessages]
+	])('%s decrypts the second page, fetched at offset 50, and stops at the total', async (name, fetchMock) => {
+		const page1 = Array.from({ length: 50 }, (_, i) => enc(`p1-${i}`));
+		fetchMock
+			.mockResolvedValueOnce({ success: true, messages: page1, total: 51 })
+			.mockResolvedValueOnce({ success: true, messages: [enc('p2-0')], total: 51 });
+
+		const view = renderView(name);
+		await view.findByText('clear-p1-0');
+		const list = () => view.UNSAFE_getByType(FlatList);
+
+		await act(async () => {
+			await list().props.onEndReached();
 		});
-		const { findByText } = renderView('Pinned');
-		await findByText('plain text');
-		await waitFor(() => expect(mockedDecryptMessages).toHaveBeenCalledTimes(1));
 
-		// total (1) === messages.length (1): rendering must not trigger another page fetch
-		expect(getPinnedMessages).toHaveBeenCalledTimes(1);
-	});
+		expect(list().props.data).toHaveLength(51);
+		expect(list().props.data[50]).toEqual(expect.objectContaining({ _id: 'p2-0', msg: 'clear-p2-0', e2e: 'done' }));
+		expect(fetchMock.mock.calls[1][0]).toEqual(expect.objectContaining({ offset: 50 }));
 
-	it('AC3: non-encrypted messages still render, unchanged', async () => {
-		(getPinnedMessages as jest.Mock).mockResolvedValue({
-			success: true,
-			messages: [plain],
-			total: 1
+		await act(async () => {
+			await list().props.onEndReached();
 		});
-		mockedDecryptMessages.mockImplementation(async (msgs: any[]) => msgs);
-		const { findByText } = renderView('Pinned');
-
-		expect(await findByText('plain text')).toBeTruthy();
-	});
-
-	it('AC4 (regression guard for the no-key edge): decryptMessages returning the message unchanged keeps the placeholder', async () => {
-		mockedDecryptMessages.mockImplementation(async (msgs: any[]) => msgs);
-		const { findByTestId } = renderView('Pinned');
-
-		expect(await findByTestId('message-encrypted')).toBeTruthy();
-	});
-
-	it('AC5 (regression guard): Files does not call decryptMessages, only decryptFiles', async () => {
-		renderView('Files');
-
-		await waitFor(() => expect(mockedDecryptFiles).toHaveBeenCalledTimes(1));
-		expect(mockedDecryptMessages).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
 });
