@@ -187,10 +187,14 @@ const resetUploadRecord = async (uploadRecord: TUploadModel, fileInfo: IUpload, 
 	});
 };
 
-const insertUploadRecord = (
-	db: TAppDatabase,
-	{ uploadPath, rid, fileInfo, tmid }: { uploadPath: string; rid: string; fileInfo: IUpload; tmid: string | undefined }
-): Promise<TUploadModel> => {
+interface INewUploadRecord {
+	uploadPath: string;
+	rid: string;
+	fileInfo: IUpload;
+	tmid: string | undefined;
+}
+
+const insertUploadRecord = (db: TAppDatabase, { uploadPath, rid, fileInfo, tmid }: INewUploadRecord): Promise<TUploadModel> => {
 	const uploadsCollection = db.get('uploads');
 	return uploadsCollection.create((u: TUploadModel) => {
 		u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
@@ -207,20 +211,8 @@ const insertUploadRecord = (
 
 const claimUploadRecord = async (
 	db: TAppDatabase,
-	{
-		existingRecord,
-		isAlreadySent,
-		isRetry,
-		...newRecord
-	}: {
-		existingRecord: TUploadModel | null;
-		isAlreadySent: boolean;
-		isRetry?: boolean;
-		uploadPath: string;
-		rid: string;
-		fileInfo: IUpload;
-		tmid: string | undefined;
-	}
+	newRecord: INewUploadRecord,
+	{ existingRecord, isAlreadySent, isRetry }: { existingRecord: TUploadModel | null; isAlreadySent: boolean; isRetry?: boolean }
 ): Promise<TUploadModel | null> => {
 	if (existingRecord && !isAlreadySent) {
 		await resetUploadRecord(existingRecord, newRecord.fileInfo, newRecord.tmid);
@@ -250,6 +242,7 @@ export const createUploadRecord = async ({
 	isRetry?: boolean;
 }): Promise<TUploadModel | null> => {
 	const uploadPath = getUploadPath(fileInfo.path, rid);
+	const newRecord: INewUploadRecord = { uploadPath, rid, fileInfo, tmid };
 	await recordRemovals[uploadPath];
 	const uploadDatabase = getCurrentDatabase(db);
 	const claimedRecord = await uploadDatabase.write(async () => {
@@ -260,15 +253,7 @@ export const createUploadRecord = async ({
 		if (getCurrentDatabase(db) !== uploadDatabase) {
 			return DATABASE_REOPENED;
 		}
-		const record = await claimUploadRecord(uploadDatabase, {
-			existingRecord,
-			isAlreadySent,
-			isRetry,
-			uploadPath,
-			rid,
-			fileInfo,
-			tmid
-		});
+		const record = await claimUploadRecord(uploadDatabase, newRecord, { existingRecord, isAlreadySent, isRetry });
 		attempt.ownsRecord = !!record;
 		return record;
 	});
