@@ -94,6 +94,7 @@ describe('MessagesView encrypted messages', () => {
 
 		const view = renderView(name);
 		await view.findByText('clear-p1-0');
+		expect(mockedDecryptMessages).toHaveBeenCalledTimes(1);
 		expect(mockedDecryptMessages.mock.calls[0][0][0]).toEqual(expect.objectContaining({ _id: 'p1-0', msg: 'CIPHER-p1-0' }));
 		const list = () => view.UNSAFE_getByType(FlatList);
 
@@ -101,6 +102,7 @@ describe('MessagesView encrypted messages', () => {
 			await list().props.onEndReached();
 		});
 
+		expect(mockedDecryptMessages).toHaveBeenCalledTimes(2);
 		expect(list().props.data).toHaveLength(51);
 		expect(list().props.data[50]).toEqual(expect.objectContaining({ _id: 'p2-0', msg: 'clear-p2-0', e2e: 'done' }));
 		expect(fetchMock.mock.calls[1][0]).toEqual(expect.objectContaining({ offset: 50 }));
