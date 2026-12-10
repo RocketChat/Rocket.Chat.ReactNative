@@ -1,7 +1,14 @@
 import { type TAppDatabase } from '~/lib/database/interfaces';
 
 import { hasFileMessage } from '../fileMessage';
-import { beginUploadAttempt, createUploadRecord, endUploadAttempt, getUploadPath, isUploadActive } from '../utils';
+import {
+	beginUploadAttempt,
+	createUploadRecord,
+	endUploadAttempt,
+	getUploadPath,
+	type IUploadAttempt,
+	isUploadActive
+} from '../utils';
 
 jest.mock('../fileMessage', () => ({ hasFileMessage: jest.fn(() => Promise.resolve(false)), waitForFileMessage: jest.fn() }));
 jest.mock('../../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
@@ -27,6 +34,7 @@ const mockDatabase = db;
 
 const fileInfo = { rid: 'GENERAL', path: '/tmp/pic.jpg', name: 'pic.jpg' } as any;
 const uploadPath = getUploadPath(fileInfo.path, fileInfo.rid);
+const newAttempt = (): IUploadAttempt => ({ start: jest.fn(), cancel: jest.fn(), ownsRecord: false });
 
 beforeEach(() => {
 	mockFind.mockReset();
@@ -53,7 +61,7 @@ describe('createUploadRecord', () => {
 		const stale: any = { id: uploadPath, database: db, update: jest.fn((cb: (u: any) => void) => cb(stale)) };
 		mockFind.mockResolvedValue(stale);
 
-		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
+		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, attempt: newAttempt() });
 
 		expect(record).toBe(stale);
 	});
@@ -71,7 +79,13 @@ describe('createUploadRecord', () => {
 		stale.update = jest.fn((cb: (u: any) => void) => cb(stale));
 		mockFind.mockResolvedValue(stale);
 
-		await createUploadRecord({ db, rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: 'new-thread' });
+		await createUploadRecord({
+			db,
+			rid: 'GENERAL',
+			fileInfo: { ...fileInfo, msg: 'new caption' },
+			tmid: 'new-thread',
+			attempt: newAttempt()
+		});
 
 		expect(stale).toMatchObject({ tmid: 'new-thread', msg: 'new caption', error: false, fileId: null, cachedFileUri: null });
 	});
@@ -94,7 +108,14 @@ describe('createUploadRecord', () => {
 			const sent = sentRecord();
 			mockFind.mockResolvedValue(sent);
 
-			const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, isRetry: true });
+			const record = await createUploadRecord({
+				db,
+				rid: 'GENERAL',
+				fileInfo,
+				tmid: undefined,
+				attempt: newAttempt(),
+				isRetry: true
+			});
 
 			expect(record).toBeNull();
 			expect(hasFileMessage).toHaveBeenCalledWith(db, { rid: 'GENERAL', tmid: 'thread-id', fileId: 'file-id' });
@@ -112,7 +133,7 @@ describe('createUploadRecord', () => {
 				return created;
 			});
 
-			const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
+			const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, attempt: newAttempt() });
 
 			expect(record).toBe(created);
 			expect(sent.destroyPermanently).toHaveBeenCalled();
@@ -129,9 +150,11 @@ describe('createUploadRecord', () => {
 			return created;
 		});
 
-		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined });
+		const attempt = newAttempt();
+		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, attempt });
 
 		expect(record).toBe(created);
 		expect(createdFields.ts).toBeInstanceOf(Date);
+		expect(attempt.ownsRecord).toBe(true);
 	});
 });

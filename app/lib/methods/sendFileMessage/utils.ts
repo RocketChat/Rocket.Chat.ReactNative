@@ -11,6 +11,7 @@ import { hasFileMessage, waitForFileMessage } from './fileMessage';
 export interface IUploadAttempt {
 	start: (upload: IFileUpload) => void;
 	cancel: () => void;
+	ownsRecord: boolean;
 }
 
 const uploadQueue: { [index: string]: IUploadAttempt } = {};
@@ -28,7 +29,8 @@ export const beginUploadAttempt = (uploadPath: string): IUploadAttempt => {
 		start: upload => {
 			fileUpload = upload;
 		},
-		cancel: () => fileUpload?.cancel()
+		cancel: () => fileUpload?.cancel(),
+		ownsRecord: false
 	};
 	uploadQueue[uploadPath] = attempt;
 	return attempt;
@@ -45,12 +47,15 @@ export const endUploadAttempt = (uploadPath: string, attempt: IUploadAttempt): v
 export async function cancelUpload(item: TUploadModel, rid: string): Promise<void> {
 	const uploadPath = getUploadPath(item.path, rid);
 	const attempt = uploadQueue[uploadPath];
-	delete uploadQueue[uploadPath];
-	attempt?.cancel();
+	if (attempt?.ownsRecord) {
+		delete uploadQueue[uploadPath];
+		attempt.cancel();
+	}
 	if (!item.id) {
 		return;
 	}
-	const removal = destroyUploadRecord(item).catch(log);
+	const isUnclaimed = () => !uploadQueue[uploadPath]?.ownsRecord;
+	const removal = destroyUploadRecord(item, isUnclaimed).catch(log);
 	recordRemovals[uploadPath] = removal;
 	await removal;
 	if (recordRemovals[uploadPath] === removal) {
@@ -91,12 +96,6 @@ export const destroyUploadRecord = (uploadRecord: TUploadModel, canDestroy: () =
 			await currentRecord.destroyPermanently();
 		}
 	});
-
-export const discardCancelledUploadRecord = async (uploadRecord: TUploadModel, rid: string): Promise<void> => {
-	if (!isUploadActive(uploadRecord.path, rid)) {
-		await destroyUploadRecord(uploadRecord);
-	}
-};
 
 export const waitForUploadMessage = (
 	uploadRecord: TUploadModel,
@@ -174,21 +173,24 @@ const findUploadRecord = async (db: TAppDatabase, uploadPath: string): Promise<T
 	}
 };
 
-const resetUploadRecord = async (uploadRecord: TUploadModel, fileInfo: IUpload, tmid: string | undefined): Promise<void> => {
-	await uploadRecord.database.write(async () => {
-		await uploadRecord.update(u => {
-			u.error = false;
-			u.progress = 0;
-			u.fileId = null;
-			u.cachedFileUri = null;
-			u.ts = new Date();
-			u.tmid = tmid;
-			u.msg = fileInfo.msg;
-			u.description = fileInfo.description;
-			u.width = fileInfo.width;
-			u.height = fileInfo.height;
-		});
+const resetUploadRecord = async (
+	uploadRecord: TUploadModel,
+	fileInfo: IUpload,
+	tmid: string | undefined
+): Promise<TUploadModel> => {
+	await uploadRecord.update(u => {
+		u.error = false;
+		u.progress = 0;
+		u.fileId = null;
+		u.cachedFileUri = null;
+		u.ts = new Date();
+		u.tmid = tmid;
+		u.msg = fileInfo.msg;
+		u.description = fileInfo.description;
+		u.width = fileInfo.width;
+		u.height = fileInfo.height;
 	});
+	return uploadRecord;
 };
 
 const insertUploadRecord = (
@@ -196,32 +198,61 @@ const insertUploadRecord = (
 	{ uploadPath, rid, fileInfo, tmid }: { uploadPath: string; rid: string; fileInfo: IUpload; tmid: string | undefined }
 ): Promise<TUploadModel> => {
 	const uploadsCollection = db.get('uploads');
-	return db.write(() =>
-		uploadsCollection.create((u: TUploadModel) => {
-			u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
-			Object.assign(u, fileInfo);
-			u.ts = new Date();
-			if (tmid) {
-				u.tmid = tmid;
-			}
-			if (u.subscription) {
-				u.subscription.id = rid;
-			}
-		})
-	);
+	return uploadsCollection.create((u: TUploadModel) => {
+		u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
+		Object.assign(u, fileInfo);
+		u.ts = new Date();
+		if (tmid) {
+			u.tmid = tmid;
+		}
+		if (u.subscription) {
+			u.subscription.id = rid;
+		}
+	});
 };
+
+const claimUploadRecord = (
+	db: TAppDatabase,
+	{
+		reusableRecord,
+		attempt,
+		isRetry,
+		...newRecord
+	}: {
+		reusableRecord: TUploadModel | null;
+		attempt: IUploadAttempt;
+		isRetry?: boolean;
+		uploadPath: string;
+		rid: string;
+		fileInfo: IUpload;
+		tmid: string | undefined;
+	}
+): Promise<TUploadModel | null> =>
+	db.write(async () => {
+		const isReusable = !!reusableRecord && reusableRecord.syncStatus !== 'deleted';
+		if (!isReusable && isRetry) {
+			return null;
+		}
+		const record = isReusable
+			? await resetUploadRecord(reusableRecord, newRecord.fileInfo, newRecord.tmid)
+			: await insertUploadRecord(db, newRecord);
+		attempt.ownsRecord = true;
+		return record;
+	});
 
 export const createUploadRecord = async ({
 	db,
 	rid,
 	fileInfo,
 	tmid,
+	attempt,
 	isRetry
 }: {
 	db: TAppDatabase;
 	rid: string;
 	fileInfo: IUpload;
 	tmid: string | undefined;
+	attempt: IUploadAttempt;
 	isRetry?: boolean;
 }): Promise<TUploadModel | null> => {
 	const uploadPath = getUploadPath(fileInfo.path, rid);
@@ -234,13 +265,12 @@ export const createUploadRecord = async ({
 		const { fileId, tmid: sentTmid } = existingRecord;
 		const isAlreadySent = !!fileId && (await hasFileMessage(db, { rid, tmid: sentTmid, fileId }));
 		if (!isAlreadySent) {
-			await resetUploadRecord(existingRecord, fileInfo, tmid);
-			return existingRecord;
+			return claimUploadRecord(db, { reusableRecord: existingRecord, attempt, isRetry, uploadPath, rid, fileInfo, tmid });
 		}
 		await destroyUploadRecord(existingRecord);
 		if (isRetry) {
 			return null;
 		}
 	}
-	return insertUploadRecord(db, { uploadPath, rid, fileInfo, tmid });
+	return claimUploadRecord(db, { reusableRecord: null, attempt, uploadPath, rid, fileInfo, tmid });
 };

@@ -137,11 +137,25 @@ jest.mock('~/lib/database', () => {
 				return row;
 			}
 		};
+		let runningWrite: Promise<unknown> | null = null;
 		Object.assign(uploadsDatabase, {
 			get: () => uploads,
 			write: async (work: () => Promise<unknown>) => {
-				await mockWrites.pending;
-				return work();
+				while (runningWrite) {
+					await runningWrite.catch(() => undefined);
+				}
+				const write = (async () => {
+					await mockWrites.pending;
+					return work();
+				})();
+				runningWrite = write;
+				try {
+					return await write;
+				} finally {
+					if (runningWrite === write) {
+						runningWrite = null;
+					}
+				}
 			}
 		});
 		return instance;
@@ -494,7 +508,7 @@ describe.each([
 		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 
-	it('removes the row it created when the failed row is cancelled while the same file is sent again', async () => {
+	it('keeps a new send of the same file running when its old failed row is removed before the send looks it up', async () => {
 		const first = send(rid, file(), undefined, server, user);
 		await flush();
 		latestSend().reject({ status: 403 });
@@ -506,13 +520,75 @@ describe.each([
 		await flush();
 		await cancelUpload(failedRow as any, rid);
 		releaseLookup();
+		await flush();
 
+		expect(mockSends).toHaveLength(2);
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		latestSend().resolve(acceptedResponse);
 		await expect(second).resolves.toBeUndefined();
-		expect(mockSends).toHaveLength(1);
-		expect(mockRows.has(uploadPath)).toBe(false);
-		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 		expect(log).not.toHaveBeenCalled();
 		expect(mockWritesToDeletedRows).toEqual([]);
+	});
+
+	it('keeps a new send of the same file running when its old failed row is removed after the send found it', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+		const failedRow = mockRows.get(uploadPath)!;
+		failedRow.fileId = 'old-file-id';
+		let answerShownCheck = (_isShown: boolean) => {};
+		(hasFileMessage as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<boolean>(resolve => {
+					answerShownCheck = resolve;
+				})
+		);
+
+		const second = send(rid, file(), undefined, server, user);
+		await flush();
+		await cancelUpload(failedRow as any, rid);
+		answerShownCheck(false);
+		await flush();
+
+		expect(mockSends).toHaveLength(2);
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		latestSend().resolve(acceptedResponse);
+		await expect(second).resolves.toBeUndefined();
+		expect(mockWritesToDeletedRows).toEqual([]);
+	});
+
+	it('keeps the row of a new send that took over the old failed row while Remove was being written', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+		const failedRow = mockRows.get(uploadPath);
+
+		const releaseWrites = holdWrites();
+		const second = send(rid, file(), undefined, server, user);
+		await flush();
+		const removing = cancelUpload(failedRow as any, rid);
+		releaseWrites();
+		await removing;
+		await flush();
+
+		expect(mockSends).toHaveLength(2);
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		latestSend().resolve(acceptedResponse);
+		await expect(second).resolves.toBeUndefined();
+	});
+
+	it('cancels the upload that owns the row', async () => {
+		const sent = send(rid, file(), undefined, server, user);
+		await flush();
+
+		await cancelUpload(mockRows.get(uploadPath) as any, rid);
+		mockCancelledSends[0].reject(new Error('Upload Cancelled'));
+
+		await expect(sent).resolves.toBeUndefined();
+		expect(mockRows.has(uploadPath)).toBe(false);
+		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 	});
 
 	it('sends the same file again while Remove is still deleting its row', async () => {

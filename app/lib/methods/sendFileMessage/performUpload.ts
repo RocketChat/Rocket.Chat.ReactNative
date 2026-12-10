@@ -16,7 +16,6 @@ import {
 	createProgressWriter,
 	createUploadRecord,
 	destroyUploadRecord,
-	discardCancelledUploadRecord,
 	endUploadAttempt,
 	getUploadPath,
 	isAttemptCancelled,
@@ -104,12 +103,8 @@ export const performUpload = async <TResponse>({
 	let mediaCacheSeed: ISentMediaCacheSeed | null = null;
 	try {
 		await makeVideoThumbnail(fileInfo);
-		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, isRetry });
+		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, attempt, isRetry });
 		if (!uploadRecord) {
-			return;
-		}
-		if (isCancelled()) {
-			await discardCancelledUploadRecord(uploadRecord, rid);
 			return;
 		}
 		const { url, formData, getUploadedFile, seedsMediaCache, confirm } = await prepareRequest(headers);
