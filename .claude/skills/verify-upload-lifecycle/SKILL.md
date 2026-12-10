@@ -11,7 +11,7 @@ metadata:
     - app/views/RoomView/List/hooks/usePendingUploads.ts
     - app/containers/message/components/UploadStatus.tsx
   check: $SKILL_DIR/check.sh
-  sync: 18e1d19b1aff1a4c5c71432d3e3787f329ee4cd8
+  sync: 6355e6c6bf27b963f44aa2c0f3289817f7d29074
 ---
 
 # Verify the upload lifecycle
@@ -35,12 +35,12 @@ From the repo root:
 .claude/skills/verify-upload-lifecycle/check.sh
 ```
 
-At the sync commit it prints `HOLDS` for the invariants (28,534 distinct states, about 1 s) and `CONFORMS` for six recorded runs. It exits 0 in about 9 s wall clock. It stops at 60 s and exits 3; a stopped check certifies nothing.
+At the sync commit it prints `HOLDS` for the invariants (57,313 distinct states, about 3 s) and `CONFORMS` for six recorded runs. It exits 0 in about 9 s wall clock. It stops at 60 s and exits 3; a stopped check certifies nothing.
 
 After you change the model, also run:
 
 ```sh
-.claude/skills/verify-upload-lifecycle/mutants.sh    # every mutant must print CAUGHT, noCancelCheckInCatch prints EQUIVALENT
+.claude/skills/verify-upload-lifecycle/mutants.sh    # every mutant must print CAUGHT, noCancelCheckInCatch and reopenSkipsPendingRemoval print EQUIVALENT
 .claude/skills/verify-upload-lifecycle/liveness.sh   # EventuallySettles, on demand
 ```
 
@@ -64,13 +64,13 @@ Liveness, in `model/Liveness.cfg` (run by `liveness.sh`, not by `check.sh`): `Ev
 
 ## Who a Cancel or Remove stops
 
-An attempt starts in the queue (`performUpload.ts:92`) before it has a record: it may still be making a video thumbnail while an older failed row of the same file is on screen. `createUploadRecord` looks the record up, checks whether its file is already shown, and resets, deletes or inserts it in one write (`utils.ts:231-253`); the reset or insert sets `ownsRecord` in that write. `cancelUpload` cancels only the queued attempt that owns the record (`utils.ts:50-53`), and its delete skips a record a running upload owns by the time the delete is written (`utils.ts:57`). So Remove on an old failed row removes that row, and a new send of the same file goes on and gets its own row.
+An attempt starts in the queue (`performUpload.ts:92`) before it has a record: it may still be making a video thumbnail while an older failed row of the same file is on screen. `createUploadRecord` looks the record up, checks whether its file is already shown, and resets, deletes or inserts it in one write (`utils.ts:255-274`); the reset or insert sets `ownsRecord` in that write. `cancelUpload` cancels only the queued attempt that owns the record (`utils.ts:50-53`), and its delete skips a record a running upload owns by the time the delete is written (`utils.ts:57`). So Remove on an old failed row removes that row, and a new send of the same file goes on and gets its own row.
 
-The delete is written after the tap, so a send or Try again of the same file can start inside that write. `createUploadRecord` awaits that pending removal before its write (`utils.ts:229`, `recordRemovals`), and a Try again that then finds no record returns without uploading (`utils.ts:247-249`): its row was removed. A delete tapped while the claim write runs waits behind it and finds the record claimed.
+The delete is written after the tap, so a send or Try again of the same file can start inside that write. `createUploadRecord` awaits that pending removal before its write (`utils.ts:253`, `recordRemovals`), and a Try again that then finds no record returns without uploading (`utils.ts:232`): its row was removed. A delete tapped while the claim write runs waits behind it and finds the record claimed.
 
-The write runs on the database the Room reads (`getCurrentDatabase`). Switching workspace and back opens a new `Database` object for the same file, which does not see deletes made through the old one; when that happens while the claim write runs, the write stops before changing anything and the claim runs again on the new database (`utils.ts:236-238`, `:254-256`).
+`performUpload` reads the active database when the send starts (`performUpload.ts:93`), so switching to another workspace while a video thumbnail is made keeps the row in the sending workspace. The write runs on the database the Room reads (`getCurrentDatabase`). Switching workspace and back opens a new `Database` object for the same file, which does not see deletes made through the old one; when that happens while the claim write runs, the write stops before changing anything and the claim runs again on the new database, awaiting any pending removal first (`utils.ts:260-262`, `:275-277`). The model takes that rerun once (`ClaimSeesReopenedDatabase`), so a Remove tapped during the first claim write can land before the second.
 
-`app/lib/methods/sendFileMessage/__tests__/uploadLifecycle.test.ts` replays each of these orders against the real code. The model treats each tap as landing any time; on a device the window is the length of a database write. For a video, `makeVideoThumbnail` (`performUpload.ts:105`) runs before the claim and widens it.
+`app/lib/methods/sendFileMessage/__tests__/uploadLifecycle.test.ts` replays each of these orders against the real code. The model treats each tap as landing any time; on a device the window is the length of a database write. For a video, `makeVideoThumbnail` (`performUpload.ts:106`) runs before the claim and widens it.
 
 ## Telling a bug from a modeling error
 
@@ -83,29 +83,30 @@ Take the shortest path `/statechart` prints and replay it against the real code,
 
 ## Changing the verification
 
-When a change to the covered code is intended, update the action that models it in `model/UploadLifecycle.tla` and its `file:line` comment, then rerun `check.sh` and `mutants.sh`. Add a mutant (a `Mutant = "<name>"` branch on the guard, plus its name in `mutants.sh`) for any new guard. Keep the model small: at 28,534 states it runs in about a second; past about 100,000 states, split it instead of adding to it.
+When a change to the covered code is intended, update the action that models it in `model/UploadLifecycle.tla` and its `file:line` comment, then rerun `check.sh` and `mutants.sh`. Add a mutant (a `Mutant = "<name>"` branch on the guard, plus its name in `mutants.sh`) for any new guard. Keep the model small: at 57,313 states it runs in about a second; past about 100,000 states, split it instead of adding to it.
 
 ## Model in brief
 
 `model/UploadLifecycle.tla`:
 
 - `queue` is `uploadQueue[uploadPath]` (`utils.ts:17`): `"A"`, `"B"` or `"none"`. `Cancelled(a)` is `isAttemptCancelled` (`utils.ts:39`), `End(a)` is `endUploadAttempt` (`utils.ts:41-45`).
-- `rowGen`, `rowLive`, `rowError`, `rowFileId` are the Upload record. Each insert is a new generation; an attempt, Cancel or Room settle writes through the record object it holds, and `writeToCurrentUploadRecord` skips a deleted object (`utils.ts:89`). That is `Live(g)`.
+- `rowGen`, `rowLive`, `rowError`, `rowFileId` are the Upload record. Each insert is a new generation; an attempt, Cancel or Room settle writes through the record object it holds, and `writeToCurrentUploadRecord` skips a deleted object (`utils.ts:86`). That is `Live(g)`.
 - `posted` is what the server posted; `arrived` is what the local database holds.
 - `pc` is each attempt's place in `performUpload`; `cancelPc` and `sPc` are Cancel's and the Room settle's.
 - `InClaimWrite(a)` is an attempt inside `createUploadRecord`'s write (`pc` `reset`, `destroyExisting` or `insert`): no other write to the record runs meanwhile.
 - `owns` is `attempt.ownsRecord`. `tapCancelled` holds the attempts a Cancel stopped while they owned the record; `removedUnclaimed` is true from a Cancel until the next claim.
-- `awaited` is the Cancel count an attempt saw pending when it read `recordRemovals` (`utils.ts:229`); it waits until that removal is written.
+- `awaited` is the Cancel count an attempt saw pending when it read `recordRemovals` (`utils.ts:253`); it waits until that removal is written.
+- `workspaceReopened` is true once a claim write saw the database reopened and started over (`utils.ts:260-262`, `:275-277`); the model allows it once.
 - `lastAction`, `retryOnShown`, `droppedFailure`, `lostFailure` are history the rules read.
 
-Steps the model joins into one: the `findUploadRecord` and `hasFileMessage` reads (`utils.ts:232-235`); the claim write and `performUpload` resuming after `createUploadRecord`, which only microtasks separate, so no tap lands between them; the file id write and the `isCancelled` check right after it (`utils.ts` `saveUploadedFile`, `performUpload.ts:136`); the two `isCancelled` checks around `mediaCacheSeed.place` (`performUpload.ts:118`, `:130`); the last write of an attempt and its `endUploadAttempt` (`performUpload.ts:141-143`, `:163-167`); the Room's fetch and its `isUploadActive` filter (`utils.ts:131`).
+Steps the model joins into one: the `findUploadRecord` and `hasFileMessage` reads (`utils.ts:256-259`); the claim write and `performUpload` resuming after `createUploadRecord`, which only microtasks separate, so no tap lands between them; the file id write and the `isCancelled` check right after it (`utils.ts` `saveUploadedFile`, `performUpload.ts:137`); the two `isCancelled` checks around `mediaCacheSeed.place` (`performUpload.ts:119`, `:131`); the last write of an attempt and its `endUploadAttempt` (`performUpload.ts:142-144`, `:164-168`); the Room's fetch and its `isUploadActive` filter (`utils.ts:128`).
 
 ## Coverage
 
-Sync commit: `18e1d19b1aff1a4c5c71432d3e3787f329ee4cd8` (also `metadata.sync`). Line numbers are at that commit; find functions by name if lines moved. To list what changed since the model last matched the code:
+Sync commit: `6355e6c6bf27b963f44aa2c0f3289817f7d29074` (also `metadata.sync`). Line numbers are at that commit; find functions by name if lines moved. To list what changed since the model last matched the code:
 
 ```sh
-git diff 18e1d19b1aff1a4c5c71432d3e3787f329ee4cd8 -- app/lib/methods/sendFileMessage/performUpload.ts app/lib/methods/sendFileMessage/utils.ts app/lib/methods/sendFileMessage/sendFileMessageV2.ts app/lib/methods/sendFileMessage/fileMessage.ts app/views/RoomView/List/hooks/useUploadStatus.ts app/views/RoomView/List/hooks/usePendingUploads.ts app/containers/message/components/UploadStatus.tsx
+git diff 6355e6c6bf27b963f44aa2c0f3289817f7d29074 -- app/lib/methods/sendFileMessage/performUpload.ts app/lib/methods/sendFileMessage/utils.ts app/lib/methods/sendFileMessage/sendFileMessageV2.ts app/lib/methods/sendFileMessage/fileMessage.ts app/views/RoomView/List/hooks/useUploadStatus.ts app/views/RoomView/List/hooks/usePendingUploads.ts app/containers/message/components/UploadStatus.tsx
 ```
 
 | Code                                                                                                                                                                                                                                                                         | What the model covers                                                                                                                                                                                                                 |
@@ -125,26 +126,29 @@ Move the sync commit forward, here and in `metadata.sync`, only after you have r
 
 - `endAnyAttempt`: `endUploadAttempt` drops the queue entry of a newer attempt (`utils.ts:42`) → `OnlyOwnRowCancels`.
 - `destroyWithoutCancelCheck`: `removeOnMessageArrival` deletes even when cancelled (`performUpload.ts:62`) → `FailedUploadKeptUntilShownOrRemoved`.
-- `settleIgnoresFileIdChange`: `settleUpload` ignores that the file id changed while it waited (`utils.ts:114`) → `FailedUploadKeptUntilShownOrRemoved`.
-- `settleWithoutCanSettle`: `settleUpload` ignores `canSettle` (`utils.ts:114`) → `FailedRowHasNoRunningUpload`.
+- `settleIgnoresFileIdChange`: `settleUpload` ignores that the file id changed while it waited (`utils.ts:111`) → `FailedUploadKeptUntilShownOrRemoved`.
+- `settleWithoutCanSettle`: `settleUpload` ignores `canSettle` (`utils.ts:111`) → `FailedRowHasNoRunningUpload`.
 - `cancelKeepsQueue`: `cancelUpload` keeps the queue entry of the attempt it cancels (`utils.ts:51`) → `RemovedStaysGone`.
-- `retryIgnoresShownFile`: `createUploadRecord` skips the `hasFileMessage` check (`utils.ts:233-235`) → `RetryNeverRepostsShownFile`.
-- `noAwaitRemoval`: `createUploadRecord` looks the record up without awaiting the pending removal (`utils.ts:229`) → `FailedSendShowsTryAgain`.
-- `retryInsertsWithoutRecord`: Try again that finds no record inserts one and uploads (`utils.ts:247-249`) → `RetryNeverRepostsShownFile`.
+- `retryIgnoresShownFile`: `createUploadRecord` skips the `hasFileMessage` check (`utils.ts:257-259`) → `RetryNeverRepostsShownFile`.
+- `noAwaitRemoval`: `createUploadRecord` looks the record up without awaiting the pending removal (`utils.ts:253`) → `FailedSendShowsTryAgain`.
+- `retryInsertsWithoutRecord`: Try again that finds no record inserts one and uploads (`utils.ts:232`) → `RetryNeverRepostsShownFile`.
 - `cancelAnyAttempt`: `cancelUpload` cancels the queued attempt even when it does not own the record (`utils.ts:50`) → `OnlyOwnRowCancels`.
 - `removeClaimedRow`: `cancelUpload` deletes a record a running upload claimed after the tap (`utils.ts:57`) → `FailedSendShowsTryAgain`.
-- `claimOutsideWrite`: other writes may run between the lookup and the claim, as when they were separate writes (`utils.ts:231-253`) → `FailedSendShowsTryAgain`.
+- `claimOutsideWrite`: other writes may run between the lookup and the claim, as when they were separate writes (`utils.ts:255-274`) → `FailedSendShowsTryAgain`.
 
-`noCancelCheckInCatch` (drop `performUpload.ts:145`) is equivalent: `settleUpload` checks `canSettle` inside its write (`utils.ts:114`) and `performUpload.ts:159` returns when cancelled, so no Upload record changes. Only the wasted 5 s wait differs.
+`noCancelCheckInCatch` (drop `performUpload.ts:146`) is equivalent: `settleUpload` checks `canSettle` inside its write (`utils.ts:111`) and `performUpload.ts:160` returns when cancelled, so no Upload record changes. Only the wasted 5 s wait differs.
+
+`reopenSkipsPendingRemoval` (the rerun at `utils.ts:276` skips awaiting `recordRemovals`) is equivalent in this model: with one database, the claim write and the Remove's delete are serialized either way, and the attempt starting over owns nothing yet, so the delete removes only the old row. On a device the two writes run on different `Database` objects after a reopen, which the model does not have.
 
 ## Not covered
 
 - `sendFileMessage` (servers below 6.10, `rooms.upload` posts with the upload): the model posts only on `rooms.mediaConfirm`.
 - The conformance test's fake `database.write` runs each write at once, so no recorded run puts the Remove's delete write after a claim write; only the model checks that order. Its `removed-old-row` run covers the delete landing first.
 - A second Cancel/Remove tapped while the first delete is still pending: `TapCancel` waits for `cancelPc = "idle"`.
-- More than one Cancel/Remove (`MaxCancels = 1`; 2 gives 71,798 states and every rule still holds), more than two attempts, more than one Room open, two files, two Rooms, threads (`tmid`).
-- Switching workspace and coming back (`isReopenedDatabase`, `getCurrentUploadRecord` re-finding the record by id, the claim running again on the reopened database): the model keeps one database, and the Jest test covers the claim re-run; so the `!isCancelled()` guard at `performUpload.ts:62` holds there through `Live(g)` too; its mutant is caught only through `settleInactiveUploads`.
+- More than one Cancel/Remove (`MaxCancels = 1`; 2 gives 143,841 states and every rule still holds), more than two attempts, more than one Room open, two files, two Rooms, threads (`tmid`).
+- Switching workspace and coming back, beyond the claim starting over once: the model keeps one database, so it has no writes through the old `Database` object running beside writes on the new one, no `getCurrentUploadRecord` re-finding the record by id, and no reopen after the recheck at `utils.ts:260` passed while the reset or insert is still being written. `app/lib/methods/sendFileMessage/__tests__/uploadLifecycle.test.ts` covers the claim re-run against the real code.
+- The `!isCancelled()` guard at `performUpload.ts:62`: within one database `Live(g)` already skips a cancelled upload's delete in most orders, so its mutant is caught only through `settleInactiveUploads`.
 - Progress writes (`createProgressWriter`), the progress value, encryption (`Encryption.encryptFile`, the `e2e` confirm), the app being killed mid-upload.
 - The media cache seed (`seedSentMediaCache.ts`, `stageMediaFile`/`placeStagedMediaFile`/`discardStagedMediaFile` in `handleMediaDownload.ts`) and the video thumbnail cache (`videoThumbnail.ts`): their effect on the record is only `cachedFileUri`, which no rule reads.
 - How the list merges Temp upload messages with stored messages (`mergePendingMessages`, `uploadToTempMessage`), and the composer refusing attachments with `canUpload` false.
-- A failed Temp upload message next to its own sent message, when the message arrives after the 5 s wait: the code accepts it, and Try again then removes the record without posting (`utils.ts:233-249`). No rule forbids it.
+- A failed Temp upload message next to its own sent message, when the message arrives after the 5 s wait: the code accepts it, and Try again then removes the record without posting (`utils.ts:257-259`, `:225-232`). No rule forbids it.

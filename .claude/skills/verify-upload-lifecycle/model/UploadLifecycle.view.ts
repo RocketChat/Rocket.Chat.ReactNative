@@ -40,6 +40,7 @@ const labels: Record<string, string> = {
 	ResetRecord: 'the upload resets its Temp upload message',
 	DestroyExistingRecord: 'the upload deletes a Temp upload message whose file is shown',
 	InsertRecord: 'the upload adds a Temp upload message',
+	ClaimSeesReopenedDatabase: 'the upload sees the workspace database was reopened and starts its claim again',
 	PrepareRequest: 'the upload prepares the request',
 	UploadSucceeds: 'rooms.media answers',
 	UploadFails: 'rooms.media fails or is aborted',
