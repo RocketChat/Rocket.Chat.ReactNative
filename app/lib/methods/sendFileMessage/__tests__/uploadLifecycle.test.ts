@@ -211,6 +211,31 @@ const holdLookups = () => hold(mockLookups);
 
 const holdWrites = () => hold(mockWrites);
 
+const videoFile = () => ({ ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' });
+const videoUploadPath = getUploadPath('/tmp/clip.mp4', rid);
+
+const holdThumbnail = () => {
+	let finishThumbnail = () => {};
+	(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
+		() =>
+			new Promise<void>(resolve => {
+				finishThumbnail = resolve;
+			})
+	);
+	return () => finishThumbnail();
+};
+
+const holdShownCheck = () => {
+	let answerShownCheck = (_isShown: boolean) => {};
+	(hasFileMessage as jest.Mock).mockImplementationOnce(
+		() =>
+			new Promise<boolean>(resolve => {
+				answerShownCheck = resolve;
+			})
+	);
+	return (isShown: boolean) => answerShownCheck(isShown);
+};
+
 const otherWorkspaceDatabase = {
 	adapter: { dbName: 'other-server.db' },
 	get: () => {
@@ -390,22 +415,16 @@ describe.each([
 	});
 
 	it('makes the video thumbnail before showing the upload, so the upload and its sent message show it at once', async () => {
-		const video = { ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' };
-		let finishThumbnail = () => {};
-		(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
-			() =>
-				new Promise<void>(resolve => {
-					finishThumbnail = resolve;
-				})
-		);
+		const video = videoFile();
+		const finishThumbnail = holdThumbnail();
 		const sent = send(rid, video, undefined, server, user);
 		await flush();
 		expect(loadVideoThumbnail).toHaveBeenCalledWith('file:///tmp/clip.mp4', expect.any(Function));
-		expect(mockRows.has(getUploadPath('/tmp/clip.mp4', rid))).toBe(false);
+		expect(mockRows.has(videoUploadPath)).toBe(false);
 
 		finishThumbnail();
 		await flush();
-		expect(mockRows.has(getUploadPath('/tmp/clip.mp4', rid))).toBe(true);
+		expect(mockRows.has(videoUploadPath)).toBe(true);
 		latestSend().resolve(acceptedResponse);
 		await expect(sent).resolves.toBeUndefined();
 	});
@@ -509,19 +528,12 @@ describe.each([
 	});
 
 	it('keeps a new send of the same video running when its old failed row is removed while the thumbnail is being made', async () => {
-		const video = { ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' };
-		const videoUploadPath = getUploadPath('/tmp/clip.mp4', rid);
+		const video = videoFile();
 		const first = send(rid, video, undefined, server, user);
 		await flush();
 		latestSend().reject({ status: 403 });
 		await expect(first).rejects.toEqual({ status: 403 });
-		let finishThumbnail = () => {};
-		(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
-			() =>
-				new Promise<void>(resolve => {
-					finishThumbnail = resolve;
-				})
-		);
+		const finishThumbnail = holdThumbnail();
 
 		const second = send(rid, video, undefined, server, user);
 		await flush();
@@ -544,13 +556,7 @@ describe.each([
 		await expect(first).rejects.toEqual({ status: 403 });
 		const failedRow = mockRows.get(uploadPath)!;
 		failedRow.fileId = 'old-file-id';
-		let answerShownCheck = (_isShown: boolean) => {};
-		(hasFileMessage as jest.Mock).mockImplementationOnce(
-			() =>
-				new Promise<boolean>(resolve => {
-					answerShownCheck = resolve;
-				})
-		);
+		const answerShownCheck = holdShownCheck();
 
 		const second = send(rid, file(), undefined, server, user);
 		await flush();
@@ -593,13 +599,7 @@ describe.each([
 		latestSend().reject({ status: 403 });
 		await expect(first).rejects.toEqual({ status: 403 });
 		mockRows.get(uploadPath)!.fileId = 'old-file-id';
-		let answerShownCheck = (_isShown: boolean) => {};
-		(hasFileMessage as jest.Mock).mockImplementationOnce(
-			() =>
-				new Promise<boolean>(resolve => {
-					answerShownCheck = resolve;
-				})
-		);
+		const answerShownCheck = holdShownCheck();
 
 		const second = send(rid, file(), undefined, server, user);
 		await flush();
@@ -617,19 +617,12 @@ describe.each([
 	});
 
 	it('does nothing on Try again when the row is removed while its video thumbnail is being made', async () => {
-		const video = { ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' };
-		const videoUploadPath = getUploadPath('/tmp/clip.mp4', rid);
+		const video = videoFile();
 		const first = send(rid, video, undefined, server, user);
 		await flush();
 		latestSend().reject({ status: 403 });
 		await expect(first).rejects.toEqual({ status: 403 });
-		let finishThumbnail = () => {};
-		(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
-			() =>
-				new Promise<void>(resolve => {
-					finishThumbnail = resolve;
-				})
-		);
+		const finishThumbnail = holdThumbnail();
 
 		const retry = send(rid, video, undefined, server, user, true);
 		await flush();
@@ -685,6 +678,21 @@ describe.each([
 		latestSend().resolve(acceptedResponse);
 		await expect(sent).resolves.toBeUndefined();
 		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('creates the row of a video in the workspace it was sent from when switching workspace while its thumbnail is being made', async () => {
+		const finishThumbnail = holdThumbnail();
+		const sent = send(rid, videoFile(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		finishThumbnail();
+		await flush();
+
+		expect(mockRows.get(videoUploadPath)?.error).toBe(false);
+		expect(mockSends).toHaveLength(1);
+		latestSend().reject({ status: 500 });
+		await expect(sent).rejects.toEqual({ status: 500 });
+		expect(mockRows.get(videoUploadPath)?.error).toBe(true);
 	});
 
 	it('marks the row failed where the room sees it after switching workspace and back during the upload', async () => {

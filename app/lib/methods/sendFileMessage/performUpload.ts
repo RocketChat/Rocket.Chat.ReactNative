@@ -90,6 +90,7 @@ export const performUpload = async <TResponse>({
 		return;
 	}
 	const attempt = beginUploadAttempt(uploadPath);
+	const uploadDatabase = database.active;
 	const isCancelled = () => isAttemptCancelled(uploadPath, attempt);
 	const headers: TUploadHeaders = {
 		...RocketChatSettings.customHeaders,
@@ -103,7 +104,7 @@ export const performUpload = async <TResponse>({
 	let mediaCacheSeed: ISentMediaCacheSeed | null = null;
 	try {
 		await makeVideoThumbnail(fileInfo);
-		uploadRecord = await createUploadRecord({ db: database.active, rid, fileInfo, tmid, attempt, isRetry });
+		uploadRecord = await createUploadRecord({ db: uploadDatabase, rid, fileInfo, tmid, attempt, isRetry });
 		if (!uploadRecord) {
 			return;
 		}

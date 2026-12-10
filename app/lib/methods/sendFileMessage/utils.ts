@@ -67,14 +67,11 @@ const isReopenedDatabase = (db: Database): boolean => {
 	return database.active !== db && !!dbName && database.active.adapter.dbName === dbName;
 };
 
-const getCurrentDatabase = (db: Database): Database => (isReopenedDatabase(db) ? database.active : db);
-
-const isReopenedUploadDatabase = (uploadRecord: TUploadModel): boolean => isReopenedDatabase(uploadRecord.database);
-
-const getUploadDatabase = (uploadRecord: TUploadModel): Database => getCurrentDatabase(uploadRecord.database);
+const getCurrentDatabase = <TDatabase extends Database>(db: TDatabase): TDatabase | TAppDatabase =>
+	isReopenedDatabase(db) ? database.active : db;
 
 const getCurrentUploadRecord = async (uploadRecord: TUploadModel): Promise<TUploadModel> => {
-	if (!isReopenedUploadDatabase(uploadRecord)) {
+	if (!isReopenedDatabase(uploadRecord.database)) {
 		return uploadRecord;
 	}
 	return (await findUploadRecord(database.active, uploadRecord.id)) ?? uploadRecord;
@@ -102,7 +99,7 @@ export const destroyUploadRecord = (uploadRecord: TUploadModel, canDestroy: () =
 export const waitForUploadMessage = (
 	uploadRecord: TUploadModel,
 	{ rid, fileId }: { rid: string; fileId: string | null | undefined }
-): Promise<boolean> => waitForFileMessage(getUploadDatabase(uploadRecord), { rid, tmid: uploadRecord.tmid, fileId });
+): Promise<boolean> => waitForFileMessage(getCurrentDatabase(uploadRecord.database), { rid, tmid: uploadRecord.tmid, fileId });
 
 export const settleUpload = async (
 	uploadRecord: TUploadModel,
@@ -208,6 +205,33 @@ const insertUploadRecord = (
 	});
 };
 
+const claimUploadRecord = async (
+	db: TAppDatabase,
+	{
+		existingRecord,
+		isAlreadySent,
+		isRetry,
+		...newRecord
+	}: {
+		existingRecord: TUploadModel | null;
+		isAlreadySent: boolean;
+		isRetry?: boolean;
+		uploadPath: string;
+		rid: string;
+		fileInfo: IUpload;
+		tmid: string | undefined;
+	}
+): Promise<TUploadModel | null> => {
+	if (existingRecord && !isAlreadySent) {
+		await resetUploadRecord(existingRecord, newRecord.fileInfo, newRecord.tmid);
+		return existingRecord;
+	}
+	if (existingRecord) {
+		await existingRecord.destroyPermanently();
+	}
+	return isRetry ? null : insertUploadRecord(db, newRecord);
+};
+
 const DATABASE_REOPENED = Symbol('database reopened');
 
 export const createUploadRecord = async ({
@@ -227,7 +251,7 @@ export const createUploadRecord = async ({
 }): Promise<TUploadModel | null> => {
 	const uploadPath = getUploadPath(fileInfo.path, rid);
 	await recordRemovals[uploadPath];
-	const uploadDatabase = getCurrentDatabase(db) as TAppDatabase;
+	const uploadDatabase = getCurrentDatabase(db);
 	const claimedRecord = await uploadDatabase.write(async () => {
 		const existingRecord = await findUploadRecord(uploadDatabase, uploadPath);
 		const isAlreadySent =
@@ -236,20 +260,17 @@ export const createUploadRecord = async ({
 		if (getCurrentDatabase(db) !== uploadDatabase) {
 			return DATABASE_REOPENED;
 		}
-		if (existingRecord && !isAlreadySent) {
-			await resetUploadRecord(existingRecord, fileInfo, tmid);
-			attempt.ownsRecord = true;
-			return existingRecord;
-		}
-		if (existingRecord) {
-			await existingRecord.destroyPermanently();
-		}
-		if (isRetry) {
-			return null;
-		}
-		const insertedRecord = await insertUploadRecord(uploadDatabase, { uploadPath, rid, fileInfo, tmid });
-		attempt.ownsRecord = true;
-		return insertedRecord;
+		const record = await claimUploadRecord(uploadDatabase, {
+			existingRecord,
+			isAlreadySent,
+			isRetry,
+			uploadPath,
+			rid,
+			fileInfo,
+			tmid
+		});
+		attempt.ownsRecord = !!record;
+		return record;
 	});
 	if (claimedRecord === DATABASE_REOPENED) {
 		return createUploadRecord({ db, rid, fileInfo, tmid, attempt, isRetry });
