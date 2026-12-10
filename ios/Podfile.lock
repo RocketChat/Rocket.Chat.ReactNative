@@ -123,7 +123,7 @@ PODS:
     - ExpoModulesCore
   - ExpoLogBox (58.0.13):
     - React-Core
-  - ExpoModulesCore (58.0.26):
+  - ExpoModulesCore (58.0.29):
     - ExpoModulesJSI
     - hermes-engine
     - RCTRequired
@@ -148,13 +148,13 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - ExpoModulesJSI (58.0.19):
+  - ExpoModulesJSI (58.0.24):
     - React-Core
     - ReactCommon
-  - ExpoModulesWorklets (58.0.26):
+  - ExpoModulesWorklets (58.0.29):
     - ExpoModulesCore
     - ExpoModulesJSI
-  - ExpoModulesWorkletsAdapter (58.0.26):
+  - ExpoModulesWorkletsAdapter (58.0.29):
     - ExpoModulesCore
     - ExpoModulesJSI
     - ExpoModulesWorklets
@@ -3696,10 +3696,10 @@ SPEC CHECKSUMS:
   ExpoLocalAuthentication: ac9c695d877aafc2d7b33b3fdc47ed8fdf90053e
   ExpoLocation: 6167917442602c006084b367eeaf85aa3a875454
   ExpoLogBox: 624d64042d73abe0dc230a24b1a9f835adb2cec9
-  ExpoModulesCore: af9ed0865a1ea870751e9af562c5173c7ca38974
-  ExpoModulesJSI: 87b753f5491b015cb4abb3fed25f65b516d58d1d
-  ExpoModulesWorklets: 208e6112a0467df1cc21530e280d650a3adf6261
-  ExpoModulesWorkletsAdapter: 08c24eb3a4d547f1047057158de7b817873d70ca
+  ExpoModulesCore: 327b081a4fcc32b4778959b7c5b6812792668219
+  ExpoModulesJSI: bb7cee52e0461934e852c23383c36a5d11168c00
+  ExpoModulesWorklets: 8908bee33c6f95479b209bc05ea24346da9ff606
+  ExpoModulesWorkletsAdapter: 0ce5b924ef8b77205b388606d2fcf046542e3895
   ExpoNotifications: d0ab853f324bacf76f0fe32d06eba2e1f8532ca5
   ExpoQuickLook: 7ac65cd559a74619ea41e13df20e9d7a61e79ea6
   ExpoStatusBar: 56aa9746e1bee4d8adbab12f4d7efc97000ac49f
