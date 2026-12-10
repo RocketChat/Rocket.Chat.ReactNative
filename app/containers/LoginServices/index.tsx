@@ -4,7 +4,7 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from '
 
 import { type IServices } from '~/selectors/login';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { SERVICES_COLLAPSED_HEIGHT, SERVICE_HEIGHT } from './styles';
+import { COLLAPSED_SERVICE_ROWS, SERVICES_COLLAPSED_HEIGHT, SERVICE_HEIGHT } from './styles';
 import ServicesSeparator from './ServicesSeparator';
 import ServiceList from './ServiceList';
 
@@ -25,7 +25,6 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 		Object.entries(allServices).filter(([, service]) => !service.hideButtonOnMobile)
 	) as IServices;
 	const { length } = Object.values(filteredServices);
-	// If server returns any of the services with hideButtonOnMobile, we need to show login on web button
 	const enableLoginOnWebButton = Object.values(allServices).length > length;
 	const totalServices = length + Number(enableLoginOnWebButton);
 	const heightButtons = useSharedValue(SERVICES_COLLAPSED_HEIGHT);
@@ -40,46 +39,25 @@ const LoginServices = ({ separator }: { separator: boolean }): ReactElement => {
 		setCollapsed(prevState => !prevState);
 	};
 
-	if (totalServices > 3 && separator) {
-		return (
-			<>
-				<Animated.View style={animatedStyle}>
-					<ServiceList
-						services={filteredServices}
-						CAS_enabled={CAS_enabled}
-						CAS_login_url={CAS_login_url}
-						Gitlab_URL={Gitlab_URL}
-						server={server}
-						collapsed={collapsed}
-						showLoginOnWebButton={enableLoginOnWebButton}
-					/>
-				</Animated.View>
-				<ServicesSeparator
-					totalServices={totalServices}
-					separator={separator}
-					collapsed={collapsed}
-					onPress={onPressButtonSeparator}
-				/>
-			</>
-		);
-	}
+	const collapsible = separator && totalServices > COLLAPSED_SERVICE_ROWS;
+	const serviceList = (
+		<ServiceList
+			services={filteredServices}
+			CAS_enabled={CAS_enabled}
+			CAS_login_url={CAS_login_url}
+			Gitlab_URL={Gitlab_URL}
+			server={server}
+			collapsed={collapsible && collapsed}
+			showLoginOnWebButton={enableLoginOnWebButton}
+		/>
+	);
+
 	return (
 		<>
-			<ServiceList
-				services={filteredServices}
-				CAS_enabled={CAS_enabled}
-				CAS_login_url={CAS_login_url}
-				Gitlab_URL={Gitlab_URL}
-				server={server}
-				collapsed={collapsed}
-				showLoginOnWebButton={enableLoginOnWebButton}
-			/>
-			<ServicesSeparator
-				totalServices={totalServices}
-				separator={separator}
-				collapsed={collapsed}
-				onPress={onPressButtonSeparator}
-			/>
+			{collapsible ? <Animated.View style={animatedStyle}>{serviceList}</Animated.View> : serviceList}
+			{separator && totalServices > 0 ? (
+				<ServicesSeparator collapsible={collapsible} collapsed={collapsed} onPress={onPressButtonSeparator} />
+			) : null}
 		</>
 	);
 };

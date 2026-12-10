@@ -4,7 +4,7 @@
 //
 //  Extracted from SSLPinning.mm so the `Challenge` class can be compiled into the
 //  NotificationService app extension (which must not pull in the
-//  RCTHTTPRequestHandler/EXSessionTaskDispatcher/SRWebSocket categories).
+//  RCTHTTPRequestHandler/EXSessionTaskDispatcher categories).
 //
 
 #import "Challenge.h"
@@ -108,12 +108,7 @@
   if (![challenge.protectionSpace.authenticationMethod isEqualToString:NSURLAuthenticationMethodClientCertificate]) {
     return nil;
   }
-  return [self clientCertificateCredentialForHost:challenge.protectionSpace.host];
-}
-
-+ (nullable NSURLCredential *)clientCertificateCredentialForHost:(NSString *)host
-{
-  NSString *clientSSL = [[self getMMKVInstance] stringForKey:host];
+  NSString *clientSSL = [[self getMMKVInstance] stringForKey:challenge.protectionSpace.host];
   if (!clientSSL) {
     return nil;
   }
