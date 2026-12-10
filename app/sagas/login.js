@@ -494,6 +494,7 @@ const root = function* root() {
 	yield takeLatest(types.LOGOUT, handleLogout);
 	yield takeLatest(types.USER.SET, handleSetUser);
 	yield takeLatest(types.DELETE_ACCOUNT, handleDeleteAccount);
+	yield takeLatest([types.SERVER.SELECT_SUCCESS, types.SERVER.SELECT_CANCEL], useAppsStore.getState().retrySkippedActionButtons);
 
 	while (true) {
 		const params = yield take(types.LOGIN.SUCCESS);
