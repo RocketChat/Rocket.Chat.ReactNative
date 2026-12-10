@@ -297,6 +297,31 @@ describe('useMediaAutoDownload', () => {
 		});
 	});
 
+	describe('fileUri', () => {
+		const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+
+		it('is the decrypted local file once an encrypted file is downloaded', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/img', e2e: 'pending', encryption } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe('file://downloaded');
+		});
+
+		it('stays on the workspace url for a cached file that is not encrypted', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe(URL);
+		});
+
+		it('stays on the workspace url while an encrypted file is not downloaded', async () => {
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption } });
+			await flushMount();
+			expect(result.current.status).toBe('to-download');
+			expect(result.current.fileUri).toBe(URL);
+		});
+	});
+
 	describe('attachment credentials', () => {
 		beforeEach(() => {
 			mockGetState.mockReturnValue({ settings: { FileUpload_ProtectFiles: true } });

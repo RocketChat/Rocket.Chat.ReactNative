@@ -193,9 +193,12 @@ export const useMediaAutoDownload = ({
 		showAttachment(currentFile);
 	};
 
+	const fileUri = status === 'downloaded' && file.encryption && currentFile.title_link ? currentFile.title_link : url;
+
 	return {
 		status,
 		url,
+		fileUri,
 		onPress,
 		currentFile,
 		isEncrypted
