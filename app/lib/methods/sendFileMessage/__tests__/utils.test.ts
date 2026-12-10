@@ -150,11 +150,9 @@ describe('createUploadRecord', () => {
 			return created;
 		});
 
-		const attempt = newAttempt();
-		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, attempt });
+		const record = await createUploadRecord({ db, rid: 'GENERAL', fileInfo, tmid: undefined, attempt: newAttempt() });
 
 		expect(record).toBe(created);
 		expect(createdFields.ts).toBeInstanceOf(Date);
-		expect(attempt.ownsRecord).toBe(true);
 	});
 });

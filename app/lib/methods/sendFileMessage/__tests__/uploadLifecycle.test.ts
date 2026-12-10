@@ -508,29 +508,36 @@ describe.each([
 		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 
-	it('keeps a new send of the same file running when its old failed row is removed before the send looks it up', async () => {
-		const first = send(rid, file(), undefined, server, user);
+	it('keeps a new send of the same video running when its old failed row is removed while the thumbnail is being made', async () => {
+		const video = { ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' };
+		const videoUploadPath = getUploadPath('/tmp/clip.mp4', rid);
+		const first = send(rid, video, undefined, server, user);
 		await flush();
 		latestSend().reject({ status: 403 });
 		await expect(first).rejects.toEqual({ status: 403 });
-		const failedRow = mockRows.get(uploadPath);
+		let finishThumbnail = () => {};
+		(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishThumbnail = resolve;
+				})
+		);
 
-		const releaseLookup = holdLookups();
-		const second = send(rid, file(), undefined, server, user);
+		const second = send(rid, video, undefined, server, user);
 		await flush();
-		await cancelUpload(failedRow as any, rid);
-		releaseLookup();
+		await cancelUpload(mockRows.get(videoUploadPath) as any, rid);
+		finishThumbnail();
 		await flush();
 
 		expect(mockSends).toHaveLength(2);
-		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		expect(mockRows.get(videoUploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
 		latestSend().resolve(acceptedResponse);
 		await expect(second).resolves.toBeUndefined();
 		expect(log).not.toHaveBeenCalled();
 		expect(mockWritesToDeletedRows).toEqual([]);
 	});
 
-	it('keeps a new send of the same file running when its old failed row is removed after the send found it', async () => {
+	it('keeps the row of a new send that found it before Remove was tapped on it', async () => {
 		const first = send(rid, file(), undefined, server, user);
 		await flush();
 		latestSend().reject({ status: 403 });
@@ -547,8 +554,9 @@ describe.each([
 
 		const second = send(rid, file(), undefined, server, user);
 		await flush();
-		await cancelUpload(failedRow as any, rid);
+		const removing = cancelUpload(failedRow as any, rid);
 		answerShownCheck(false);
+		await removing;
 		await flush();
 
 		expect(mockSends).toHaveLength(2);
@@ -577,6 +585,60 @@ describe.each([
 		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
 		latestSend().resolve(acceptedResponse);
 		await expect(second).resolves.toBeUndefined();
+	});
+
+	it('gives a new send its own row when the old failed row is removed after switching workspace and back', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+		mockRows.get(uploadPath)!.fileId = 'old-file-id';
+		let answerShownCheck = (_isShown: boolean) => {};
+		(hasFileMessage as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<boolean>(resolve => {
+					answerShownCheck = resolve;
+				})
+		);
+
+		const second = send(rid, file(), undefined, server, user);
+		await flush();
+		switchToOtherWorkspace();
+		switchBackToUploadWorkspace();
+		await cancelUpload(mockRows.get(uploadPath) as any, rid);
+		answerShownCheck(false);
+		await flush();
+
+		expect(mockSends).toHaveLength(2);
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		latestSend().reject({ status: 500 });
+		await expect(second).rejects.toEqual({ status: 500 });
+		expect(mockRows.get(uploadPath)?.error).toBe(true);
+	});
+
+	it('does nothing on Try again when the row is removed while its video thumbnail is being made', async () => {
+		const video = { ...file(), path: '/tmp/clip.mp4', name: 'clip.mp4', type: 'video/mp4' };
+		const videoUploadPath = getUploadPath('/tmp/clip.mp4', rid);
+		const first = send(rid, video, undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+		let finishThumbnail = () => {};
+		(loadVideoThumbnail as jest.Mock).mockImplementationOnce(
+			() =>
+				new Promise<void>(resolve => {
+					finishThumbnail = resolve;
+				})
+		);
+
+		const retry = send(rid, video, undefined, server, user, true);
+		await flush();
+		await cancelUpload(mockRows.get(videoUploadPath) as any, rid);
+		finishThumbnail();
+
+		await expect(retry).resolves.toBeUndefined();
+		expect(mockSends).toHaveLength(1);
+		expect(mockRows.has(videoUploadPath)).toBe(false);
 	});
 
 	it('cancels the upload that owns the row', async () => {
