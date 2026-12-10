@@ -207,7 +207,8 @@ jobs:
 
   distribute-ios:
     name: Distribute
-    runs-on: ubuntu-latest
+    # No Ruby 2.7.7 build for ubuntu-26.04: https://github.com/ruby/ruby-builder/releases/tag/toolcache
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       pull-requests: write

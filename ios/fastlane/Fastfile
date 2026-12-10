@@ -33,6 +33,10 @@ platform :ios do
     content.length > 4000 ? content[0, 3997] + "..." : content
   end
 
+  def first_distribution_attempt?
+    ENV.fetch("GITHUB_RUN_ATTEMPT", "1") == "1"
+  end
+
   before_all do |lane|
     next if lane == :distribute
 
@@ -74,7 +78,7 @@ platform :ios do
         app_version: ENV.fetch("VERSION_NAME"),
         build_number: ENV.fetch("BUILD_VERSION"),
         changelog: release_changelog,
-        reject_build_waiting_for_review: true,
+        reject_build_waiting_for_review: first_distribution_attempt?,
     }
 
     if ENV["TRIGGER"] == "develop"
