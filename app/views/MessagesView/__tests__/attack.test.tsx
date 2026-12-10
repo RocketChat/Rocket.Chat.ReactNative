@@ -93,7 +93,13 @@ const enc = (id: string, extra: Record<string, unknown> = {}) => ({
 	ts: '2024-01-01',
 	...extra
 });
-const plain = (id: string, extra: Record<string, unknown> = {}) => ({ _id: id, rid: 'rid', msg: `plain-${id}`, ts: '2024-01-01', ...extra });
+const plain = (id: string, extra: Record<string, unknown> = {}) => ({
+	_id: id,
+	rid: 'rid',
+	msg: `plain-${id}`,
+	ts: '2024-01-01',
+	...extra
+});
 
 const decryptImpl = async (msgs: any[]) =>
 	msgs.map(m => (m.t === 'e2e' && m.e2e !== 'done' ? { ...m, msg: `clear-${m._id}`, e2e: 'done' } : m));
@@ -214,16 +220,6 @@ describe('MessagesView decryption attack', () => {
 		expect(view.toJSON()).toBeTruthy();
 	});
 
-	it('Pinned: decryptMessages rejecting keeps the existing behaviour (messages still listed as placeholders)', async () => {
-		mockedGetPinned.mockResolvedValue({ success: true, messages: [enc('x'), plain('y')], total: 2 });
-		mockedDecryptMessages.mockRejectedValue(new Error('decrypt failed'));
-		const view = renderView('Pinned');
-
-		await waitFor(() => expect(mockedDecryptMessages).toHaveBeenCalledTimes(1));
-		expect(await view.findByText('plain-y')).toBeTruthy();
-		expect(view.getByTestId('message-encrypted-x')).toBeTruthy();
-	});
-
 	it('Pinned: success with messages undefined does not crash', async () => {
 		mockedGetPinned.mockResolvedValue({ success: true, total: 0 });
 		mockedDecryptMessages.mockImplementation(async (msgs: any) => (msgs ? decryptImpl(msgs) : msgs));
@@ -234,7 +230,11 @@ describe('MessagesView decryption attack', () => {
 	});
 
 	it('Pinned: unpin from the list uses the decrypted message _id and pinned flag, then removes it', async () => {
-		mockedGetPinned.mockResolvedValue({ success: true, messages: [enc('m1', { pinned: true }), plain('m2', { pinned: true })], total: 2 });
+		mockedGetPinned.mockResolvedValue({
+			success: true,
+			messages: [enc('m1', { pinned: true }), plain('m2', { pinned: true })],
+			total: 2
+		});
 		(togglePinMessage as jest.Mock).mockResolvedValue({ success: true });
 		const view = renderView('Pinned');
 

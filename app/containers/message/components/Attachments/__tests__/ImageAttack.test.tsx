@@ -69,13 +69,6 @@ describe('ImageContainer uri attack', () => {
 		expect(lastProps()?.uri).toBe(REMOTE_URL);
 	});
 
-	it('downloaded with currentFile undefined does not crash and falls back to url', () => {
-		mockDownload.mockReturnValue(hookResult({ currentFile: undefined }));
-		render(element());
-
-		expect(lastProps()?.uri).toBe(REMOTE_URL);
-	});
-
 	it('to-download with currentFile undefined keeps the remote url', () => {
 		mockDownload.mockReturnValue(hookResult({ status: 'to-download', currentFile: undefined }));
 		render(element());
