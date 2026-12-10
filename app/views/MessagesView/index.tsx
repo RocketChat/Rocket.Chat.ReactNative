@@ -193,9 +193,13 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 			// Mentions Messages Screen
 			Mentions: {
 				name: I18n.t('Mentions'),
-				fetchFunc: () => {
+				fetchFunc: async () => {
 					const { messages } = this.state;
-					return getMessages({ roomId: this.rid, type: this.t, offset: messages.length, mentionIds: [user.id] });
+					const result = await getMessages({ roomId: this.rid, type: this.t, offset: messages.length, mentionIds: [user.id] });
+					if (result.success) {
+						return { ...result, messages: await Encryption.decryptMessages(result.messages) };
+					}
+					return result;
 				},
 				noDataMsg: I18n.t('No_mentioned_messages'),
 				testID: 'mentioned-messages-view',
@@ -204,9 +208,13 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 			// Starred Messages Screen
 			Starred: {
 				name: I18n.t('Starred'),
-				fetchFunc: () => {
+				fetchFunc: async () => {
 					const { messages } = this.state;
-					return getMessages({ roomId: this.rid, type: this.t, offset: messages.length, starredIds: [user.id] });
+					const result = await getMessages({ roomId: this.rid, type: this.t, offset: messages.length, starredIds: [user.id] });
+					if (result.success) {
+						return { ...result, messages: await Encryption.decryptMessages(result.messages) };
+					}
+					return result;
 				},
 				noDataMsg: I18n.t('No_starred_messages'),
 				testID: 'starred-messages-view',
@@ -223,9 +231,13 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 			// Pinned Messages Screen
 			Pinned: {
 				name: I18n.t('Pinned'),
-				fetchFunc: () => {
+				fetchFunc: async () => {
 					const { messages } = this.state;
-					return getPinnedMessages({ roomId: this.rid, offset: messages.length, count: 50 });
+					const result = await getPinnedMessages({ roomId: this.rid, offset: messages.length, count: 50 });
+					if (result.success) {
+						return { ...result, messages: await Encryption.decryptMessages(result.messages) };
+					}
+					return result;
 				},
 				noDataMsg: I18n.t('No_pinned_messages'),
 				testID: 'pinned-messages-view',
