@@ -105,7 +105,7 @@ SendSameFileAgain ==
   /\ StartSecondUpload(FALSE)
   /\ UNCHANGED <<rowVars, serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, retryOnShown, lostFailure, workspaceReopened>>
 
-\* app/lib/methods/sendFileMessage/utils.ts:253 awaits the removal cancelUpload started for this upload path (utils.ts:57-58), if one is pending
+\* app/lib/methods/sendFileMessage/utils.ts:246 awaits the removal cancelUpload started for this upload path (utils.ts:57-58), if one is pending
 ReadPendingRemoval(a) ==
   /\ pc[a] = "readRemoval"
   /\ IF cancelPc = "destroy" /\ Mutant # "noAwaitRemoval"
@@ -121,19 +121,19 @@ RemovalLands(a) ==
 
 LookUpRecord(a) ==
   /\ pc[a] = "lookup"
-  /\ IF rowLive                                        \* app/lib/methods/sendFileMessage/utils.ts:256
+  /\ IF rowLive                                        \* app/lib/methods/sendFileMessage/utils.ts:249
      THEN /\ ref' = [ref EXCEPT ![a] = rowGen]
           /\ UNCHANGED queue
-          /\ IF rowFileId # "none" /\ rowFileId \in arrived /\ Mutant # "retryIgnoresShownFile"   \* app/lib/methods/sendFileMessage/utils.ts:257-259
+          /\ IF rowFileId # "none" /\ rowFileId \in arrived /\ Mutant # "retryIgnoresShownFile"   \* app/lib/methods/sendFileMessage/utils.ts:250-252
              THEN SetPc(a, "destroyExisting")
              ELSE SetPc(a, "reset")
      ELSE /\ UNCHANGED ref
-          /\ IF a = "B" /\ bIsRetry /\ Mutant # "retryInsertsWithoutRecord"   \* app/lib/methods/sendFileMessage/utils.ts:232
+          /\ IF a = "B" /\ bIsRetry /\ Mutant # "retryInsertsWithoutRecord"   \* app/lib/methods/sendFileMessage/utils.ts:224
              THEN Finish(a)
              ELSE UNCHANGED queue /\ SetPc(a, "insert")
   /\ UNCHANGED <<rowVars, serverVars, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
 
-\* app/lib/methods/sendFileMessage/utils.ts:225-232,272 the reset or insert and attempt.ownsRecord = true
+\* app/lib/methods/sendFileMessage/utils.ts:217-224,257 the reset or insert and attempt.ownsRecord = true
 Claim(a) ==
   /\ owns' = [owns EXCEPT ![a] = TRUE]
   /\ removedUnclaimed' = FALSE
@@ -162,8 +162,8 @@ ResetRecord(a) ==
 
 DestroyExistingRecord(a) ==
   /\ pc[a] = "destroyExisting"
-  /\ DestroyRow(ref[a])                                \* app/lib/methods/sendFileMessage/utils.ts:229-231
-  /\ IF a = "B" /\ bIsRetry                            \* app/lib/methods/sendFileMessage/utils.ts:232
+  /\ DestroyRow(ref[a])                                \* app/lib/methods/sendFileMessage/utils.ts:221-223
+  /\ IF a = "B" /\ bIsRetry                            \* app/lib/methods/sendFileMessage/utils.ts:224
      THEN Finish(a)
      ELSE UNCHANGED queue /\ SetPc(a, "insert")
   /\ UNCHANGED <<serverVars, ref, fid, fbw, awaited, owns, cancelVars, settleVars, userVars>>
@@ -280,12 +280,12 @@ SettleAttemptRecord(a) ==
 
 OwnedByRunningUpload == queue # "none" /\ owns[queue]
 
-\* app/lib/methods/sendFileMessage/utils.ts:255-274 createUploadRecord looks the record up, checks whether its file is shown, and resets, deletes or inserts it in one write; no other write runs meanwhile
+\* app/lib/methods/sendFileMessage/utils.ts:248-259 createUploadRecord looks the record up, checks whether its file is shown, and resets, deletes or inserts it in one write; no other write runs meanwhile
 InClaimWrite(a) == pc[a] \in {"reset", "destroyExisting", "insert"} /\ Mutant # "claimOutsideWrite"
 
 NoClaimWriteBy(others) == \A b \in others : ~InClaimWrite(b)
 
-\* app/lib/methods/sendFileMessage/utils.ts:260-262 the claim write sees that switching workspace and back reopened the database, returns DATABASE_REOPENED without changing anything, and utils.ts:275-277 runs createUploadRecord again from utils.ts:253
+\* app/lib/methods/sendFileMessage/utils.ts:253-255 the claim write sees that switching workspace and back reopened the database, returns DATABASE_REOPENED without changing anything, and utils.ts:260-262 runs createUploadRecord again from utils.ts:246
 ClaimSeesReopenedDatabase(a) ==
   /\ pc[a] \in {"reset", "destroyExisting", "insert"}
   /\ ~workspaceReopened
@@ -294,7 +294,7 @@ ClaimSeesReopenedDatabase(a) ==
   /\ SetPc(a, IF Mutant = "reopenSkipsPendingRemoval" THEN "lookup" ELSE "readRemoval")
   /\ UNCHANGED <<queue, rowVars, serverVars, fid, fbw, awaited, owns, cancelVars, settleVars, lastAction, retryOnShown, bIsRetry, lostFailure>>
 
-\* app/lib/methods/sendFileMessage/performUpload.ts:93 the send reads database.active when it starts, and getCurrentDatabase (utils.ts:65-71) swaps it only for a reopened copy of the same workspace database, so switching to another workspace changes nothing this model tracks. Mutant claimOnActiveDatabase reads database.active at the claim instead, while another workspace is active: the lookup finds no record there and the insert lands in that workspace, so no write of this attempt reaches the Room's record.
+\* app/lib/methods/sendFileMessage/performUpload.ts:93? the send reads database.active when it starts, and getCurrentDatabase (utils.ts:65-71) swaps it only for a reopened copy of the same workspace database, so switching to another workspace changes nothing this model tracks. Mutant claimOnActiveDatabase reads database.active at the claim instead, while another workspace is active: the lookup finds no record there and the insert lands in that workspace, so no write of this attempt reaches the Room's record.
 ClaimInOtherWorkspace(a) ==
   /\ Mutant = "claimOnActiveDatabase"
   /\ pc[a] = "lookup"
