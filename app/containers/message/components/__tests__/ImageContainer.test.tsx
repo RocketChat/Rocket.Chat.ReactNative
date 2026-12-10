@@ -90,7 +90,6 @@ describe('ImageContainer', () => {
 	});
 
 	it('renders the file uri from the download hook', () => {
-		mockUseAltTextSupported.mockReturnValue(true);
 		renderImageContainer();
 
 		expect(mockMessageImage).toHaveBeenLastCalledWith(expect.objectContaining({ uri: 'file:///local/image.png' }));

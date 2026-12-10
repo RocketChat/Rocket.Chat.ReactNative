@@ -10,7 +10,7 @@ jest.mock('react-redux', () => ({
 	connect: () => (Component: any) => (props: any) => {
 		const { createElement } = require('react');
 		return createElement(Component, {
-			user: { id: 'uid', username: 'me', token: 'tok' },
+			user: { id: 'uid' },
 			...props
 		});
 	}
@@ -42,17 +42,13 @@ jest.mock(
 );
 
 jest.mock('~/lib/services/restApi', () => ({
-	getFiles: jest.fn(),
 	getMessages: jest.fn(),
-	getPinnedMessages: jest.fn(),
-	togglePinMessage: jest.fn(),
-	toggleStarMessage: jest.fn()
+	getPinnedMessages: jest.fn()
 }));
 
 jest.mock('~/lib/encryption', () => ({
 	Encryption: {
-		decryptMessages: jest.fn(),
-		decryptFiles: jest.fn()
+		decryptMessages: jest.fn()
 	}
 }));
 
@@ -66,20 +62,13 @@ const mockedDecryptMessages = Encryption.decryptMessages as jest.Mock;
 const mockedGetPinned = getPinnedMessages as jest.Mock;
 const mockedGetMessages = getMessages as jest.Mock;
 
-const encryptedMessage = (id: string) => ({
-	_id: id,
-	rid: 'rid',
-	t: 'e2e',
-	e2e: 'pending',
-	msg: `CIPHER-${id}`,
-	ts: '2024-01-01'
-});
+const encryptedMessage = (id: string) => ({ _id: id, t: 'e2e', msg: `CIPHER-${id}` });
 
 const renderView = (name: string) =>
 	render(
 		<MessagesView
 			{...({
-				navigation: { setOptions: jest.fn(), navigate: jest.fn() },
+				navigation: { setOptions: jest.fn() },
 				route: { params: { rid: 'rid', t: 'c', name } }
 			} as any)}
 		/>
