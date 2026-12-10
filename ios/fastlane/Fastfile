@@ -84,7 +84,7 @@ platform :ios do
         pilot_options[:distribute_external] = true
         pilot_options[:notify_external_testers] = true
         pilot_options[:groups] = ["External Testers"]
-        pilot_options[:reject_build_waiting_for_review] = ENV["REJECT_BUILD_WAITING_FOR_REVIEW"] == "true"
+        pilot_options[:reject_build_waiting_for_review] = ENV.fetch("REJECT_BUILD_WAITING_FOR_REVIEW") == "true"
     end
 
     pilot(pilot_options)

@@ -17,9 +17,8 @@ inputs:
     description: 'CFBundleVersion of the uploaded build'
     required: true
   REJECT_BUILD_WAITING_FOR_REVIEW:
-    description: 'Expire the build of the same version waiting for beta review; true only when this run attempt uploaded the build'
-    required: false
-    default: 'false'
+    description: 'Expire the build of the same version waiting for or in beta review; true only when this run attempt uploaded the build'
+    required: true
   GITHUB_TOKEN:
     description: 'GitHub token for commenting'
     required: true
