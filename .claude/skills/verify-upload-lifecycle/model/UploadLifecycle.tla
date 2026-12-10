@@ -294,6 +294,18 @@ ClaimSeesReopenedDatabase(a) ==
   /\ SetPc(a, IF Mutant = "reopenSkipsPendingRemoval" THEN "lookup" ELSE "readRemoval")
   /\ UNCHANGED <<queue, rowVars, serverVars, fid, fbw, awaited, owns, cancelVars, settleVars, lastAction, retryOnShown, bIsRetry, lostFailure>>
 
+\* app/lib/methods/sendFileMessage/performUpload.ts:93 the send reads database.active when it starts, and getCurrentDatabase (utils.ts:65-71) swaps it only for a reopened copy of the same workspace database, so switching to another workspace changes nothing this model tracks. Mutant claimOnActiveDatabase reads database.active at the claim instead, while another workspace is active: the lookup finds no record there and the insert lands in that workspace, so no write of this attempt reaches the Room's record.
+ClaimInOtherWorkspace(a) ==
+  /\ Mutant = "claimOnActiveDatabase"
+  /\ pc[a] = "lookup"
+  /\ IF a = "B" /\ bIsRetry
+     THEN UNCHANGED <<ref, owns>> /\ Finish(a)
+     ELSE /\ ref' = [ref EXCEPT ![a] = -1]
+          /\ owns' = [owns EXCEPT ![a] = TRUE]
+          /\ UNCHANGED queue
+          /\ SetPc(a, "prepare")
+  /\ UNCHANGED <<rowVars, serverVars, fid, fbw, awaited, cancelVars, settleVars, userVars>>
+
 TapCancel ==
   /\ cancelPc = "idle"
   /\ cancels < MaxCancels
@@ -363,6 +375,7 @@ AttemptStep(a) ==
   \/ ReadPendingRemoval(a)
   \/ RemovalLands(a)
   \/ LookUpRecord(a)
+  \/ ClaimInOtherWorkspace(a)
   \/ ResetRecord(a)
   \/ DestroyExistingRecord(a)
   \/ InsertRecord(a)

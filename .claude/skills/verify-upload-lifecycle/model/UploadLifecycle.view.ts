@@ -37,6 +37,7 @@ const labels: Record<string, string> = {
 	ReadPendingRemoval: 'the upload checks for a pending Remove',
 	RemovalLands: 'the upload stops waiting for the pending Remove',
 	LookUpRecord: 'the upload looks up its Temp upload message',
+	ClaimInOtherWorkspace: 'the upload creates its Temp upload message in the workspace you switched to',
 	ResetRecord: 'the upload resets its Temp upload message',
 	DestroyExistingRecord: 'the upload deletes a Temp upload message whose file is shown',
 	InsertRecord: 'the upload adds a Temp upload message',
