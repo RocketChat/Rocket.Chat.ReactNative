@@ -2,10 +2,12 @@ import Content from '../Content';
 import Attachments from '../Attachments';
 import Urls from '../Urls';
 import { Location } from '../Location';
-import { useAttachments } from '~/containers/message/stores/MessageStore';
+import { WidthAwareView } from '../WidthAwareView';
+import { useAttachments, useLocation } from '~/containers/message/stores/MessageStore';
 
 export const ContentLayout = () => {
 	const attachments = useAttachments();
+	const location = useLocation();
 
 	return (
 		<>
@@ -13,7 +15,11 @@ export const ContentLayout = () => {
 			<Content />
 			<Attachments attachments={attachments} />
 			<Urls />
-			<Location />
+			{location ? (
+				<WidthAwareView>
+					<Location />
+				</WidthAwareView>
+			) : null}
 		</>
 	);
 };
