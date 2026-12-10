@@ -32,6 +32,7 @@ const mockRows = new Map<string, UploadRow>();
 const mockSends: PendingSend[] = [];
 const mockCancelledSends: PendingSend[] = [];
 const mockLookups: { pending?: Promise<void> } = {};
+const mockWrites: { pending?: Promise<void> } = {};
 const mockWritesToDeletedRows: string[] = [];
 const mockFailures = { nextUpdate: undefined as Error | undefined };
 const mockWorkspace = { server: 'https://server' };
@@ -136,7 +137,13 @@ jest.mock('~/lib/database', () => {
 				return row;
 			}
 		};
-		Object.assign(uploadsDatabase, { get: () => uploads, write: (work: () => Promise<unknown>) => work() });
+		Object.assign(uploadsDatabase, {
+			get: () => uploads,
+			write: async (work: () => Promise<unknown>) => {
+				await mockWrites.pending;
+				return work();
+			}
+		});
 		return instance;
 	};
 	let opened = openUploadsDatabase(mockRows);
@@ -175,16 +182,20 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 const latestSend = () => mockSends[mockSends.length - 1];
 
-const holdLookups = () => {
+const hold = (gate: { pending?: Promise<void> }) => {
 	let release = () => {};
-	mockLookups.pending = new Promise<void>(resolve => {
+	gate.pending = new Promise<void>(resolve => {
 		release = resolve;
 	});
 	return () => {
-		mockLookups.pending = undefined;
+		gate.pending = undefined;
 		release();
 	};
 };
+
+const holdLookups = () => hold(mockLookups);
+
+const holdWrites = () => hold(mockWrites);
 
 const otherWorkspaceDatabase = {
 	adapter: { dbName: 'other-server.db' },
@@ -210,6 +221,7 @@ beforeEach(() => {
 	mockWorkspace.server = server;
 	databaseModule.mockReopen();
 	mockLookups.pending = undefined;
+	mockWrites.pending = undefined;
 	mockWritesToDeletedRows.length = 0;
 	mockFailures.nextUpdate = undefined;
 	(log as jest.Mock).mockClear();
@@ -500,6 +512,25 @@ describe.each([
 		expect(mockRows.has(uploadPath)).toBe(false);
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 		expect(log).not.toHaveBeenCalled();
+		expect(mockWritesToDeletedRows).toEqual([]);
+	});
+
+	it('sends the same file again while Remove is still deleting its row', async () => {
+		send(rid, file(), undefined, server, user);
+		await flush();
+
+		const releaseWrites = holdWrites();
+		const removing = cancelUpload(mockRows.get(uploadPath) as any, rid);
+		const second = send(rid, file(), undefined, server, user);
+		await flush();
+		releaseWrites();
+		await removing;
+		await flush();
+
+		expect(mockSends).toHaveLength(2);
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: false, syncStatus: 'synced' });
+		latestSend().resolve(acceptedResponse);
+		await expect(second).resolves.toBeUndefined();
 		expect(mockWritesToDeletedRows).toEqual([]);
 	});
 
@@ -857,6 +888,31 @@ describe('sendFileMessageV2 confirm step', () => {
 
 		latestSend().resolve({ file: { _id: 'file-id-2', url: '/file' } });
 		await expect(second).resolves.toBeUndefined();
+	});
+
+	it('does not post the file again on Try again tapped while Remove is still deleting a row whose message arrived late', async () => {
+		(fetch as jest.Mock).mockRejectedValueOnce(new Error('Network request failed'));
+		const first = sendFileMessageV2(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().resolve({ file: { _id: 'file-id', url: '/file' } });
+		await expect(first).rejects.toThrow('Network request failed');
+		expect(mockRows.get(uploadPath)).toMatchObject({ error: true, fileId: 'file-id' });
+		(hasFileMessage as jest.Mock).mockResolvedValue(true);
+
+		const releaseLookups = holdLookups();
+		const releaseWrites = holdWrites();
+		const removing = cancelUpload(mockRows.get(uploadPath) as any, rid);
+		const retry = sendFileMessageV2(rid, file(), undefined, server, user, true);
+		await flush();
+		releaseWrites();
+		await removing;
+		releaseLookups();
+		await flush();
+
+		expect(mockSends).toHaveLength(1);
+		await expect(retry).resolves.toBeUndefined();
+		expect(fetch).toHaveBeenCalledTimes(1);
+		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 
 	it('marks the row failed when the server rejects the media confirmation', async () => {

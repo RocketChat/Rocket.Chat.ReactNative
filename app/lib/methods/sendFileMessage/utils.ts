@@ -14,6 +14,7 @@ export interface IUploadAttempt {
 }
 
 const uploadQueue: { [index: string]: IUploadAttempt } = {};
+const recordRemovals: { [uploadPath: string]: Promise<void> } = {};
 
 export const getUploadPath = (path: string, rid: string) => `${path}-${rid}`;
 
@@ -46,12 +47,14 @@ export async function cancelUpload(item: TUploadModel, rid: string): Promise<voi
 	const attempt = uploadQueue[uploadPath];
 	delete uploadQueue[uploadPath];
 	attempt?.cancel();
-	if (item.id) {
-		try {
-			await destroyUploadRecord(item);
-		} catch (e) {
-			log(e);
-		}
+	if (!item.id) {
+		return;
+	}
+	const removal = destroyUploadRecord(item).catch(log);
+	recordRemovals[uploadPath] = removal;
+	await removal;
+	if (recordRemovals[uploadPath] === removal) {
+		delete recordRemovals[uploadPath];
 	}
 }
 
@@ -222,7 +225,11 @@ export const createUploadRecord = async ({
 	isRetry?: boolean;
 }): Promise<TUploadModel | null> => {
 	const uploadPath = getUploadPath(fileInfo.path, rid);
+	await recordRemovals[uploadPath];
 	const existingRecord = await findUploadRecord(db, uploadPath);
+	if (!existingRecord && isRetry) {
+		return null;
+	}
 	if (existingRecord) {
 		const { fileId, tmid: sentTmid } = existingRecord;
 		const isAlreadySent = !!fileId && (await hasFileMessage(db, { rid, tmid: sentTmid, fileId }));
