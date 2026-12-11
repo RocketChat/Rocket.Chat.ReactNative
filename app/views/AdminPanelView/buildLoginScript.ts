@@ -18,3 +18,14 @@ export const buildLoginScript = (token?: string) => `
 })();
 true;
 `;
+
+export const buildStoreCredentialsScript = ({ userId, token }: { userId: string; token: string }) => `
+(function () {
+	try {
+		window.localStorage.setItem('Meteor.userId', ${JSON.stringify(userId)});
+		window.localStorage.setItem('Meteor.loginToken', ${JSON.stringify(token)});
+		window.localStorage.removeItem('Meteor.loginTokenExpires');
+	} catch (e) {}
+})();
+true;
+`;
