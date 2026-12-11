@@ -1,12 +1,6 @@
 name: 'Upload iOS'
 description: 'Uploads the downloaded IPA to App Store'
 inputs:
-  MATCH_KEYCHAIN_NAME:
-    description: 'Match Keychain Name'
-    required: true
-  MATCH_KEYCHAIN_PASSWORD:
-    description: 'Match Keychain Password'
-    required: true
   MATCH_PASSWORD:
     description: 'Match Password'
     required: true
@@ -44,8 +38,6 @@ runs:
         echo "Submitting to TestFlight"
         bundle exec fastlane ios beta
       env:
-        MATCH_KEYCHAIN_NAME: ${{ inputs.MATCH_KEYCHAIN_NAME }}
-        MATCH_KEYCHAIN_PASSWORD: ${{ inputs.MATCH_KEYCHAIN_PASSWORD }}
         MATCH_PASSWORD: ${{ inputs.MATCH_PASSWORD }}
         APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
         APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
@@ -69,7 +61,4 @@ runs:
       continue-on-error: true
       working-directory: ios
       run: bundle exec fastlane ios upload_symbols
-      env:
-        MATCH_KEYCHAIN_NAME: ${{ inputs.MATCH_KEYCHAIN_NAME }}
-        MATCH_KEYCHAIN_PASSWORD: ${{ inputs.MATCH_KEYCHAIN_PASSWORD }}
       shell: bash

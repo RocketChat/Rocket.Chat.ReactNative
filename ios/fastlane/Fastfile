@@ -34,19 +34,6 @@ platform :ios do
     content.length > 4000 ? content[0, 3997] + "..." : content
   end
 
-  before_all do |lane|
-    next if lane == :distribute
-
-    setup_ci
-    create_keychain(
-      name: ENV["MATCH_KEYCHAIN_NAME"],
-      password: ENV["MATCH_KEYCHAIN_PASSWORD"],
-      timeout: 0,
-      lock_when_sleeps: false,
-      unlock: true
-    )
-  end
-
   desc "Upload a new Beta Build to Apple TestFlight without waiting for App Store Connect processing"
   lane :beta do
     app_store_connect_api_key_from_env
@@ -93,6 +80,15 @@ platform :ios do
 
   desc "Build app"
   lane :build do
+    setup_ci
+    create_keychain(
+      name: ENV["MATCH_KEYCHAIN_NAME"],
+      password: ENV["MATCH_KEYCHAIN_PASSWORD"],
+      timeout: 0,
+      lock_when_sleeps: false,
+      unlock: true
+    )
+
     match(
       type: "appstore",
       platform: "ios",
@@ -137,17 +133,7 @@ platform :ios do
       xcargs: "-allowProvisioningUpdates#{compilation_cache_xcargs}",
       output_name: "Rocket.Chat"
     )
-  end
-
-  after_all do |lane|
-    next if lane == :distribute
-
-    delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"])
-  end
-
-  error do |lane, exception|
-    next if lane == :distribute
-
+  ensure
     delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"])
   end
 end
