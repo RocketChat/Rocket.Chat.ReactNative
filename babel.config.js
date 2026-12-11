@@ -3,7 +3,7 @@ const getAliasConfig = require('./config/import-aliases');
 /** @type {import('react-native-worklets/plugin').PluginOptions} */
 const workletsPluginOptions = {
 	bundleMode: true,
-	importForwarding: { moduleNames: ['@rocket.chat/message-parser'] }
+	importForwarding: { moduleNames: ['@rocket.chat/message-parser', 'whatwg-url-without-unicode'] }
 };
 
 module.exports = {

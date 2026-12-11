@@ -366,6 +366,9 @@ importers:
       use-deep-compare-effect:
         specifier: 1.6.1
         version: 1.6.1(react@19.3.0)
+      whatwg-url-without-unicode:
+        specifier: 8.0.0-3
+        version: 8.0.0-3
       xregexp:
         specifier: 5.0.2
         version: 5.0.2
