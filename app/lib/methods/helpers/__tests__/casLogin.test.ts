@@ -1,4 +1,4 @@
-import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCallbackUrl, getCasCredentialToken } from '../casLogin';
+import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCallbackUrl, getCasCredentialToken, isCasCallbackMessage } from '../casLogin';
 
 const server = 'https://server.example';
 const ssoToken = 'ssoToken123';
@@ -56,6 +56,17 @@ describe('getCasCredentialToken', () => {
 
 	it.each([1, {}, ['T'], 'a"b', 'a<b', 'a b', 'a/b'])('ignores an invalid token (%p)', token => {
 		expect(run(callbackUrl, message(token))).toBeNull();
+	});
+});
+
+describe('isCasCallbackMessage', () => {
+	it('recognises a CAS callback message', () => {
+		expect(isCasCallbackMessage(message('T'))).toBe(true);
+		expect(isCasCallbackMessage(message(null))).toBe(true);
+	});
+
+	it.each(['not json', 'null', JSON.stringify({ type: 'other' }), 'https://server.example/x'])('ignores %p', data => {
+		expect(isCasCallbackMessage(data)).toBe(false);
 	});
 });
 

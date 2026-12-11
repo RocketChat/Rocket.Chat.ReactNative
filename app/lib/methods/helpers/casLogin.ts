@@ -40,6 +40,8 @@ const parseMessage = (data: string): { credentialToken?: unknown } | null => {
 	}
 };
 
+export const isCasCallbackMessage = (data: string): boolean => parseMessage(data) !== null;
+
 export const getCasCredentialToken = ({
 	pageUrl,
 	data,
