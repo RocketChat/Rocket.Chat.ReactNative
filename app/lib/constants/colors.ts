@@ -1,8 +1,11 @@
+import { Platform } from 'react-native';
+
 const backdropColor = '#000000';
 const overlayBackground = 'rgba(31, 35, 41, 0.65)';
 
 const light = {
 	surfaceLight: '#FFFFFF',
+	surfaceListItem: '#FFFFFF',
 	surfaceTint: '#F7F8FA',
 	surfaceRoom: '#FFFFFF',
 	surfaceNeutral: '#E4E7EA',
@@ -96,6 +99,7 @@ const light = {
 
 const dark = {
 	surfaceLight: '#262931',
+	surfaceListItem: '#262931',
 	surfaceTint: '#1F2329',
 	surfaceRoom: '#1F2329',
 	surfaceNeutral: '#2D3039',
@@ -190,6 +194,7 @@ const dark = {
 const black = {
 	...dark,
 	surfaceLight: '#1C1C1C',
+	surfaceListItem: Platform.OS === 'android' ? '#000000' : '#1C1C1C',
 	surfaceTint: '#000000',
 	surfaceRoom: '#000000',
 	surfaceNeutral: '#2A2A2A',
