@@ -56,15 +56,9 @@ const List = ({
 			onBeginDrag();
 			scheduleOnRN(onDragStart);
 		},
-		onMomentumBegin: () => {
-			onMomentumBegin();
-		},
-		onEndDrag: () => {
-			onEndDrag();
-		},
-		onMomentumEnd: () => {
-			onMomentumEnd();
-		},
+		onMomentumBegin,
+		onEndDrag,
+		onMomentumEnd,
 		onScroll: event => {
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
 			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
