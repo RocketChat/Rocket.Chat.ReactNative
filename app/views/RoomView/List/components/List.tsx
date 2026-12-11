@@ -6,12 +6,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import NavBottomFAB from './NavBottomFAB';
 import { type IListProps } from '~/views/RoomView/definitions';
-import { SCROLL_LIMIT } from '../constants';
+import { ESTIMATED_MESSAGE_HEIGHT, SCROLL_LIMIT } from '../constants';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
 import { useKeepBottomOnResize } from '../hooks/useKeepBottomOnResize';
+import { useDrawDistance } from '../hooks/useDrawDistance';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const styles = StyleSheet.create({
@@ -41,6 +42,7 @@ const List = ({
 	const wasScrolledPastLimit = useSharedValue(false);
 	const { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
 		useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
+	const { drawDistance, widenAfterFirstPaint } = useDrawDistance();
 	const {
 		ts,
 		opacity: floatingDateOpacity,
@@ -83,6 +85,7 @@ const List = ({
 				dataKey={dataKey}
 				onLayout={onLayout}
 				onReady={onReady}
+				onLoad={widenAfterFirstPaint}
 				extraData={extraData}
 				renderItem={renderItem}
 				keyExtractor={item => item.id}
@@ -99,8 +102,8 @@ const List = ({
 				maintainVisibleContentPosition
 				onStartReached={onStartReached}
 				onStartReachedThreshold={0.5}
-				estimatedItemSize={80}
-				drawDistance={500}
+				estimatedItemSize={ESTIMATED_MESSAGE_HEIGHT}
+				drawDistance={drawDistance}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}
 				onScrollBeginDrag={onScrollBeginDrag}
