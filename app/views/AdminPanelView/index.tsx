@@ -12,12 +12,15 @@ import SafeAreaView from '~/containers/SafeAreaView';
 import { type AdminPanelStackParamList } from '~/stacks/types';
 import { type IApplicationState } from '~/definitions/redux';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
-import { buildLoginScript } from './buildLoginScript';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { buildLoginScript, buildSessionSeedScript } from './buildLoginScript';
 
 const AdminPanelView = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<AdminPanelStackParamList, 'AdminPanelView'>>();
 	const baseUrl = useSelector((state: IApplicationState) => state.server.server);
 	const token = useSelector((state: IApplicationState) => getUserSelector(state).token);
+	const serverVersion = useSelector((state: IApplicationState) => state.server.version);
+	const userId = useSelector((state: IApplicationState) => getUserSelector(state).id);
 	const isMasterDetail = useMasterDetail();
 	const insets = useSafeAreaInsets();
 
@@ -32,7 +35,9 @@ const AdminPanelView = () => {
 		return null;
 	}
 
-	const str = buildLoginScript(token);
+	const usesStoredSession = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '9.0.0');
+	const sessionSeed = usesStoredSession ? buildSessionSeedScript({ baseUrl, userId, token }) : 'true;';
+	const str = usesStoredSession ? 'true;' : buildLoginScript(token);
 
 	return (
 		<SafeAreaView testID='admin-panel-view'>
@@ -40,6 +45,7 @@ const AdminPanelView = () => {
 				// https://github.com/react-native-community/react-native-webview/issues/1311
 				onMessage={() => {}}
 				source={{ uri: `${baseUrl}/admin/info?layout=embedded` }}
+				injectedJavaScriptBeforeContentLoaded={sessionSeed}
 				injectedJavaScript={str}
 				containerStyle={{ paddingBottom: insets.bottom }}
 			/>
