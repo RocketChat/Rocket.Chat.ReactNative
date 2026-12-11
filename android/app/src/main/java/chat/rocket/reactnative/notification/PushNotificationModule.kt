@@ -1,6 +1,8 @@
 package chat.rocket.reactnative.notification
 
+import android.app.NotificationManager
 import android.content.Context
+import chat.rocket.reactnative.voip.VoipNotification
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactMethod
@@ -74,5 +76,17 @@ class PushNotificationModule(reactContext: ReactApplicationContext) : NativePush
             // Ignore errors
         }
     }
-}
 
+    @ReactMethod
+    override fun dismissNotificationsExceptVoipCall(promise: Promise) {
+        try {
+            val manager = reactApplicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.activeNotifications
+                .filter { VoipNotification.incomingCallPayload(it)?.isExpired() != false }
+                .forEach { manager.cancel(it.tag, it.id) }
+            promise.resolve(null)
+        } catch (e: Exception) {
+            promise.reject("ERROR", e.message, e)
+        }
+    }
+}

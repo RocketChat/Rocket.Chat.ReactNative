@@ -18,6 +18,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.service.notification.StatusBarNotification
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -96,6 +97,32 @@ class VoipNotification(private val context: Context) {
             manager?.cancel(notificationId)
             Log.d(TAG, "VoIP notification cancelled with ID: $notificationId")
         }
+
+        @JvmStatic
+        fun showRingingCallScreen(activity: Activity) {
+            val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+            val payload = manager.activeNotifications
+                .mapNotNull { incomingCallPayload(it) }
+                .firstOrNull { isRinging(it.callId) && !it.isExpired() }
+                ?: return
+            activity.startActivity(incomingCallScreenIntent(activity, payload))
+        }
+
+        private fun incomingCallScreenIntent(context: Context, payload: VoipPayload): Intent =
+            Intent(context, IncomingCallActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                putExtras(payload.toBundle())
+            }
+
+        /** Payload of [notification] when it is an incoming-call notification; channel ids are null below API 26. */
+        @JvmStatic
+        fun incomingCallPayload(notification: StatusBarNotification): VoipPayload? =
+            VoipPayload.fromBundle(notification.notification.extras)?.takeIf { it.isVoipIncomingCall() }
+
+        /** Timeouts clear on accept, decline, hang-up and timeout; a call counts as subscribed once the server confirmed it still rings. */
+        private fun isRinging(callId: String): Boolean =
+            synchronized(timeoutCallbacks) { timeoutCallbacks.containsKey(callId) } &&
+                ddpRegistry.isSubscribed(callId)
 
         @JvmStatic
         fun scheduleTimeout(context: Context, payload: VoipPayload) {
@@ -529,6 +556,7 @@ class VoipNotification(private val context: Context) {
             val callId = payload.callId
             val client = DDPClient()
             ddpRegistry.putClient(callId, client)
+            client.onDisconnected = { ddpRegistry.stopClientIfCurrent(callId, client) }
 
             if (BuildConfig.DEBUG) {
                 Log.d(TAG, "Starting DDP listener for call $callId")
@@ -563,19 +591,7 @@ class VoipNotification(private val context: Context) {
                                     )) {
                                     val appContext = context.applicationContext
                                     Handler(Looper.getMainLooper()).post {
-                                        if (!isLiveClient(callId, client)) {
-                                            return@post
-                                        }
-                                        cancelTimeout(callId)
-                                        disconnectIncomingCall(callId, false)
-                                        VoipCallService.stopService(appContext)
-                                        cancelById(appContext, payload.notificationId)
-                                        LocalBroadcastManager.getInstance(appContext).sendBroadcast(
-                                            Intent(ACTION_DISMISS).apply {
-                                                putExtras(payload.toBundle())
-                                            }
-                                        )
-                                        ddpRegistry.stopClient(callId)
+                                        dismissEndedCall(appContext, payload, client)
                                     }
                                 }
                             }
@@ -608,8 +624,6 @@ class VoipNotification(private val context: Context) {
                         return@login
                     }
 
-                    ddpRegistry.markLoggedIn(callId)
-
                     val params = JSONArray().apply {
                         put("$userId/media-signal")
                         put(JSONObject().apply {
@@ -627,11 +641,39 @@ class VoipNotification(private val context: Context) {
                         }
                         if (!subscribed) {
                             ddpRegistry.stopClient(callId)
+                            return@subscribe
+                        }
+                        // A hang-up sent before the subscription existed is never delivered on it.
+                        val contractId = deviceId(context)
+                        MediaCallsStateSignalsRequest.fetch(payload.host, contractId) { signals ->
+                            if (signals == null) return@fetch
+                            when (MediaCallsStateSignalsRequest.callState(signals, callId, contractId)) {
+                                MediaCallsStateSignalsRequest.CallState.RINGING -> ddpRegistry.markSubscribed(callId, client)
+                                MediaCallsStateSignalsRequest.CallState.ENDED -> dismissEndedCall(context.applicationContext, payload, client)
+                                MediaCallsStateSignalsRequest.CallState.ANSWERED_HERE -> Unit
+                            }
                         }
                     }
                 }
             }
 
+        }
+
+        private fun dismissEndedCall(context: Context, payload: VoipPayload, client: DDPClient) {
+            val callId = payload.callId
+            if (!isLiveClient(callId, client)) {
+                return
+            }
+            cancelTimeout(callId)
+            disconnectIncomingCall(callId, false)
+            VoipCallService.stopService(context)
+            cancelById(context, payload.notificationId)
+            LocalBroadcastManager.getInstance(context).sendBroadcast(
+                Intent(ACTION_DISMISS).apply {
+                    putExtras(payload.toBundle())
+                }
+            )
+            ddpRegistry.stopClient(callId)
         }
 
         @JvmStatic
@@ -874,12 +916,7 @@ class VoipNotification(private val context: Context) {
             true // Always available on Android 13 and below
         }
 
-        // Create full-screen intent to IncomingCallActivity
-        val fullScreenIntent = Intent(context, IncomingCallActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            putExtras(voipPayload.toBundle())
-        }
-        val fullScreenPendingIntent = createPendingIntent(notificationId, fullScreenIntent)
+        val fullScreenPendingIntent = createPendingIntent(notificationId, incomingCallScreenIntent(context, voipPayload))
 
         // Accept: must use getActivity — Android 12+ blocks starting MainActivity from a
         // notification BroadcastReceiver ("trampoline"). MainActivity runs native accept with
@@ -947,6 +984,7 @@ class VoipNotification(private val context: Context) {
             setOngoing(true)
             setOnlyAlertOnce(true)
             setTimeoutAfter(remainingLifetimeMs)
+            addExtras(voipPayload.toBundle())
             addAction(0, context.getString(R.string.incoming_call_reject), declinePendingIntent)
             addAction(0, context.getString(R.string.incoming_call_accept), acceptPendingIntent)
 
