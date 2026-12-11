@@ -68,7 +68,7 @@ describe('buildLoginScript', () => {
 			...createWindow('https://other.example'),
 			Meteor: { loginWithToken },
 			URL: function FakeURL() {
-				return { origin: server };
+				return { origin: 'https://other.example' };
 			}
 		};
 		run(buildLoginScript(credentials), fakeWindow);
