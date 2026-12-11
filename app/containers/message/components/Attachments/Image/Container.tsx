@@ -14,7 +14,8 @@ import I18n from '~/i18n';
 
 const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, imageType }: IImageContainer): ReactElement | null => {
 	const user = useMessageUser();
-	const { status, onPress, url, isEncrypted } = useMediaAutoDownload({ file, author, showAttachment });
+	const { status, onPress, url, isEncrypted, localUri } = useMediaAutoDownload({ file, author, showAttachment });
+	const imageUri = localUri ?? url;
 	const isAltTextSupported = useAltTextSupported();
 	const altText = file.altText || (isAltTextSupported ? msg : undefined);
 	// When no description and no caption above, fall back to a generic label so screen readers don't announce just "image button".
@@ -23,7 +24,14 @@ const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, image
 	const image = (
 		<Button accessibilityLabel={accessibilityLabel} onPress={onPress}>
 			<WidthAwareView>
-				<MessageImage uri={url} status={status} encrypted={isEncrypted} imagePreview={imagePreview} imageType={imageType} />
+				<MessageImage
+					uri={imageUri}
+					status={status}
+					encrypted={isEncrypted}
+					imagePreview={imagePreview}
+					imageType={imageType}
+					knownDimensions={file.image_dimensions}
+				/>
 			</WidthAwareView>
 		</Button>
 	);

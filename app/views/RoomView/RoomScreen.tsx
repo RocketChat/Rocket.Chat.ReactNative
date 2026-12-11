@@ -12,7 +12,6 @@ import { RoomBodyFocusAnchor } from './components/RoomBodyFocusAnchor';
 import { RoomFooter } from './components/RoomFooter/RoomFooter';
 import { RoomMessageActions } from './components/RoomMessageActions';
 import { RoomMessageList } from './components/RoomMessageList';
-import { RoomUploadProgress } from './components/RoomUploadProgress';
 import { RoomStoreContext } from './stores/RoomStoreContext';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { RoomScreenContext } from './stores/RoomScreenContext';
@@ -116,7 +115,6 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 								onReactionPress={onReactionPress}
 								jumpToMessage={jumpToMessage}
 							/>
-							<RoomUploadProgress />
 							<JoinCode ref={joinCodeRef} onJoin={onJoin} rid={roomRid} t={roomType} />
 						</SafeAreaView>
 					</RoomBodyFocusAnchor>

@@ -25,6 +25,7 @@ import { withTriggerId } from '~/lib/apps/actions';
 import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { prepareQuoteMessage } from './helpers/prepareQuoteMessage';
+import { alertRefusedAttachment } from './helpers/alertRefusedAttachment';
 import { insertEmojiAtCursor } from './helpers/insertEmojiAtCursor';
 import { lastGlyphLength } from './helpers/lastGlyphLength';
 import useShortnameToUnicode from '~/lib/hooks/useShortnameToUnicode';
@@ -108,6 +109,10 @@ export const MessageComposer = ({
 		const editingMessageId = action?.kind === 'edit' ? action.messageId : undefined;
 		const quotedMessageIds = action?.kind === 'quote' ? action.messageIds : [];
 
+		if (!sharing && !editingMessageId && alertRefusedAttachment(attachments)) {
+			return;
+		}
+
 		if (alsoSendThreadToChannel) {
 			setAlsoSendThreadToChannel(false);
 		}
@@ -140,21 +145,15 @@ export const MessageComposer = ({
 				quotedMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);
 			}
 
-			try {
-				await sendAttachments({
-					attachments,
-					rid,
-					tmid,
-					server,
-					user: { id: user.id, token: user.token },
-					altTextSupported,
-					getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
-				});
-			} catch (e) {
-				log(e);
-				composerInputComponentRef.current.setInput(textFromInput);
-				return;
-			}
+			sendAttachments({
+				attachments,
+				rid,
+				tmid,
+				server,
+				user: { id: user.id, token: user.token },
+				altTextSupported,
+				getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
+			}).catch(log);
 			clearAttachments();
 			messageActionStore.getState().actions.setQuoteMessageIds([]);
 			composerInputComponentRef.current?.setInput('');

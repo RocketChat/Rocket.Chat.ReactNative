@@ -7,16 +7,21 @@ import { MessageRow } from '../components/MessageRow';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
+import { usePendingUploads } from './hooks/usePendingUploads';
+import { useJumpToBottomOnNewUpload } from './hooks/useJumpToBottomOnNewUpload';
+import { useRowKeys } from './hooks/useRowKeys';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, flatListRef, serverVersion }, ref) => {
+		const { isLoaded: uploadsLoaded, pendingMessages, uploadsById } = usePendingUploads({ rid, tmid });
 		const [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages }] = useMessages({
 			rid,
 			tmid,
 			showMessageInMainThread,
 			hideSystemMessages,
 			t,
-			serverVersion
+			serverVersion,
+			pendingMessages
 		});
 		const {
 			jumpToBottom,
@@ -36,6 +41,9 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			tmid
 		});
 
+		useJumpToBottomOnNewUpload({ isLoaded: uploadsLoaded, uploadsById, jumpToBottom });
+		const { keyExtractor, getRowKey } = useRowKeys(pendingMessages, messages);
+
 		const onEndReached = useDebounce(loadOlderMessages, 300);
 
 		useEffect(() => onEndReached.cancel, [onEndReached]);
@@ -52,6 +60,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 				previousItem={messages[index + 1]}
 				highlightedMessage={highlightedMessageId ?? undefined}
 				onLongPress={onLongPress}
+				upload={uploadsById.get(item.id)}
 			/>
 		);
 
@@ -61,6 +70,8 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 				<List
 					flatListRef={flatListRef}
 					data={messages}
+					keyExtractor={keyExtractor}
+					getRowKey={getRowKey}
 					renderItem={renderItem}
 					onEndReached={onEndReached}
 					onScrollToIndexFailed={handleScrollToIndexFailed}

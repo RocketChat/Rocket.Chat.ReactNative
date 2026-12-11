@@ -95,9 +95,6 @@ export interface IShareAttachment {
 	error?: any;
 	width?: number;
 	height?: number;
-	exif?: {
-		Orientation: string;
-	};
 	base64?: string | null;
 	fileId?: string;
 }

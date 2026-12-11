@@ -74,7 +74,6 @@ jest.mock('~/containers/MessageComposer/MessageComposerContainer', () => ({
 	MessageComposerContainer: 'MessageComposerContainer'
 }));
 jest.mock('../components/RoomMessageActions', () => ({ RoomMessageActions: 'RoomMessageActions' }));
-jest.mock('../components/UploadProgress', () => ({ __esModule: true, default: 'UploadProgress' }));
 jest.mock('../hooks/useRoomMessageHandlers', () => ({ useRoomMessageHandlers: () => ({}) }));
 jest.mock('../components/RoomViewHeader/RoomViewHeader', () => ({ RoomViewHeader: () => null }));
 jest.mock('../hooks/useRoomSubscription', () => ({ useRoomSubscription: jest.fn() }));

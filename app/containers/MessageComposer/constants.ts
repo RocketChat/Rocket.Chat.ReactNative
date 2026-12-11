@@ -6,15 +6,13 @@ export const IMAGE_PICKER_CONFIG = {
 	cropping: true,
 	avoidEmptySpaceAroundImage: false,
 	freeStyleCropEnabled: true,
-	forceJpg: true,
-	includeExif: true
+	forceJpg: true
 };
 
 export const LIBRARY_PICKER_CONFIG: Options = {
 	multiple: true,
 	compressVideoPreset: 'Passthrough',
-	mediaType: 'any',
-	includeExif: true
+	mediaType: 'any'
 };
 
 export const VIDEO_PICKER_CONFIG: Options = {

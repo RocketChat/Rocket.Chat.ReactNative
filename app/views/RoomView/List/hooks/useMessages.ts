@@ -21,6 +21,7 @@ import {
 import { readThreads } from '~/lib/services/restApi';
 import { MAX_AUTO_LOADS, QUERY_SIZE } from '../constants';
 import { buildVisibleSystemTypesClause, isHiddenSystemMessage, isLoaderMessage } from '../visibleSystemMessages';
+import { type IPendingMessages, mergePendingMessages } from '../mergePendingMessages';
 import { roomHistoryRequest } from '~/actions/room';
 import { isNewerLoader, raiseOrRelease } from '~/views/RoomView/services/anchorResolver';
 import { findNewerLoaderAbove } from '~/views/RoomView/services/getLocalAnchor';
@@ -30,9 +31,10 @@ const findFirstLoaderId = (messages: TAnyMessageModel[]): string | null => messa
 interface IObservedWindow {
 	rows: TAnyMessageModel[];
 	threadParent: TAnyMessageModel | null;
+	isLive: boolean;
 }
 
-const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null };
+const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null, isLive: true };
 
 export const useMessages = ({
 	rid,
@@ -40,7 +42,8 @@ export const useMessages = ({
 	showMessageInMainThread,
 	serverVersion,
 	hideSystemMessages,
-	t
+	t,
+	pendingMessages
 }: {
 	rid: string;
 	tmid?: string;
@@ -48,19 +51,21 @@ export const useMessages = ({
 	serverVersion: string | null;
 	hideSystemMessages: string[];
 	t: RoomType;
+	pendingMessages: IPendingMessages;
 }) => {
 	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(EMPTY_WINDOW);
 	const olderThreadMessagesMissing = useSyncExternalStore(
 		subscribeThreadLoaded,
 		() => !!tmid && areOlderThreadMessagesMissing(tmid)
 	);
-	const messages = useMemo(() => {
-		const { rows, threadParent } = observedWindow;
-		return threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
-	}, [observedWindow, olderThreadMessagesMissing]);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [highTs, setHighTsState] = useState<number | null>(null);
+	const messages = useMemo(() => {
+		const { rows, threadParent, isLive } = observedWindow;
+		const windowRows = threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
+		return isLive ? mergePendingMessages(pendingMessages, windowRows) : windowRows;
+	}, [observedWindow, olderThreadMessagesMissing, pendingMessages]);
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
@@ -204,7 +209,7 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent });
+			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, isLive: highTs == null });
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating fetchMessages; hideSystemMessages must stay so the DB re-queries for proper pagination
 	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, unsubscribe, raiseOrReleaseAnchor]);

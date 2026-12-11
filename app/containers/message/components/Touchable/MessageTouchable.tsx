@@ -8,6 +8,7 @@ import { useMessageAccessibilityLabel } from '~/containers/message/hooks/useMess
 import { useMessageAccessibilityActions } from '~/containers/message/hooks/useMessageAccessibilityActions';
 import { useMessageAccessibilityHint } from '~/containers/message/hooks/useMessageAccessibilityHint';
 import { useIsBeingEdited } from '~/containers/message/stores/MessageActionStore';
+import { useUploadAccessibility } from '../UploadStatus';
 import {
 	useIsInfoMessage,
 	useMessageId,
@@ -30,6 +31,7 @@ const MessageTouchable = (props: TMessageProps) => {
 	const accessibilityLabelValue = useMessageAccessibilityLabel();
 	const accessibilityActions = useMessageAccessibilityActions(!tappable);
 	const accessibilityHint = useMessageAccessibilityHint();
+	const uploadAccessibility = useUploadAccessibility();
 
 	let backgroundColor = undefined;
 	if (isBeingEdited) {
@@ -64,11 +66,16 @@ const MessageTouchable = (props: TMessageProps) => {
 					testID={isBeingEdited ? `message-editing-${id}` : undefined}
 					accessible
 					accessibilityRole='button'
-					accessibilityLabel={accessibilityLabelValue}
+					accessibilityLabel={
+						uploadAccessibility ? `${accessibilityLabelValue}, ${uploadAccessibility.label}` : accessibilityLabelValue
+					}
 					accessibilityHint={accessibilityHint}
-					accessibilityActions={accessibilityActions}
+					accessibilityActions={
+						uploadAccessibility ? [...(accessibilityActions ?? []), ...uploadAccessibility.actions] : accessibilityActions
+					}
 					onAccessibilityAction={e => {
 						if (e.nativeEvent.actionName === 'showActions') handleLongPress();
+						uploadAccessibility?.onAction(e);
 					}}>
 					<Message isPreview={props.isPreview} />
 				</Touch>

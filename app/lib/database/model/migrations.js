@@ -383,6 +383,22 @@ export default schemaMigrations({
 					columns: [{ name: 'name', type: 'string', isOptional: true }]
 				})
 			]
+		},
+		{
+			toVersion: 33,
+			steps: [
+				addColumns({
+					table: 'uploads',
+					columns: [
+						{ name: 'ts', type: 'number', isOptional: true },
+						{ name: 'msg', type: 'string', isOptional: true },
+						{ name: 'width', type: 'number', isOptional: true },
+						{ name: 'height', type: 'number', isOptional: true },
+						{ name: 'file_id', type: 'string', isOptional: true },
+						{ name: 'cached_file_uri', type: 'string', isOptional: true }
+					]
+				})
+			]
 		}
 	]
 });

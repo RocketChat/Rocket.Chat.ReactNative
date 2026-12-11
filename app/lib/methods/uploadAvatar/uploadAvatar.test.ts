@@ -1,5 +1,5 @@
 import FileUpload from '../helpers/fileUpload';
-import { copyFileToCacheDirectoryIfNeeded } from '../sendFileMessage/utils';
+import { copyFileToCacheDirectoryIfNeeded } from '../helpers/copyFileToCacheDirectoryIfNeeded';
 import { store as reduxStore } from '~/lib/store/auxStore';
 import { uploadUserAvatarMultipart } from './uploadAvatar';
 
@@ -16,7 +16,7 @@ jest.mock('../helpers/fileUpload', () => ({
 	}))
 }));
 
-jest.mock('../sendFileMessage/utils', () => ({
+jest.mock('../helpers/copyFileToCacheDirectoryIfNeeded', () => ({
 	copyFileToCacheDirectoryIfNeeded: jest.fn((p: string) => Promise.resolve(`cached:${p}`))
 }));
 

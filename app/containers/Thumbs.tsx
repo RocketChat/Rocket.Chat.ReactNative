@@ -6,6 +6,9 @@ import { BUTTON_HIT_SLOP } from './message/utils';
 import { CustomIcon } from './CustomIcon';
 import { useTheme } from '../theme';
 import { type IShareAttachment } from '../definitions/IAttachment';
+import { useLocalVideoThumbnail } from '../lib/hooks/useLocalVideoThumbnail';
+import { isPlayableVideoType } from '../lib/methods/helpers/isPlayableVideoType';
+import { toFileUri } from '../lib/methods/helpers/toFileUri';
 import Touch from './Touch';
 
 export const THUMBS_HEIGHT = 74;
@@ -55,11 +58,17 @@ const styles = StyleSheet.create({
 	}
 });
 
+const isShownFirst = () => true;
+
+const isPlayableVideo = (mime?: string) => !!mime?.startsWith('video/') && isPlayableVideoType(mime);
+
 const ThumbContent = memo(({ path, mime }: { path: string; mime?: string }) => {
 	const { colors } = useTheme();
+	const videoThumbnailUri = useLocalVideoThumbnail(isPlayableVideo(mime) ? toFileUri(path) : null, isShownFirst);
+	const imageUri = mime?.startsWith('image/') ? path : videoThumbnailUri;
 
-	if (mime?.startsWith('image/')) {
-		return <Image source={{ uri: path }} style={[styles.thumb, { borderColor: colors.strokeLight }]} />;
+	if (imageUri) {
+		return <Image source={{ uri: imageUri }} style={[styles.thumb, { borderColor: colors.strokeLight }]} />;
 	}
 
 	return (

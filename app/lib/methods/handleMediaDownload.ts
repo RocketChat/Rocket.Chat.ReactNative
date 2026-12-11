@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import * as mime from 'react-native-mime-types';
 import isEmpty from 'lodash/isEmpty';
 import { type Model } from '@nozbe/watermelondb';
@@ -15,6 +16,7 @@ import { getThreadMessageById } from '../database/services/ThreadMessage';
 import database from '../database';
 import { getThreadById } from '../database/services/Thread';
 import { headers } from './helpers/fetch';
+import { random } from './helpers/random';
 
 export type MediaTypes = 'audio' | 'image' | 'video';
 export type TDownloadState = 'to-download' | 'loading' | 'downloaded';
@@ -113,30 +115,51 @@ const ensureDirAsync = async (dir: string, intermediates = true): Promise<void> 
 export const getFilePath = ({
 	type,
 	mimeType,
-	urlToCache
+	urlToCache,
+	serverUrl
 }: {
 	type: MediaTypes;
 	mimeType?: string;
 	urlToCache?: string;
+	serverUrl?: string;
 }): string | null => {
 	if (!urlToCache) {
 		return null;
 	}
-	const folderPath = getFolderPath(urlToCache);
+	const folderPath = getFolderPath(urlToCache, serverUrl);
 	const urlWithoutQueryString = urlToCache.split('?')[0];
 	const filename = sanitizeFileName(getFilename({ type, mimeType, url: urlWithoutQueryString }));
 	const filePath = `${folderPath}${filename}`;
 	return filePath;
 };
 
-const getFolderPath = (fileUrl: string) => {
-	const serverUrl = store.getState().server.server;
+const getFolderPath = (fileUrl: string, serverUrl = store.getState().server.server) => {
 	const serverUrlParsed = serverUrlParsedAsPath(serverUrl);
 	const fileUrlWithoutQueryString = fileUrl.split('?')[0];
 	const fileUrlSplitted = fileUrlWithoutQueryString.split('/');
 	const messageId = fileUrlSplitted[fileUrlSplitted.length - 2];
 	const folderPath = `${LOCAL_DOCUMENT_DIRECTORY}${serverUrlParsed}${messageId}/`;
 	return folderPath;
+};
+
+export const getCachedMediaUri = ({
+	type,
+	mimeType,
+	urlToCache
+}: {
+	type: MediaTypes;
+	mimeType?: string;
+	urlToCache?: string;
+}): string | null => {
+	const filePath = getFilePath({ type, mimeType, urlToCache });
+	if (!filePath) {
+		return null;
+	}
+	try {
+		return new File(filePath).exists ? filePath : null;
+	} catch {
+		return null;
+	}
 };
 
 export const getFileInfoAsync = async (filePath: string) => {
@@ -169,6 +192,49 @@ export const getMediaCache = async ({
 		log(error);
 		return null;
 	}
+};
+
+export const stageMediaFile = async ({ sourceUri, serverUrl }: { sourceUri: string; serverUrl: string }): Promise<string> => {
+	const stagingFolder = `${LOCAL_DOCUMENT_DIRECTORY}${serverUrlParsedAsPath(serverUrl)}staging/`;
+	await ensureDirAsync(stagingFolder);
+	const stagedFile = new File(`${stagingFolder}${Date.now()}-${random(8)}.partial`);
+	try {
+		await new File(sourceUri).copy(stagedFile, { overwrite: true });
+	} catch (error) {
+		discardStagedMediaFile(stagedFile.uri);
+		throw error;
+	}
+	return stagedFile.uri;
+};
+
+export const discardStagedMediaFile = (stagedUri: string): void => {
+	const stagedFile = new File(stagedUri);
+	if (stagedFile.exists) {
+		stagedFile.delete();
+	}
+};
+
+export const placeStagedMediaFile = async ({
+	stagedUri,
+	type,
+	mimeType,
+	urlToCache,
+	serverUrl
+}: {
+	stagedUri: string;
+	type: MediaTypes;
+	mimeType?: string;
+	urlToCache: string;
+	serverUrl: string;
+}): Promise<string | null> => {
+	const filePath = getFilePath({ type, mimeType, urlToCache, serverUrl });
+	if (!filePath) {
+		discardStagedMediaFile(stagedUri);
+		return null;
+	}
+	await ensureDirAsync(getFolderPath(urlToCache, serverUrl));
+	await new File(stagedUri).move(new File(filePath), { overwrite: true });
+	return filePath;
 };
 
 export const deleteMediaFiles = async (serverUrl: string): Promise<void> => {

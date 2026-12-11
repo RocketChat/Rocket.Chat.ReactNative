@@ -1,18 +1,9 @@
-import { settings as RocketChatSettings } from '@rocket.chat/sdk';
-
-import { type TSendFileMessageFileInfo, type TUploadModel } from '~/definitions/IUpload';
+import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 import { type IUser } from '~/definitions/IUser';
-import database from '~/lib/database';
+import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
 import { Encryption } from '~/lib/encryption';
-import {
-	copyFileToCacheDirectoryIfNeeded,
-	createUploadRecord,
-	endUpload,
-	isUploadCancelled,
-	persistUploadError,
-	uploadQueue
-} from './utils';
-import FileUpload from '../helpers/fileUpload';
+import { copyFileToCacheDirectoryIfNeeded } from '../helpers/copyFileToCacheDirectoryIfNeeded';
+import { performUpload } from './performUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
 import fetch from '../helpers/fetch';
 
@@ -22,88 +13,47 @@ export async function sendFileMessageV2(
 	tmid: string | undefined,
 	server: string,
 	user: Partial<Pick<IUser, 'id' | 'token'>>,
-	isForceTryAgain?: boolean
+	isRetry?: boolean
 ): Promise<void> {
-	let uploadPath: string | null = '';
-	let uploadRecord: TUploadModel | null;
-	let upload: FileUpload | undefined;
-	try {
-		const { id, token } = user;
-		const headers = {
-			...RocketChatSettings.customHeaders,
-			'Content-Type': 'multipart/form-data',
-			'X-Auth-Token': token,
-			'X-User-Id': id
-		};
-		const db = database.active;
+	await performUpload<TRoomsMediaResponse>({
+		rid,
+		fileInfo,
+		tmid,
+		server,
+		user,
+		isRetry,
+		prepareRequest: async headers => {
+			const { file, getContent, fileContent } = await Encryption.encryptFile(rid, fileInfo);
+			const fileUri = await copyFileToCacheDirectoryIfNeeded(file.path, file.name);
 
-		[uploadPath, uploadRecord] = await createUploadRecord({ rid, fileInfo, tmid, isForceTryAgain });
-		if (!uploadPath || !uploadRecord) {
-			return;
-		}
-		const { file, getContent, fileContent } = await Encryption.encryptFile(rid, fileInfo);
-		const fileUri = await copyFileToCacheDirectoryIfNeeded(file.path, file.name);
-
-		const formData: IFormData[] = [];
-		formData.push({
-			name: 'file',
-			type: file.type,
-			filename: file.name,
-			uri: fileUri
-		});
-		if (fileContent) {
-			formData.push({
-				name: 'content',
-				data: JSON.stringify(fileContent)
-			});
-		}
-
-		upload = new FileUpload(`${server}/api/v1/rooms.media/${rid}`, headers, formData, async (loaded, total) => {
-			try {
-				await db.write(async () => {
-					await uploadRecord?.update(u => {
-						u.progress = Math.floor((loaded / total) * 100);
-					});
-				});
-			} catch (e) {
-				console.error(e);
+			const formData: IFormData[] = [{ name: 'file', type: file.type, filename: file.name, uri: fileUri }];
+			if (fileContent) {
+				formData.push({ name: 'content', data: JSON.stringify(fileContent) });
 			}
-		});
-		uploadQueue[uploadPath] = upload;
-		const response = await upload.send();
 
-		let content;
-		if (getContent) {
-			content = await getContent(response.file._id, response.file.url);
+			return {
+				url: `${server}/api/v1/rooms.media/${rid}`,
+				formData,
+				getUploadedFile: ({ file: uploadedFile }) => (fileContent ? { _id: uploadedFile._id } : uploadedFile),
+				seedsMediaCache: !fileContent,
+				confirm: async response => {
+					const content = getContent ? await getContent(response.file._id, response.file.url) : undefined;
+					const confirmResponse = await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {
+						method: 'POST',
+						headers: { ...headers, 'Content-Type': 'application/json' },
+						body: JSON.stringify({
+							msg: (content ? '' : file.msg) || undefined,
+							tmid: tmid || undefined,
+							description: file.description || undefined,
+							t: content ? 'e2e' : undefined,
+							content
+						})
+					});
+					if (!confirmResponse.ok) {
+						throw new Error(`rooms.mediaConfirm failed with status ${confirmResponse.status}`);
+					}
+				}
+			};
 		}
-		await fetch(`${server}/api/v1/rooms.mediaConfirm/${rid}/${response.file._id}`, {
-			method: 'POST',
-			headers: {
-				...headers,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				msg: (content ? '' : file.msg) || undefined,
-				tmid: tmid || undefined,
-				description: file.description || undefined,
-				t: content ? 'e2e' : undefined,
-				content
-			})
-		});
-		await db.write(async () => {
-			await uploadRecord?.destroyPermanently();
-		});
-	} catch (e: any) {
-		console.error(e);
-		if (upload && isUploadCancelled(uploadPath, upload)) {
-			console.log('Upload cancelled');
-		} else {
-			await persistUploadError(fileInfo.path, rid);
-			throw e;
-		}
-	} finally {
-		if (upload) {
-			endUpload(uploadPath, upload);
-		}
-	}
+	});
 }

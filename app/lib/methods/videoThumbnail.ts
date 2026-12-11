@@ -1,5 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { File } from 'expo-file-system';
 import { getThumbnailAsync } from 'expo-video-thumbnails';
+import { sha256 } from 'js-sha256';
 
 import log from './helpers/log';
 
@@ -11,7 +13,9 @@ type TFailedEntry = { state: 'failed'; videoVersion: TVideoVersion };
 
 type TSettledEntry = { state: 'ready'; uri: string } | TFailedEntry;
 
-type TThumbnailEntry = { state: 'pending' } | TSettledEntry;
+type TPendingEntry = { state: 'pending'; settled: Promise<void>; onScreenChecks: (() => boolean)[] };
+
+type TThumbnailEntry = TPendingEntry | TSettledEntry;
 
 type TWaitingExtraction = { start: () => void; isOnScreen: () => boolean };
 
@@ -71,7 +75,11 @@ const runOnScreenFirst = <T>(task: () => Promise<T>, isOnScreen: () => boolean):
 		}
 	});
 
-const getVideoThumbnailPath = (videoUri: string) => `${videoUri}.thumbnail.jpg`;
+const isWritableDirectory = (videoUri: string) =>
+	[FileSystem.documentDirectory, FileSystem.cacheDirectory].some(directory => directory && videoUri.startsWith(directory));
+
+const getVideoThumbnailPath = (videoUri: string) =>
+	isWritableDirectory(videoUri) ? `${videoUri}.thumbnail.jpg` : `${FileSystem.cacheDirectory}${sha256(videoUri)}.thumbnail.jpg`;
 
 const getVideoVersion = async (videoUri: string): Promise<TVideoVersion> => {
 	const video = await FileSystem.getInfoAsync(videoUri);
@@ -113,6 +121,21 @@ const resolveThumbnail = async (
 	);
 };
 
+const isFrameOnDisk = (frameUri: string) => new File(frameUri).exists;
+
+export const copyVideoThumbnail = async (fromVideoUri: string, toVideoUri: string): Promise<void> => {
+	const source = entries.get(fromVideoUri);
+	if (source?.state !== 'ready' || !isFrameOnDisk(source.uri) || entries.has(toVideoUri)) {
+		return;
+	}
+	const requestGeneration = cacheGeneration;
+	const thumbnailPath = getVideoThumbnailPath(toVideoUri);
+	await FileSystem.copyAsync({ from: source.uri, to: thumbnailPath });
+	if (requestGeneration === cacheGeneration && !entries.has(toVideoUri)) {
+		setEntry(toVideoUri, { state: 'ready', uri: source.uri });
+	}
+};
+
 export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 	const entry = entries.get(videoUri);
 	return entry?.state === 'ready' ? entry.uri : null;
@@ -120,21 +143,34 @@ export const getCachedVideoThumbnail = (videoUri: string): string | null => {
 
 export const loadVideoThumbnail = (videoUri: string, isOnScreen: () => boolean = isNotOnScreen): Promise<void> => {
 	const entry = entries.get(videoUri);
-	if (entry?.state === 'ready' || entry?.state === 'pending') {
+	if (entry?.state === 'ready' && isFrameOnDisk(entry.uri)) {
 		return Promise.resolve();
+	}
+	if (entry?.state === 'pending') {
+		entry.onScreenChecks.push(isOnScreen);
+		return entry.settled;
 	}
 
 	const requestGeneration = cacheGeneration;
 	const isCurrentRequest = () => requestGeneration === cacheGeneration;
-	entries.set(videoUri, { state: 'pending' });
-	return resolveThumbnail(videoUri, isCurrentRequest, isOnScreen, entry)
+	const onScreenChecks = [isOnScreen];
+	const isAnyRequesterOnScreen = () => onScreenChecks.some(check => check());
+	const previousFailure = entry?.state === 'failed' ? entry : undefined;
+	const settled = resolveThumbnail(videoUri, isCurrentRequest, isAnyRequesterOnScreen, previousFailure)
 		.catch((error): TSettledEntry => {
 			log(error);
-			return entry ?? { state: 'failed', videoVersion: null };
+			return previousFailure ?? { state: 'failed', videoVersion: null };
 		})
-		.then(settled => {
-			if (settled && isCurrentRequest()) {
-				setEntry(videoUri, settled);
+		.then(settledEntry => {
+			if (settledEntry && isCurrentRequest()) {
+				setEntry(videoUri, settledEntry);
 			}
 		});
+	const pendingEntry: TPendingEntry = { state: 'pending', settled, onScreenChecks };
+	if (entry?.state === 'ready') {
+		setEntry(videoUri, pendingEntry);
+	} else {
+		entries.set(videoUri, pendingEntry);
+	}
+	return settled;
 };

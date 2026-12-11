@@ -13,17 +13,24 @@ import { AUTOPLAY_GIFS_PREFERENCES_KEY } from '~/lib/constants/keys';
 import ImageBadge from './ImageBadge';
 import log from '~/lib/methods/helpers/log';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import UploadStatus from '~/containers/message/components/UploadStatus';
 
-export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType }: IMessageImage) => {
+const NO_DIMENSIONS = { width: 0, height: 0 };
+
+export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType, knownDimensions }: IMessageImage) => {
 	const { colors } = useTheme();
-	const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
+	const knownSize =
+		knownDimensions?.width && knownDimensions?.height ? { width: knownDimensions.width, height: knownDimensions.height } : null;
+	const [measuredDimensions, setMeasuredDimensions] = useState(knownSize ?? NO_DIMENSIONS);
 	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
 	const maxSize = useContext(WidthAwareContext);
+	const hasKnownDimensions = !!knownSize;
+	const imageDimensions = knownSize ?? measuredDimensions;
 	const showImage = isValidUrl(uri) && imageDimensions.width && status === 'downloaded';
 	const isGif = imageType === 'image/gif';
 
 	useEffect(() => {
-		if (status === 'downloaded') {
+		if (status === 'downloaded' && !hasKnownDimensions) {
 			Image.loadAsync(uri, {
 				onError: e => {
 					log(e);
@@ -31,16 +38,15 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 				maxHeight: 1000,
 				maxWidth: 1000
 			}).then(image => {
-				setImageDimensions({ width: image.width, height: image.height });
+				setMeasuredDimensions({ width: image.width, height: image.height });
 			});
 		}
-	}, [uri, status]);
+	}, [uri, status, hasKnownDimensions]);
 
-	const width = Math.min(imageDimensions.width, maxSize) || 0;
-	const height = Math.min((imageDimensions.height * ((width * 100) / imageDimensions.width)) / 100, maxSize) || 0;
+	const scale = Math.min(1, maxSize / imageDimensions.width, maxSize / imageDimensions.height) || 0;
 	const imageStyle = {
-		width,
-		height
+		width: imageDimensions.width * scale,
+		height: imageDimensions.height * scale
 	};
 
 	const containerStyle: ViewStyle = {
@@ -70,7 +76,14 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 		<>
 			{showImage ? (
 				<View style={[containerStyle, borderStyle]}>
-					<Image autoplay={autoplayGifs} style={imageStyle} source={{ uri: encodeAttachmentUrl(uri) }} contentFit='cover' />
+					<Image
+						autoplay={autoplayGifs}
+						style={imageStyle}
+						source={{ uri: encodeAttachmentUrl(uri) }}
+						contentFit='cover'
+						cachePolicy='memory-disk'
+					/>
+					<UploadStatus overMedia />
 				</View>
 			) : null}
 			{['loading', 'to-download'].includes(status) || (status === 'downloaded' && !showImage) ? (
@@ -91,6 +104,7 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 						iconName={status === 'to-download' ? 'arrow-down-circle' : 'loading'}
 						showBackground={!imagePreview || !imageType}
 					/>
+					<UploadStatus overMedia />
 				</>
 			) : null}
 			<View style={styles.badgeContainer}>{isGif ? <ImageBadge title='GIF' /> : null}</View>

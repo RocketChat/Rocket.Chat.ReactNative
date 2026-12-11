@@ -1,6 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
 import { type IFormData } from './definitions';
 
 export class Upload {
@@ -44,7 +43,7 @@ export class Upload {
 		}
 	}
 
-	public send(): Promise<TRoomsMediaResponse> {
+	public send(): Promise<unknown> {
 		return new Promise(async (resolve, reject) => {
 			try {
 				if (!this.file) {

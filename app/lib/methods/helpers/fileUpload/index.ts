@@ -1,4 +1,3 @@
-import { type TRoomsMediaResponse } from '~/definitions/rest/v1/rooms';
 import { Upload } from './Upload';
 import { type IFormData, type TUploadHeaders } from './definitions';
 
@@ -19,7 +18,7 @@ const assertAuthHeaders = (headers: TUploadHeaders): void => {
 	}
 };
 
-class FileUpload {
+class FileUpload<TResponse> {
 	private upload: Upload;
 
 	private headers: TUploadHeaders;
@@ -36,9 +35,9 @@ class FileUpload {
 		data.forEach(item => this.upload.appendFile(item));
 	}
 
-	public async send(): Promise<TRoomsMediaResponse> {
+	public async send(): Promise<TResponse> {
 		assertAuthHeaders(this.headers);
-		return await this.upload.send();
+		return (await this.upload.send()) as TResponse;
 	}
 
 	public cancel(): void {

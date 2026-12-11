@@ -7,6 +7,7 @@ import { type IUserMessage } from '~/definitions/IMessage';
 import { type IAttachment } from '~/definitions/IAttachment';
 import I18n from '~/i18n';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { isPlayableVideoType } from '~/lib/methods/helpers/isPlayableVideoType';
 import { fileDownload } from '~/lib/methods/helpers/fileDownload';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { useTheme } from '~/theme';
@@ -19,21 +20,23 @@ import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { useMessageId } from '~/containers/message/stores/MessageStore';
-import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
+import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
 import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
+import UploadStatus from '../UploadStatus';
 
-const SUPPORTED_TYPES = ['video/quicktime', 'video/mp4', ...(isIOS ? [] : ['video/3gp', 'video/mkv'])];
-const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);
+const isPlayable = (file: IAttachment) => isPlayableVideoType(file.video_type);
 
-const getThumbnailSource = ({ status, encrypted, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
-	const localUri = file.title_link;
-	if (!localUri || !LOCAL_DOCUMENT_DIRECTORY || !localUri.startsWith(LOCAL_DOCUMENT_DIRECTORY)) {
-		return null;
-	}
-	return status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;
-};
+interface IThumbnailProps {
+	status: TDownloadState;
+	encrypted: boolean;
+	file: IAttachment;
+	localUri: string | null;
+}
+
+const getThumbnailSource = ({ status, encrypted, file, localUri }: IThumbnailProps) =>
+	localUri && status === 'downloaded' && !encrypted && isPlayable(file) ? localUri : null;
 
 const styles = StyleSheet.create({
 	cancelContainer: {
@@ -121,10 +124,10 @@ const StatusIndicator = ({
 	return <PlayBadge overFrame={overFrame} />;
 };
 
-const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
+const Thumbnail = ({ status, encrypted = false, file, localUri }: IThumbnailProps) => {
 	const { colors } = useTheme();
 	const messageId = useMessageId();
-	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }), messageId);
+	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file, localUri }), messageId);
 	const frameStyle = [styles.frame, { borderColor: colors.strokeLight }];
 
 	return (
@@ -135,6 +138,7 @@ const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState
 					source={{ uri: encodeAttachmentUrl(thumbnailUri) }}
 					style={frameStyle}
 					contentFit='cover'
+					cachePolicy='memory-disk'
 					enforceEarlyResizing
 					recyclingKey={thumbnailUri}
 				/>
@@ -143,13 +147,14 @@ const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState
 				<StatusIndicator status={status} encrypted={encrypted} overFrame={!!thumbnailUri} />
 			</View>
 			{status === 'loading' ? <CancelIndicator /> : null}
+			<UploadStatus overMedia />
 		</>
 	);
 };
 
 const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactElement | null => {
 	const user = useMessageUser();
-	const { status, onPress, url, isEncrypted, currentFile } = useMediaAutoDownload({ file, author, showAttachment });
+	const { status, onPress, url, isEncrypted, currentFile, localUri } = useMediaAutoDownload({ file, author, showAttachment });
 
 	const _onPress = async () => {
 		if (!isPlayable(currentFile)) {
@@ -178,7 +183,7 @@ const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactEleme
 		<View style={{ gap: 4 }}>
 			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
 			<MessageActionTouchable onPress={_onPress} style={messageStyles.image}>
-				<Thumbnail status={status} encrypted={isEncrypted} file={currentFile} />
+				<Thumbnail status={status} encrypted={isEncrypted} file={currentFile} localUri={localUri} />
 			</MessageActionTouchable>
 		</View>
 	);

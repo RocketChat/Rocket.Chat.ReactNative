@@ -3,6 +3,7 @@ import * as stories from '../stories/Message.stories';
 
 jest.mock('~/lib/methods/handleMediaDownload.ts', () => ({
 	downloadMediaFile: jest.fn(),
+	getCachedMediaUri: jest.fn(() => null),
 	getMediaCache: jest.fn(),
 	isDownloadActive: jest.fn()
 }));

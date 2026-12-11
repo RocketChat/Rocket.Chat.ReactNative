@@ -6,18 +6,18 @@ import { trackMessagesOnScreen } from '~/lib/methods/messagesOnScreen';
 
 type TViewabilityConfigCallbackPair = NonNullable<FlatListProps<TAnyMessageModel>['viewabilityConfigCallbackPairs']>[number];
 
-export const useMessagesOnScreen = (): TViewabilityConfigCallbackPair => {
-	const [onScreenMessageIds] = useState(() => new Set<string>());
+export const useMessagesOnScreen = (getRowKey: (messageId: string) => string): TViewabilityConfigCallbackPair => {
+	const [onScreenRowKeys] = useState(() => new Set<string>());
 
-	useEffect(() => trackMessagesOnScreen(onScreenMessageIds), [onScreenMessageIds]);
+	useEffect(() => trackMessagesOnScreen(messageId => onScreenRowKeys.has(getRowKey(messageId))), [onScreenRowKeys, getRowKey]);
 
 	const [viewabilityConfigCallbackPair] = useState<TViewabilityConfigCallbackPair>(() => ({
 		viewabilityConfig: { itemVisiblePercentThreshold: 0 },
 		onViewableItemsChanged: ({ viewableItems }) => {
-			onScreenMessageIds.clear();
-			viewableItems.forEach(({ isViewable, item }) => {
-				if (isViewable && item) {
-					onScreenMessageIds.add(item.id);
+			onScreenRowKeys.clear();
+			viewableItems.forEach(({ isViewable, key }) => {
+				if (isViewable) {
+					onScreenRowKeys.add(key);
 				}
 			});
 		}

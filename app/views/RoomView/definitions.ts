@@ -9,6 +9,7 @@ import { type IEmoji } from '~/definitions/IEmoji';
 import { type IMessage, type TAnyMessageModel } from '~/definitions/IMessage';
 import { type IMessageEditAttachment } from '~/definitions/IAttachment';
 import { type RoomType } from '~/definitions/IRoom';
+import { type TUploadModel } from '~/definitions/IUpload';
 import { type IUseRoomMessageHandlersResult } from '~/definitions/IRoomMessageHandlers';
 import { type TRoomOrPreview } from '~/definitions/TRoom';
 import { type TActionSheetOptions } from '~/containers/ActionSheet/Provider';
@@ -67,6 +68,7 @@ export interface IListProps extends Omit<
 	jumpToBottom: () => void;
 	onDragStart: () => void;
 	isAnchored?: boolean;
+	getRowKey: (messageId: string) => string;
 }
 
 export interface IListContainerRef {
@@ -163,6 +165,7 @@ export type TMessageRowProps = {
 	previousItem: TAnyMessageModel;
 	highlightedMessage?: string;
 	onLongPress: (item: TAnyMessageModel) => void;
+	upload?: TUploadModel;
 };
 
 export interface IJoinCodeProps {

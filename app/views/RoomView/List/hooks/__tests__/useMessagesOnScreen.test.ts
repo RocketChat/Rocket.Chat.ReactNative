@@ -15,12 +15,14 @@ const viewToken = (id: string, isViewable = true) =>
 		isViewable
 	}) as TViewToken;
 
+const rowKeyIsMessageId = (messageId: string) => messageId;
+
 const reportViewableMessages = (pair: TMessagesOnScreenPair, viewableItems: TViewToken[]) =>
 	act(() => pair.onViewableItemsChanged?.({ viewableItems, changed: [] }));
 
 describe('useMessagesOnScreen', () => {
 	it('reports the messages the list shows as on screen, and only those', () => {
-		const { result } = renderHook(() => useMessagesOnScreen());
+		const { result } = renderHook(() => useMessagesOnScreen(rowKeyIsMessageId));
 
 		reportViewableMessages(result.current, [viewToken('shown'), viewToken('leaving', false)]);
 
@@ -30,7 +32,7 @@ describe('useMessagesOnScreen', () => {
 	});
 
 	it('forgets messages that scrolled off screen', () => {
-		const { result } = renderHook(() => useMessagesOnScreen());
+		const { result } = renderHook(() => useMessagesOnScreen(rowKeyIsMessageId));
 
 		reportViewableMessages(result.current, [viewToken('first')]);
 		reportViewableMessages(result.current, [viewToken('second')]);
@@ -40,8 +42,8 @@ describe('useMessagesOnScreen', () => {
 	});
 
 	it('keeps the messages of a list underneath while another list is open', () => {
-		const roomList = renderHook(() => useMessagesOnScreen());
-		const threadList = renderHook(() => useMessagesOnScreen());
+		const roomList = renderHook(() => useMessagesOnScreen(rowKeyIsMessageId));
+		const threadList = renderHook(() => useMessagesOnScreen(rowKeyIsMessageId));
 
 		reportViewableMessages(roomList.result.current, [viewToken('in-room')]);
 		reportViewableMessages(threadList.result.current, [viewToken('in-thread')]);
@@ -57,11 +59,20 @@ describe('useMessagesOnScreen', () => {
 	});
 
 	it('reports nothing on screen once the list unmounts', () => {
-		const { result, unmount } = renderHook(() => useMessagesOnScreen());
+		const { result, unmount } = renderHook(() => useMessagesOnScreen(rowKeyIsMessageId));
 		reportViewableMessages(result.current, [viewToken('shown')]);
 
 		unmount();
 
 		expect(isMessageOnScreen('shown')).toBe(false);
+	});
+	it('reports a sent message as on screen when its row took over the key of an upload on screen', () => {
+		const getRowKey = (messageId: string) => (messageId === 'sent-1' ? 'upload-row' : messageId);
+		const { result, unmount } = renderHook(() => useMessagesOnScreen(getRowKey));
+
+		reportViewableMessages(result.current, [viewToken('upload-row')]);
+
+		expect(isMessageOnScreen('sent-1')).toBe(true);
+		unmount();
 	});
 });
