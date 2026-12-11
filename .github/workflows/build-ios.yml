@@ -28,7 +28,7 @@ jobs:
     needs: [build-hold]
     if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
     outputs:
-      VERSION_NAME: ${{ steps.build.outputs.VERSION_NAME }}
+      VERSION_NAME: ${{ steps.version-name.outputs.VERSION_NAME }}
       BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
     env:
       XCODE_COMPILATION_CACHE_PATH: /Users/runner/xcode-compilation-cache
@@ -78,6 +78,10 @@ jobs:
         with:
           RN_VARIABLES_PAT: ${{ secrets.RN_VARIABLES_PAT }}
 
+      - name: Read version name
+        id: version-name
+        run: echo "VERSION_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ios/RocketChatRN/Info.plist)" >> "$GITHUB_OUTPUT"
+
       - name: Restore Xcode compilation cache
         id: restore-compilation-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -89,7 +93,6 @@ jobs:
             xcode-cas-ios-release-
 
       - name: Build iOS
-        id: build
         uses: ./.github/actions/build-ios
         timeout-minutes: 60
         with:
@@ -133,6 +136,7 @@ jobs:
             with:
               name: ios-build-appstore-info
               path: ios/AppStoreInfo.plist
+              if-no-files-found: error
 
           - name: Upload Rocket.Chat.app.dSYM.zip
             uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -142,6 +146,7 @@ jobs:
 
           - name: Upload dSYMs to Crashlytics and Bugsnag
             continue-on-error: true
+            timeout-minutes: 15
             working-directory: ios
             run: bundle exec fastlane ios upload_symbols
             env:
