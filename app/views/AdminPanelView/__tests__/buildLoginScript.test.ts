@@ -1,13 +1,14 @@
-import { buildLoginScript, buildStoreCredentialsScript } from '../buildLoginScript';
+import { buildLoginScript, buildStoreCredentialsScript, getServerOrigin } from '../buildLoginScript';
 
 const server = 'https://open.rocket.chat';
+const credentials = { origin: server, userId: 'uid1', token: 'token-abc' };
 
 type TFakeWindow = Record<string, any> & { location: { origin: string } };
 
 const createWindow = (origin = server): TFakeWindow => ({ location: { origin } });
 
 const run = (script: string, fakeWindow: TFakeWindow) => {
-	new Function('window', script)(fakeWindow);
+	new Function('window', 'URL', script)(fakeWindow, fakeWindow.URL ?? URL);
 };
 
 describe('buildLoginScript', () => {
@@ -23,14 +24,14 @@ describe('buildLoginScript', () => {
 	});
 
 	it('logs in immediately when Meteor is already available', () => {
-		run(buildLoginScript({ server, token: 'token-abc' }), { ...createWindow(), Meteor: { loginWithToken } });
+		run(buildLoginScript(credentials), { ...createWindow(), Meteor: { loginWithToken } });
 		expect(loginWithToken).toHaveBeenCalledTimes(1);
 		expect(loginWithToken.mock.calls[0][0]).toBe('token-abc');
 	});
 
 	it('waits for Meteor when the page bundle has not evaluated yet', () => {
 		const fakeWindow = createWindow();
-		run(buildLoginScript({ server, token: 'token-abc' }), fakeWindow);
+		run(buildLoginScript(credentials), fakeWindow);
 		expect(loginWithToken).not.toHaveBeenCalled();
 
 		jest.advanceTimersByTime(500);
@@ -43,28 +44,35 @@ describe('buildLoginScript', () => {
 	});
 
 	it('stops polling instead of looping forever when Meteor never appears', () => {
-		run(buildLoginScript({ server, token: 'token-abc' }), createWindow());
+		run(buildLoginScript(credentials), createWindow());
 		jest.advanceTimersByTime(60000);
 		expect(jest.getTimerCount()).toBe(0);
 		expect(loginWithToken).not.toHaveBeenCalled();
 	});
 
 	it('escapes the token so it cannot break out of the script literal', () => {
-		run(buildLoginScript({ server, token: 'it\'s"\n' }), { ...createWindow(), Meteor: { loginWithToken } });
+		run(buildLoginScript({ ...credentials, token: 'it\'s"\n' }), { ...createWindow(), Meteor: { loginWithToken } });
 		expect(loginWithToken.mock.calls[0][0]).toBe('it\'s"\n');
 	});
 
 	it('does not hand the token to a page on another origin', () => {
-		run(buildLoginScript({ server, token: 'token-abc' }), {
+		run(buildLoginScript(credentials), {
 			...createWindow('https://other.example'),
 			Meteor: { loginWithToken }
 		});
 		expect(loginWithToken).not.toHaveBeenCalled();
 	});
 
-	it('logs in on a server installed under a path', () => {
-		run(buildLoginScript({ server: `${server}/chat`, token: 'token-abc' }), { ...createWindow(), Meteor: { loginWithToken } });
-		expect(loginWithToken).toHaveBeenCalledTimes(1);
+	it('does not hand the token to another origin that replaces URL to fake the check', () => {
+		const fakeWindow = {
+			...createWindow('https://other.example'),
+			Meteor: { loginWithToken },
+			URL: function FakeURL() {
+				return { origin: server };
+			}
+		};
+		run(buildLoginScript(credentials), fakeWindow);
+		expect(loginWithToken).not.toHaveBeenCalled();
 	});
 });
 
@@ -95,8 +103,6 @@ describe('buildStoreCredentialsScript', () => {
 		run(script, fakeWindow);
 		return { stored, fakeWindow };
 	};
-
-	const credentials = { server, userId: 'uid1', token: 'token-abc' };
 
 	it('stores the session keys the 9.x web client resumes from on page load', () => {
 		const { stored } = runBeforePageLoad(buildStoreCredentialsScript(credentials));
@@ -129,5 +135,19 @@ describe('buildStoreCredentialsScript', () => {
 
 	it('leaves the page usable when storage is disabled', () => {
 		expect(() => runBeforePageLoad(buildStoreCredentialsScript(credentials), { throwOnWrite: true })).not.toThrow();
+	});
+});
+
+describe('getServerOrigin', () => {
+	it('drops the path of a server installed under one', () => {
+		expect(getServerOrigin('https://open.rocket.chat/chat')).toBe('https://open.rocket.chat');
+	});
+
+	it('matches the ASCII origin the web view reports for a Unicode server name', () => {
+		expect(getServerOrigin('https://bücher.example')).toBe('https://xn--bcher-kva.example');
+	});
+
+	it('returns null for a server URL without a web scheme', () => {
+		expect(getServerOrigin('open.rocket.chat/chat')).toBeNull();
 	});
 });

@@ -1,11 +1,19 @@
+import * as uri from 'uri-js';
+
+import { getOrigin } from '~/lib/methods/helpers/getOrigin';
+
 const POLL_INTERVAL_MS = 50;
 const MAX_ATTEMPTS = 200;
 
-const isOnServer = (server: string) => `window.location.origin === new URL(${JSON.stringify(server)}).origin`;
+type TCredentials = { origin: string; userId: string; token: string };
 
-export const buildLoginScript = ({ server, token }: { server: string; token: string }) => `
+export const getServerOrigin = (server: string) => getOrigin(uri.serialize(uri.parse(server)));
+
+const isOnOrigin = (origin: string) => `window.location.origin === ${JSON.stringify(origin)}`;
+
+export const buildLoginScript = ({ origin, token }: TCredentials) => `
 (function () {
-	if (!(${isOnServer(server)})) {
+	if (!(${isOnOrigin(origin)})) {
 		return;
 	}
 	var attempts = 0;
@@ -24,9 +32,9 @@ export const buildLoginScript = ({ server, token }: { server: string; token: str
 true;
 `;
 
-export const buildStoreCredentialsScript = ({ server, userId, token }: { server: string; userId: string; token: string }) => `
+export const buildStoreCredentialsScript = ({ origin, userId, token }: TCredentials) => `
 (function () {
-	if (!(${isOnServer(server)})) {
+	if (!(${isOnOrigin(origin)})) {
 		return;
 	}
 	try {

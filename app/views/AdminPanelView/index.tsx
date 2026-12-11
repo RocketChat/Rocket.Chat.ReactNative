@@ -12,7 +12,7 @@ import SafeAreaView from '~/containers/SafeAreaView';
 import { type AdminPanelStackParamList } from '~/stacks/types';
 import { type IApplicationState } from '~/definitions/redux';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
-import { buildLoginScript, buildStoreCredentialsScript } from './buildLoginScript';
+import { buildLoginScript, buildStoreCredentialsScript, getServerOrigin } from './buildLoginScript';
 
 const AdminPanelView = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<AdminPanelStackParamList, 'AdminPanelView'>>();
@@ -33,8 +33,8 @@ const AdminPanelView = () => {
 		return null;
 	}
 
-	const loginScript = token ? buildLoginScript({ server: baseUrl, token }) : undefined;
-	const storeCredentialsScript = userId && token ? buildStoreCredentialsScript({ server: baseUrl, userId, token }) : undefined;
+	const origin = getServerOrigin(baseUrl);
+	const credentials = origin && userId && token ? { origin, userId, token } : undefined;
 
 	return (
 		<SafeAreaView testID='admin-panel-view'>
@@ -42,8 +42,8 @@ const AdminPanelView = () => {
 				// https://github.com/react-native-community/react-native-webview/issues/1311
 				onMessage={() => {}}
 				source={{ uri: `${baseUrl}/admin/info?layout=embedded` }}
-				injectedJavaScriptBeforeContentLoaded={storeCredentialsScript}
-				injectedJavaScript={loginScript}
+				injectedJavaScriptBeforeContentLoaded={credentials && buildStoreCredentialsScript(credentials)}
+				injectedJavaScript={credentials && buildLoginScript(credentials)}
 				containerStyle={{ paddingBottom: insets.bottom }}
 			/>
 		</SafeAreaView>
