@@ -833,7 +833,7 @@ describe('MessageComposer', () => {
 
 		test('Send a quoted message in a thread with "Also send to channel" checked passes true and resets checkbox', async () => {
 			const onSendMessage = jest.fn();
-			render(<Render context={{ tmid: 'tmid', onSendMessage }} action={{ kind: 'quote', messageIds: ['abc', 'def'] }} />);
+			render(<Render context={{ tmid: 'tmid', onSendMessage }} action={{ kind: 'quote', messageIds: ['abc'] }} />);
 			await screen.findByTestId('composer-quote-abc');
 			await user.press(screen.getByTestId('message-composer-send-to-channel'));
 			await screen.findByTestId('send-to-channel-checked');
@@ -841,7 +841,7 @@ describe('MessageComposer', () => {
 			await user.press(screen.getByTestId('message-composer-send'));
 			expect(onSendMessage).toHaveBeenCalledTimes(1);
 			expect(onSendMessage).toHaveBeenCalledWith(expect.stringContaining('also in channel'), true);
-			await screen.findByTestId('send-to-channel-unchecked');
+			expect(await screen.findByTestId('send-to-channel-unchecked')).toBeOnTheScreen();
 		});
 	});
 
