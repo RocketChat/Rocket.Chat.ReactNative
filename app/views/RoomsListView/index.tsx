@@ -38,6 +38,7 @@ import RoomsSearchProvider, { RoomsSearchContext } from './contexts/RoomsSearchP
 import { useCollapsedGroups } from './hooks/useCollapsedGroups';
 import { useGetItemLayout } from './hooks/useGetItemLayout';
 import { useHeader } from './hooks/useHeader';
+import { useHideSplashWhenReady } from './hooks/useHideSplashWhenReady';
 import { useNewMessage } from './hooks/useNewMessage';
 import { useRefresh } from './hooks/useRefresh';
 import { SECTION_REFLOW, useSectionToggleAnimation } from './hooks/useSectionToggleAnimation';
@@ -73,6 +74,8 @@ const RoomsListView = memo(function RoomsListView() {
 	const supportedVersionsStatus = useAppSelector(state => state.supportedVersions.status);
 	const { canCreateRoom, goToNewMessage } = useNewMessage();
 	const showNewMessageButton = !hasNativeHeaderBar && canCreateRoom && !searchEnabled;
+	const showSpinner = loading || changingServer;
+	useHideSplashWhenReady(!showSpinner);
 
 	useEffect(() => {
 		const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -154,7 +157,7 @@ const RoomsListView = memo(function RoomsListView() {
 		);
 	};
 
-	if (loading || changingServer) {
+	if (showSpinner) {
 		return <ActivityIndicator />;
 	}
 
