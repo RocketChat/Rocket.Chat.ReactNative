@@ -62,13 +62,17 @@ describe('getCasCredentialToken', () => {
 		}
 	);
 
-	it.each([null, 1, `https://server.example/_cas/otherToken`, `https://idp.example/_cas/${ssoToken}`, 'not a url'])(
-		'ignores a message that reports the page address %p',
-		href => {
-			expect(run(server, message('T', href))).toBeNull();
-			expect(run(callbackUrl, message('T', href))).toBeNull();
-		}
-	);
+	it.each([
+		null,
+		1,
+		[callbackUrl],
+		`https://server.example/_cas/otherToken`,
+		`https://idp.example/_cas/${ssoToken}`,
+		'not a url'
+	])('ignores a message that reports the page address %p', href => {
+		expect(run(server, message('T', href))).toBeNull();
+		expect(run(callbackUrl, message('T', href))).toBeNull();
+	});
 
 	it.each(['not json', 'null', '[]', '"text"', JSON.stringify({ type: 'other', credentialToken: 'T' })])(
 		'ignores data that is not a CAS callback message (%p)',
@@ -114,6 +118,18 @@ describe('casCallbackScript', () => {
 		expect(postMessage).toHaveBeenCalledWith(
 			JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href: `${server}/_cas/${ssoToken}`, credentialToken: null })
 		);
+	});
+
+	it('reads the token from the data-rc-cas-token attribute', () => {
+		const getAttribute = jest.fn(() => 'T');
+		const window = {
+			location: { pathname: `/_cas/${ssoToken}`, href: callbackUrl },
+			ReactNativeWebView: { postMessage: jest.fn() }
+		};
+		new Function('window', 'document', `return eval(${JSON.stringify(casCallbackScript)});`)(window, {
+			documentElement: { getAttribute }
+		});
+		expect(getAttribute).toHaveBeenCalledWith('data-rc-cas-token');
 	});
 
 	it('posts nothing outside the CAS callback path', () => {
