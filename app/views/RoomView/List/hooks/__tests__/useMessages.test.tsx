@@ -230,10 +230,12 @@ describe('useMessages', () => {
 		const queriesBefore = queryCalls.length;
 		const windowKeyBefore = result.current[2].windowKey;
 
+		let moved = true;
 		act(() => {
-			result.current[2].setHighTs(null);
+			moved = result.current[2].reseedWindowAt(null);
 		});
 
+		expect(moved).toBe(false);
 		expect(queryCalls).toHaveLength(queriesBefore);
 		expect(result.current[2].windowKey).toBe(windowKeyBefore);
 	});
@@ -256,7 +258,7 @@ describe('useMessages', () => {
 
 		emittedRows = [msg({ id: 'anchored-1' })];
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(result.current[0].map(({ id }) => id)).toEqual(['anchored-1']);
@@ -699,7 +701,7 @@ describe('useMessages', () => {
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeUndefined();
 
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 
 		await waitFor(() => {
@@ -730,7 +732,7 @@ describe('useMessages', () => {
 		});
 
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 
 		await waitFor(() => {
@@ -744,17 +746,17 @@ describe('useMessages', () => {
 		expect(take?.count).toBe(QUERY_SIZE);
 	});
 
-	it('exposes highTs and setHighTs as the 4th tuple element', async () => {
+	it('exposes highTs and reseedWindowAt as the 4th tuple element', async () => {
 		emittedRows = [msg({ id: 'm1' })];
 		const { result } = renderUseMessages();
 		await waitFor(() => {
 			expect(queryCalls.length).toBeGreaterThan(0);
 		});
 		expect(result.current[2].highTs).toBeNull();
-		expect(typeof result.current[2].setHighTs).toBe('function');
+		expect(typeof result.current[2].reseedWindowAt).toBe('function');
 
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 
 		await waitFor(() => {
@@ -807,7 +809,7 @@ describe('useMessages', () => {
 
 		// Anchor the window at the boundary loader's ts.
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -834,7 +836,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -860,7 +862,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -889,7 +891,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[2].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);

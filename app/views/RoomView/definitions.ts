@@ -66,6 +66,7 @@ export interface IListProps {
 	jumpToBottom: () => void;
 	onDragStart: () => void;
 	isAnchored: boolean;
+	isJumpScrolling: () => boolean;
 }
 
 export interface IListContainerRef {

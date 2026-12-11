@@ -6,26 +6,31 @@ import { useKeepBottomOnResize } from '../useKeepBottomOnResize';
 
 const layoutOf = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: 400, height } } }) as LayoutChangeEvent;
 
-const renderKeepBottom = (scroll: number) => {
+interface IListState {
+	scroll: number;
+	isFollowingEnd?: boolean;
+	isWithinMaintainScrollAtEndThreshold?: boolean;
+}
+
+const renderKeepBottom = (listState: IListState, isJumpScrolling = () => false) => {
 	const scrollToOffset = jest.fn();
-	const listRef = { current: { getState: () => ({ scroll }), scrollToOffset } } as unknown as TListRef;
-	const utils = renderHook(({ dataKey }: { dataKey: number }) => useKeepBottomOnResize(listRef, dataKey), {
+	const state = { isFollowingEnd: false, isWithinMaintainScrollAtEndThreshold: false, ...listState };
+	const listRef = { current: { getState: () => state, scrollToOffset } } as unknown as TListRef;
+	const utils = renderHook(({ dataKey }: { dataKey: number }) => useKeepBottomOnResize(listRef, dataKey, isJumpScrolling), {
 		initialProps: { dataKey: 0 }
 	});
 	return { ...utils, scrollToOffset };
 };
 
-const placeScrolledUp = (keepBottom: ReturnType<typeof useKeepBottomOnResize>, height: number) => {
+const place = (keepBottom: ReturnType<typeof useKeepBottomOnResize>, height: number) => {
 	keepBottom.onLayout(layoutOf(height));
 	keepBottom.onReady();
-	keepBottom.setAtEnd(false);
 };
 
 describe('useKeepBottomOnResize', () => {
 	it('leaves layouts alone until the list has placed its rows', () => {
-		const { result, scrollToOffset } = renderKeepBottom(500);
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
 
-		result.current.setAtEnd(false);
 		result.current.onLayout(layoutOf(800));
 		result.current.onLayout(layoutOf(500));
 
@@ -33,52 +38,85 @@ describe('useKeepBottomOnResize', () => {
 	});
 
 	it('scrolls by the height the list lost, so the bottom row stays in place', () => {
-		const { result, scrollToOffset } = renderKeepBottom(500);
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
 
-		placeScrolledUp(result.current, 800);
+		place(result.current, 800);
 		result.current.onLayout(layoutOf(500));
 
 		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 800, animated: false });
 	});
 
 	it('scrolls back by the height the list regained, below zero too so the list can clamp to its top inset', () => {
-		const { result, scrollToOffset } = renderKeepBottom(-100);
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: -100 });
 
-		placeScrolledUp(result.current, 500);
+		place(result.current, 500);
 		result.current.onLayout(layoutOf(800));
 
 		expect(scrollToOffset).toHaveBeenCalledWith({ offset: -400, animated: false });
 	});
 
-	it('does nothing at the end, where the list keeps itself at the end', () => {
-		const { result, scrollToOffset } = renderKeepBottom(500);
+	it('leaves the list alone while it follows the end', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500, isFollowingEnd: true });
 
-		result.current.onLayout(layoutOf(800));
-		result.current.onReady();
+		place(result.current, 800);
 		result.current.onLayout(layoutOf(500));
 
 		expect(scrollToOffset).not.toHaveBeenCalled();
 	});
 
-	it('waits for scrolling to stop, then makes up the whole height change at once', () => {
-		const { result, scrollToOffset } = renderKeepBottom(500);
+	it('leaves the list alone near the end, where the list keeps itself at the end', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 3400, isWithinMaintainScrollAtEndThreshold: true });
 
-		placeScrolledUp(result.current, 500);
-		result.current.setScrolling(true);
+		place(result.current, 300);
+		result.current.onLayout(layoutOf(600));
+
+		expect(scrollToOffset).not.toHaveBeenCalled();
+	});
+
+	it('leaves height changes under a dragging finger to the drag, also once the finger lifts', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+
+		place(result.current, 500);
+		result.current.onScrollBeginDrag();
+		result.current.onLayout(layoutOf(600));
+		result.current.onLayout(layoutOf(750));
+		result.current.onScrollEndDrag();
+		result.current.onMomentumScrollBegin();
+		result.current.onMomentumScrollEnd();
+
+		expect(scrollToOffset).not.toHaveBeenCalled();
+	});
+
+	it('waits for a glide to stop, then makes up the height change from the glide at once', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+
+		place(result.current, 500);
+		result.current.onScrollBeginDrag();
+		result.current.onScrollEndDrag();
+		result.current.onMomentumScrollBegin();
 		result.current.onLayout(layoutOf(600));
 		result.current.onLayout(layoutOf(800));
 		expect(scrollToOffset).not.toHaveBeenCalled();
 
-		result.current.setScrolling(false);
+		result.current.onMomentumScrollEnd();
 
 		expect(scrollToOffset).toHaveBeenCalledTimes(1);
 		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 200, animated: false });
 	});
 
-	it('waits again after the window changes until the list has placed the new rows', () => {
-		const { result, rerender, scrollToOffset } = renderKeepBottom(500);
+	it('leaves a jump scroll in flight alone', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 }, () => true);
 
-		placeScrolledUp(result.current, 800);
+		place(result.current, 800);
+		result.current.onLayout(layoutOf(500));
+
+		expect(scrollToOffset).not.toHaveBeenCalled();
+	});
+
+	it('waits again after the window changes until the list has placed the new rows', () => {
+		const { result, rerender, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+
+		place(result.current, 800);
 		rerender({ dataKey: 1 });
 		result.current.onLayout(layoutOf(500));
 		expect(scrollToOffset).not.toHaveBeenCalled();

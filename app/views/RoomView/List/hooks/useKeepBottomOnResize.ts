@@ -3,50 +3,70 @@ import { type LayoutChangeEvent } from 'react-native';
 
 import { type TListRef } from '~/views/RoomView/definitions';
 
-export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number) => {
+export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJumpScrolling: () => boolean) => {
 	const compensatedHeight = useRef<number | null>(null);
 	const latestHeight = useRef<number | null>(null);
 	const placedDataKey = useRef<number | null>(null);
-	const isScrolling = useRef(false);
-	const isAtEnd = useRef(true);
+	const isDragging = useRef(false);
+	const isGliding = useRef(false);
+
+	const isPlaced = () => placedDataKey.current === dataKey;
+
+	const absorbHeightChange = () => {
+		compensatedHeight.current = latestHeight.current;
+	};
 
 	const keepBottom = () => {
 		const list = listRef.current;
 		const previousHeight = compensatedHeight.current;
 		const height = latestHeight.current;
-		compensatedHeight.current = height;
-		if (!list || previousHeight == null || height == null || previousHeight === height || isAtEnd.current) {
+		absorbHeightChange();
+		if (!list || previousHeight == null || height == null || previousHeight === height || isJumpScrolling()) {
 			return;
 		}
-		list.scrollToOffset({ offset: list.getState().scroll + previousHeight - height, animated: false });
+		const { isFollowingEnd, isWithinMaintainScrollAtEndThreshold, scroll } = list.getState();
+		if (isFollowingEnd || isWithinMaintainScrollAtEndThreshold) {
+			return;
+		}
+		list.scrollToOffset({ offset: scroll + previousHeight - height, animated: false });
 	};
 
 	const onLayout = (event: LayoutChangeEvent) => {
 		latestHeight.current = event.nativeEvent.layout.height;
-		if (placedDataKey.current !== dataKey) {
-			compensatedHeight.current = latestHeight.current;
+		if (!isPlaced() || isDragging.current) {
+			absorbHeightChange();
 			return;
 		}
-		if (!isScrolling.current) {
+		if (!isGliding.current) {
 			keepBottom();
 		}
 	};
 
 	const onReady = () => {
 		placedDataKey.current = dataKey;
-		compensatedHeight.current = latestHeight.current;
+		absorbHeightChange();
 	};
 
-	const setScrolling = (scrolling: boolean) => {
-		isScrolling.current = scrolling;
-		if (!scrolling && placedDataKey.current === dataKey) {
+	const onScrollBeginDrag = () => {
+		isDragging.current = true;
+		isGliding.current = false;
+		absorbHeightChange();
+	};
+
+	const onScrollEndDrag = () => {
+		isDragging.current = false;
+	};
+
+	const onMomentumScrollBegin = () => {
+		isGliding.current = true;
+	};
+
+	const onMomentumScrollEnd = () => {
+		isGliding.current = false;
+		if (isPlaced()) {
 			keepBottom();
 		}
 	};
 
-	const setAtEnd = (atEnd: boolean) => {
-		isAtEnd.current = atEnd;
-	};
-
-	return { onLayout, onReady, setScrolling, setAtEnd };
+	return { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd };
 };

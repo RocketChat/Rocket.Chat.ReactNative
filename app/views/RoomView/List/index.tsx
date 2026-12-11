@@ -10,7 +10,7 @@ import { useScroll } from './hooks/useScroll';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
-		const [messages, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey }] = useMessages({
+		const [messages, fetchMessages, { highTs, reseedWindowAt, loadOlderMessages, windowKey }] = useMessages({
 			rid,
 			tmid,
 			showMessageInMainThread,
@@ -18,11 +18,11 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			t,
 			serverVersion
 		});
-		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId } = useScroll({
+		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId, isJumpScrolling } = useScroll({
 			listRef,
 			messages,
 			highTs,
-			setHighTs,
+			reseedWindowAt,
 			fetchMessages,
 			tmid
 		});
@@ -61,6 +61,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 					onDragStart={cancelJumpToMessage}
 					jumpToBottom={jumpToBottom}
 					isAnchored={highTs != null}
+					isJumpScrolling={isJumpScrolling}
 				/>
 			</>
 		);

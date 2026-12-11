@@ -32,14 +32,15 @@ const List = ({
 	onStartReached,
 	jumpToBottom,
 	onDragStart,
-	isAnchored
+	isAnchored,
+	isJumpScrolling
 }: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const topInset = useContext(RoomTopInsetContext);
 	const wasScrolledPastLimit = useSharedValue(false);
-	const wasAtEnd = useSharedValue(true);
-	const { onLayout, onReady, setScrolling, setAtEnd } = useKeepBottomOnResize(listRef, dataKey);
+	const { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
+		useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
 	const {
 		ts,
 		opacity: floatingDateOpacity,
@@ -53,28 +54,19 @@ const List = ({
 	const scrollHandler = useAnimatedScrollHandler({
 		onBeginDrag: () => {
 			onBeginDrag();
-			scheduleOnRN(setScrolling, true);
 			scheduleOnRN(onDragStart);
 		},
 		onMomentumBegin: () => {
 			onMomentumBegin();
-			scheduleOnRN(setScrolling, true);
 		},
 		onEndDrag: () => {
 			onEndDrag();
-			scheduleOnRN(setScrolling, false);
 		},
 		onMomentumEnd: () => {
 			onMomentumEnd();
-			scheduleOnRN(setScrolling, false);
 		},
 		onScroll: event => {
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
-			const isAtEnd = distanceFromEnd <= 1;
-			if (isAtEnd !== wasAtEnd.get()) {
-				wasAtEnd.set(isAtEnd);
-				scheduleOnRN(setAtEnd, isAtEnd);
-			}
 			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
 			if (isPastLimit !== wasScrolledPastLimit.get()) {
 				wasScrolledPastLimit.set(isPastLimit);
@@ -117,6 +109,10 @@ const List = ({
 				drawDistance={500}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}
+				onScrollBeginDrag={onScrollBeginDrag}
+				onScrollEndDrag={onScrollEndDrag}
+				onMomentumScrollBegin={onMomentumScrollBegin}
+				onMomentumScrollEnd={onMomentumScrollEnd}
 				keyboardShouldPersistTaps='handled'
 				keyboardDismissMode='interactive'
 				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}

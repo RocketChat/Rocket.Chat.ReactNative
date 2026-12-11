@@ -15,7 +15,7 @@ const makeListRef = () => {
 
 const renderUseScroll = (
 	initialRows: Row[],
-	setHighTs = jest.fn(),
+	reseedWindowAt = jest.fn(() => true),
 	fetchMessages = jest.fn(() => Promise.resolve()),
 	initialHighTs: number | null = null,
 	tmid?: string
@@ -28,7 +28,7 @@ const renderUseScroll = (
 				listRef,
 				messages: rows as unknown as TAnyMessageModel[],
 				highTs,
-				setHighTs,
+				reseedWindowAt,
 				fetchMessages,
 				tmid
 			});
@@ -36,7 +36,7 @@ const renderUseScroll = (
 		{ initialProps: { rows: initialRows, highTs: initialHighTs } }
 	);
 
-	return { ...utils, listRef, scrollToKey, scrollToEnd, setHighTs, fetchMessages };
+	return { ...utils, listRef, scrollToKey, scrollToEnd, reseedWindowAt, fetchMessages };
 };
 
 describe('useScroll', () => {
@@ -51,9 +51,31 @@ describe('useScroll', () => {
 		jest.useRealTimers();
 	});
 
+	it('reports a jump scroll in flight until the list finishes it', async () => {
+		const { result, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'target' }]);
+		let finishScroll = () => {};
+		scrollToKey.mockReturnValue(
+			new Promise<void>(resolve => {
+				finishScroll = resolve;
+			})
+		);
+
+		expect(result.current.isJumpScrolling()).toBe(false);
+		act(() => {
+			result.current.jumpToMessage('target');
+		});
+		expect(result.current.isJumpScrolling()).toBe(true);
+
+		await act(async () => {
+			finishScroll();
+		});
+
+		expect(result.current.isJumpScrolling()).toBe(false);
+	});
+
 	it('sets the anchor, then scrolls exactly once to the target after it re-observes', async () => {
-		const setHighTs = jest.fn();
-		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], reseedWindowAt);
 
 		let jumpResolved = false;
 		act(() => {
@@ -62,7 +84,7 @@ describe('useScroll', () => {
 			});
 		});
 
-		expect(setHighTs).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
 		expect(scrollToKey).not.toHaveBeenCalled();
 
 		act(() => {
@@ -81,9 +103,13 @@ describe('useScroll', () => {
 	});
 
 	it('abandons a jump still waiting for its target once the user jumps to the bottom', async () => {
-		const setHighTs = jest.fn();
+		const reseedWindowAt = jest.fn(() => true);
 		const fetchMessages = jest.fn(() => Promise.resolve());
-		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs, fetchMessages);
+		const { result, rerender, scrollToKey } = renderUseScroll(
+			[{ id: 'live-1' }, { id: 'live-2' }],
+			reseedWindowAt,
+			fetchMessages
+		);
 
 		let jumpPromise: Promise<void> = Promise.resolve();
 		act(() => {
@@ -93,7 +119,7 @@ describe('useScroll', () => {
 			result.current.jumpToBottom();
 		});
 		await expect(jumpPromise).resolves.toBeUndefined();
-		expect(setHighTs).toHaveBeenLastCalledWith(null);
+		expect(reseedWindowAt).toHaveBeenLastCalledWith(null);
 
 		act(() => {
 			rerender({ rows: [{ id: 'live-1' }, { id: 'live-2' }, { id: 'live-3' }] });
@@ -109,8 +135,8 @@ describe('useScroll', () => {
 	});
 
 	it('ignores the target arriving after cancelJumpToMessage abandoned the jump', async () => {
-		const setHighTs = jest.fn();
-		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], reseedWindowAt);
 
 		let jumpPromise: Promise<void> = Promise.resolve();
 		act(() => {
@@ -125,12 +151,12 @@ describe('useScroll', () => {
 		});
 
 		expect(scrollToKey).not.toHaveBeenCalled();
-		expect(setHighTs).toHaveBeenLastCalledWith(null);
+		expect(reseedWindowAt).toHaveBeenLastCalledWith(null);
 	});
 
 	it('cancelJumpToMessage after a completed jump keeps the anchor and the highlight', () => {
-		const setHighTs = jest.fn();
-		const { result } = renderUseScroll([{ id: 'a' }, { id: 'target' }, { id: 'c' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result } = renderUseScroll([{ id: 'a' }, { id: 'target' }, { id: 'c' }], reseedWindowAt);
 
 		act(() => {
 			result.current.jumpToMessage('target', null);
@@ -139,19 +165,23 @@ describe('useScroll', () => {
 			result.current.cancelJumpToMessage();
 		});
 
-		expect(setHighTs).not.toHaveBeenCalled();
+		expect(reseedWindowAt).not.toHaveBeenCalled();
 		expect(result.current.highlightedMessageId).toBe('target');
 	});
 
 	it('grows the window (bounded) for a deep anchored target, then scrolls once it appears', () => {
-		const setHighTs = jest.fn();
+		const reseedWindowAt = jest.fn(() => true);
 		const fetchMessages = jest.fn(() => Promise.resolve());
-		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs, fetchMessages);
+		const { result, rerender, scrollToKey } = renderUseScroll(
+			[{ id: 'live-1' }, { id: 'live-2' }],
+			reseedWindowAt,
+			fetchMessages
+		);
 
 		act(() => {
 			result.current.jumpToMessage('target', 1500);
 		});
-		expect(setHighTs).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
 
 		act(() => {
 			rerender({ rows: [{ id: 'p1-a' }, { id: 'p1-b' }] });
@@ -174,9 +204,9 @@ describe('useScroll', () => {
 	});
 
 	it('refreshes the safety window on each productive growth so a slow deep target is not aborted mid-load', async () => {
-		const setHighTs = jest.fn();
+		const reseedWindowAt = jest.fn(() => true);
 		const fetchMessages = jest.fn(() => Promise.resolve());
-		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }], setHighTs, fetchMessages);
+		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }], reseedWindowAt, fetchMessages);
 
 		let jumpResolved = false;
 		act(() => {
@@ -184,7 +214,7 @@ describe('useScroll', () => {
 				jumpResolved = true;
 			});
 		});
-		expect(setHighTs).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
 
 		const growthPages = [[{ id: 'p1-a' }], [{ id: 'p2-a' }, { id: 'p2-b' }], [{ id: 'p3-a' }, { id: 'p3-b' }]];
 		for (const [growthIndex, rows] of growthPages.entries()) {
@@ -198,20 +228,20 @@ describe('useScroll', () => {
 			expect(fetchMessages).toHaveBeenCalledTimes(growthIndex + 1);
 		}
 
-		setHighTs.mockClear();
+		reseedWindowAt.mockClear();
 		act(() => {
 			rerender({ rows: [{ id: 'older' }, { id: 'deep' }, { id: 'newer' }] });
 		});
 		expect(scrollToKey).toHaveBeenCalledTimes(1);
 		expect(scrollToKey).toHaveBeenCalledWith(expect.objectContaining({ key: 'deep' }));
-		expect(setHighTs).not.toHaveBeenCalledWith(null);
+		expect(reseedWindowAt).not.toHaveBeenCalledWith(null);
 		await waitFor(() => expect(jumpResolved).toBe(true));
 	});
 
 	it('caps anchored window growth so a never-materialising target stops growing and the safety net aborts', async () => {
-		const setHighTs = jest.fn();
+		const reseedWindowAt = jest.fn(() => true);
 		const fetchMessages = jest.fn(() => Promise.resolve());
-		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }], setHighTs, fetchMessages);
+		const { result, rerender, scrollToKey } = renderUseScroll([{ id: 'live-1' }], reseedWindowAt, fetchMessages);
 
 		let jumpResolved = false;
 		act(() => {
@@ -228,12 +258,12 @@ describe('useScroll', () => {
 		expect(fetchMessages).toHaveBeenCalledTimes(5);
 		expect(scrollToKey).not.toHaveBeenCalled();
 
-		setHighTs.mockClear();
+		reseedWindowAt.mockClear();
 		act(() => {
 			jest.advanceTimersByTime(5000);
 		});
 		await waitFor(() => expect(jumpResolved).toBe(true));
-		expect(setHighTs).toHaveBeenCalledWith(null);
+		expect(reseedWindowAt).toHaveBeenCalledWith(null);
 	});
 
 	it('does not grow the window for a non-anchored target that is not yet present', () => {
@@ -262,8 +292,8 @@ describe('useScroll', () => {
 	});
 
 	it('aborts an anchored jump whose target never re-observes and releases the anchor', async () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToKey, scrollToEnd } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, scrollToKey, scrollToEnd } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], reseedWindowAt);
 
 		let jumpResolved = false;
 		act(() => {
@@ -271,23 +301,23 @@ describe('useScroll', () => {
 				jumpResolved = true;
 			});
 		});
-		expect(setHighTs).toHaveBeenCalledWith(1500);
-		setHighTs.mockClear();
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		reseedWindowAt.mockClear();
 
 		act(() => {
 			jest.advanceTimersByTime(5000);
 		});
 
 		await waitFor(() => expect(jumpResolved).toBe(true));
-		expect(setHighTs).toHaveBeenCalledTimes(1);
-		expect(setHighTs).toHaveBeenCalledWith(null);
+		expect(reseedWindowAt).toHaveBeenCalledTimes(1);
+		expect(reseedWindowAt).toHaveBeenCalledWith(null);
 		expect(scrollToKey).not.toHaveBeenCalled();
 		expect(scrollToEnd).not.toHaveBeenCalled();
 	});
 
 	it('aborts a non-anchored jump whose target never appears without touching the anchor', async () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], reseedWindowAt);
 
 		let jumpResolved = false;
 		act(() => {
@@ -300,15 +330,15 @@ describe('useScroll', () => {
 		});
 
 		await waitFor(() => expect(jumpResolved).toBe(true));
-		expect(setHighTs).not.toHaveBeenCalled();
+		expect(reseedWindowAt).not.toHaveBeenCalled();
 		expect(scrollToKey).not.toHaveBeenCalled();
 	});
 
 	it('jump-to-bottom from an anchored window releases the anchor without scrolling', () => {
-		const setHighTs = jest.fn();
+		const reseedWindowAt = jest.fn(() => true);
 		const { result, scrollToKey, scrollToEnd } = renderUseScroll(
 			[{ id: 'anchored-1' }, { id: 'anchored-2' }],
-			setHighTs,
+			reseedWindowAt,
 			undefined,
 			1500
 		);
@@ -317,21 +347,21 @@ describe('useScroll', () => {
 			result.current.jumpToBottom();
 		});
 
-		expect(setHighTs).toHaveBeenCalledTimes(1);
-		expect(setHighTs).toHaveBeenCalledWith(null);
+		expect(reseedWindowAt).toHaveBeenCalledTimes(1);
+		expect(reseedWindowAt).toHaveBeenCalledWith(null);
 		expect(scrollToEnd).not.toHaveBeenCalled();
 		expect(scrollToKey).not.toHaveBeenCalled();
 	});
 
 	it('jump-to-bottom in a live window scrolls to the end without re-anchoring', () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToEnd } = renderUseScroll([{ id: 'a' }, { id: 'b' }], setHighTs, undefined, null);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, scrollToEnd } = renderUseScroll([{ id: 'a' }, { id: 'b' }], reseedWindowAt, undefined, null);
 
 		act(() => {
 			result.current.jumpToBottom();
 		});
 
-		expect(setHighTs).not.toHaveBeenCalled();
+		expect(reseedWindowAt).not.toHaveBeenCalled();
 		expect(scrollToEnd).toHaveBeenCalledTimes(1);
 		expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
 	});
@@ -358,8 +388,8 @@ describe('useScroll', () => {
 	});
 
 	it('performs a single synchronous scroll for a non-anchored target already present', async () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToKey } = renderUseScroll([{ id: 'a' }, { id: 'target' }, { id: 'c' }, { id: 'd' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, scrollToKey } = renderUseScroll([{ id: 'a' }, { id: 'target' }, { id: 'c' }, { id: 'd' }], reseedWindowAt);
 
 		let jumpResolved = false;
 		act(() => {
@@ -368,15 +398,20 @@ describe('useScroll', () => {
 			});
 		});
 
-		expect(setHighTs).not.toHaveBeenCalled();
+		expect(reseedWindowAt).not.toHaveBeenCalled();
 		expect(scrollToKey).toHaveBeenCalledTimes(1);
 		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
 		await waitFor(() => expect(jumpResolved).toBe(true));
 	});
 
 	it('scrolls straight to a target inside the anchored window it is already in, keeping the anchor', async () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToKey } = renderUseScroll([{ id: 'a' }, { id: 'target' }, { id: 'c' }], setHighTs, undefined, 1500);
+		const reseedWindowAt = jest.fn(() => false);
+		const { result, scrollToKey } = renderUseScroll(
+			[{ id: 'a' }, { id: 'target' }, { id: 'c' }],
+			reseedWindowAt,
+			undefined,
+			1500
+		);
 
 		let jumpResolved = false;
 		act(() => {
@@ -385,26 +420,25 @@ describe('useScroll', () => {
 			});
 		});
 
-		expect(setHighTs).not.toHaveBeenCalled();
 		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
 		await waitFor(() => expect(jumpResolved).toBe(true));
 	});
 
 	it('cancelJumpToMessage is a safe no-op when no jump is pending', () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToKey } = renderUseScroll([{ id: 'a' }, { id: 'b' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, scrollToKey } = renderUseScroll([{ id: 'a' }, { id: 'b' }], reseedWindowAt);
 
 		act(() => {
 			result.current.cancelJumpToMessage();
 		});
 
 		expect(scrollToKey).not.toHaveBeenCalled();
-		expect(setHighTs).not.toHaveBeenCalled();
+		expect(reseedWindowAt).not.toHaveBeenCalled();
 	});
 
 	it('cancelJumpToMessage aborts a pending unscrolled jump: releases the anchor, resolves, and disarms the safety timer', async () => {
-		const setHighTs = jest.fn();
-		const { result, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], setHighTs);
+		const reseedWindowAt = jest.fn(() => true);
+		const { result, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'live-2' }], reseedWindowAt);
 
 		let jumpResolved = false;
 		act(() => {
@@ -412,22 +446,22 @@ describe('useScroll', () => {
 				jumpResolved = true;
 			});
 		});
-		expect(setHighTs).toHaveBeenCalledWith(1500);
-		setHighTs.mockClear();
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		reseedWindowAt.mockClear();
 
 		act(() => {
 			result.current.cancelJumpToMessage();
 		});
 
 		await waitFor(() => expect(jumpResolved).toBe(true));
-		expect(setHighTs).toHaveBeenCalledWith(null);
+		expect(reseedWindowAt).toHaveBeenCalledWith(null);
 		expect(scrollToKey).not.toHaveBeenCalled();
 
-		setHighTs.mockClear();
+		reseedWindowAt.mockClear();
 		act(() => {
 			jest.advanceTimersByTime(5000);
 		});
-		expect(setHighTs).not.toHaveBeenCalled();
+		expect(reseedWindowAt).not.toHaveBeenCalled();
 	});
 
 	it('highlights the target on jump completion and clears the highlight after 5 seconds', () => {

@@ -27,14 +27,14 @@ export const useScroll = ({
 	listRef,
 	messages,
 	highTs,
-	setHighTs,
+	reseedWindowAt,
 	fetchMessages,
 	tmid
 }: {
 	listRef: TListRef;
 	messages: TAnyMessageModel[];
 	highTs: number | null;
-	setHighTs: (next: number | null) => void;
+	reseedWindowAt: (next: number | null) => boolean;
 	fetchMessages: () => Promise<void>;
 	tmid?: string;
 }) => {
@@ -42,6 +42,7 @@ export const useScroll = ({
 	const highlightTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const pendingJump = useRef<IPendingJump | null>(null);
 	const jumpGrowthRetries = useRef(0);
+	const jumpScroll = useRef<Promise<void> | null>(null);
 
 	useEffect(
 		() => () => {
@@ -58,7 +59,7 @@ export const useScroll = ({
 	const jumpToBottom = () => {
 		cancelJumpToMessage();
 		if (highTs != null) {
-			setHighTs(null);
+			reseedWindowAt(null);
 			return;
 		}
 		listRef.current?.scrollToEnd({ animated: true });
@@ -92,7 +93,7 @@ export const useScroll = ({
 		}
 		pendingJump.current = null;
 		if (jump.anchored) {
-			setHighTs(null);
+			reseedWindowAt(null);
 		}
 		jump.resolve();
 	};
@@ -109,6 +110,19 @@ export const useScroll = ({
 			}
 		}, JUMP_SAFETY_TIMEOUT);
 	};
+
+	const scrollToJumpTarget = (messageId: string) => {
+		const scroll = listRef.current?.scrollToKey({ key: messageId, ...JUMP_SCROLL_POSITION }) ?? null;
+		jumpScroll.current = scroll;
+		const clearIfLatest = () => {
+			if (jumpScroll.current === scroll) {
+				jumpScroll.current = null;
+			}
+		};
+		scroll?.then(clearIfLatest, clearIfLatest);
+	};
+
+	const isJumpScrolling = () => jumpScroll.current != null;
 
 	// On every re-observe, check whether the pending target has appeared; the first time it has, scroll
 	// once and complete.
@@ -127,7 +141,7 @@ export const useScroll = ({
 			}
 			return;
 		}
-		listRef.current?.scrollToKey({ key: jump.messageId, ...JUMP_SCROLL_POSITION });
+		scrollToJumpTarget(jump.messageId);
 		completeJump(jump);
 	};
 
@@ -170,9 +184,7 @@ export const useScroll = ({
 			armJumpSafety(jump);
 
 			// Non-contiguous target → set the Anchored Window (re-seeds a QUERY_SIZE window onto the target's Chunk).
-			if (anchored && highTsMs !== highTs) {
-				setHighTs(highTsMs as number);
-			} else {
+			if (!(anchored && reseedWindowAt(highTsMs as number))) {
 				onReObserve();
 			}
 		});
@@ -189,6 +201,7 @@ export const useScroll = ({
 		jumpToBottom,
 		jumpToMessage,
 		cancelJumpToMessage,
-		highlightedMessageId
+		highlightedMessageId,
+		isJumpScrolling
 	};
 };

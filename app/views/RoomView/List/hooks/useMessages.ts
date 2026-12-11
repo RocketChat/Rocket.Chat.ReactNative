@@ -64,7 +64,7 @@ export const useMessages = ({
 	const [bound, setBound] = useState<{ highTs: number | null; windowKey: number }>({ highTs: null, windowKey: 0 });
 	const { highTs, windowKey } = bound;
 	const latestHighTs = useRef<number | null>(null);
-	const moveBound = useCallback((next: number | null) => {
+	const growWindowToBound = useCallback((next: number | null) => {
 		latestHighTs.current = next;
 		setBound(current => ({ ...current, highTs: next }));
 	}, []);
@@ -145,17 +145,12 @@ export const useMessages = ({
 					return;
 				}
 				count.current += aboveCount;
-				moveBound(null);
+				growWindowToBound(null);
 				return;
 			}
-			// RAISE: climb the bound toward the Live Tail. We deliberately do NOT re-seed count here (the
-			// public setHighTs would): leaving count intact lets fetchMessages' own `count += QUERY_SIZE`
-			// GROW the window by one page on re-subscribe, so the original Chunk stays visible alongside
-			// the newly-revealed batch and the user's reading position is preserved. The re-subscription's
-			// first emit re-derives boundaryLoaderPresent from the new bound.
-			moveBound(next);
+			growWindowToBound(next);
 		},
-		[rid, moveBound]
+		[rid, growWindowToBound]
 	);
 
 	const fetchMessages = useCallback(async () => {
@@ -219,9 +214,9 @@ export const useMessages = ({
 	// continuing to grow: reset count, then change the bound. highTs is a fetchMessages dependency,
 	// so the observation re-subscribes and fetchMessages' `count.current += QUERY_SIZE` lands it at
 	// exactly QUERY_SIZE. Passing null releases the Anchored Window back to a Live Window.
-	const setHighTs = useCallback((next: number | null) => {
+	const reseedWindowAt = useCallback((next: number | null) => {
 		if (latestHighTs.current === next) {
-			return;
+			return false;
 		}
 		latestHighTs.current = next;
 		count.current = 0;
@@ -229,6 +224,7 @@ export const useMessages = ({
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
 		setBound(current => ({ highTs: next, windowKey: current.windowKey + 1 }));
+		return true;
 	}, []);
 
 	useLayoutEffect(() => {
@@ -290,5 +286,5 @@ export const useMessages = ({
 		}
 	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, fetchMessages, { highTs, setHighTs, loadOlderMessages, windowKey: observedWindow.windowKey }] as const;
+	return [messages, fetchMessages, { highTs, reseedWindowAt, loadOlderMessages, windowKey: observedWindow.windowKey }] as const;
 };

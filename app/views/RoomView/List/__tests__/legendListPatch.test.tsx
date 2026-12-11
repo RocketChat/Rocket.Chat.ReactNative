@@ -46,7 +46,7 @@ const scrollTo = (offset: number) => {
 	});
 };
 
-const renderRoomList = () => {
+const renderPatchedLegendList = () => {
 	const listRef = createRef<LegendListRef>();
 	render(
 		<LegendList
@@ -78,7 +78,7 @@ const renderRoomList = () => {
 	return () => listRef.current!.getState().scroll;
 };
 
-describe('room list scroll position after a row above the screen shrinks', () => {
+describe('LegendList patch: scroll position after a row above the screen shrinks', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 	});
@@ -88,7 +88,7 @@ describe('room list scroll position after a row above the screen shrinks', () =>
 	});
 
 	it('ignores a scroll event that reports the offset from before the shrink', () => {
-		const currentScroll = renderRoomList();
+		const currentScroll = renderPatchedLegendList();
 
 		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
 		const correctedScroll = currentScroll();
@@ -99,7 +99,7 @@ describe('room list scroll position after a row above the screen shrinks', () =>
 	});
 
 	it('follows scroll events again once the correction has settled', () => {
-		const currentScroll = renderRoomList();
+		const currentScroll = renderPatchedLegendList();
 
 		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
 		act(() => jest.advanceTimersByTime(200));
