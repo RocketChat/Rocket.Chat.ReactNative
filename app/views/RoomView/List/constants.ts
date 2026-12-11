@@ -7,4 +7,3 @@ export const EDGE_DISTANCE = 15;
 
 export const FIRST_PAINT_DRAW_DISTANCE = 50;
 export const DRAW_DISTANCE = 500;
-export const ESTIMATED_MESSAGE_HEIGHT = 100;

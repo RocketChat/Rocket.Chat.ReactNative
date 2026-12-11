@@ -6,7 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import NavBottomFAB from './NavBottomFAB';
 import { type IListProps } from '~/views/RoomView/definitions';
-import { ESTIMATED_MESSAGE_HEIGHT, SCROLL_LIMIT } from '../constants';
+import { SCROLL_LIMIT } from '../constants';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
@@ -102,7 +102,7 @@ const List = ({
 				maintainVisibleContentPosition
 				onStartReached={onStartReached}
 				onStartReachedThreshold={0.5}
-				estimatedItemSize={ESTIMATED_MESSAGE_HEIGHT}
+				estimatedItemSize={80}
 				drawDistance={drawDistance}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}
