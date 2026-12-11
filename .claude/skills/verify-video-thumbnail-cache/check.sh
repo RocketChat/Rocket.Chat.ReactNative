@@ -198,7 +198,11 @@ current() {
 	local exported="$1" shard index=0
 	for shard in "${SHARDS[@]}"; do
 		index=$((index + 1))
-		prepare "$WORK/current-$index" "$shard" "$exported" "${BOUND_EDITS[@]+"${BOUND_EDITS[@]}"}" || return $?
+		if ! prepare "$WORK/current-$index" "$shard" "$exported" "${BOUND_EDITS[@]+"${BOUND_EDITS[@]}"}"; then
+			echo "STALE   current code: a shard or bound edit text is gone from the model"
+			STATUS=1
+			return 1
+		fi
 		CURRENT_DIRS="$CURRENT_DIRS $WORK/current-$index"
 	done
 }
@@ -215,6 +219,10 @@ report_current() {
 		fi
 		index=$((index + 1))
 	done
+	if [ $index != ${#SHARDS[@]} ]; then
+		failed=1
+		echo "FAIL  current code: $index of ${#SHARDS[@]} shards checked"
+	fi
 	if [ $failed = 0 ]; then
 		echo "PASS  current code: $label holds ($total distinct states in ${#SHARDS[@]} shards)"
 	else
