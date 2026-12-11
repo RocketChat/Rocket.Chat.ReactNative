@@ -9,11 +9,9 @@ type TCredentials = { origin: string; userId: string; token: string };
 
 export const getServerOrigin = (server: string) => getOrigin(uri.serialize(uri.parse(server)));
 
-const isOnOrigin = (origin: string) => `window.location.origin === ${JSON.stringify(origin)}`;
-
 export const buildLoginScript = ({ origin, token }: TCredentials) => `
 (function () {
-	if (!(${isOnOrigin(origin)})) {
+	if (window.location.origin !== ${JSON.stringify(origin)}) {
 		return;
 	}
 	var attempts = 0;
@@ -34,7 +32,7 @@ true;
 
 export const buildStoreCredentialsScript = ({ origin, userId, token }: TCredentials) => `
 (function () {
-	if (!(${isOnOrigin(origin)})) {
+	if (window.location.origin !== ${JSON.stringify(origin)}) {
 		return;
 	}
 	try {
