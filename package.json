@@ -145,6 +145,7 @@
 		"url-parse": "1.5.10",
 		"use-debounce": "9.0.4",
 		"use-deep-compare-effect": "1.6.1",
+		"whatwg-url-without-unicode": "8.0.0-3",
 		"xregexp": "5.0.2",
 		"yup": "0.32.11",
 		"zustand": "^5.0.10"
