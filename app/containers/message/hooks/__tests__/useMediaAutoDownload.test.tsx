@@ -15,6 +15,7 @@ import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
 import { emitter } from '~/lib/methods/helpers/emitter';
 import { store } from '~/lib/store/auxStore';
+import { Encryption } from '~/lib/encryption';
 
 jest.mock('~/lib/store/auxStore', () => ({
 	store: { getState: jest.fn() }
@@ -25,6 +26,10 @@ jest.mock('~/lib/methods/handleMediaDownload', () => ({
 	getMediaCache: jest.fn(),
 	isDownloadActive: jest.fn(),
 	cancelDownload: jest.fn()
+}));
+
+jest.mock('~/lib/encryption', () => ({
+	Encryption: { fileMatchesChecksum: jest.fn() }
 }));
 
 jest.mock('~/lib/methods/autoDownloadPreference', () => ({
@@ -52,6 +57,7 @@ jest.mock('~/lib/methods/helpers/emitter', () => {
 
 const mockDownloadMediaFile = downloadMediaFile as jest.Mock;
 const mockGetMediaCache = getMediaCache as jest.Mock;
+const mockFileMatchesChecksum = Encryption.fileMatchesChecksum as jest.Mock;
 const mockIsDownloadActive = isDownloadActive as jest.Mock;
 const mockCancelDownload = cancelDownload as jest.Mock;
 const mockFetchAutoDownloadEnabled = fetchAutoDownloadEnabled as jest.Mock;
@@ -319,6 +325,45 @@ describe('useMediaAutoDownload', () => {
 			await flushMount();
 			expect(result.current.status).toBe('to-download');
 			expect(result.current.fileUri).toBe(result.current.url);
+		});
+
+		it('shows a cached encrypted file whose checksum matches without downloading it again', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			mockFileMatchesChecksum.mockResolvedValue(true);
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(mockFileMatchesChecksum).toHaveBeenCalledWith('file://cache', 'sha');
+			expect(result.current.isEncrypted).toBe(false);
+			expect(result.current.fileUri).toBe('file://cache');
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
+		it('downloads again when the cached encrypted file does not match its checksum', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			mockFileMatchesChecksum.mockResolvedValue(false);
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.fileUri).toBe('file://downloaded');
+		});
+
+		it('treats a cached encrypted file without a checksum as not cached', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption } });
+			await flushMount();
+			expect(mockFileMatchesChecksum).not.toHaveBeenCalled();
+			expect(result.current.status).toBe('to-download');
+			expect(result.current.isEncrypted).toBe(true);
+		});
+
+		it('resumes the running download instead of hashing a cached encrypted file', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+			expect(mockFileMatchesChecksum).not.toHaveBeenCalled();
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 		});
 
 		it('stays on the workspace url when the download returns no local file', async () => {

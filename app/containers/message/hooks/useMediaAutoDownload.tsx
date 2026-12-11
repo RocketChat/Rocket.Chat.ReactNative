@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
+import { Encryption } from '~/lib/encryption';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
 import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import {
@@ -142,10 +143,20 @@ export const useMediaAutoDownload = ({
 			mimeType: getFileProperty(currentFile, fileType, 'type'),
 			urlToCache: url
 		});
-		if (result?.exists && !isEncrypted) {
-			updateCurrentFile(result.uri);
+		if (!result?.exists) {
+			return false;
 		}
-		return result?.exists;
+		if (!isEncrypted) {
+			updateCurrentFile(result.uri);
+			return true;
+		}
+		const checksum = file.hashes?.sha256;
+		if (!checksum || isDownloadActive(url) || !(await Encryption.fileMatchesChecksum(result.uri, checksum))) {
+			return false;
+		}
+		setDecrypted();
+		updateCurrentFile(result.uri);
+		return true;
 	};
 
 	const downloadMediaListener = (uri: string) => {
