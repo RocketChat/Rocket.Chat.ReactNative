@@ -10,6 +10,7 @@ import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { store } from '~/lib/store/auxStore';
 import { deepLinkingOpen } from '~/actions/deepLinking';
 import parseDeepLinking from '~/lib/methods/helpers/parseDeepLinking';
+import { getCasCallbackUrl } from '~/lib/methods/helpers/casLogin';
 
 type TLoginStyle = 'popup' | 'redirect';
 
@@ -124,7 +125,7 @@ export const onPressSaml = ({ loginService, server }: { loginService: IItemServi
 export const onPressCas = ({ casLoginUrl, server }: { casLoginUrl: string; server: string }) => {
 	logEvent(events.ENTER_WITH_CAS);
 	const ssoToken = random(17);
-	const url = `${casLoginUrl}?service=${server}/_cas/${ssoToken}`;
+	const url = `${casLoginUrl}?service=${getCasCallbackUrl(server, ssoToken)}`;
 	openSSOWebView({ url, ssoToken, authType: 'cas' });
 };
 

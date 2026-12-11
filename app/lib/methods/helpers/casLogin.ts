@@ -18,10 +18,7 @@ export const getCasCallbackUrl = (server: string, ssoToken: string): string => `
 
 const getOriginAndPath = (url: string): string | null => {
 	try {
-		const { protocol, origin, pathname } = new URL(url);
-		if (protocol !== 'http:' && protocol !== 'https:') {
-			return null;
-		}
+		const { origin, pathname } = new URL(url);
 		return `${origin.toLowerCase()}${pathname.replace(/\/$/, '')}`;
 	} catch {
 		return null;

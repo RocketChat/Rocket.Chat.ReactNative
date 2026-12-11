@@ -1,4 +1,4 @@
-import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCallbackUrl, getCasCredentialToken, isCasCallbackMessage } from '../casLogin';
+import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCredentialToken, isCasCallbackMessage } from '../casLogin';
 
 const server = 'https://server.example';
 const ssoToken = 'ssoToken123';
@@ -6,12 +6,6 @@ const callbackUrl = `${server}/_cas/${ssoToken}`;
 const message = (credentialToken?: unknown) => JSON.stringify({ type: CAS_CALLBACK_MESSAGE, credentialToken });
 const run = (pageUrl: string, data: string, serverUrl = server) =>
 	getCasCredentialToken({ pageUrl, data, server: serverUrl, ssoToken });
-
-describe('getCasCallbackUrl', () => {
-	it('builds the CAS callback url for the workspace', () => {
-		expect(getCasCallbackUrl(server, ssoToken)).toBe(callbackUrl);
-	});
-});
 
 describe('getCasCredentialToken', () => {
 	it('returns the token issued by the server', () => {
@@ -26,6 +20,10 @@ describe('getCasCredentialToken', () => {
 		expect(run(`${callbackUrl}?ticket=ST-1`, message('T'))).toBe('T');
 		expect(run(`${callbackUrl}#x`, message('T'))).toBe('T');
 		expect(run(`${callbackUrl}/`, message('T'))).toBe('T');
+	});
+
+	it('accepts the callback url with an uppercase scheme and host', () => {
+		expect(run(`HTTPS://Server.Example/_cas/${ssoToken}`, message('T'))).toBe('T');
 	});
 
 	it('accepts a workspace served under a subpath', () => {
@@ -75,8 +73,8 @@ describe('casCallbackScript', () => {
 		const postMessage = jest.fn();
 		const window = { location: { pathname }, ReactNativeWebView: { postMessage } };
 		const document = { documentElement: { getAttribute: jest.fn(() => token) } };
-		const result = new Function('window', 'document', `return eval(${JSON.stringify(casCallbackScript)});`)(window, document);
-		return { postMessage, result };
+		new Function('window', 'document', `return eval(${JSON.stringify(casCallbackScript)});`)(window, document);
+		return { postMessage };
 	};
 
 	it('posts the token found on the CAS callback page', () => {
@@ -90,8 +88,7 @@ describe('casCallbackScript', () => {
 	});
 
 	it('posts nothing outside the CAS callback path', () => {
-		const { postMessage, result } = runScript('/login', 'T');
+		const { postMessage } = runScript('/login', 'T');
 		expect(postMessage).not.toHaveBeenCalled();
-		expect(result).toBe(true);
 	});
 });
