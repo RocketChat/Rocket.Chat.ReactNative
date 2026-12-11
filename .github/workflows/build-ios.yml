@@ -151,8 +151,6 @@ jobs:
             timeout-minutes: 15
             working-directory: ios
             run: bundle exec fastlane ios upload_symbols
-            env:
-              BUGSNAG_KEY_OFFICIAL: ${{ secrets.BUGSNAG_KEY_OFFICIAL }}
 
   upload-ios:
     name: Upload
