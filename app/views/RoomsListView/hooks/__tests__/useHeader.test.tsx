@@ -1,7 +1,9 @@
 import { renderHook } from '@testing-library/react-native';
 import { createRef, type ReactElement } from 'react';
+import { type FlatList } from 'react-native';
 import { type SearchBarCommands } from 'react-native-screens';
 
+import { type IRoomItem } from '~/containers/RoomItem/interfaces';
 import { RoomsSearchContext } from '../../contexts/RoomsSearchProvider';
 import { useJsRoomsListHeader } from '../useJsRoomsListHeader';
 import { useNativeRoomsListHeader } from '../useNativeRoomsListHeader';
@@ -80,7 +82,8 @@ const searchContextValue = {
 	stopSearch: mockStopSearch,
 	resetSearch: mockResetSearch,
 	search: mockSearch,
-	searchBarRef: createRef<SearchBarCommands>()
+	searchBarRef: createRef<SearchBarCommands>(),
+	listRef: createRef<FlatList<IRoomItem>>()
 };
 
 const renderUseHeader = (useHeader = useNativeRoomsListHeader) =>
