@@ -80,7 +80,9 @@ jobs:
 
       - name: Read version name
         id: version-name
-        run: echo "VERSION_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ios/RocketChatRN/Info.plist)" >> "$GITHUB_OUTPUT"
+        run: |
+          version_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ios/RocketChatRN/Info.plist)
+          echo "VERSION_NAME=$version_name" >> "$GITHUB_OUTPUT"
 
       - name: Restore Xcode compilation cache
         id: restore-compilation-cache
