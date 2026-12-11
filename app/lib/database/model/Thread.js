@@ -76,6 +76,8 @@ export default class Thread extends Model {
 
 	@json('content', sanitizer, { memo: true }) content;
 
+	@json('location', sanitizer, { memo: true }) location;
+
 	@field('e2e') e2e;
 
 	@field('draft_message') draftMessage;
@@ -115,7 +117,8 @@ export default class Thread extends Model {
 			translations: this.translations,
 			e2e: this.e2e,
 			draftMessage: this.draftMessage,
-			content: this.content
+			content: this.content,
+			location: this.location
 		};
 	}
 }

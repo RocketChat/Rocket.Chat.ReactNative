@@ -86,6 +86,8 @@ export default class Message extends Model {
 
 	@json('content', sanitizer, { memo: true }) content;
 
+	@json('location', sanitizer, { memo: true }) location;
+
 	@field('comment') comment;
 
 	asPlain() {
@@ -128,7 +130,8 @@ export default class Message extends Model {
 			tshow: this.tshow,
 			md: this.md,
 			content: this.content,
-			comment: this.comment
+			comment: this.comment,
+			location: this.location
 		};
 	}
 }

@@ -121,7 +121,9 @@ describe('sendMessage', () => {
 	describe('sendMessage', () => {
 		it('does not throw "pending changes" when a concurrent writer touches the subscription mid-send', async () => {
 			const subscriptions = mockGetCollection('subscriptions');
-			const room = makeRecord(`subscriptions#${rid}`, { draftMessage: 'a draft' });
+			const room = makeRecord(`subscriptions#${rid}`, {
+				draftMessage: 'a draft'
+			});
 			subscriptions.records.set(rid, room);
 
 			// Hold the writer lock while sendMessage is still encrypting, then update the very record
@@ -270,7 +272,11 @@ describe('sendMessage', () => {
 			const record = createdRecord('messages');
 			expect(record.msg).toBe('hello');
 			expect(record.status).toBe(messagesStatus.TEMP);
-			expect(record.u).toEqual({ _id: 'userId', username: 'rocket.cat', name: 'Rocket Cat' });
+			expect(record.u).toEqual({
+				_id: 'userId',
+				username: 'rocket.cat',
+				name: 'Rocket Cat'
+			});
 			expect(record.ts).toBeInstanceOf(Date);
 			expect(record.ts.getTime()).toBeGreaterThanOrEqual(before);
 			expect(record.ts.getTime()).toBeLessThanOrEqual(after);
@@ -285,14 +291,23 @@ describe('sendMessage', () => {
 			await sendMessage(rid, 'hello', undefined, user);
 
 			expect(mockDbBatch).toHaveBeenCalled();
-			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', { message: expect.objectContaining({ msg: 'hello' }) });
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ msg: 'hello' })
+			});
 			expect(mockDbBatch.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0]);
 		});
 
 		it("falls back to '1' as the author id when the user has none", async () => {
-			await sendMessage(rid, 'hello', undefined, { username: 'rocket.cat', name: 'Rocket Cat' });
+			await sendMessage(rid, 'hello', undefined, {
+				username: 'rocket.cat',
+				name: 'Rocket Cat'
+			});
 
-			expect(createdRecord('messages').u).toEqual({ _id: '1', username: 'rocket.cat', name: 'Rocket Cat' });
+			expect(createdRecord('messages').u).toEqual({
+				_id: '1',
+				username: 'rocket.cat',
+				name: 'Rocket Cat'
+			});
 		});
 
 		it('flags the message as e2e done when the encrypted message is an e2e one', async () => {
@@ -308,7 +323,10 @@ describe('sendMessage', () => {
 
 	describe('sendMessage - server response', () => {
 		it('marks the message as sent and applies mentions and channels on success', async () => {
-			const message = { mentions: [{ _id: 'mentioned' }], channels: [{ _id: 'channel' }] };
+			const message = {
+				mentions: [{ _id: 'mentioned' }],
+				channels: [{ _id: 'channel' }]
+			};
 			mockPost.mockImplementation(() => Promise.resolve({ success: true, message }));
 
 			await sendMessage(rid, 'hello', undefined, user);
@@ -320,9 +338,18 @@ describe('sendMessage', () => {
 		});
 
 		it('applies the quote attachments, urls and markdown the server returns', async () => {
-			const quote = { text: 'original', message_link: 'https://open.rocket.chat/group/room?msg=original-id' };
+			const quote = {
+				text: 'original',
+				message_link: 'https://open.rocket.chat/group/room?msg=original-id'
+			};
 			const md = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'quoted' }] }];
-			const message = { mentions: [], channels: [], attachments: [quote], urls: [{ url: quote.message_link, meta: {} }], md };
+			const message = {
+				mentions: [],
+				channels: [],
+				attachments: [quote],
+				urls: [{ url: quote.message_link, meta: {} }],
+				md
+			};
 			mockPost.mockImplementation(() => Promise.resolve({ success: true, message }));
 
 			await sendMessage(rid, 'quoted', undefined, user);
@@ -334,7 +361,13 @@ describe('sendMessage', () => {
 		});
 
 		it('keeps the local attachments and markdown of an encrypted message', async () => {
-			const message = { t: E2E_MESSAGE_TYPE, mentions: [], channels: [], attachments: [{ text: 'cipher' }], md: [] };
+			const message = {
+				t: E2E_MESSAGE_TYPE,
+				mentions: [],
+				channels: [],
+				attachments: [{ text: 'cipher' }],
+				md: []
+			};
 			mockPost.mockImplementation(() => Promise.resolve({ success: true, message }));
 
 			await sendMessage(rid, 'hello', undefined, user);
@@ -349,7 +382,16 @@ describe('sendMessage', () => {
 			const post = deferred();
 			mockPost.mockImplementation(async () => {
 				await post.promise;
-				return { success: true, message: { mentions: [], channels: [], attachments: [], urls: [{ url: link }], md: [] } };
+				return {
+					success: true,
+					message: {
+						mentions: [],
+						channels: [],
+						attachments: [],
+						urls: [{ url: link }],
+						md: []
+					}
+				};
 			});
 
 			const send = sendMessage(rid, link, undefined, user);
@@ -358,7 +400,12 @@ describe('sendMessage', () => {
 			const streamUrls = [{ url: link, meta: { pageTitle: 'Rocket.Chat' } }];
 			const streamAttachments = [{ title: 'Rocket.Chat' }];
 			const streamMd = [{ type: 'PARAGRAPH', value: [{ type: 'LINK', value: link }] }];
-			Object.assign(record, { status: messagesStatus.SENT, urls: streamUrls, attachments: streamAttachments, md: streamMd });
+			Object.assign(record, {
+				status: messagesStatus.SENT,
+				urls: streamUrls,
+				attachments: streamAttachments,
+				md: streamMd
+			});
 
 			post.resolve();
 			await send;
@@ -437,7 +484,9 @@ describe('sendMessage', () => {
 	describe('sendMessage - draft', () => {
 		it('clears the draft of the room it is sending to', async () => {
 			const subscriptions = mockGetCollection('subscriptions');
-			const room = makeRecord(`subscriptions#${rid}`, { draftMessage: 'a draft' });
+			const room = makeRecord(`subscriptions#${rid}`, {
+				draftMessage: 'a draft'
+			});
 			subscriptions.records.set(rid, room);
 
 			await sendMessage(rid, 'hello', undefined, user);
@@ -480,7 +529,10 @@ describe('sendMessage', () => {
 
 		const seedHeader = (fields: FakeRecord = {}) => {
 			const messages = mockGetCollection('messages');
-			const header = makeRecord(`messages#${tmid}`, { ...headerFields, ...fields });
+			const header = makeRecord(`messages#${tmid}`, {
+				...headerFields,
+				...fields
+			});
 			messages.records.set(tmid, header);
 			return header;
 		};
@@ -548,7 +600,11 @@ describe('sendMessage', () => {
 			expect(threadMessage.rid).toBe(tmid);
 			expect(threadMessage.msg).toBe('reply');
 			expect(threadMessage.status).toBe(messagesStatus.TEMP);
-			expect(threadMessage.u).toEqual({ _id: 'userId', username: 'rocket.cat', name: 'Rocket Cat' });
+			expect(threadMessage.u).toEqual({
+				_id: 'userId',
+				username: 'rocket.cat',
+				name: 'Rocket Cat'
+			});
 			expect(batchedRecords()).toContain(threadMessage);
 
 			post.resolve();
@@ -568,7 +624,7 @@ describe('sendMessage', () => {
 		it('copies the thread header onto the message when tshow is set', async () => {
 			const header = seedHeader();
 
-			await sendMessage(rid, 'reply', tmid, user, true);
+			await sendMessage(rid, 'reply', tmid, user, { tshow: true });
 
 			const record = createdRecord('messages', [tmid]);
 			expect(record.tmid).toBe(tmid);
@@ -581,7 +637,11 @@ describe('sendMessage', () => {
 
 			await sendMessage(rid, 'reply', tmid, user);
 
-			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: `Record messages#${tmid} not found` }));
+			expect(log).toHaveBeenCalledWith(
+				expect.objectContaining({
+					message: `Record messages#${tmid} not found`
+				})
+			);
 			const record = createdRecord('messages');
 			expect(record.tmid).toBeUndefined();
 			expect(record.tmsg).toBeUndefined();
@@ -620,7 +680,11 @@ describe('sendMessage', () => {
 
 			expect(message.update).toHaveBeenCalled();
 			expect(message.status).toBe(messagesStatus.TEMP);
-			expect(mockEncryptMessage).toHaveBeenCalledWith({ _id: 'messageId', rid, msg: 'hello' });
+			expect(mockEncryptMessage).toHaveBeenCalledWith({
+				_id: 'messageId',
+				rid,
+				msg: 'hello'
+			});
 			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
 				message: { _id: 'messageId', rid, msg: 'hello' }
 			});
@@ -640,9 +704,15 @@ describe('sendMessage', () => {
 
 		it('marks both the room and the thread copy as sent when a thread reply is resent', async () => {
 			mockPost.mockImplementation(() => Promise.resolve({ success: true, message: {} }));
-			const roomCopy = makeRecord('messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			const roomCopy = makeRecord('messages#messageId', {
+				id: 'messageId',
+				status: messagesStatus.ERROR
+			});
 			mockGetCollection('messages').records.set('messageId', roomCopy);
-			const threadCopy = makeRecord('thread_messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			const threadCopy = makeRecord('thread_messages#messageId', {
+				id: 'messageId',
+				status: messagesStatus.ERROR
+			});
 			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
 			threadCopy.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(threadCopy)));
 
@@ -673,7 +743,10 @@ describe('sendMessage', () => {
 
 		it('marks the message as errored again and posts nothing when the encrypted room has no session key', async () => {
 			mockEncryptMessage.mockResolvedValue(undefined);
-			const message = makeRecord('messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			const message = makeRecord('messages#messageId', {
+				id: 'messageId',
+				status: messagesStatus.ERROR
+			});
 			mockGetCollection('messages').records.set('messageId', message);
 			message.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(message)));
 
@@ -681,6 +754,183 @@ describe('sendMessage', () => {
 
 			expect(message.status).toBe(messagesStatus.ERROR);
 			expect(mockPost).not.toHaveBeenCalled();
+		});
+	});
+	describe('sendMessage - location', () => {
+		const location = {
+			type: 'Point' as const,
+			coordinates: [10.5, 20.25] as [number, number]
+		};
+		const tmid = 'threadHeaderId';
+
+		const seedHeader = () => {
+			const header = makeRecord(`messages#${tmid}`, {
+				msg: 'thread header',
+				ts: new Date(0),
+				tcount: 1,
+				u: { _id: 'other', username: 'other' },
+				attachments: []
+			});
+			mockGetCollection('messages').records.set(tmid, header);
+			return header;
+		};
+
+		const postedMessage = () => (mockPost.mock.calls[0][1] as { message: FakeRecord }).message;
+
+		it('P5: posts location as { type: Point, coordinates: [lng, lat] } in chat.sendMessage', async () => {
+			await sendMessage(rid, '', undefined, user, { location });
+
+			expect(mockPost).toHaveBeenCalledTimes(1);
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({
+					rid,
+					msg: '',
+					location: { type: 'Point', coordinates: [10.5, 20.25] }
+				})
+			});
+		});
+
+		it('P5: stores the location on the Temp message record before the server answers', async () => {
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				return { success: true, message: {} };
+			});
+
+			const send = sendMessage(rid, '', undefined, user, { location });
+			await flush();
+
+			const record = createdRecord('messages');
+			expect(record.status).toBe(messagesStatus.TEMP);
+			expect(record.location).toEqual(location);
+
+			post.resolve();
+			await send;
+		});
+
+		it('P5: carries the location on the Temp thread message record and posts the tmid', async () => {
+			seedHeader();
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				return { success: true, message: {} };
+			});
+
+			const send = sendMessage(rid, '', tmid, user, { location });
+			await flush();
+
+			expect(createdRecord('thread_messages').location).toEqual(location);
+			expect(createdRecord('messages', [tmid]).location).toEqual(location);
+			post.resolve();
+			await send;
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ rid, tmid, location })
+			});
+		});
+
+		it('P5: a location can be sent in a thread together with tshow', async () => {
+			const header = seedHeader();
+
+			await sendMessage(rid, '', tmid, user, { tshow: true, location });
+
+			const record = createdRecord('messages', [tmid]);
+			expect(record.tshow).toBe(true);
+			expect(record.tmsg).toBe(header.msg);
+			expect(record.location).toEqual(location);
+			expect(postedMessage()).toEqual(expect.objectContaining({ tshow: true, tmid, location }));
+		});
+
+		it('P5: the options object carries tshow (a { tshow: true } reply is shown in the channel)', async () => {
+			seedHeader();
+
+			await sendMessage(rid, 'reply', tmid, user, { tshow: true });
+
+			expect(createdRecord('messages', [tmid]).tshow).toBe(true);
+			expect(postedMessage()).toEqual(expect.objectContaining({ tshow: true }));
+		});
+
+		it('P5: a text send has no location key in the payload or in any record', async () => {
+			seedHeader();
+
+			await sendMessage(rid, 'hello', undefined, user);
+			await sendMessage(rid, 'reply', tmid, user);
+
+			mockPost.mock.calls.forEach(call => {
+				expect((call[1] as { message: FakeRecord }).message).not.toHaveProperty('location');
+			});
+			['messages', 'thread_messages', 'threads'].forEach(table => {
+				[...mockGetCollection(table).records.values()].forEach(record => {
+					expect(Object.keys(record)).not.toContain('location');
+					expect(record.location).toBeUndefined();
+				});
+			});
+		});
+
+		it('P5: empty options behave like a text send (no location key)', async () => {
+			await sendMessage(rid, 'hello', undefined, user, {});
+
+			expect(postedMessage()).not.toHaveProperty('location');
+			expect(createdRecord('messages').location).toBeUndefined();
+		});
+
+		it('P5/AC6: a failed location send keeps the location on the Error record', async () => {
+			mockPost.mockImplementation(() => Promise.reject(new Error('offline')));
+
+			await sendMessage(rid, '', undefined, user, { location });
+
+			const record = createdRecord('messages');
+			expect(record.status).toBe(messagesStatus.ERROR);
+			expect(record.location).toEqual(location);
+		});
+
+		it('P5: the optimistic record is written before the server is called', async () => {
+			await sendMessage(rid, '', undefined, user, { location });
+
+			expect(createdRecord('messages').location).toEqual(location);
+			expect(mockDbBatch.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0]);
+		});
+	});
+
+	describe('resendMessage - location', () => {
+		const location = {
+			type: 'Point' as const,
+			coordinates: [10.5, 20.25] as [number, number]
+		};
+		const makeLocationModel = (fields: FakeRecord = {}): FakeRecord => {
+			const model: FakeRecord = {
+				id: 'messageId',
+				msg: '',
+				subscription: { id: rid },
+				status: messagesStatus.ERROR,
+				...fields
+			};
+			model.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(model)));
+			return model;
+		};
+
+		it('AC6/P5: resends the location kept on the record', async () => {
+			await resendMessage(makeLocationModel({ location }) as any);
+
+			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ _id: 'messageId', rid, location }));
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ _id: 'messageId', rid, location })
+			});
+		});
+
+		it('AC6/P5: keeps both the tmid and the location when resending a thread reply', async () => {
+			await resendMessage(makeLocationModel({ location }) as any, 'threadHeaderId');
+
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: expect.objectContaining({ tmid: 'threadHeaderId', location })
+			});
+		});
+
+		it('P5: resending a text message adds no location key', async () => {
+			await resendMessage(makeLocationModel({ msg: 'hello' }) as any);
+
+			const { message } = mockPost.mock.calls[0][1] as { message: FakeRecord };
+			expect(message).not.toHaveProperty('location');
+			expect(message).toEqual({ _id: 'messageId', rid, msg: 'hello' });
 		});
 	});
 });
