@@ -33,13 +33,11 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const onLayout = (event: LayoutChangeEvent) => {
 		latestHeight.current = event.nativeEvent.layout.height;
-		if (!isPlaced() || isDragging.current) {
+		if (!isPlaced() || isDragging.current || isGliding.current) {
 			absorbHeightChange();
 			return;
 		}
-		if (!isGliding.current) {
-			keepBottom();
-		}
+		keepBottom();
 	};
 
 	const onReady = () => {
@@ -63,9 +61,6 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const onMomentumScrollEnd = () => {
 		isGliding.current = false;
-		if (isPlaced()) {
-			keepBottom();
-		}
 	};
 
 	return { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd };

@@ -87,7 +87,7 @@ describe('useKeepBottomOnResize', () => {
 		expect(scrollToOffset).not.toHaveBeenCalled();
 	});
 
-	it('waits for a glide to stop, then makes up the height change from the glide at once', () => {
+	it('leaves height changes during a glide to the glide, also once it stops', () => {
 		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
 
 		place(result.current, 500);
@@ -96,12 +96,21 @@ describe('useKeepBottomOnResize', () => {
 		result.current.onMomentumScrollBegin();
 		result.current.onLayout(layoutOf(600));
 		result.current.onLayout(layoutOf(800));
-		expect(scrollToOffset).not.toHaveBeenCalled();
-
 		result.current.onMomentumScrollEnd();
 
-		expect(scrollToOffset).toHaveBeenCalledTimes(1);
-		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 200, animated: false });
+		expect(scrollToOffset).not.toHaveBeenCalled();
+	});
+
+	it('keeps the bottom row again for height changes after a glide stops', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+
+		place(result.current, 500);
+		result.current.onMomentumScrollBegin();
+		result.current.onLayout(layoutOf(800));
+		result.current.onMomentumScrollEnd();
+		result.current.onLayout(layoutOf(600));
+
+		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 700, animated: false });
 	});
 
 	it('leaves a jump scroll in flight alone', () => {
