@@ -720,7 +720,7 @@ describe('getLoginServices', () => {
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
-				Nextcloud: {
+				nextcloud: {
 					_id: 'nextcloud',
 					service: 'nextcloud',
 					buttonLabelText: 'Nextcloud',
@@ -770,7 +770,7 @@ describe('getLoginServices', () => {
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(
 			setLoginServices({
-				'internal-sso': { _id: 'custom', name: 'internal-sso', service: 'internal-sso', custom: true, authType: 'oauth_custom' }
+				custom: { _id: 'custom', name: 'internal-sso', service: 'internal-sso', custom: true, authType: 'oauth_custom' }
 			})
 		);
 	});
