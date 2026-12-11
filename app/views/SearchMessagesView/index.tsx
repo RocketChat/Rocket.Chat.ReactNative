@@ -42,6 +42,8 @@ import { searchMessages } from '~/lib/services/restApi';
 import { type TNavigation } from '~/stacks/stackType';
 import Navigation from '~/lib/navigation/appNavigation';
 import { withMasterDetail } from '~/lib/hooks/useMasterDetail';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
 
 const QUERY_SIZE = 50;
 
@@ -267,7 +269,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 	renderEmpty = () => {
 		const { theme } = this.props;
 		return (
-			<View style={[styles.listEmptyContainer, { backgroundColor: themes[theme].surfaceRoom }]}>
+			<View style={[styles.listEmptyContainer, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}>
 				<Text style={[styles.noDataFound, { color: themes[theme].fontTitlesLabels }]}>{I18n.t('No_results_found')}</Text>
 			</View>
 		);
@@ -297,7 +299,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 					<FlatList
 						data={messages}
 						renderItem={this.renderItem}
-						style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
+						style={[styles.list, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
 						contentContainerStyle={{ paddingBottom: insets.bottom }}
 						keyExtractor={item => item._id}
 						onEndReached={this.onEndReached}
@@ -314,7 +316,10 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 	render() {
 		const { theme } = this.props;
 		return (
-			<SafeAreaView style={{ backgroundColor: themes[theme].surfaceRoom }} testID='search-messages-view'>
+			<SafeAreaView
+				style={{ backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }}
+				testID='search-messages-view'>
+				<NativeHeaderSpacer />
 				<View style={styles.searchContainer}>
 					<FormTextInput
 						autoFocus

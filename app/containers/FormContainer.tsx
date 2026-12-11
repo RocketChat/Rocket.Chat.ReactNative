@@ -1,7 +1,6 @@
 import { type ReactElement } from 'react';
 import { type ScrollViewProps, StyleSheet, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import sharedStyles from '../views/Styles';
 import scrollPersistTaps from '../lib/methods/helpers/scrollPersistTaps';
@@ -9,6 +8,8 @@ import { useTheme } from '../theme';
 import AppVersion from './AppVersion';
 import { isTablet } from '../lib/methods/helpers/deviceInfo';
 import SafeAreaView from './SafeAreaView';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
+import { useNativeHeaderContentFill } from '~/lib/hooks/useNativeHeaderContentFill';
 
 interface IFormContainer extends ScrollViewProps {
 	testID: string;
@@ -36,16 +37,23 @@ export const FormContainerInner = ({
 
 const FormContainer = ({ children, testID, showAppVersion = true, ...props }: IFormContainer): ReactElement => {
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const { minHeight, bottomPadding, onLayout, contentInsetAdjustmentBehavior } = useNativeHeaderContentFill(24);
+	const backgroundColor = screenBackgroundColor(colors, 'surfaceRoom');
 
 	return (
 		<KeyboardAwareScrollView
-			style={[sharedStyles.container, { backgroundColor: colors.surfaceRoom }]}
-			contentContainerStyle={[sharedStyles.containerScrollView, styles.scrollView, { paddingBottom: Math.max(24, bottom) }]}
+			style={[sharedStyles.container, { backgroundColor }]}
+			contentContainerStyle={[
+				sharedStyles.containerScrollView,
+				minHeight ? { minHeight } : styles.scrollView,
+				{ paddingBottom: bottomPadding }
+			]}
+			onLayout={onLayout}
 			bottomOffset={20}
+			contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
 			{...scrollPersistTaps}
 			{...props}>
-			<SafeAreaView testID={testID} style={{ backgroundColor: colors.surfaceRoom }}>
+			<SafeAreaView testID={testID} style={{ backgroundColor }}>
 				{children}
 				<>{showAppVersion && <AppVersion />}</>
 			</SafeAreaView>

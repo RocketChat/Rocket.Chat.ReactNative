@@ -14,10 +14,11 @@ import SafeAreaView from '~/containers/SafeAreaView';
 import SearchBox from '~/containers/SearchBox';
 import sharedStyles from '../Styles';
 import Item from './Item';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { hasNativeHeaderBar, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { type TDataSelect } from '~/definitions/IDataSelect';
 import { withMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { checkedStateLabel } from '~/containers/List/native/utils/itemProps';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	buttonText: {
@@ -165,13 +166,14 @@ class SelectListView extends Component<ISelectListViewProps, ISelectListViewStat
 		return (
 			<SafeAreaView testID='select-list-view'>
 				<FlatList
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					data={!isSearching ? data : dataFiltered}
 					extraData={this.state}
 					keyExtractor={item => item.rid}
 					renderItem={this.renderItem}
 					ListHeaderComponent={this.isSearch ? this.renderSearch : this.renderInfoText}
 					style={{ backgroundColor: isIOS ? themes[theme].surfaceHover : themes[theme].surfaceRoom }}
-					contentContainerStyle={{ paddingBottom: insets.bottom }}
+					contentContainerStyle={{ paddingBottom: hasNativeHeaderBar ? 0 : insets.bottom }}
 					keyboardShouldPersistTaps='always'
 				/>
 			</SafeAreaView>

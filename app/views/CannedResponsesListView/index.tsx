@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FlatList } from 'react-native';
 import { type RouteProp } from '@react-navigation/native';
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import { type SearchBarCommands } from 'react-native-screens';
 
 import database from '~/lib/database';
@@ -27,6 +27,8 @@ import { getListCannedResponse, getDepartments } from '~/lib/services/restApi';
 import { type ILivechatDepartment } from '~/definitions/ILivechatDepartment';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { type ISubscription } from '~/definitions/ISubscription';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const COUNT = 25;
 
@@ -66,7 +68,7 @@ const CannedResponsesListView = ({ navigation, route }: ICannedResponsesListView
 
 	const { theme } = useTheme();
 	const isMasterDetail = useMasterDetail();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const searchBarRef = useRef<SearchBarCommands>(null);
 
 	const getRoomFromDb = async () => {
@@ -253,9 +255,10 @@ const CannedResponsesListView = ({ navigation, route }: ICannedResponsesListView
 		}
 		return (
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				data={cannedResponsesScopeName}
 				extraData={cannedResponsesScopeName}
-				style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
+				style={[styles.list, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
 				contentContainerStyle={{ paddingBottom: bottom }}
 				renderItem={({ item }) => (
 					<CannedResponseItem

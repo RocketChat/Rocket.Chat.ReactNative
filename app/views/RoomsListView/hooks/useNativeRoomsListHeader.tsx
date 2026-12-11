@@ -5,7 +5,7 @@ import i18n from '~/i18n';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { isTablet } from '~/lib/methods/helpers/deviceInfo';
 import { headerLeftActions, headerRightActions, type IHeaderAction } from '~/lib/methods/helpers/navigation/headerActions';
-import { stackedSearchBarOptions, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { stackedSearchBarOptions } from '~/lib/methods/helpers/navigation';
 import { useTheme } from '~/theme';
 import ServersList from '../components/ServersList';
 import { RoomsSearchContext } from '../contexts/RoomsSearchProvider';
@@ -44,7 +44,6 @@ export const useNativeRoomsListHeader = () => {
 		const cancelSearchAction: IHeaderAction = { label: i18n.t('Cancel'), onPress: stopSearch };
 
 		navigation.setOptions({
-			...translucentHeader,
 			headerTitle: serverName ?? '',
 			headerSubtitle: subtitle,
 			headerTitleTestID: 'rooms-list-header-servers-list-button',

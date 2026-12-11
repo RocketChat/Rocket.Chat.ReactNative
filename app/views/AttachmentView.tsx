@@ -26,6 +26,7 @@ import { getUserSelector } from '../selectors/login';
 import { type TNavigation } from '../stacks/stackType';
 import { useTheme } from '../theme';
 import { LOCAL_DOCUMENT_DIRECTORY, getFilename } from '../lib/methods/handleMediaDownload';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
 
 const RenderContent = ({
 	setLoading,
@@ -164,6 +165,7 @@ const AttachmentView = (): ReactElement => {
 
 	return (
 		<View style={{ backgroundColor: colors.surfaceRoom, flex: 1 }}>
+			<NativeHeaderSpacer />
 			<RenderContent attachment={attachment} setLoading={setLoading} altText={altText} />
 
 			{altText ? (

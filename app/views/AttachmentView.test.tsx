@@ -11,7 +11,8 @@ const mockNavigation = {
 const mockUseAltTextSupported = jest.fn();
 
 jest.mock('@react-navigation/elements', () => ({
-	useHeaderHeight: () => 0
+	useHeaderHeight: () => 0,
+	HeaderHeightContext: jest.requireActual('react').createContext(undefined)
 }));
 
 jest.mock('react-native-safe-area-context', () => ({

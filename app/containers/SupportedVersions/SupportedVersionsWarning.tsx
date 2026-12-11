@@ -4,6 +4,7 @@ import { View, Text, Linking } from 'react-native';
 import { useTheme } from '~/theme';
 import { CustomIcon } from '../CustomIcon';
 import Button from '../Button';
+import NativeHeaderSpacer from '../NativeHeaderSpacer';
 import { styles } from './styles';
 import { useSupportedVersionMessage } from './useSupportedVersionMessage';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
@@ -30,6 +31,7 @@ export const SupportedVersionsWarning = ({ navigation, route }: { navigation?: a
 
 	return (
 		<View style={[styles.container, { backgroundColor: colors.surfaceLight }]}>
+			<NativeHeaderSpacer />
 			<View accessible accessibilityLabel={I18n.t('Attention')} style={styles.iconContainer}>
 				<CustomIcon name='warning' size={36} color={colors.buttonBackgroundDangerDefault} />
 			</View>
