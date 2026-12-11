@@ -33,8 +33,8 @@ const AdminPanelView = () => {
 		return null;
 	}
 
-	const loginScript = buildLoginScript(token);
-	const storeCredentialsScript = userId && token ? buildStoreCredentialsScript({ userId, token }) : undefined;
+	const loginScript = token ? buildLoginScript({ server: baseUrl, token }) : undefined;
+	const storeCredentialsScript = userId && token ? buildStoreCredentialsScript({ server: baseUrl, userId, token }) : undefined;
 
 	return (
 		<SafeAreaView testID='admin-panel-view'>

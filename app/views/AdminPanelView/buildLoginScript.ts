@@ -1,12 +1,17 @@
 const POLL_INTERVAL_MS = 50;
 const MAX_ATTEMPTS = 200;
 
-export const buildLoginScript = (token?: string) => `
+const isOnServer = (server: string) => `window.location.origin === new URL(${JSON.stringify(server)}).origin`;
+
+export const buildLoginScript = ({ server, token }: { server: string; token: string }) => `
 (function () {
+	if (!(${isOnServer(server)})) {
+		return;
+	}
 	var attempts = 0;
 	function login() {
-		if (typeof Meteor !== 'undefined' && Meteor.loginWithToken) {
-			Meteor.loginWithToken(${JSON.stringify(token ?? '')}, function () {});
+		if (window.Meteor && window.Meteor.loginWithToken) {
+			window.Meteor.loginWithToken(${JSON.stringify(token)}, function () {});
 			return;
 		}
 		attempts += 1;
@@ -19,8 +24,11 @@ export const buildLoginScript = (token?: string) => `
 true;
 `;
 
-export const buildStoreCredentialsScript = ({ userId, token }: { userId: string; token: string }) => `
+export const buildStoreCredentialsScript = ({ server, userId, token }: { server: string; userId: string; token: string }) => `
 (function () {
+	if (!(${isOnServer(server)})) {
+		return;
+	}
 	try {
 		window.localStorage.setItem('Meteor.userId', ${JSON.stringify(userId)});
 		window.localStorage.setItem('Meteor.loginToken', ${JSON.stringify(token)});
