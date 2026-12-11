@@ -16,51 +16,37 @@ fastlane_version "2.63.0"
 default_platform :ios
 
 platform :ios do
-  before_all do
-    setup_ci
-    create_keychain(
-      name: ENV["MATCH_KEYCHAIN_NAME"],
-      password: ENV["MATCH_KEYCHAIN_PASSWORD"],
-      timeout: 0,
-      lock_when_sleeps: false,
-      unlock: true
+  def app_store_connect_api_key_from_env
+    app_store_connect_api_key(
+      key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
+      issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
+      key_content: ENV["APP_STORE_CONNECT_API_KEY_BASE64"],
+      is_key_content_base64: true,
+      in_house: false
     )
   end
 
-  desc "Submit a new Beta Build to Apple TestFlight"
-  lane :beta do
+  def release_changelog
     changelog_path = File.expand_path('../../changelog.txt', __dir__)
+    return unless File.exist?(changelog_path)
 
-    changelog = if File.exist?(changelog_path)
-        content = File.read(changelog_path)
-        content.length > 4000 ? content[0, 3997] + "..." : content
-    end
+    content = File.read(changelog_path)
+    content.length > 4000 ? content[0, 3997] + "..." : content
+  end
 
-    api_key = app_store_connect_api_key(
-      key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
-      issuer_id: ENV["APP_STORE_CONNECT_API_KEY_ISSUER_ID"],
-      key_filepath: 'fastlane/app_store_connect_api_key.p8',
-      in_house: false
+  desc "Upload a new Beta Build to Apple TestFlight without waiting for App Store Connect processing"
+  lane :beta do
+    app_store_connect_api_key_from_env
+
+    pilot(
+      ipa: 'Rocket.Chat.ipa',
+      app_identifier: 'chat.rocket.ios',
+      skip_waiting_for_build_processing: true
     )
+  end
 
-    pilot_options = {
-        ipa: 'Rocket.Chat.ipa',
-        app_identifier: 'chat.rocket.ios',
-        skip_waiting_for_build_processing: !changelog,
-        reject_build_waiting_for_review: true,
-    }
-
-    if changelog
-        pilot_options[:changelog] = changelog
-    end
-
-    if ENV["TRIGGER"] == "develop"
-        pilot_options[:distribute_external] = true
-        pilot_options[:notify_external_testers] = true
-        pilot_options[:groups] = ["External Testers"]
-    end
-
-    pilot(pilot_options)
+  desc "Upload the dSYMs of the uploaded build to Crashlytics and Bugsnag"
+  lane :upload_symbols do
     upload_symbols_to_crashlytics(dsym_path: "Rocket.Chat.app.dSYM.zip")
     upload_symbols_to_bugsnag(
       config_file: "RocketChatRN/Info.plist",
@@ -69,8 +55,40 @@ platform :ios do
     )
   end
 
+  desc "Wait for App Store Connect to process an uploaded build, then set its changelog and distribute it"
+  lane :distribute do
+    app_store_connect_api_key_from_env
+
+    pilot_options = {
+        distribute_only: true,
+        app_identifier: 'chat.rocket.ios',
+        app_platform: 'ios',
+        app_version: ENV.fetch("VERSION_NAME"),
+        build_number: ENV.fetch("BUILD_VERSION"),
+        changelog: release_changelog,
+    }
+
+    if ENV["TRIGGER"] == "develop"
+        pilot_options[:distribute_external] = true
+        pilot_options[:notify_external_testers] = true
+        pilot_options[:groups] = ["External Testers"]
+        pilot_options[:reject_build_waiting_for_review] = ENV.fetch("REJECT_BUILD_WAITING_FOR_REVIEW") == "true"
+    end
+
+    pilot(pilot_options)
+  end
+
   desc "Build app"
   lane :build do
+    setup_ci
+    create_keychain(
+      name: ENV["MATCH_KEYCHAIN_NAME"],
+      password: ENV["MATCH_KEYCHAIN_PASSWORD"],
+      timeout: 0,
+      lock_when_sleeps: false,
+      unlock: true
+    )
+
     match(
       type: "appstore",
       platform: "ios",
@@ -115,13 +133,7 @@ platform :ios do
       xcargs: "-allowProvisioningUpdates#{compilation_cache_xcargs}",
       output_name: "Rocket.Chat"
     )
-  end
-
-  after_all do |lane|
-    delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"])
-  end
-
-  error do |lane, exception|
+  ensure
     delete_keychain(name: ENV["MATCH_KEYCHAIN_NAME"])
   end
 end
