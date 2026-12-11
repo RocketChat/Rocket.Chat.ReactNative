@@ -55,6 +55,16 @@ describe('getCasCredentialToken', () => {
 		).toBe('T');
 	});
 
+	it.each([
+		`https://server.example/_cas/${ssoToken}/x`,
+		`https://server.example/x/_cas/${ssoToken}`,
+		'https://server.example/_cas/otherToken',
+		'https://server.example/cas/validate?ticket=ST-1',
+		'https://server.example/x'
+	])('ignores a message from %p even when it reports the callback address', pageUrl => {
+		expect(run(pageUrl, message('T'))).toBeNull();
+	});
+
 	it.each(['https://idp.example', 'http://server.example', 'https://server.example:8443', ''])(
 		'ignores a message whose page origin is %p',
 		pageUrl => {

@@ -84,10 +84,15 @@ describe('AuthenticationWebView CAS on servers that issue the token', () => {
 	});
 
 	it('logs in with the page token even after navigating to the ticket url', async () => {
+		jest.useFakeTimers();
 		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
 
 		mockWebViewProps.onNavigationStateChange({ url: `${server}/_cas/${ssoToken}?ticket=ST-1` });
 		await sendMessage(`${server}/_cas/${ssoToken}`, 'serverToken');
+		act(() => {
+			jest.advanceTimersByTime(3500);
+		});
+		jest.useRealTimers();
 
 		expect(loginOAuthOrSso).toHaveBeenCalledTimes(1);
 		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });

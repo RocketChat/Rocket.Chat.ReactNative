@@ -46,6 +46,15 @@ const parseMessage = (data: string): { credentialToken?: unknown; href?: unknown
 	}
 };
 
+const isFromCallbackPage = (pageUrl: string, href: string, callbackUrl: string): boolean => {
+	const callbackPath = getOriginAndPath(callbackUrl);
+	if (!callbackPath || getOriginAndPath(href) !== callbackPath) {
+		return false;
+	}
+	const pagePath = getOriginAndPath(pageUrl);
+	return pagePath === callbackPath || pagePath === getOrigin(callbackUrl);
+};
+
 export const isCasCallbackMessage = (data: string): boolean => parseMessage(data) !== null;
 
 export const getCasCredentialToken = ({
@@ -63,9 +72,7 @@ export const getCasCredentialToken = ({
 	if (!message || typeof message.href !== 'string') {
 		return null;
 	}
-	const callbackUrl = getCasCallbackUrl(server, ssoToken);
-	const callbackPath = getOriginAndPath(callbackUrl);
-	if (!callbackPath || getOriginAndPath(message.href) !== callbackPath || getOrigin(pageUrl) !== getOrigin(callbackUrl)) {
+	if (!isFromCallbackPage(pageUrl, message.href, getCasCallbackUrl(server, ssoToken))) {
 		return null;
 	}
 	const { credentialToken } = message;
