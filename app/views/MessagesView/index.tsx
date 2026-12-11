@@ -249,7 +249,8 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 		try {
 			const result = await this.content.fetchFunc();
 			if (result.success) {
-				const urlRenderMessages = result.messages?.map((message: any) => {
+				const decryptedMessages = await Encryption.decryptMessages(result.messages ?? []);
+				const urlRenderMessages = decryptedMessages.map((message: any) => {
 					if (message.urls && message.urls.length > 0) {
 						message.urls = message.urls?.map((url: any, index: any) => {
 							if (url.meta) {
