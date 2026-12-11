@@ -6,6 +6,7 @@ export const casCallbackScript = `
 if (window.location.pathname.indexOf('/_cas/') !== -1) {
 	window.ReactNativeWebView.postMessage(JSON.stringify({
 		type: '${CAS_CALLBACK_MESSAGE}',
+		href: window.location.href,
 		credentialToken: document.documentElement.getAttribute('data-rc-cas-token')
 	}));
 }
@@ -16,6 +17,14 @@ const CREDENTIAL_TOKEN_REGEX = /^[A-Za-z0-9_-]+$/;
 
 export const getCasCallbackUrl = (server: string, ssoToken: string): string => `${server}/_cas/${ssoToken}`;
 
+const getOrigin = (url: string): string | null => {
+	try {
+		return new URL(url).origin.toLowerCase();
+	} catch {
+		return null;
+	}
+};
+
 const getOriginAndPath = (url: string): string | null => {
 	try {
 		const { origin, pathname } = new URL(url);
@@ -25,7 +34,7 @@ const getOriginAndPath = (url: string): string | null => {
 	}
 };
 
-const parseMessage = (data: string): { credentialToken?: unknown } | null => {
+const parseMessage = (data: string): { credentialToken?: unknown; href?: unknown } | null => {
 	try {
 		const message = JSON.parse(data);
 		if (!message || typeof message !== 'object' || message.type !== CAS_CALLBACK_MESSAGE) {
@@ -50,12 +59,13 @@ export const getCasCredentialToken = ({
 	server: string;
 	ssoToken: string;
 }): string | null => {
-	const pagePath = getOriginAndPath(pageUrl);
-	if (!pagePath || pagePath !== getOriginAndPath(getCasCallbackUrl(server, ssoToken))) {
+	const message = parseMessage(data);
+	if (!message || typeof message.href !== 'string') {
 		return null;
 	}
-	const message = parseMessage(data);
-	if (!message) {
+	const callbackUrl = getCasCallbackUrl(server, ssoToken);
+	const callbackPath = getOriginAndPath(callbackUrl);
+	if (!callbackPath || getOriginAndPath(message.href) !== callbackPath || getOrigin(pageUrl) !== getOrigin(callbackUrl)) {
 		return null;
 	}
 	const { credentialToken } = message;

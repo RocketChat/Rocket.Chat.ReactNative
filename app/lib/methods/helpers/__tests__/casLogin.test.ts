@@ -3,7 +3,8 @@ import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCredentialToken, isCasCa
 const server = 'https://server.example';
 const ssoToken = 'ssoToken123';
 const callbackUrl = `${server}/_cas/${ssoToken}`;
-const message = (credentialToken?: unknown) => JSON.stringify({ type: CAS_CALLBACK_MESSAGE, credentialToken });
+const message = (credentialToken?: unknown, href: unknown = callbackUrl) =>
+	JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href, credentialToken });
 const run = (pageUrl: string, data: string, serverUrl = server) =>
 	getCasCredentialToken({ pageUrl, data, server: serverUrl, ssoToken });
 
@@ -17,17 +18,19 @@ describe('getCasCredentialToken', () => {
 	});
 
 	it('accepts the callback url with a query, a hash or a trailing slash', () => {
-		expect(run(`${callbackUrl}?ticket=ST-1`, message('T'))).toBe('T');
-		expect(run(`${callbackUrl}#x`, message('T'))).toBe('T');
-		expect(run(`${callbackUrl}/`, message('T'))).toBe('T');
+		expect(run(`${callbackUrl}?ticket=ST-1`, message('T', `${callbackUrl}?ticket=ST-1`))).toBe('T');
+		expect(run(`${callbackUrl}#x`, message('T', `${callbackUrl}#x`))).toBe('T');
+		expect(run(`${callbackUrl}/`, message('T', `${callbackUrl}/`))).toBe('T');
 	});
 
 	it('accepts the callback url with an uppercase scheme and host', () => {
-		expect(run(`HTTPS://Server.Example/_cas/${ssoToken}`, message('T'))).toBe('T');
+		const upper = `HTTPS://Server.Example/_cas/${ssoToken}`;
+		expect(run(upper, message('T', upper))).toBe('T');
 	});
 
 	it('accepts a workspace served under a subpath', () => {
-		expect(run(`https://host.example/chat/_cas/${ssoToken}?ticket=ST-1`, message('T'), 'https://host.example/chat')).toBe('T');
+		const page = `https://host.example/chat/_cas/${ssoToken}?ticket=ST-1`;
+		expect(run(page, message('T', page), 'https://host.example/chat')).toBe('T');
 	});
 
 	it.each([
@@ -42,8 +45,30 @@ describe('getCasCredentialToken', () => {
 		'not a url',
 		''
 	])('ignores messages sent from %p', pageUrl => {
-		expect(run(pageUrl, message('T'))).toBeNull();
+		expect(run(pageUrl, message('T', pageUrl))).toBeNull();
 	});
+
+	it('accepts the message when the WebView reports only the page origin', () => {
+		expect(run(server, message('T'))).toBe('T');
+		expect(
+			run('https://host.example', message('T', `https://host.example/chat/_cas/${ssoToken}`), 'https://host.example/chat')
+		).toBe('T');
+	});
+
+	it.each(['https://idp.example', 'http://server.example', 'https://server.example:8443', ''])(
+		'ignores a message whose page origin is %p',
+		pageUrl => {
+			expect(run(pageUrl, message('T'))).toBeNull();
+		}
+	);
+
+	it.each([null, 1, `https://server.example/_cas/otherToken`, `https://idp.example/_cas/${ssoToken}`, 'not a url'])(
+		'ignores a message that reports the page address %p',
+		href => {
+			expect(run(server, message('T', href))).toBeNull();
+			expect(run(callbackUrl, message('T', href))).toBeNull();
+		}
+	);
 
 	it.each(['not json', 'null', '[]', '"text"', JSON.stringify({ type: 'other', credentialToken: 'T' })])(
 		'ignores data that is not a CAS callback message (%p)',
@@ -71,7 +96,7 @@ describe('isCasCallbackMessage', () => {
 describe('casCallbackScript', () => {
 	const runScript = (pathname: string, token: string | null) => {
 		const postMessage = jest.fn();
-		const window = { location: { pathname }, ReactNativeWebView: { postMessage } };
+		const window = { location: { pathname, href: `${server}${pathname}` }, ReactNativeWebView: { postMessage } };
 		const document = { documentElement: { getAttribute: jest.fn(() => token) } };
 		new Function('window', 'document', `return eval(${JSON.stringify(casCallbackScript)});`)(window, document);
 		return { postMessage };
@@ -79,12 +104,16 @@ describe('casCallbackScript', () => {
 
 	it('posts the token found on the CAS callback page', () => {
 		const { postMessage } = runScript(`/_cas/${ssoToken}`, 'T');
-		expect(postMessage).toHaveBeenCalledWith(JSON.stringify({ type: CAS_CALLBACK_MESSAGE, credentialToken: 'T' }));
+		expect(postMessage).toHaveBeenCalledWith(
+			JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href: `${server}/_cas/${ssoToken}`, credentialToken: 'T' })
+		);
 	});
 
 	it('posts a null token when the page has none', () => {
 		const { postMessage } = runScript(`/_cas/${ssoToken}`, null);
-		expect(postMessage).toHaveBeenCalledWith(JSON.stringify({ type: CAS_CALLBACK_MESSAGE, credentialToken: null }));
+		expect(postMessage).toHaveBeenCalledWith(
+			JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href: `${server}/_cas/${ssoToken}`, credentialToken: null })
+		);
 	});
 
 	it('posts nothing outside the CAS callback path', () => {

@@ -29,8 +29,10 @@ jest.mock('~/lib/hooks/useAppSelector', () => ({
 jest.mock('~/lib/services/connect', () => ({ loginOAuthOrSso: jest.fn(() => Promise.resolve()) }));
 jest.mock('~/lib/methods/helpers/navigation/headerActions', () => ({ headerLeftCloseModal: () => ({}) }));
 
-const sendMessage = (url: string, credentialToken: string | null) =>
-	mockWebViewProps.onMessage({ nativeEvent: { url, data: JSON.stringify({ type: CAS_CALLBACK_MESSAGE, credentialToken }) } });
+const sendMessage = (url: string, credentialToken: string | null, href = url) =>
+	mockWebViewProps.onMessage({
+		nativeEvent: { url, data: JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href, credentialToken }) }
+	});
 
 describe('AuthenticationWebView CAS callback', () => {
 	beforeEach(() => {
@@ -43,6 +45,12 @@ describe('AuthenticationWebView CAS callback', () => {
 
 		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
 		expect(mockNavigation.pop).toHaveBeenCalledTimes(1);
+	});
+
+	it('logs in when the WebView reports only the page origin, as on Android', async () => {
+		await sendMessage(server, 'serverToken', `${server}/_cas/${ssoToken}`);
+
+		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
 	});
 
 	it('closes the screen without logging in when the callback page is not the workspace one', () => {
