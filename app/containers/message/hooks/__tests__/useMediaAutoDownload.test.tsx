@@ -288,6 +288,29 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('downloaded');
 		});
 
+		it('unlocks an encrypted file when the download it joined finishes decrypting it', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			const { result } = renderMediaHook({
+				file: { image_url: '/file.png', e2e: 'pending', encryption, hashes: { sha256: 'sha' } }
+			});
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, 'file://decrypted'));
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.isEncrypted).toBe(false);
+			expect(result.current.fileUri).toBe('file://decrypted');
+		});
+
+		it('stops loading when the download it joined fails', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/file.png' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, ''));
+			await waitFor(() => expect(result.current.status).toBe('to-download'));
+		});
+
 		it('does not open the attachment while it is still encrypted', async () => {
 			mockIsDownloadActive.mockReturnValue(true);
 			const showAttachment = jest.fn();

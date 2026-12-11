@@ -160,6 +160,13 @@ export const useMediaAutoDownload = ({
 	};
 
 	const downloadMediaListener = (uri: string) => {
+		if (!uri) {
+			dispatchDownloadEvent('download_failed');
+			return;
+		}
+		if (file.encryption && file.hashes?.sha256) {
+			setDecrypted();
+		}
 		updateCurrentFile(uri);
 	};
 

@@ -1,4 +1,7 @@
-import { getFilePath, getFilename, matchDownloadUrl, persistMessage } from './handleMediaDownload';
+import * as FileSystem from 'expo-file-system/legacy';
+
+import { downloadMediaFile, getFilePath, getFilename, matchDownloadUrl, persistMessage } from './handleMediaDownload';
+import { emitter } from './helpers/emitter';
 import database from '../database';
 import { getMessageById } from '../database/services/Message';
 import { getThreadById } from '../database/services/Thread';
@@ -36,6 +39,31 @@ jest.mock('../database/services/ThreadMessage', () => ({
 jest.mock('../store/auxStore', () => ({
 	store: { getState: () => ({ server: { server: 'https://server.com' } }) }
 }));
+
+jest.mock('expo-file-system/legacy', () => ({
+	...jest.requireActual('expo-file-system/legacy'),
+	createDownloadResumable: jest.fn()
+}));
+
+describe('downloadMediaFile', () => {
+	const downloadUrl = 'https://server.com/file-upload/abc/image.png';
+	const mockCreateDownloadResumable = FileSystem.createDownloadResumable as jest.Mock;
+
+	it.each([
+		['is cancelled', () => Promise.resolve(undefined)],
+		['fails', () => Promise.reject(new Error('network'))]
+	])('tells hooks waiting on the download when it %s', async (_name, downloadAsync) => {
+		mockCreateDownloadResumable.mockReturnValue({ downloadAsync });
+		const listener = jest.fn();
+		emitter.on(`downloadMedia${downloadUrl}`, listener);
+		jest.spyOn(console, 'error').mockImplementation(() => {});
+
+		await expect(downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl })).rejects.toBeUndefined();
+
+		expect(listener).toHaveBeenCalledWith('');
+		emitter.off(`downloadMedia${downloadUrl}`, listener);
+	});
+});
 
 describe('getFilePath', () => {
 	it('derives the cache filename from the unencoded url', () => {

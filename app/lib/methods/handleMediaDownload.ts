@@ -287,6 +287,7 @@ export function downloadMediaFile({
 			const result = await downloadQueue[downloadKey].downloadAsync();
 
 			if (!result) {
+				emitter.emit(`downloadMedia${downloadUrl}`, '');
 				return reject();
 			}
 
@@ -300,6 +301,7 @@ export function downloadMediaFile({
 			return resolve(result.uri);
 		} catch (e) {
 			console.error(e);
+			emitter.emit(`downloadMedia${downloadUrl}`, '');
 			return reject();
 		} finally {
 			delete downloadQueue[downloadKey];
