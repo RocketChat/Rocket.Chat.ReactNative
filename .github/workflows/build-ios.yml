@@ -27,6 +27,9 @@ jobs:
       contents: read
     needs: [build-hold]
     if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
+    outputs:
+      VERSION_NAME: ${{ steps.version-name.outputs.VERSION_NAME }}
+      BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
     env:
       XCODE_COMPILATION_CACHE_PATH: /Users/runner/xcode-compilation-cache
       XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES: 50
@@ -75,6 +78,12 @@ jobs:
         with:
           RN_VARIABLES_PAT: ${{ secrets.RN_VARIABLES_PAT }}
 
+      - name: Read version name
+        id: version-name
+        run: |
+          version_name=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' ios/RocketChatRN/Info.plist)
+          echo "VERSION_NAME=$version_name" >> "$GITHUB_OUTPUT"
+
       - name: Restore Xcode compilation cache
         id: restore-compilation-cache
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
@@ -96,7 +105,6 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           FASTLANE_REPO_PAT: ${{ secrets.FASTLANE_REPO_PAT }}
           BUGSNAG_KEY_OFFICIAL: ${{ secrets.BUGSNAG_KEY_OFFICIAL }}
-          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           GOOGLE_SERVICES_IOS: ${{ secrets.GOOGLE_SERVICES_IOS }}
           BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
 
@@ -124,84 +132,56 @@ jobs:
               name: ios-build
               path: ios/Rocket.Chat.ipa
 
+          - name: Upload AppStoreInfo.plist
+            uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+            with:
+              name: ios-build-appstore-info
+              path: ios/AppStoreInfo.plist
+              if-no-files-found: error
+
           - name: Upload Rocket.Chat.app.dSYM.zip
             uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
             with:
               name: ios-build-dSYM
               path: ios/Rocket.Chat.app.dSYM.zip
 
-          - name: Upload RocketChatRN/Info.plist
-            uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-            with:
-              name: ios-build-info-plist
-              path: ios/RocketChatRN/Info.plist
+          - name: Upload dSYMs to Crashlytics and Bugsnag
+            continue-on-error: true
+            timeout-minutes: 15
+            working-directory: ios
+            run: bundle exec fastlane ios upload_symbols
 
   upload-ios:
     name: Upload
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
     needs: [build-ios]
     if: ${{ always() && needs.build-ios.result == 'success' }}
     outputs:
-      VERSION_NAME: ${{ steps.upload.outputs.VERSION_NAME }}
-      BUILD_VERSION: ${{ steps.upload.outputs.BUILD_VERSION }}
       RUN_ATTEMPT: ${{ github.run_attempt }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Set up Xcode
-        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-        with:
-          xcode-version: '26.6'
-
       - parallel:
-          - name: Setup Node
-            uses: ./.github/actions/setup-node
-
           - name: Download iOS build
             uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
             with:
               name: ios-build
               path: ios/
 
-          - name: Download dSYM
+          - name: Download AppStoreInfo.plist
             uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
             with:
-              name: ios-build-dSYM
+              name: ios-build-appstore-info
               path: ios/
 
-          - name: Download Info.plist
-            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-            with:
-              name: ios-build-info-plist
-              path: ios/RocketChatRN/
-
-          - name: Restore Pod Cache
-            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-            with:
-              path: |
-                ~/.pods
-                ios/Pods
-              key: pods-v2-${{ hashFiles('ios/Podfile.lock') }}
-              restore-keys: |
-                pods-v2-
-
-          - name: Set up Ruby
-            uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
-            with:
-              ruby-version: 2.7.7
-              bundler-cache: true
-
       - name: Upload iOS
-        id: upload
         uses: ./.github/actions/upload-ios
         with:
-          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
-          FASTLANE_REPO_PAT: ${{ secrets.FASTLANE_REPO_PAT }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
 
   distribute-ios:
@@ -211,7 +191,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    needs: [upload-ios]
+    needs: [build-ios, upload-ios]
     if: ${{ always() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || inputs.trigger == 'pr') }}
     steps:
       - name: Checkout Repository
@@ -239,7 +219,7 @@ jobs:
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
-          VERSION_NAME: ${{ needs.upload-ios.outputs.VERSION_NAME }}
-          BUILD_VERSION: ${{ needs.upload-ios.outputs.BUILD_VERSION }}
+          VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
+          BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
           REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

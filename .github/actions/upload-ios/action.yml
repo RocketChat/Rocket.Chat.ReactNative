@@ -1,64 +1,48 @@
 name: 'Upload iOS'
-description: 'Uploads the downloaded IPA to App Store'
+description: "Uploads the downloaded IPA to App Store Connect with Apple's Transporter for Linux"
 inputs:
-  MATCH_PASSWORD:
-    description: 'Match Password'
-    required: true
   APP_STORE_CONNECT_API_KEY_ID:
     description: 'App Store Connect API Key ID'
     required: true
   APP_STORE_CONNECT_API_KEY_ISSUER_ID:
     description: 'App Store Connect API Key Issuer ID'
     required: true
-  FASTLANE_REPO_PAT:
-    description: 'Fastlane Repo PAT'
-    required: true
   APP_STORE_CONNECT_API_KEY_BASE64:
     description: 'Base64 encoded App Store Connect API Key'
     required: true
-outputs:
-  VERSION_NAME:
-    description: 'CFBundleShortVersionString of the uploaded build'
-    value: ${{ steps.extract_ios_version.outputs.VERSION_NAME }}
-  BUILD_VERSION:
-    description: 'CFBundleVersion of the uploaded build'
-    value: ${{ steps.extract_ios_version.outputs.BUILD_VERSION }}
 
 runs:
   using: "composite"
   steps:
-    - name: Pod install
+    - name: Install Transporter
       run: |
-        .github/scripts/pod-install.sh
+        installer="$RUNNER_TEMP/transporter-installer.sh"
+        curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+          --output "$installer" \
+          https://itunesconnect.apple.com/WebObjects/iTunesConnect.woa/ra/resources/download/public/Transporter__Linux/bin
+        sh "$installer" --noexec --target "$RUNNER_TEMP/transporter"
+        echo "$RUNNER_TEMP/transporter/itms/bin" >> "$GITHUB_PATH"
       shell: bash
 
-    - name: Fastlane Submit to TestFlight
+    - name: Write App Store Connect API key
+      run: |
+        mkdir -p ~/.private_keys
+        echo "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > ~/.private_keys/AuthKey_"$APP_STORE_CONNECT_API_KEY_ID".p8
+      env:
+        APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
+        APP_STORE_CONNECT_API_KEY_BASE64: ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }}
+      shell: bash
+
+    - name: Upload to App Store Connect
       working-directory: ios
       run: |
-        echo "Submitting to TestFlight"
-        bundle exec fastlane ios beta
+        iTMSTransporter -version
+        iTMSTransporter -m upload \
+          -assetFile Rocket.Chat.ipa \
+          -assetDescription AppStoreInfo.plist \
+          -apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+          -apiIssuer "$APP_STORE_CONNECT_API_KEY_ISSUER_ID"
       env:
-        MATCH_PASSWORD: ${{ inputs.MATCH_PASSWORD }}
         APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
         APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
-        APP_STORE_CONNECT_API_KEY_BASE64: ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }}
-        FASTLANE_REPO_PAT: ${{ inputs.FASTLANE_REPO_PAT }}
-      shell: bash
-
-    - name: Extract version info from Info.plist
-      id: extract_ios_version
-      run: |
-        plist="ios/RocketChatRN/Info.plist"
-
-        version_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plist")
-        build_version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$plist")
-
-        echo "VERSION_NAME=$version_name" >> "$GITHUB_OUTPUT"
-        echo "BUILD_VERSION=$build_version" >> "$GITHUB_OUTPUT"
-      shell: bash
-
-    - name: Fastlane Upload dSYMs
-      continue-on-error: true
-      working-directory: ios
-      run: bundle exec fastlane ios upload_symbols
       shell: bash

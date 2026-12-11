@@ -4,9 +4,6 @@ inputs:
   BUILD_VERSION:
     description: 'Build version'
     required: true
-  APP_STORE_CONNECT_API_KEY_BASE64:
-    description: 'Base64 encoded App Store Connect API Key'
-    required: true
   MATCH_KEYCHAIN_NAME:
     description: 'Match Keychain Name'
     required: true
@@ -38,11 +35,6 @@ runs:
     - name: pod install
       run: |
         .github/scripts/pod-install.sh
-      shell: bash
-
-    - name: Decode p8
-      run: |
-        echo ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }} | base64 --decode > ./ios/fastlane/app_store_connect_api_key.p8
       shell: bash
 
     - name: Configure Info.plist and build version
