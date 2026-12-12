@@ -13,6 +13,57 @@ import { createTeam, createGroupChat, createChannel, addRoomsToTeam } from '../l
 import { assignRoomToCategory } from '../lib/methods/assignRoomToCategory';
 import { Encryption } from '../lib/encryption';
 
+const createRoomByType = function* createRoomByType(data) {
+	if (data.isTeam) {
+		const { type, readOnly, broadcast, encrypted } = data;
+		logEvent(events.CT_CREATE, {
+			type: `${type}`,
+			readOnly: `${readOnly}`,
+			broadcast: `${broadcast}`,
+			encrypted: `${encrypted}`
+		});
+		const result = yield createTeam(data);
+		if (!result?.team?.roomId) {
+			return undefined;
+		}
+		return {
+			rid: result.team.roomId,
+			...result.team,
+			t: result.team.type ? 'p' : 'c'
+		};
+	}
+
+	if (data.group) {
+		logEvent(events.SELECTED_USERS_CREATE_GROUP);
+		const result = yield createGroupChat();
+		if (!result?.success || !result.room?._id) {
+			return undefined;
+		}
+		return {
+			rid: result.room._id,
+			...result.room
+		};
+	}
+
+	const { type, readOnly, broadcast, encrypted } = data;
+	logEvent(events.CR_CREATE, {
+		type: type ? 'private' : 'public',
+		readOnly,
+		broadcast,
+		encrypted
+	});
+	const result = yield createChannel(data);
+	const createdRoom = result?.channel || result?.group;
+	if (!createdRoom?._id) {
+		return undefined;
+	}
+	return {
+		rid: createdRoom._id,
+		...result?.channel,
+		...result?.group
+	};
+};
+
 const handleRequest = function* handleRequest({ data }) {
 	try {
 		const auth = yield select(state => state.login.isAuthenticated);
@@ -20,44 +71,9 @@ const handleRequest = function* handleRequest({ data }) {
 			yield take(LOGIN.SUCCESS);
 		}
 
-		let sub;
-		if (data.isTeam) {
-			const { type, readOnly, broadcast, encrypted } = data;
-			logEvent(events.CT_CREATE, {
-				type: `${type}`,
-				readOnly: `${readOnly}`,
-				broadcast: `${broadcast}`,
-				encrypted: `${encrypted}`
-			});
-			const result = yield createTeam(data);
-			sub = {
-				rid: result?.team?.roomId,
-				...result.team,
-				t: result.team.type ? 'p' : 'c'
-			};
-		} else if (data.group) {
-			logEvent(events.SELECTED_USERS_CREATE_GROUP);
-			const result = yield createGroupChat();
-			if (result.success) {
-				sub = {
-					rid: result.room?._id,
-					...result.room
-				};
-			}
-		} else {
-			const { type, readOnly, broadcast, encrypted } = data;
-			logEvent(events.CR_CREATE, {
-				type: type ? 'private' : 'public',
-				readOnly,
-				broadcast,
-				encrypted
-			});
-			const result = yield createChannel(data);
-			sub = {
-				rid: result?.channel?._id || result?.group?._id,
-				...result?.channel,
-				...result?.group
-			};
+		const sub = yield call(createRoomByType, data);
+		if (!sub?.rid) {
+			throw new Error('Failed to create room: missing room id');
 		}
 		try {
 			const db = database.active;
