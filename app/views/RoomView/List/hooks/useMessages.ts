@@ -59,6 +59,7 @@ export const useMessages = ({
 		const { rows, threadParent } = observedWindow;
 		return threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
 	}, [observedWindow, olderThreadMessagesMissing]);
+	const count = useRef(QUERY_SIZE);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
 	const [bound, setBound] = useState<{ highTs: number | null; windowKey: number }>({ highTs: null, windowKey: 0 });
@@ -66,10 +67,10 @@ export const useMessages = ({
 	const latestHighTs = useRef<number | null>(null);
 	const growWindowToBound = useCallback((next: number | null) => {
 		latestHighTs.current = next;
+		count.current += QUERY_SIZE;
 		setBound(current => ({ ...current, highTs: next }));
 	}, []);
 	const thread = useRef<TAnyMessageModel | null>(null);
-	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
 	const lastDispatchedLoaderId = useRef<string | null>(null);
 	const autoLoadCount = useRef(0);
@@ -153,12 +154,11 @@ export const useMessages = ({
 		[rid, growWindowToBound]
 	);
 
-	const fetchMessages = useCallback(async () => {
+	const observeWindow = useCallback(async () => {
 		unsubscribe();
 		if (!rid) {
 			return;
 		}
-		count.current += QUERY_SIZE;
 
 		const db = database.active;
 		// hideSystemMessages applied here so Q.take() counts only visible rows
@@ -207,19 +207,20 @@ export const useMessages = ({
 			}
 			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey });
 		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating fetchMessages; hideSystemMessages must stay so the DB re-queries for proper pagination
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating observeWindow; hideSystemMessages must stay so the DB re-queries for proper pagination
 	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, windowKey, unsubscribe, raiseOrReleaseAnchor]);
 
-	// Setting an anchor re-seeds the window to a single standard page (QUERY_SIZE) instead of
-	// continuing to grow: reset count, then change the bound. highTs is a fetchMessages dependency,
-	// so the observation re-subscribes and fetchMessages' `count.current += QUERY_SIZE` lands it at
-	// exactly QUERY_SIZE. Passing null releases the Anchored Window back to a Live Window.
+	const fetchMessages = useCallback(() => {
+		count.current += QUERY_SIZE;
+		return observeWindow();
+	}, [observeWindow]);
+
 	const reseedWindowAt = useCallback((next: number | null) => {
 		if (latestHighTs.current === next) {
 			return false;
 		}
 		latestHighTs.current = next;
-		count.current = 0;
+		count.current = QUERY_SIZE;
 		// Fresh anchor (jump / jump-to-bottom): clear the boundary-loader tracking so the first emit of
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
@@ -228,9 +229,9 @@ export const useMessages = ({
 	}, []);
 
 	useLayoutEffect(() => {
-		fetchMessages();
+		observeWindow();
 		return unsubscribe;
-	}, [fetchMessages, unsubscribe]);
+	}, [observeWindow, unsubscribe]);
 
 	useEffect(() => {
 		if (!tmid) {

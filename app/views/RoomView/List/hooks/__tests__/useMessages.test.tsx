@@ -654,6 +654,20 @@ describe('useMessages', () => {
 		expect(firstTake).not.toEqual(secondTake);
 	});
 
+	it('keeps the query take size when the hidden system messages change', async () => {
+		const { rerender } = renderUseMessages();
+		await waitFor(() => {
+			expect(queryCalls).toHaveLength(1);
+		});
+
+		rerender({ hideSystemMessages: ['uj'] });
+
+		await waitFor(() => {
+			expect(queryCalls).toHaveLength(2);
+		});
+		expect(queryCalls.map(clauses => findTakeClause(clauses)?.count)).toEqual([QUERY_SIZE, QUERY_SIZE]);
+	});
+
 	it('calls readThreads when tmid is set', async () => {
 		emittedRows = [msg({ id: 'tm1', tmid: 'THREAD_ID' })];
 		renderUseMessages({ tmid: 'THREAD_ID' });
