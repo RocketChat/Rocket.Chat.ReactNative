@@ -97,6 +97,7 @@ const List = ({
 				automaticallyAdjustsScrollIndicatorInsets={false}
 				alignItemsAtEnd
 				initialScrollAtEnd
+				showImmediately
 				recycleItems={false}
 				maintainScrollAtEnd
 				maintainVisibleContentPosition
