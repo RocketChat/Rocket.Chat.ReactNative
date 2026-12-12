@@ -94,6 +94,7 @@ export type IRoomMessageHandlersInput = {
 };
 
 export interface IRoomScreenContextValue {
+	ready: boolean;
 	loading: boolean;
 	lastSeen: Date | null;
 	clearLastSeen: () => void;

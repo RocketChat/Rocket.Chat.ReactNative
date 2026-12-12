@@ -7,6 +7,7 @@ import { MessageRow } from '../components/MessageRow';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
+import { useIsFirstPagePending } from './hooks/useIsFirstPagePending';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
@@ -37,7 +38,9 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			isMessageInWindow: (messageId: string) => messages.some(message => message.id === messageId)
 		}));
 
-		const listData = messages.toReversed();
+		const isFirstPagePending = useIsFirstPagePending(messages.length);
+		const isAnchored = highTs != null;
+		const listData = isFirstPagePending && !isAnchored ? [] : messages.toReversed();
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (
 			<MessageRow
@@ -60,7 +63,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 					onStartReached={onStartReached}
 					onDragStart={cancelJumpToMessage}
 					jumpToBottom={jumpToBottom}
-					isAnchored={highTs != null}
+					isAnchored={isAnchored}
 					isJumpScrolling={isJumpScrolling}
 				/>
 			</>

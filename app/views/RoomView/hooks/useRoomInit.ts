@@ -91,5 +91,5 @@ export function useRoomInit({
 		};
 	}, [hasInitWork, rid, tmid, roomStore, onLoadedRef]);
 
-	return { loading, lastSeen, clearLastSeen };
+	return { ready, loading, lastSeen, clearLastSeen };
 }
