@@ -3,19 +3,22 @@ import { Appearance, useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
 import { NavigationBar } from '@zoontek/react-native-navigation-bar';
 
-import { type IThemePreference } from '~/definitions/ITheme';
+import { type IThemePreference, type TThemeMode } from '~/definitions/ITheme';
 import { darkThemes, isLightTheme, lightThemes, themes } from '~/lib/constants/colors';
 import { THEME_PREFERENCES_KEY } from '~/lib/constants/keys';
 import UserPreferences, { initializeStorage } from '../userPreferences';
 import { type TSupportedThemes } from '~/theme';
 import { isAndroid } from './deviceInfo';
 
-export const initialTheme = (): IThemePreference => {
+export const initialTheme = (fallbackMode?: TThemeMode): IThemePreference => {
 	const saved = UserPreferences.getMap(THEME_PREFERENCES_KEY) as Partial<IThemePreference> | null;
 	const mode = saved?.currentTheme;
 	const darkLevel = saved?.darkLevel === 'dark' ? 'dark' : 'black';
 	return {
-		currentTheme: mode === 'automatic' || mode === 'light' || mode === 'dark' ? mode : (Appearance.getColorScheme() ?? 'light'),
+		currentTheme:
+			mode === 'automatic' || mode === 'light' || mode === 'dark'
+				? mode
+				: (fallbackMode ?? Appearance.getColorScheme() ?? 'light'),
 		darkLevel,
 		lightThemeId: lightThemes.find(({ id }) => id === saved?.lightThemeId)?.id ?? 'light',
 		darkThemeId: darkThemes.find(({ id }) => id === saved?.darkThemeId)?.id ?? darkLevel
@@ -24,8 +27,12 @@ export const initialTheme = (): IThemePreference => {
 
 export type ThemePreferenceKey = Exclude<keyof IThemePreference, 'darkLevel'>;
 
-export const saveThemePreference = <Key extends ThemePreferenceKey>(key: Key, value: IThemePreference[Key]) => {
-	const preferences = initialTheme();
+export const saveThemePreference = <Key extends ThemePreferenceKey>(
+	key: Key,
+	value: IThemePreference[Key],
+	fallbackMode?: TThemeMode
+) => {
+	const preferences = initialTheme(fallbackMode);
 	if (preferences[key] === value) {
 		return false;
 	}

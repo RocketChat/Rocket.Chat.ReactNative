@@ -31,13 +31,13 @@ const useThemeSettings = () => {
 	const { currentTheme, lightThemeId, darkThemeId } = themePreferences ?? initialTheme();
 
 	const selectMode = (mode: TThemeMode) => {
-		if (saveThemePreference('currentTheme', mode)) {
+		if (saveThemePreference('currentTheme', mode, currentTheme)) {
 			logEvent(events.THEME_SET_THEME_GROUP, { theme_group: mode });
 		}
 	};
 
 	const selectDarkTheme = (id: (typeof darkThemes)[number]['id']) => {
-		if (saveThemePreference('darkThemeId', id) && (id === 'dark' || id === 'black')) {
+		if (saveThemePreference('darkThemeId', id, currentTheme) && (id === 'dark' || id === 'black')) {
 			logEvent(events.THEME_SET_DARK_LEVEL, { dark_level: id });
 		}
 	};
@@ -47,7 +47,7 @@ const useThemeSettings = () => {
 		lightTheme: lightThemeId,
 		darkTheme: darkThemeId,
 		selectMode,
-		selectLightTheme: (id: (typeof lightThemes)[number]['id']) => saveThemePreference('lightThemeId', id),
+		selectLightTheme: (id: (typeof lightThemes)[number]['id']) => saveThemePreference('lightThemeId', id, currentTheme),
 		selectDarkTheme
 	};
 };

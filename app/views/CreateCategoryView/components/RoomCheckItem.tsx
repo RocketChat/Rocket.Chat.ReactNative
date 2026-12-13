@@ -49,7 +49,7 @@ const RoomCheckItem = ({ room, isSelected, onToggle }: IRoomCheckItem) => {
 				<CustomIcon
 					name={isSelected ? 'checkbox-checked' : 'checkbox-unchecked'}
 					size={24}
-					color={isSelected ? colors.buttonBackgroundPrimaryDefault : colors.strokeMedium}
+					color={isSelected ? colors.strokeHighlight : colors.strokeMedium}
 				/>
 			</View>
 		</Pressable>

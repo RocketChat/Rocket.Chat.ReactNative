@@ -1,3 +1,4 @@
+import { Appearance } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -68,4 +69,21 @@ test('keeps both choices when two presses arrive before a render', () => {
 	expect(stored).toEqual({ ...preferences, lightThemeId: 'ocean-light', darkThemeId: 'iris-dark' });
 	fireEvent.press(screen.getByTestId('theme-view-palette-light'));
 	expect(stored).toEqual({ ...preferences, darkThemeId: 'iris-dark' });
+});
+
+test.each([
+	['theme-view-dark', 'dark', 'light'],
+	['theme-view-palette-ocean-light', 'light', 'ocean-light']
+])('honors the first press on %s after system appearance changes', (id, currentTheme, lightThemeId) => {
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(null);
+	const scheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+	renderThemeView({ currentTheme: 'light', darkLevel: 'black', lightThemeId: 'light', darkThemeId: 'black' });
+	scheme.mockReturnValue('dark');
+	fireEvent.press(screen.getByTestId(id));
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+		currentTheme,
+		darkLevel: 'black',
+		lightThemeId,
+		darkThemeId: 'black'
+	});
 });

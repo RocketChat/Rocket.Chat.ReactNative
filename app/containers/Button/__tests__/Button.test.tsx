@@ -24,7 +24,15 @@ it.each([
 ])('keeps the loading indicator visible against the disabled $type surface', props => {
 	render(
 		<ThemeContext.Provider value={{ theme: 'iris-dark', colors: colors['iris-dark'] }}>
-			<Button {...props} testID='save' loading title='Save' onPress={jest.fn()} />
+			<Button
+				type={props.type}
+				color={props.color}
+				backgroundColor={props.backgroundColor}
+				testID='save'
+				loading
+				title='Save'
+				onPress={jest.fn()}
+			/>
 		</ThemeContext.Provider>
 	);
 
