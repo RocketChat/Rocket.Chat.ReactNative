@@ -20,8 +20,14 @@ test('updates the room, unread badge and conversation when the preview palette c
 
 test.each([...lightThemes, ...darkThemes])('keeps message initials readable in $id', ({ id }) => {
 	render(<ThemeConversationPreview theme={id} />);
-	const alex = StyleSheet.flatten(screen.getByText('A').props.style);
-	const mia = StyleSheet.flatten(screen.getByText('M').props.style);
-	expect(getContrast(alex.color, colors[id].surfaceSelected)).toBeGreaterThanOrEqual(4.5);
-	expect(getContrast(mia.color, colors[id].buttonBackgroundPrimaryDefault)).toBeGreaterThanOrEqual(4.5);
+	for (const initial of ['M', 'A']) {
+		const label = screen.getByText(initial);
+		let avatar = label.parent;
+		while (avatar && typeof avatar.type !== 'string') {
+			avatar = avatar.parent;
+		}
+		const { color } = StyleSheet.flatten(label.props.style);
+		const { backgroundColor } = StyleSheet.flatten(avatar?.props.style);
+		expect(getContrast(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
+	}
 });
