@@ -180,7 +180,7 @@ describe('RoomsListView useHeader', () => {
 		expect(labels).not.toContain('Troubleshooting');
 	});
 
-	it('places only the create item in the toolbar, as a prominent button', () => {
+	it('places only the create item in the toolbar, with the native glass background', () => {
 		renderUseHeader();
 
 		const options = mockSetOptions.mock.calls[0][0];
@@ -191,7 +191,7 @@ describe('RoomsListView useHeader', () => {
 			expect.objectContaining({
 				accessibilityLabel: 'Create new channel, team, direct message or discussion',
 				type: 'button',
-				variant: 'prominent'
+				variant: undefined
 			})
 		]);
 	});

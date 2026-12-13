@@ -36,7 +36,6 @@ export const useNativeRoomsListHeader = () => {
 			label: i18n.t('Create_new_channel_team_dm_discussion'),
 			icon: 'add',
 			tintColor: colors.buttonBackgroundPrimaryDefault,
-			variant: 'prominent',
 			placement: 'toolbar',
 			disabled,
 			onPress: goToNewMessage
