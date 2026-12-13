@@ -970,6 +970,8 @@
   "The_user_will_be_removed_from_s": "O usuário será removido de {{s}}",
   "The_user_wont_be_able_to_type_in_roomName": "O usuário não poderá digitar em {{roomName}}",
   "Theme": "Tema",
+  "Theme_preview_invitation": "Pausa para um café? ☕",
+  "Theme_preview_reply": "Até daqui a cinco minutos!",
   "There_was_an_error_while_action": "Aconteceu um erro {{action}}!",
   "There_was_an_error_while_playing_video": "Ocorreu um erro ao reproduzir o vídeo.",
   "This_room_is_blocked": "Esta sala está bloqueada",

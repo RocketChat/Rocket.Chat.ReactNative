@@ -9,9 +9,9 @@ jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: () => 'REQUEST_
 jest.mock('~/ee/omnichannel/containers/OmnichannelHeader', () => () => null);
 jest.mock('~/lib/hooks/useMasterDetail', () => ({ useMasterDetail: () => false }));
 
-it('keeps the encryption prompt readable in T3 Chat dark', () => {
+it('keeps the encryption prompt readable in Bloom dark', () => {
 	render(
-		<ThemeContext.Provider value={{ theme: 't3-chat-dark', colors: colors['t3-chat-dark'] }}>
+		<ThemeContext.Provider value={{ theme: 'bloom-dark', colors: colors['bloom-dark'] }}>
 			<ListHeader />
 		</ThemeContext.Provider>
 	);

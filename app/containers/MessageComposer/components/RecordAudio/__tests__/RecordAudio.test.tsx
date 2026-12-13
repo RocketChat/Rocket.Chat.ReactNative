@@ -63,7 +63,7 @@ const renderRecordAudio = ({ rid = 'rid', seedRecording = false }: { rid?: strin
 				<MessageComposerProvider>
 					<>
 						{seedRecording ? <SeedRecordingTrue /> : null}
-						<ThemeContext.Provider value={{ theme: 't3-chat-dark', colors: colors['t3-chat-dark'] }}>
+						<ThemeContext.Provider value={{ theme: 'bloom-dark', colors: colors['bloom-dark'] }}>
 							<RecordAudio />
 						</ThemeContext.Provider>
 						<RecordingFlag />
@@ -169,7 +169,7 @@ test('stopping recording renders the review UI', async () => {
 	expect(recorder.stop).toHaveBeenCalled();
 	expect(await screen.findByTestId('message-composer-send')).toBeOnTheScreen();
 	const send = screen.UNSAFE_getByProps({ name: 'send-filled' });
-	expect(getContrast(send.props.color, colors['t3-chat-dark'].surfaceLight)).toBeGreaterThanOrEqual(3);
+	expect(getContrast(send.props.color, colors['bloom-dark'].surfaceLight)).toBeGreaterThanOrEqual(3);
 });
 
 test('send builds IUpload and calls sendFileMessage', async () => {

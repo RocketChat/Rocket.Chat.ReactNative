@@ -14,10 +14,10 @@ jest.mock('~/lib/hooks/useAppSelector', () => ({
 		selector({ login: { user: { alsoSendThreadToChannel: 'never' } }, server: { version: '7.0.0' } } as IApplicationState)
 }));
 
-it('keeps the checked Send to channel icon visible in T3 Chat dark', () => {
-	const palette = colors['t3-chat-dark'];
+it('keeps the checked Send to channel icon visible in Bloom dark', () => {
+	const palette = colors['bloom-dark'];
 	render(
-		<ThemeContext.Provider value={{ theme: 't3-chat-dark', colors: palette }}>
+		<ThemeContext.Provider value={{ theme: 'bloom-dark', colors: palette }}>
 			<ComposerProvider roomTitle='general' tmid='thread'>
 				<MessageComposerProvider>
 					<SendThreadToChannel />

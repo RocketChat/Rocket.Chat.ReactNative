@@ -34,14 +34,17 @@ export type ThemePreferenceKey = Exclude<keyof IThemePreference, 'darkLevel'>;
 export const saveThemePreference = <Key extends ThemePreferenceKey>(
 	key: Key,
 	value: IThemePreference[Key],
-	fallbackMode?: TThemeMode
+	{ fallbackMode, activatePalette }: { fallbackMode?: TThemeMode; activatePalette?: boolean } = {}
 ) => {
 	const saved = readSavedTheme();
-	if (isThemeMode(saved?.currentTheme) && saved[key] === value) {
+	const preferences = normalizeTheme(saved, fallbackMode);
+	if (activatePalette && preferences.currentTheme !== 'automatic' && key !== 'currentTheme') {
+		preferences.currentTheme = key === 'lightThemeId' ? 'light' : 'dark';
+	}
+	preferences[key] = value;
+	if (saved?.currentTheme === preferences.currentTheme && saved[key] === value) {
 		return false;
 	}
-	const preferences = normalizeTheme(saved, fallbackMode);
-	preferences[key] = value;
 	const { darkThemeId } = preferences;
 	if (darkThemeId === 'dark' || darkThemeId === 'black') {
 		preferences.darkLevel = darkThemeId;

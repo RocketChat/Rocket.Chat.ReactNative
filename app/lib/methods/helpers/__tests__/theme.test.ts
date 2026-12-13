@@ -84,3 +84,13 @@ test('Appduct reads and preserves the mounted mode on the first palette write', 
 	unmount();
 	expect(initialTheme().currentTheme).toBe('dark');
 });
+
+test('an Appduct dark palette write leaves fixed Light active', () => {
+	jest.mocked(UserPreferences.getMap).mockReturnValue({ ...preferences, currentTheme: 'light' });
+	saveThemePreference('darkThemeId', 'grove-dark');
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+		...preferences,
+		currentTheme: 'light',
+		darkThemeId: 'grove-dark'
+	});
+});

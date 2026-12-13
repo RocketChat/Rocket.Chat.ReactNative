@@ -2,6 +2,7 @@ import { Fragment, useLayoutEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
+import ThemeConversationPreview from './ThemeConversationPreview';
 import * as List from '../containers/List';
 import SafeAreaView from '../containers/SafeAreaView';
 import type { TThemeMode } from '../definitions/ITheme';
@@ -31,13 +32,14 @@ const useThemeSettings = () => {
 	const { currentTheme, lightThemeId, darkThemeId } = themePreferences ?? initialTheme();
 
 	const selectMode = (mode: TThemeMode) => {
-		if (saveThemePreference('currentTheme', mode, currentTheme)) {
+		if (saveThemePreference('currentTheme', mode)) {
 			logEvent(events.THEME_SET_THEME_GROUP, { theme_group: mode });
 		}
 	};
 
+	const paletteOptions = { fallbackMode: currentTheme, activatePalette: true };
 	const selectDarkTheme = (id: (typeof darkThemes)[number]['id']) => {
-		if (saveThemePreference('darkThemeId', id, currentTheme) && (id === 'dark' || id === 'black')) {
+		if (saveThemePreference('darkThemeId', id, paletteOptions) && (id === 'dark' || id === 'black')) {
 			logEvent(events.THEME_SET_DARK_LEVEL, { dark_level: id });
 		}
 	};
@@ -47,7 +49,7 @@ const useThemeSettings = () => {
 		lightTheme: lightThemeId,
 		darkTheme: darkThemeId,
 		selectMode,
-		selectLightTheme: (id: (typeof lightThemes)[number]['id']) => saveThemePreference('lightThemeId', id, currentTheme),
+		selectLightTheme: (id: (typeof lightThemes)[number]['id']) => saveThemePreference('lightThemeId', id, paletteOptions),
 		selectDarkTheme
 	};
 };
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
 	swatch: { width: 12, height: 12, borderRadius: 6 }
 });
 
-const ThemePreview = ({ id }: { id: TSupportedThemes }) => {
+const PaletteSwatch = ({ id }: { id: TSupportedThemes }) => {
 	const palette = colors[id];
 	return (
 		<View style={[styles.preview, { backgroundColor: palette.surfaceRoom, borderColor: palette.strokeLight }]}>
@@ -85,6 +87,7 @@ interface IPaletteSection<Theme extends TSupportedThemes> {
 
 const PaletteSection = <Theme extends TSupportedThemes>({ title, themes, selected, onSelect }: IPaletteSection<Theme>) => (
 	<List.Section title={title}>
+		<ThemeConversationPreview theme={selected} />
 		<List.Separator />
 		{themes.map(({ id, name }) => {
 			const label = id === 'black' ? I18n.t(name) : name;
@@ -97,7 +100,7 @@ const PaletteSection = <Theme extends TSupportedThemes>({ title, themes, selecte
 						title={label}
 						translateTitle={false}
 						accessibilityLabel={`${I18n.t(title)} ${label} ${state}`}
-						left={() => <ThemePreview id={id} />}
+						left={() => <PaletteSwatch id={id} />}
 						value={id}
 						onPress={() => onSelect(id)}
 						testID={`theme-view-palette-${id}`}

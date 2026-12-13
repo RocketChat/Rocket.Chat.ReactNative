@@ -34,12 +34,63 @@ test('preserves Automatic and the legacy Black selection when choosing a light p
 	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, lightThemeId: 'ocean-light' });
 });
 
-test('changes the dark palette independently while light mode is active', () => {
+test('applies a dark palette and switches Light to Dark in one write', () => {
 	const preferences = { currentTheme: 'light', darkLevel: 'dark', lightThemeId: 'iris-light', darkThemeId: 'dark' } as const;
 	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(preferences);
 	renderThemeView(preferences);
 	fireEvent.press(screen.getByTestId('theme-view-palette-grove-dark'));
-	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, darkThemeId: 'grove-dark' });
+	expect(UserPreferences.setMap).toHaveBeenCalledTimes(1);
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+		...preferences,
+		currentTheme: 'dark',
+		darkThemeId: 'grove-dark'
+	});
+});
+
+test('applies a light palette and keeps the saved dark choice', () => {
+	const preferences = { currentTheme: 'dark', darkLevel: 'dark', lightThemeId: 'iris-light', darkThemeId: 'grove-dark' } as const;
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(preferences);
+	renderThemeView(preferences);
+	fireEvent.press(screen.getByTestId('theme-view-palette-ocean-light'));
+	expect(UserPreferences.setMap).toHaveBeenCalledTimes(1);
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+		...preferences,
+		currentTheme: 'light',
+		lightThemeId: 'ocean-light'
+	});
+});
+
+test('pressing the already selected opposite palette toggles fixed modes before a render', () => {
+	const preferences = {
+		currentTheme: 'light',
+		darkLevel: 'dark',
+		lightThemeId: 'iris-light',
+		darkThemeId: 'grove-dark'
+	} as const;
+	let stored: object = preferences;
+	jest.spyOn(UserPreferences, 'getMap').mockImplementation(() => stored);
+	jest.mocked(UserPreferences.setMap).mockImplementation((_, next) => {
+		stored = next;
+	});
+	renderThemeView(preferences);
+	fireEvent.press(screen.getByTestId('theme-view-palette-grove-dark'));
+	expect(stored).toEqual({ ...preferences, currentTheme: 'dark' });
+	fireEvent.press(screen.getByTestId('theme-view-palette-iris-light'));
+	expect(stored).toEqual(preferences);
+	expect(UserPreferences.setMap).toHaveBeenCalledTimes(2);
+});
+
+test('a palette press honors a pending change to Automatic', () => {
+	const preferences = { currentTheme: 'light', darkLevel: 'dark', lightThemeId: 'iris-light', darkThemeId: 'dark' } as const;
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue({ ...preferences, currentTheme: 'automatic' });
+	renderThemeView(preferences);
+	fireEvent.press(screen.getByTestId('theme-view-palette-black'));
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+		...preferences,
+		currentTheme: 'automatic',
+		darkLevel: 'black',
+		darkThemeId: 'black'
+	});
 });
 
 test('switches modes without resetting either palette', () => {

@@ -1,6 +1,7 @@
 export const palettes = {
-	't3-code-light': {
+	'cobalt-light': {
 		canvas: '#FCFCFC',
+		tint: '#F4F4F5',
 		toolbar: '#FCFCFC',
 		surface: '#FFFFFF',
 		toolbarControlHover: '#F4F4F5',
@@ -16,14 +17,14 @@ export const palettes = {
 		updateSurface: '#E0E6F7',
 		messageActionHover: '#3160DB'
 	},
-	't3-code-dark': {
+	'cobalt-dark': {
 		canvas: '#0A0A0A',
 		toolbar: '#0A0A0A',
-		surface: '#111111',
+		surface: '#171717',
 		toolbarControlHover: '#141414',
 		text: '#F5F5F5',
 		textMuted: '#818181',
-		border: '#191919',
+		border: '#2D2D2D',
 		input: '#1E1E1E',
 		accent: '#346BF1',
 		accentForeground: '#FFFFFF',
@@ -33,10 +34,11 @@ export const palettes = {
 		updateSurface: '#121B34',
 		messageActionHover: '#3061D9'
 	},
-	't3-chat-light': {
+	'bloom-light': {
 		canvas: '#FDF7FD',
+		tint: '#F9F3F9',
 		toolbar: '#FDF7FD',
-		surface: '#FAF3FB',
+		surface: '#FFFFFF',
 		toolbarControlHover: '#ECCFE3',
 		text: '#501854',
 		textMuted: '#AC1668',
@@ -50,14 +52,14 @@ export const palettes = {
 		updateSurface: '#FADFEF',
 		messageActionHover: '#C12269'
 	},
-	't3-chat-dark': {
+	'bloom-dark': {
 		canvas: '#1F1A24',
 		toolbar: '#1F1A24',
-		surface: '#29232D',
+		surface: '#2D2632',
 		toolbarControlHover: '#463753',
 		text: '#F9F8FB',
 		textMuted: '#E7D0DD',
-		border: '#27242C',
+		border: '#453E4A',
 		input: '#302029',
 		accent: '#A3004C',
 		accentForeground: '#FBD0E8',
@@ -70,7 +72,7 @@ export const palettes = {
 	'grove-light': {
 		canvas: '#F3F7F4',
 		toolbar: '#F3F7F4',
-		surface: '#F3F7F4',
+		surface: '#FFFFFF',
 		toolbarControlHover: '#D5E6DD',
 		text: '#241523',
 		textMuted: '#746C73',
@@ -87,7 +89,7 @@ export const palettes = {
 	'grove-dark': {
 		canvas: '#1B2821',
 		toolbar: '#1B2821',
-		surface: '#1B2821',
+		surface: '#212F27',
 		toolbarControlHover: '#325C46',
 		text: '#FFFAFF',
 		textMuted: '#919595',
@@ -104,7 +106,7 @@ export const palettes = {
 	'ocean-light': {
 		canvas: '#F5F7F8',
 		toolbar: '#F5F7F8',
-		surface: '#F5F7F8',
+		surface: '#FFFFFF',
 		toolbarControlHover: '#D8E4EE',
 		text: '#241523',
 		textMuted: '#746C75',
@@ -121,7 +123,7 @@ export const palettes = {
 	'ocean-dark': {
 		canvas: '#17212B',
 		toolbar: '#17212B',
-		surface: '#17212B',
+		surface: '#1E2934',
 		toolbarControlHover: '#324E66',
 		text: '#FFFAFF',
 		textMuted: '#8D8F97',
@@ -138,7 +140,7 @@ export const palettes = {
 	'ember-light': {
 		canvas: '#F9F7F5',
 		toolbar: '#F9F7F5',
-		surface: '#F9F7F5',
+		surface: '#FFFFFF',
 		toolbarControlHover: '#EEE0D9',
 		text: '#241523',
 		textMuted: '#766C74',
@@ -155,7 +157,7 @@ export const palettes = {
 	'ember-dark': {
 		canvas: '#291E1A',
 		toolbar: '#291E1A',
-		surface: '#291E1A',
+		surface: '#322520',
 		toolbarControlHover: '#644330',
 		text: '#FFFAFF',
 		textMuted: '#968E8F',
@@ -172,7 +174,7 @@ export const palettes = {
 	'iris-light': {
 		canvas: '#F8F7F9',
 		toolbar: '#F8F7F9',
-		surface: '#F8F7F9',
+		surface: '#FFFFFF',
 		toolbarControlHover: '#E5E0F0',
 		text: '#241523',
 		textMuted: '#766C76',
@@ -189,7 +191,7 @@ export const palettes = {
 	'iris-dark': {
 		canvas: '#1D1929',
 		toolbar: '#1D1929',
-		surface: '#1D1929',
+		surface: '#261F34',
 		toolbarControlHover: '#433765',
 		text: '#FFFAFF',
 		textMuted: '#8E8A95',

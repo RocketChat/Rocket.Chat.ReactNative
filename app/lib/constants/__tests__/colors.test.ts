@@ -1,17 +1,25 @@
+import { getContrast } from 'color2k';
+
 import { colors, darkThemes, isLightTheme, lightThemes } from '../colors';
 
 describe('theme palettes', () => {
-	it('maps T3 Code canvas and primary controls to their native colors', () => {
-		expect(colors['t3-code-light']).toMatchObject({ surfaceRoom: '#FCFCFC', buttonBackgroundPrimaryDefault: '#1B4ED8' });
-		expect(colors['t3-code-dark']).toMatchObject({ surfaceRoom: '#0A0A0A', buttonBackgroundPrimaryDefault: '#346BF1' });
+	it('maps Cobalt canvas and primary controls to their native colors', () => {
+		expect(colors['cobalt-light']).toMatchObject({ surfaceRoom: '#FCFCFC', buttonBackgroundPrimaryDefault: '#1B4ED8' });
+		expect(colors['cobalt-dark']).toMatchObject({ surfaceRoom: '#0A0A0A', buttonBackgroundPrimaryDefault: '#346BF1' });
 	});
 
-	it('keeps black as a dark option and offers both appearances of each T3 theme', () => {
+	it('keeps black as a dark option and offers both appearances of each palette family', () => {
 		expect(darkThemes).toContainEqual({ id: 'black', name: 'Black' });
-		for (const id of ['t3-code', 't3-chat', 'grove', 'ocean', 'ember', 'iris']) {
+		for (const id of ['cobalt', 'bloom', 'grove', 'ocean', 'ember', 'iris']) {
 			expect(lightThemes).toContainEqual(expect.objectContaining({ id: `${id}-light` }));
 			expect(darkThemes).toContainEqual(expect.objectContaining({ id: `${id}-dark` }));
 		}
+	});
+
+	it.each([...lightThemes, ...darkThemes])('distinguishes grouped rows from the list background in $id', ({ id }) => {
+		const { surfaceLight, surfaceTint } = colors[id];
+		const base = isLightTheme(id) ? colors.light : colors.dark;
+		expect(getContrast(surfaceLight, surfaceTint)).toBeGreaterThanOrEqual(getContrast(base.surfaceLight, base.surfaceTint));
 	});
 
 	it('uses a matching system bar appearance for every selectable theme', () => {

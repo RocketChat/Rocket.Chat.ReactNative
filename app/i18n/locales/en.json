@@ -988,6 +988,8 @@
   "The_user_will_be_removed_from_s": "The user will be removed from {{s}}",
   "The_user_wont_be_able_to_type_in_roomName": "The user won't be able to type in {{roomName}}",
   "Theme": "Theme",
+  "Theme_preview_invitation": "Coffee break? ☕",
+  "Theme_preview_reply": "See you in five!",
   "There_was_an_error_while_action": "There was an error while {{action}}!",
   "There_was_an_error_while_playing_video": "There was an error while playing the video.",
   "This_room_is_blocked": "This room is blocked",

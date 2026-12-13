@@ -1,4 +1,4 @@
-import { palettes } from './t3Palettes';
+import { palettes } from './themePalettes';
 
 const backdropColor = '#000000';
 const overlayBackground = 'rgba(31, 35, 41, 0.65)';
@@ -228,7 +228,7 @@ const defaults = {
 const withPalette = (base: typeof defaults.light, palette: (typeof palettes)[keyof typeof palettes]): typeof defaults.light => ({
 	...base,
 	surfaceLight: palette.surface,
-	surfaceTint: palette.canvas,
+	surfaceTint: 'tint' in palette ? palette.tint : palette.canvas,
 	surfaceRoom: palette.canvas,
 	surfaceNeutral: palette.secondary,
 	surfaceDisabled: palette.secondary,
@@ -267,10 +267,10 @@ const withPalette = (base: typeof defaults.light, palette: (typeof palettes)[key
 
 export const colors = {
 	...defaults,
-	't3-code-light': withPalette(defaults.light, palettes['t3-code-light']),
-	't3-code-dark': withPalette(defaults.dark, palettes['t3-code-dark']),
-	't3-chat-light': withPalette(defaults.light, palettes['t3-chat-light']),
-	't3-chat-dark': withPalette(defaults.dark, palettes['t3-chat-dark']),
+	'cobalt-light': withPalette(defaults.light, palettes['cobalt-light']),
+	'cobalt-dark': withPalette(defaults.dark, palettes['cobalt-dark']),
+	'bloom-light': withPalette(defaults.light, palettes['bloom-light']),
+	'bloom-dark': withPalette(defaults.dark, palettes['bloom-dark']),
 	'grove-light': withPalette(defaults.light, palettes['grove-light']),
 	'grove-dark': withPalette(defaults.dark, palettes['grove-dark']),
 	'ocean-light': withPalette(defaults.light, palettes['ocean-light']),
@@ -284,8 +284,8 @@ export const colors = {
 export const themes = colors;
 
 const themeFamilies = [
-	{ id: 't3-code', name: 'T3 Code' },
-	{ id: 't3-chat', name: 'T3 Chat' },
+	{ id: 'cobalt', name: 'Cobalt' },
+	{ id: 'bloom', name: 'Bloom' },
 	{ id: 'grove', name: 'Grove' },
 	{ id: 'ocean', name: 'Ocean' },
 	{ id: 'ember', name: 'Ember' },
