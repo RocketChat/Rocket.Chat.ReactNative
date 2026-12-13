@@ -187,6 +187,15 @@ describe('useMessages', () => {
 		await emitAt(0);
 	};
 
+	it('distinguishes an empty database result from a window that has not been observed yet', async () => {
+		const { result, rerender } = renderUseMessages({ rid: '' });
+		expect(result.current[2].hasObservedWindow).toBe(false);
+
+		rerender({ rid: baseArgs.rid });
+		await waitFor(() => expect(result.current[2].hasObservedWindow).toBe(true));
+		expect(result.current[0]).toHaveLength(0);
+	});
+
 	it('returns fetchMessages as a function', async () => {
 		emittedRows = [msg({ id: 'm1' })];
 		const { result } = renderUseMessages();

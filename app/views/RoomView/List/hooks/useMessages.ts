@@ -33,7 +33,7 @@ interface IObservedWindow {
 	windowKey: number;
 }
 
-const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null, windowKey: 0 };
+const INITIAL_WINDOW: IObservedWindow = { rows: [], threadParent: null, windowKey: 0 };
 
 export const useMessages = ({
 	rid,
@@ -50,7 +50,7 @@ export const useMessages = ({
 	hideSystemMessages: string[];
 	t: RoomType;
 }) => {
-	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(EMPTY_WINDOW);
+	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(INITIAL_WINDOW);
 	const olderThreadMessagesMissing = useSyncExternalStore(
 		subscribeThreadLoaded,
 		() => !!tmid && areOlderThreadMessagesMissing(tmid)
@@ -287,5 +287,15 @@ export const useMessages = ({
 		}
 	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, fetchMessages, { highTs, reseedWindowAt, loadOlderMessages, windowKey: observedWindow.windowKey }] as const;
+	return [
+		messages,
+		fetchMessages,
+		{
+			highTs,
+			reseedWindowAt,
+			loadOlderMessages,
+			windowKey: observedWindow.windowKey,
+			hasObservedWindow: observedWindow !== INITIAL_WINDOW
+		}
+	] as const;
 };
