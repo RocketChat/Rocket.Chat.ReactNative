@@ -28,6 +28,7 @@ export interface IHeaderMenuItem {
 export interface IHeaderActionBadge {
 	value?: number;
 	color: string;
+	textColor?: string;
 }
 
 export interface IHeaderAction {
@@ -72,7 +73,7 @@ export const nativeHeaderItems = (actions: IHeaderAction[], headerTintColor?: st
 				variant,
 				badge: badge && {
 					value: badge.value === undefined ? '' : formatUnreadCount(badge.value),
-					style: { backgroundColor: badge.color }
+					style: { backgroundColor: badge.color, color: badge.textColor }
 				}
 			};
 			if (menu) {
@@ -100,8 +101,12 @@ const showMenu = (menu: IHeaderMenuItem[]) => {
 	});
 };
 
-const renderBadge = ({ value, color }: IHeaderActionBadge) =>
-	value === undefined ? <HeaderButton.BadgeWarn color={color} /> : <HeaderButton.BadgeCount value={value} color={color} />;
+const renderBadge = ({ value, color, textColor }: IHeaderActionBadge) =>
+	value === undefined ? (
+		<HeaderButton.BadgeWarn color={color} />
+	) : (
+		<HeaderButton.BadgeCount value={value} color={color} textColor={textColor} />
+	);
 
 export const HeaderActions = ({ actions, left = false }: { actions: IHeaderAction[]; left?: boolean }): ReactElement | null => {
 	if (!actions.length) {

@@ -3,12 +3,12 @@ import { Appearance } from 'react-native';
 
 import { THEME_PREFERENCES_KEY } from '~/lib/constants/keys';
 import UserPreferences, { initializeStorage } from '../../userPreferences';
-import { initialTheme, getTheme, useAppTheme } from '../theme';
+import { initialTheme, getTheme, saveThemePreference, useAppTheme } from '../theme';
 
 jest.unmock('react-native/Libraries/Utilities/useColorScheme');
 jest.mock('../../userPreferences', () => ({
 	__esModule: true,
-	default: { getMap: jest.fn() },
+	default: { getMap: jest.fn(), setMap: jest.fn() },
 	initializeStorage: { addOnValueChangedListener: jest.fn(() => ({ remove: jest.fn() })) }
 }));
 jest.mock('../deviceInfo', () => ({ isAndroid: false }));
@@ -64,4 +64,23 @@ test('a stored selection updates the active palette and survives a relaunch', ()
 	const relaunched = renderHook(useAppTheme);
 	expect(relaunched.result.current.theme).toBe('ocean-light');
 	expect(relaunched.result.current.themePreferences.darkThemeId).toBe('iris-dark');
+});
+
+test('Appduct reads and preserves the mounted mode on the first palette write', () => {
+	jest.mocked(UserPreferences.getMap).mockReturnValue(null);
+	const scheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+	jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
+	const changes = jest.spyOn(Appearance, 'addChangeListener').mockReturnValue({ remove: jest.fn() });
+	const { result, unmount } = renderHook(useAppTheme);
+	scheme.mockReturnValue('dark');
+	act(() => changes.mock.calls[0][0]({ colorScheme: 'dark' }));
+	expect(result.current.theme).toBe('light');
+	saveThemePreference('lightThemeId', 'ocean-light');
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(
+		THEME_PREFERENCES_KEY,
+		expect.objectContaining({ currentTheme: 'light', lightThemeId: 'ocean-light' })
+	);
+	expect(initialTheme().currentTheme).toBe('light');
+	unmount();
+	expect(initialTheme().currentTheme).toBe('dark');
 });

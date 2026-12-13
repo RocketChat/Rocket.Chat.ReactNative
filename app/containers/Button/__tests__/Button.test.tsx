@@ -39,3 +39,16 @@ it.each([
 	expect(screen.UNSAFE_getByType(ActivityIndicator).props.color).toBe('#FFFAFF');
 	expect(StyleSheet.flatten(screen.getByTestId('save').props.style).opacity ?? 1).toBe(1);
 });
+
+it('keeps labels readable on styled danger backgrounds and respects explicit colors', () => {
+	const palette = colors['ocean-dark'];
+	const style = [{ flex: 1 }, { backgroundColor: palette.buttonBackgroundDangerDefault }];
+	render(
+		<ThemeContext.Provider value={{ theme: 'ocean-dark', colors: palette }}>
+			<Button title='Delete' style={style} onPress={jest.fn()} />
+			<Button title='Custom' style={style} color='#FFEEDD' onPress={jest.fn()} />
+		</ThemeContext.Provider>
+	);
+	expect(screen.getByText('Delete')).toHaveStyle({ color: '#FFFFFF' });
+	expect(screen.getByText('Custom')).toHaveStyle({ color: '#FFEEDD' });
+});

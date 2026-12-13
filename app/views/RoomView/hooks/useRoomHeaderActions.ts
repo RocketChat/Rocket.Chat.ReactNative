@@ -128,17 +128,13 @@ export const useRoomActions = (rid: string, roomStore: RoomStore): IHeaderAction
 	} = useRoomActionsState(rid, roomStore);
 	const { callPresent, isCallDisabled, onPressCall } = useHeaderCallPress(rid);
 
+	const { backgroundColor, color } = getUnreadStyle({ tunread, tunreadUser, tunreadGroup, theme });
 	const threadsAction: IHeaderAction = {
 		label: threadsAccessibilityLabel,
 		icon: 'threads',
 		testID: 'room-view-header-threads',
 		disabled: hasE2EEWarning,
-		badge: tunread.length
-			? {
-					value: tunread.length,
-					color: getUnreadStyle({ tunread, tunreadUser, tunreadGroup, theme }).backgroundColor as string
-				}
-			: undefined,
+		badge: backgroundColor ? { value: tunread.length, color: backgroundColor, textColor: color } : undefined,
 		onPress: goThreadsView
 	};
 

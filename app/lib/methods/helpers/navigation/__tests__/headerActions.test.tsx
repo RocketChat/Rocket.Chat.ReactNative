@@ -45,12 +45,15 @@ describe('nativeHeaderItems', () => {
 		expect((button as NativeStackHeaderItemButton).badge).toEqual({ value: '', style: { backgroundColor: 'red' } });
 	});
 
-	it('caps a numeric native badge at +99', () => {
+	it('caps a numeric native badge at +99 and preserves its text color', () => {
 		const [button] = nativeHeaderItems([
-			{ label: 'Threads', icon: 'threads', badge: { value: 150, color: 'blue' }, onPress: jest.fn() }
+			{ label: 'Threads', icon: 'threads', badge: { value: 150, color: 'blue', textColor: 'black' }, onPress: jest.fn() }
 		]);
 
-		expect((button as NativeStackHeaderItemButton).badge).toEqual({ value: '+99', style: { backgroundColor: 'blue' } });
+		expect((button as NativeStackHeaderItemButton).badge).toEqual({
+			value: '+99',
+			style: { backgroundColor: 'blue', color: 'black' }
+		});
 	});
 
 	it('tints items with the header tint unless the action sets its own', () => {
@@ -117,14 +120,20 @@ describe('HeaderActions', () => {
 		filterAction.menu?.forEach(({ onPress }) => expect(onPress).not.toHaveBeenCalled());
 	});
 
-	it('caps a numeric badge at +99', () => {
+	it('renders a count with the supplied text color', () => {
+		render(<HeaderActions actions={[{ ...searchAction, badge: { value: 2, color: 'cyan', textColor: 'black' } }]} />);
+
+		expect(screen.getByText('2')).toHaveStyle({ color: 'black' });
+	});
+
+	it('caps a numeric badge at +99 and defaults to white text', () => {
 		render(
 			<HeaderActions
 				actions={[{ label: 'Threads', icon: 'threads', badge: { value: 150, color: 'blue' }, onPress: jest.fn() }]}
 			/>
 		);
 
-		expect(screen.getByText('+99')).toBeOnTheScreen();
+		expect(screen.getByText('+99')).toHaveStyle({ color: '#FFFFFF' });
 	});
 });
 

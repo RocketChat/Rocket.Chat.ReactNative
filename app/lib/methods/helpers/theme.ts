@@ -14,11 +14,13 @@ const readSavedTheme = () => UserPreferences.getMap(THEME_PREFERENCES_KEY) as Pa
 
 const isThemeMode = (mode: unknown): mode is TThemeMode => mode === 'automatic' || mode === 'light' || mode === 'dark';
 
+let mountedThemeMode: TThemeMode | undefined;
+
 const normalizeTheme = (saved: Partial<IThemePreference> | null, fallbackMode?: TThemeMode): IThemePreference => {
 	const mode = saved?.currentTheme;
 	const darkLevel = saved?.darkLevel === 'dark' ? 'dark' : 'black';
 	return {
-		currentTheme: isThemeMode(mode) ? mode : (fallbackMode ?? Appearance.getColorScheme() ?? 'light'),
+		currentTheme: isThemeMode(mode) ? mode : (fallbackMode ?? mountedThemeMode ?? Appearance.getColorScheme() ?? 'light'),
 		darkLevel,
 		lightThemeId: lightThemes.find(({ id }) => id === saved?.lightThemeId)?.id ?? 'light',
 		darkThemeId: darkThemes.find(({ id }) => id === saved?.darkThemeId)?.id ?? darkLevel
@@ -70,9 +72,13 @@ export const useAppTheme = () => {
 	}, []);
 
 	useLayoutEffect(() => {
+		mountedThemeMode = currentTheme;
 		if (!isAndroid) {
 			Appearance.setColorScheme(currentTheme === 'automatic' ? 'unspecified' : currentTheme);
 		}
+		return () => {
+			mountedThemeMode = undefined;
+		};
 	}, [currentTheme]);
 
 	useLayoutEffect(() => {
