@@ -10,20 +10,22 @@ import UserPreferences, { initializeStorage } from '../userPreferences';
 import { type TSupportedThemes } from '~/theme';
 import { isAndroid } from './deviceInfo';
 
-export const initialTheme = (fallbackMode?: TThemeMode): IThemePreference => {
-	const saved = UserPreferences.getMap(THEME_PREFERENCES_KEY) as Partial<IThemePreference> | null;
+const readSavedTheme = () => UserPreferences.getMap(THEME_PREFERENCES_KEY) as Partial<IThemePreference> | null;
+
+const isThemeMode = (mode: unknown): mode is TThemeMode => mode === 'automatic' || mode === 'light' || mode === 'dark';
+
+const normalizeTheme = (saved: Partial<IThemePreference> | null, fallbackMode?: TThemeMode): IThemePreference => {
 	const mode = saved?.currentTheme;
 	const darkLevel = saved?.darkLevel === 'dark' ? 'dark' : 'black';
 	return {
-		currentTheme:
-			mode === 'automatic' || mode === 'light' || mode === 'dark'
-				? mode
-				: (fallbackMode ?? Appearance.getColorScheme() ?? 'light'),
+		currentTheme: isThemeMode(mode) ? mode : (fallbackMode ?? Appearance.getColorScheme() ?? 'light'),
 		darkLevel,
 		lightThemeId: lightThemes.find(({ id }) => id === saved?.lightThemeId)?.id ?? 'light',
 		darkThemeId: darkThemes.find(({ id }) => id === saved?.darkThemeId)?.id ?? darkLevel
 	};
 };
+
+export const initialTheme = () => normalizeTheme(readSavedTheme());
 
 export type ThemePreferenceKey = Exclude<keyof IThemePreference, 'darkLevel'>;
 
@@ -32,10 +34,11 @@ export const saveThemePreference = <Key extends ThemePreferenceKey>(
 	value: IThemePreference[Key],
 	fallbackMode?: TThemeMode
 ) => {
-	const preferences = initialTheme(fallbackMode);
-	if (preferences[key] === value) {
+	const saved = readSavedTheme();
+	if (isThemeMode(saved?.currentTheme) && saved[key] === value) {
 		return false;
 	}
+	const preferences = normalizeTheme(saved, fallbackMode);
 	preferences[key] = value;
 	const { darkThemeId } = preferences;
 	if (darkThemeId === 'dark' || darkThemeId === 'black') {

@@ -128,7 +128,7 @@ export const RecordAudio = (): ReactElement | null => {
 						testID='message-composer-send'
 						accessibilityLabel='Send_audio_message'
 						icon='send-filled'
-						color={colors.buttonBackgroundPrimaryDefault}
+						color={colors.strokeHighlight}
 					/>
 				</View>
 			</View>

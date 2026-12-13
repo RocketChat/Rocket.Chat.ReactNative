@@ -6,6 +6,7 @@ import ThemeView from '../ThemeView';
 import ThemeContextProvider from '~/containers/ThemeContextProvider';
 import type { IThemePreference } from '~/definitions/ITheme';
 import { THEME_PREFERENCES_KEY } from '~/lib/constants/keys';
+import { initialTheme, saveThemePreference } from '~/lib/methods/helpers/theme';
 import UserPreferences from '~/lib/methods/userPreferences';
 
 const renderThemeView = (preferences: IThemePreference) =>
@@ -86,4 +87,25 @@ test.each([
 		lightThemeId,
 		darkThemeId: 'black'
 	});
+});
+
+test('explicitly choosing the displayed default keeps Light after a dark restart', () => {
+	let stored: object | null = null;
+	jest.spyOn(UserPreferences, 'getMap').mockImplementation(() => stored);
+	jest.mocked(UserPreferences.setMap).mockImplementation((_, next) => {
+		stored = next;
+	});
+	const scheme = jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('light');
+	const view = renderThemeView(initialTheme());
+	fireEvent.press(screen.getByTestId('theme-view-light'));
+	view.unmount();
+	scheme.mockReturnValue('dark');
+	expect(initialTheme().currentTheme).toBe('light');
+});
+
+test('a mode request without a displayed fallback persists the first matching system mode', () => {
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(null);
+	jest.spyOn(Appearance, 'getColorScheme').mockReturnValue('dark');
+	saveThemePreference('currentTheme', 'dark');
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, expect.objectContaining({ currentTheme: 'dark' }));
 });
