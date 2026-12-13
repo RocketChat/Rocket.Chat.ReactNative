@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
 
@@ -77,6 +77,35 @@ const renderPatchedLegendList = () => {
 	act(() => jest.runOnlyPendingTimers());
 	return () => listRef.current!.getState().scroll;
 };
+
+describe('LegendList patch: opening at the end', () => {
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	const initialOffset = (platform: 'android' | 'ios') => {
+		jest.replaceProperty(Platform, 'OS', platform);
+		render(
+			<LegendList
+				testID='room-view-messages'
+				data={rows}
+				renderItem={({ item }) => <Text>{item.id}</Text>}
+				estimatedItemSize={ROW_HEIGHT}
+				initialScrollAtEnd
+				showImmediately
+			/>
+		);
+		return screen.getByTestId('room-view-messages').props.contentOffset;
+	};
+
+	it('leaves Android positioning to the measured scroll', () => {
+		expect(initialOffset('android')).toBeUndefined();
+	});
+
+	it('keeps the native starting offset on iOS', () => {
+		expect(initialOffset('ios').y).toBeGreaterThan(0);
+	});
+});
 
 describe('LegendList patch: scroll position after a row above the screen shrinks', () => {
 	beforeEach(() => {

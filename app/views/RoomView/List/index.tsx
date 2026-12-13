@@ -1,9 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle } from 'react';
+import { View } from 'react-native';
 
 import { useDebounce } from '~/lib/methods/helpers/debounce';
 import EmptyRoom from './components/EmptyRoom';
 import List from './components/List';
 import { MessageRow } from '../components/MessageRow';
+import styles from '../styles';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
@@ -40,7 +42,8 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 
 		const isFirstPagePending = useIsFirstPagePending(messages.length);
 		const isAnchored = highTs != null;
-		const listData = isFirstPagePending && !isAnchored ? [] : messages.toReversed();
+		const isListHeld = isFirstPagePending && !isAnchored;
+		const listData = messages.toReversed();
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (
 			<MessageRow
@@ -54,18 +57,22 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 		return (
 			<>
 				<EmptyRoom rid={rid} length={messages.length} />
-				<List
-					listRef={listRef}
-					data={listData}
-					dataKey={windowKey}
-					extraData={highlightedMessageId}
-					renderItem={renderItem}
-					onStartReached={onStartReached}
-					onDragStart={cancelJumpToMessage}
-					jumpToBottom={jumpToBottom}
-					isAnchored={isAnchored}
-					isJumpScrolling={isJumpScrolling}
-				/>
+				{isListHeld ? (
+					<View style={styles.container} />
+				) : (
+					<List
+						listRef={listRef}
+						data={listData}
+						dataKey={windowKey}
+						extraData={highlightedMessageId}
+						renderItem={renderItem}
+						onStartReached={onStartReached}
+						onDragStart={cancelJumpToMessage}
+						jumpToBottom={jumpToBottom}
+						isAnchored={isAnchored}
+						isJumpScrolling={isJumpScrolling}
+					/>
+				)}
 			</>
 		);
 	}
