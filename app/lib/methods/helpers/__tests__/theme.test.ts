@@ -3,7 +3,7 @@ import { Appearance } from 'react-native';
 
 import { THEME_PREFERENCES_KEY } from '~/lib/constants/keys';
 import UserPreferences, { initializeStorage } from '../../userPreferences';
-import { initialTheme, getTheme, saveThemePreference, useAppTheme } from '../theme';
+import { initialTheme, getTheme, saveThemePair, saveThemePreference, useAppTheme } from '../theme';
 
 jest.unmock('react-native/Libraries/Utilities/useColorScheme');
 jest.mock('../../userPreferences', () => ({
@@ -93,4 +93,38 @@ test('an Appduct dark palette write leaves fixed Light active', () => {
 		currentTheme: 'light',
 		darkThemeId: 'grove-dark'
 	});
+});
+
+test.each(['automatic', 'light', 'dark'] as const)(
+	'saves a palette pair in one write and keeps the latest %s mode',
+	currentTheme => {
+		jest.mocked(UserPreferences.getMap).mockReturnValue({ ...preferences, currentTheme });
+		jest.mocked(UserPreferences.setMap).mockClear();
+		saveThemePair('grove-light', 'grove-dark', 'light');
+		expect(UserPreferences.setMap).toHaveBeenCalledTimes(1);
+		expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+			...preferences,
+			currentTheme,
+			lightThemeId: 'grove-light',
+			darkThemeId: 'grove-dark'
+		});
+	}
+);
+
+test('the first paired selection preserves the displayed mode and updates the legacy dark level', () => {
+	jest.mocked(UserPreferences.getMap).mockReturnValue(null);
+	saveThemePair('light', 'dark', 'automatic');
+	expect(UserPreferences.setMap).toHaveBeenLastCalledWith(THEME_PREFERENCES_KEY, {
+		currentTheme: 'automatic',
+		darkLevel: 'dark',
+		lightThemeId: 'light',
+		darkThemeId: 'dark'
+	});
+});
+
+test('selecting the saved pair again skips the write', () => {
+	jest.mocked(UserPreferences.getMap).mockReturnValue({ ...preferences, darkThemeId: 'ocean-dark' });
+	jest.mocked(UserPreferences.setMap).mockClear();
+	saveThemePair('ocean-light', 'ocean-dark', 'dark');
+	expect(UserPreferences.setMap).not.toHaveBeenCalled();
 });

@@ -31,6 +31,15 @@ export const initialTheme = () => normalizeTheme(readSavedTheme());
 
 export type ThemePreferenceKey = Exclude<keyof IThemePreference, 'darkLevel'>;
 
+const persistTheme = (preferences: IThemePreference) => {
+	const { darkThemeId } = preferences;
+	if (darkThemeId === 'dark' || darkThemeId === 'black') {
+		preferences.darkLevel = darkThemeId;
+	}
+	UserPreferences.setMap(THEME_PREFERENCES_KEY, preferences);
+	return true;
+};
+
 export const saveThemePreference = <Key extends ThemePreferenceKey>(
 	key: Key,
 	value: IThemePreference[Key],
@@ -45,12 +54,19 @@ export const saveThemePreference = <Key extends ThemePreferenceKey>(
 	if (saved?.currentTheme === preferences.currentTheme && saved[key] === value) {
 		return false;
 	}
-	const { darkThemeId } = preferences;
-	if (darkThemeId === 'dark' || darkThemeId === 'black') {
-		preferences.darkLevel = darkThemeId;
+	return persistTheme(preferences);
+};
+
+export const saveThemePair = (
+	lightThemeId: IThemePreference['lightThemeId'],
+	darkThemeId: IThemePreference['darkThemeId'],
+	fallbackMode: TThemeMode
+) => {
+	const saved = readSavedTheme();
+	if (isThemeMode(saved?.currentTheme) && saved?.lightThemeId === lightThemeId && saved.darkThemeId === darkThemeId) {
+		return false;
 	}
-	UserPreferences.setMap(THEME_PREFERENCES_KEY, preferences);
-	return true;
+	return persistTheme({ ...normalizeTheme(saved, fallbackMode), lightThemeId, darkThemeId });
 };
 
 export const getTheme = (preferences: IThemePreference, scheme = Appearance.getColorScheme()): TSupportedThemes => {

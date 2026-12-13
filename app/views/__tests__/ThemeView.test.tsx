@@ -160,3 +160,28 @@ test('a mode request without a displayed fallback persists the first matching sy
 	saveThemePreference('currentTheme', 'dark');
 	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, expect.objectContaining({ currentTheme: 'dark' }));
 });
+
+test.each([
+	['light', ['ocean-light']],
+	['dark', ['iris-dark']],
+	['automatic', ['ocean-light', 'iris-dark']]
+] as const)('shows the saved conversation previews for %s', (currentTheme, expected) => {
+	renderThemeView({ currentTheme, lightThemeId: 'ocean-light', darkThemeId: 'iris-dark', darkLevel: 'dark' });
+	expect(screen.getAllByTestId(/^theme-view-preview-/)).toHaveLength(expected.length);
+	for (const id of expected) {
+		expect(screen.getByTestId(`theme-view-preview-${id}`)).toBeOnTheScreen();
+	}
+});
+
+test.each(['light', 'dark', 'automatic'] as const)('a family card sets both palettes without changing %s mode', currentTheme => {
+	const preferences = { currentTheme, lightThemeId: 'ocean-light', darkThemeId: 'black', darkLevel: 'black' } as const;
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(preferences);
+	renderThemeView(preferences);
+	fireEvent.press(screen.getByTestId('theme-view-family-iris'));
+	expect(UserPreferences.setMap).toHaveBeenCalledTimes(1);
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, {
+		...preferences,
+		lightThemeId: 'iris-light',
+		darkThemeId: 'iris-dark'
+	});
+});

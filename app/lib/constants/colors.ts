@@ -292,15 +292,13 @@ const themeFamilies = [
 	{ id: 'iris', name: 'Iris' }
 ] as const;
 
-export const lightThemes = [
-	{ id: 'light', name: 'Rocket.Chat' },
-	...themeFamilies.map(({ id, name }) => ({ id: `${id}-light` as const, name }))
+export const themePairs = [
+	{ id: 'rocket-chat', name: 'Rocket.Chat', light: 'light', dark: 'dark' },
+	...themeFamilies.map(({ id, name }) => ({ id, name, light: `${id}-light`, dark: `${id}-dark` }) as const)
 ] as const;
 
-export const darkThemes = [
-	{ id: 'dark', name: 'Rocket.Chat' },
-	{ id: 'black', name: 'Black' },
-	...themeFamilies.map(({ id, name }) => ({ id: `${id}-dark` as const, name }))
-] as const;
+export const lightThemes = themePairs.map(({ light, name }) => ({ id: light, name }));
+
+export const darkThemes = [...themePairs.map(({ dark, name }) => ({ id: dark, name })), { id: 'black', name: 'Black' }] as const;
 
 export const isLightTheme = (theme: keyof typeof colors) => theme === 'light' || theme.endsWith('-light');

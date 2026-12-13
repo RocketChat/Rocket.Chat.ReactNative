@@ -1,28 +1,22 @@
-import { Fragment, useLayoutEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useLayoutEffect } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import ThemeConversationPreview from './ThemeConversationPreview';
+import ThemeModePicker from './ThemeModePicker';
+import ThemePaletteGrid from './ThemePaletteGrid';
+import sharedStyles from './Styles';
 import * as List from '../containers/List';
 import SafeAreaView from '../containers/SafeAreaView';
 import type { TThemeMode } from '../definitions/ITheme';
 import I18n from '../i18n';
-import { colors, darkThemes, lightThemes } from '../lib/constants/colors';
-import { supportSystemTheme } from '../lib/methods/helpers/deviceInfo';
+import type { darkThemes, lightThemes, themePairs } from '../lib/constants/colors';
 import { events, logEvent } from '../lib/methods/helpers/log';
-import { initialTheme, saveThemePreference } from '../lib/methods/helpers/theme';
-import { type TSupportedThemes, useTheme } from '../theme';
-
-const modes = [
-	{ label: 'Automatic', value: 'automatic' },
-	{ label: 'Light', value: 'light' },
-	{ label: 'Dark', value: 'dark' }
-] as const;
-
-const supportedModes = modes.filter(mode => mode.value !== 'automatic' || supportSystemTheme());
+import { initialTheme, saveThemePair, saveThemePreference } from '../lib/methods/helpers/theme';
+import { useTheme } from '../theme';
 
 const useThemeSettings = () => {
-	const { themePreferences } = useTheme();
+	const { themePreferences, colors } = useTheme();
 	const { setOptions } = useNavigation();
 
 	useLayoutEffect(() => {
@@ -45,6 +39,8 @@ const useThemeSettings = () => {
 	};
 
 	return {
+		colors,
+		selectPair: ({ light, dark }: (typeof themePairs)[number]) => saveThemePair(light, dark, currentTheme),
 		mode: currentTheme,
 		lightTheme: lightThemeId,
 		darkTheme: darkThemeId,
@@ -55,86 +51,43 @@ const useThemeSettings = () => {
 };
 
 const styles = StyleSheet.create({
-	preview: {
-		flexDirection: 'row',
-		alignItems: 'center',
-		justifyContent: 'space-evenly',
-		width: 56,
-		height: 28,
-		borderRadius: 8,
-		borderWidth: 1
-	},
-	swatch: { width: 12, height: 12, borderRadius: 6 }
+	content: { paddingHorizontal: 18, paddingVertical: 12, gap: 20, maxWidth: 680, alignSelf: 'center', width: '100%' },
+	section: { gap: 10 },
+	heading: { ...sharedStyles.textMedium, fontSize: 15, paddingHorizontal: 6 },
+	previews: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 }
 });
 
-const PaletteSwatch = ({ id }: { id: TSupportedThemes }) => {
-	const palette = colors[id];
-	return (
-		<View style={[styles.preview, { backgroundColor: palette.surfaceRoom, borderColor: palette.strokeLight }]}>
-			<View style={[styles.swatch, { backgroundColor: palette.buttonBackgroundPrimaryDefault }]} />
-			<View style={[styles.swatch, { backgroundColor: palette.fontDefault }]} />
-			<View style={[styles.swatch, { backgroundColor: palette.fontSecondaryInfo }]} />
-		</View>
-	);
-};
-
-interface IPaletteSection<Theme extends TSupportedThemes> {
-	title: string;
-	themes: ReadonlyArray<{ id: Theme; name: string }>;
-	selected: Theme;
-	onSelect: (id: Theme) => void;
-}
-
-const PaletteSection = <Theme extends TSupportedThemes>({ title, themes, selected, onSelect }: IPaletteSection<Theme>) => (
-	<List.Section title={title}>
-		<ThemeConversationPreview theme={selected} />
-		<List.Separator />
-		{themes.map(({ id, name }) => {
-			const label = id === 'black' ? I18n.t(name) : name;
-			const isSelected = selected === id;
-			const state = I18n.t(isSelected ? 'Selected' : 'Unselected');
-			return (
-				<Fragment key={id}>
-					<List.Radio
-						isSelected={isSelected}
-						title={label}
-						translateTitle={false}
-						accessibilityLabel={`${I18n.t(title)} ${label} ${state}`}
-						left={() => <PaletteSwatch id={id} />}
-						value={id}
-						onPress={() => onSelect(id)}
-						testID={`theme-view-palette-${id}`}
-					/>
-					<List.Separator />
-				</Fragment>
-			);
-		})}
-	</List.Section>
-);
-
 const ThemeView = () => {
-	const { mode, lightTheme, darkTheme, selectMode, selectLightTheme, selectDarkTheme } = useThemeSettings();
+	const { colors, mode, lightTheme, darkTheme, selectMode, selectLightTheme, selectDarkTheme, selectPair } = useThemeSettings();
+	const heading = [styles.heading, { color: colors.fontDefault }];
 
 	return (
 		<SafeAreaView testID='theme-view'>
 			<List.Container>
-				<List.Section title='Theme'>
-					<List.Separator />
-					{supportedModes.map(({ label, value }) => (
-						<Fragment key={value}>
-							<List.Radio
-								isSelected={mode === value}
-								title={label}
-								value={value}
-								onPress={() => selectMode(value)}
-								testID={`theme-view-${value}`}
-							/>
-							<List.Separator />
-						</Fragment>
-					))}
-				</List.Section>
-				<PaletteSection title='Light' themes={lightThemes} selected={lightTheme} onSelect={selectLightTheme} />
-				<PaletteSection title='Dark' themes={darkThemes} selected={darkTheme} onSelect={selectDarkTheme} />
+				<View style={styles.content}>
+					<View style={styles.section}>
+						<Text accessibilityRole='header' style={heading}>
+							{I18n.t('Color_scheme')}
+						</Text>
+						<ThemeModePicker mode={mode} lightTheme={lightTheme} darkTheme={darkTheme} onSelect={selectMode} />
+					</View>
+					<View style={styles.previews}>
+						{mode !== 'dark' && <ThemeConversationPreview theme={lightTheme} compact={mode === 'automatic'} />}
+						{mode !== 'light' && <ThemeConversationPreview theme={darkTheme} compact={mode === 'automatic'} />}
+					</View>
+					<View style={styles.section}>
+						<Text accessibilityRole='header' style={heading}>
+							{I18n.t('Themes')}
+						</Text>
+						<ThemePaletteGrid
+							lightTheme={lightTheme}
+							darkTheme={darkTheme}
+							onLight={selectLightTheme}
+							onDark={selectDarkTheme}
+							onPair={selectPair}
+						/>
+					</View>
+				</View>
 			</List.Container>
 		</SafeAreaView>
 	);
