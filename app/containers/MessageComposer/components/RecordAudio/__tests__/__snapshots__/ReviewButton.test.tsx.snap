@@ -51,7 +51,7 @@ exports[`renders and fires onPress 1`] = `
         "width": 32,
       },
       {
-        "backgroundColor": "#054",
+        "backgroundColor": "#156FF5",
       },
     ]
   }
@@ -67,7 +67,7 @@ exports[`renders and fires onPress 1`] = `
       style={
         [
           {
-            "color": "#000",
+            "color": "#FFFFFF",
             "fontSize": 24,
           },
           [

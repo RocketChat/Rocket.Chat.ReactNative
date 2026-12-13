@@ -261,7 +261,7 @@ exports[`MessageComposer Audio tap record 1`] = `
             style={
               [
                 {
-                  "color": "#2F343D",
+                  "color": "#FFFFFF",
                   "fontSize": 24,
                 },
                 [
