@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { type IListContainerRef, type TListRef } from '~/views/RoomView/definitions';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
@@ -47,16 +47,26 @@ export const useScroll = ({
 	const jumpGrowthRetries = useRef(0);
 	const jumpScroll = useRef<Promise<void> | null>(null);
 
+	const settlePendingJump = useCallback(() => {
+		const jump = pendingJump.current;
+		if (!jump) {
+			return;
+		}
+		pendingJump.current = null;
+		if (jump.safety) {
+			clearTimeout(jump.safety);
+		}
+		jump.resolve();
+	}, []);
+
 	useEffect(
 		() => () => {
 			if (highlightTimeout.current) {
 				clearTimeout(highlightTimeout.current);
 			}
-			if (pendingJump.current?.safety) {
-				clearTimeout(pendingJump.current.safety);
-			}
+			settlePendingJump();
 		},
-		[]
+		[settlePendingJump]
 	);
 
 	const jumpToBottom = () => {
@@ -77,28 +87,17 @@ export const useScroll = ({
 		}, HIGHLIGHT_TIMEOUT);
 	};
 
-	// Finish a jump: highlight the target, resolve. The Anchored Window stays put.
 	const completeJump = (jump: IPendingJump) => {
-		if (jump.safety) {
-			clearTimeout(jump.safety);
-		}
-		pendingJump.current = null;
+		settlePendingJump();
 		setHighlightedMessageId(jump.messageId);
 		setHighlightTimeout();
-		jump.resolve();
 	};
 
-	// Abort a jump that never resolved (target deleted / filtered / never re-observed): release any
-	// Anchored Window and resolve so the caller is never stuck.
 	const abortJump = (jump: IPendingJump) => {
-		if (jump.safety) {
-			clearTimeout(jump.safety);
-		}
-		pendingJump.current = null;
+		settlePendingJump();
 		if (jump.anchored) {
 			reseedWindowAt(null);
 		}
-		jump.resolve();
 	};
 
 	// Arm/refresh the abort safety net. Refreshed on each productive growth so a deep, still-loading
@@ -164,15 +163,7 @@ export const useScroll = ({
 
 	const jumpToMessage: IListContainerRef['jumpToMessage'] = (messageId, highTsMs) =>
 		new Promise<void>(resolve => {
-			// Cancel any previous in-flight jump before starting a new one.
-			if (pendingJump.current) {
-				const previous = pendingJump.current;
-				pendingJump.current = null;
-				if (previous.safety) {
-					clearTimeout(previous.safety);
-				}
-				previous.resolve();
-			}
+			settlePendingJump();
 
 			jumpGrowthRetries.current = 0;
 			const anchored = typeof highTsMs === 'number' && Number.isFinite(highTsMs);

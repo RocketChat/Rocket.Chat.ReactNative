@@ -411,6 +411,22 @@ describe('useScroll', () => {
 		expect(onComplete).toHaveBeenCalledTimes(1);
 	});
 
+	it('settles a held jump without scrolling when the room unmounts', async () => {
+		const rows = [{ id: 'target' }];
+		const { result, rerender, listRef, scrollToKey, unmount } = renderUseScroll(rows);
+		listRef.current = null;
+		rerender({ rows, isListHeld: true });
+		const onComplete = jest.fn();
+		result.current.jumpToMessage('target', null).then(onComplete);
+
+		unmount();
+		await Promise.resolve();
+
+		expect(onComplete).toHaveBeenCalledTimes(1);
+		expect(scrollToKey).not.toHaveBeenCalled();
+		expect(jest.getTimerCount()).toBe(0);
+	});
+
 	it('waits for anchored rows before growing the window when the anchor releases the list', () => {
 		const rows = [{ id: 'latest' }];
 		const { result, rerender, fetchMessages, scrollToKey } = renderUseScroll(rows);
