@@ -65,7 +65,9 @@ const PreviewMessage = ({ name, time, text, highlighted }: IPreviewMessage) => {
 						messageStyles.avatar,
 						{ backgroundColor: highlighted ? palette.buttonBackgroundPrimaryDefault : palette.surfaceSelected }
 					]}>
-					<Text style={[styles.initial, { color: highlighted ? palette.buttonFontPrimary : palette.fontInfo }]}>{name[0]}</Text>
+					<Text style={[styles.initial, { color: highlighted ? palette.buttonFontPrimary : palette.fontDefault }]}>
+						{name[0]}
+					</Text>
 				</View>
 				<View style={messageStyles.messageContent}>
 					<View style={styles.header}>
