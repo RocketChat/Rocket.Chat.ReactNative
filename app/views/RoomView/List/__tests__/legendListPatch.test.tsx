@@ -127,13 +127,24 @@ describe('LegendList patch: scroll position after a row above the screen shrinks
 		expect(currentScroll()).toBe(correctedScroll);
 	});
 
+	it.each(['scrollBeginDrag', 'momentumScrollBegin'])('follows user movement during a correction after %s', event => {
+		const currentScroll = renderPatchedLegendList();
+		const userOffset = SCROLLED_OFFSET + ROW_HEIGHT;
+
+		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
+		fireEvent(screen.getByTestId('room-view-messages'), event, scrollEvent(currentScroll()));
+		scrollTo(userOffset);
+
+		expect(currentScroll()).toBe(userOffset);
+	});
+
 	it('follows scroll events again once the correction has settled', () => {
 		const currentScroll = renderPatchedLegendList();
 
 		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
 		act(() => jest.advanceTimersByTime(200));
-		scrollTo(1500);
+		scrollTo(SCROLLED_OFFSET);
 
-		expect(currentScroll()).toBe(1500);
+		expect(currentScroll()).toBe(SCROLLED_OFFSET);
 	});
 });

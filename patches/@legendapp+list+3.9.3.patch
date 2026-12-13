@@ -1,5 +1,5 @@
 diff --git a/node_modules/@legendapp/list/react-native.js b/node_modules/@legendapp/list/react-native.js
-index 0108dc2..2f44010 100644
+index 0108dc2..8217200 100644
 --- a/node_modules/@legendapp/list/react-native.js
 +++ b/node_modules/@legendapp/list/react-native.js
 @@ -1124,7 +1124,7 @@ function requestAdjust(ctx, positionDiff, source) {
@@ -11,6 +11,15 @@ index 0108dc2..2f44010 100644
          const threshold = state.scroll - positionDiff / 2;
          if (!state.ignoreScrollFromMVCP) {
            state.ignoreScrollFromMVCP = {};
+@@ -2229,7 +2229,7 @@ function updateScroll(ctx, newScroll, forceUpdate, options) {
+   if (scrollHistory.length > 5) {
+     scrollHistory.shift();
+   }
+-  if (ignoreScrollFromMVCP && !scrollingTo) {
++  if (ignoreScrollFromMVCP && !scrollingTo && !(options?.fromNativeScrollEvent && (state.isDragging || state.isMomentumScrolling))) {
+     const { lt, gt } = ignoreScrollFromMVCP;
+     if (lt && newScroll < lt || gt && newScroll > gt) {
+       state.ignoreScrollFromMVCPIgnored = true;
 @@ -7249,7 +7249,7 @@ var ListComponent = typedMemo(function ListComponent2({
          anchoredEndSpaceStyle,
          Platform.OS === "web" ? { boxSizing: "border-box" } : void 0
@@ -21,7 +30,7 @@ index 0108dc2..2f44010 100644
        maintainVisibleContentPosition: maintainVisibleContentPosition.size || maintainVisibleContentPosition.data ? Platform.OS !== "web" && autoscrollToTopThreshold !== void 0 ? { autoscrollToTopThreshold, minIndexForVisible: 0 } : { minIndexForVisible: 0 } : void 0,
        onLayout,
 diff --git a/node_modules/@legendapp/list/react-native.mjs b/node_modules/@legendapp/list/react-native.mjs
-index d7b200a..1ba9495 100644
+index d7b200a..d28dbb2 100644
 --- a/node_modules/@legendapp/list/react-native.mjs
 +++ b/node_modules/@legendapp/list/react-native.mjs
 @@ -1103,7 +1103,7 @@ function requestAdjust(ctx, positionDiff, source) {
@@ -33,6 +42,15 @@ index d7b200a..1ba9495 100644
          const threshold = state.scroll - positionDiff / 2;
          if (!state.ignoreScrollFromMVCP) {
            state.ignoreScrollFromMVCP = {};
+@@ -2208,7 +2208,7 @@ function updateScroll(ctx, newScroll, forceUpdate, options) {
+   if (scrollHistory.length > 5) {
+     scrollHistory.shift();
+   }
+-  if (ignoreScrollFromMVCP && !scrollingTo) {
++  if (ignoreScrollFromMVCP && !scrollingTo && !(options?.fromNativeScrollEvent && (state.isDragging || state.isMomentumScrolling))) {
+     const { lt, gt } = ignoreScrollFromMVCP;
+     if (lt && newScroll < lt || gt && newScroll > gt) {
+       state.ignoreScrollFromMVCPIgnored = true;
 @@ -7228,7 +7228,7 @@ var ListComponent = typedMemo(function ListComponent2({
          anchoredEndSpaceStyle,
          Platform.OS === "web" ? { boxSizing: "border-box" } : void 0

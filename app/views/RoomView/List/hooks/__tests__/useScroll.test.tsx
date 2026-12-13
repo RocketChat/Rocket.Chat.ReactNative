@@ -7,7 +7,7 @@ import { useScroll } from '../useScroll';
 type Row = { id: string };
 
 const makeListRef = () => {
-	const scrollToKey = jest.fn();
+	const scrollToKey = jest.fn(() => Promise.resolve());
 	const scrollToEnd = jest.fn();
 	const listRef = { current: { scrollToKey, scrollToEnd } } as unknown as TListRef;
 	return { listRef, scrollToKey, scrollToEnd };
@@ -23,9 +23,10 @@ const renderUseScroll = (
 	const { listRef, scrollToKey, scrollToEnd } = makeListRef();
 
 	const utils = renderHook(
-		({ rows, highTs = null }: { rows: Row[]; highTs?: number | null }) => {
+		({ rows, highTs = null, isListHeld = false }: { rows: Row[]; highTs?: number | null; isListHeld?: boolean }) => {
 			return useScroll({
 				listRef,
+				isListHeld,
 				messages: rows as unknown as TAnyMessageModel[],
 				highTs,
 				reseedWindowAt,
@@ -385,6 +386,44 @@ describe('useScroll', () => {
 		expect(scrollToKey).toHaveBeenCalledTimes(1);
 		expect(scrollToKey).toHaveBeenCalledWith(expect.objectContaining({ key: 'target-b' }));
 		expect(result.current.highlightedMessageId).toBe('target-b');
+	});
+
+	it('waits for the first page to release the list even when the target rows stay unchanged', async () => {
+		const rows = [{ id: 'latest' }, { id: 'target' }];
+		const { result, rerender, listRef, scrollToKey } = renderUseScroll(rows);
+		const list = listRef.current;
+		listRef.current = null;
+		rerender({ rows, isListHeld: true });
+		const onComplete = jest.fn();
+		await act(async () => {
+			result.current.jumpToMessage('target', null).then(onComplete);
+		});
+		expect(onComplete).not.toHaveBeenCalled();
+		expect(result.current.highlightedMessageId).toBeNull();
+
+		listRef.current = list;
+		await act(async () => {
+			rerender({ rows, isListHeld: false });
+		});
+		expect(scrollToKey).toHaveBeenCalledTimes(1);
+		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
+		expect(result.current.highlightedMessageId).toBe('target');
+		expect(onComplete).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for anchored rows before growing the window when the anchor releases the list', () => {
+		const rows = [{ id: 'latest' }];
+		const { result, rerender, fetchMessages, scrollToKey } = renderUseScroll(rows);
+		rerender({ rows, isListHeld: true });
+		act(() => {
+			result.current.jumpToMessage('target', 1500);
+		});
+		rerender({ rows, highTs: 1500 });
+		expect(fetchMessages).not.toHaveBeenCalled();
+		rerender({ rows: [{ id: 'older' }], highTs: 1500 });
+		expect(fetchMessages).toHaveBeenCalledTimes(1);
+		rerender({ rows: [{ id: 'older' }, { id: 'target' }], highTs: 1500 });
+		expect(scrollToKey).toHaveBeenCalledTimes(1);
 	});
 
 	it('performs a single synchronous scroll for a non-anchored target already present', async () => {

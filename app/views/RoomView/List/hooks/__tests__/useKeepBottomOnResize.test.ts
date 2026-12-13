@@ -13,13 +13,13 @@ interface IListState {
 }
 
 const renderKeepBottom = (listState: IListState, isJumpScrolling = () => false) => {
-	const scrollToOffset = jest.fn();
+	const scrollToOffset = jest.fn(() => Promise.resolve());
 	const state = { isFollowingEnd: false, isWithinMaintainScrollAtEndThreshold: false, ...listState };
 	const listRef = { current: { getState: () => state, scrollToOffset } } as unknown as TListRef;
 	const utils = renderHook(({ dataKey }: { dataKey: number }) => useKeepBottomOnResize(listRef, dataKey, isJumpScrolling), {
 		initialProps: { dataKey: 0 }
 	});
-	return { ...utils, scrollToOffset };
+	return { ...utils, scrollToOffset, state };
 };
 
 const place = (keepBottom: ReturnType<typeof useKeepBottomOnResize>, height: number) => {
@@ -53,6 +53,50 @@ describe('useKeepBottomOnResize', () => {
 		result.current.onLayout(layoutOf(800));
 
 		expect(scrollToOffset).toHaveBeenCalledWith({ offset: -400, animated: false });
+	});
+
+	it('includes all unapplied height changes when a newer offset replaces a deferred scroll', async () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+		scrollToOffset.mockResolvedValueOnce(undefined).mockImplementationOnce(() => new Promise(() => {}));
+		place(result.current, 800);
+		result.current.onLayout(layoutOf(700));
+		result.current.onLayout(layoutOf(600));
+		await Promise.resolve();
+		result.current.onLayout(layoutOf(500));
+
+		expect(scrollToOffset).toHaveBeenNthCalledWith(2, { offset: 700, animated: false });
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 800, animated: false });
+	});
+
+	it('discards a settled request that did not move the list', async () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 0 });
+		place(result.current, 500);
+		result.current.onLayout(layoutOf(600));
+		await Promise.resolve();
+		result.current.onLayout(layoutOf(500));
+
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 100, animated: false });
+	});
+
+	it('uses the applied position when the list clamps an offset synchronously', () => {
+		const { result, scrollToOffset, state } = renderKeepBottom({ scroll: 50 });
+		place(result.current, 500);
+		result.current.onLayout(layoutOf(600));
+		state.scroll = 0;
+		result.current.onLayout(layoutOf(500));
+
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 100, animated: false });
+	});
+
+	it('drops the unapplied offset when a drag interrupts the resize', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+		place(result.current, 800);
+		result.current.onLayout(layoutOf(700));
+		result.current.onScrollBeginDrag();
+		result.current.onScrollEndDrag();
+		result.current.onLayout(layoutOf(600));
+
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 600, animated: false });
 	});
 
 	it('leaves the list alone while it follows the end', () => {

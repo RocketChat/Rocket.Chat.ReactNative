@@ -21,8 +21,12 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			t,
 			serverVersion
 		});
+		const isFirstPagePending = useIsFirstPagePending(messages.length);
+		const isAnchored = highTs != null;
+		const isListHeld = isFirstPagePending && !isAnchored;
 		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId, isJumpScrolling } = useScroll({
 			listRef,
+			isListHeld,
 			messages,
 			highTs,
 			reseedWindowAt,
@@ -40,9 +44,6 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			isMessageInWindow: (messageId: string) => messages.some(message => message.id === messageId)
 		}));
 
-		const isFirstPagePending = useIsFirstPagePending(messages.length);
-		const isAnchored = highTs != null;
-		const isListHeld = isFirstPagePending && !isAnchored;
 		const listData = messages.toReversed();
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (

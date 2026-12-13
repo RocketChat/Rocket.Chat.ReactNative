@@ -4,51 +4,52 @@ import { type LayoutChangeEvent } from 'react-native';
 import { type TListRef } from '~/views/RoomView/definitions';
 
 export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJumpScrolling: () => boolean) => {
-	const compensatedHeight = useRef<number | null>(null);
 	const latestHeight = useRef<number | null>(null);
+	const pendingResize = useRef<{ scroll: number; offset: number } | null>(null);
 	const placedDataKey = useRef<number | null>(null);
 	const isDragging = useRef(false);
 	const isGliding = useRef(false);
 
 	const isPlaced = () => placedDataKey.current === dataKey;
 
-	const absorbHeightChange = () => {
-		compensatedHeight.current = latestHeight.current;
-	};
-
-	const keepBottom = () => {
+	const onLayout = (event: LayoutChangeEvent) => {
 		const list = listRef.current;
-		const previousHeight = compensatedHeight.current;
-		const height = latestHeight.current;
-		absorbHeightChange();
-		if (!list || previousHeight == null || height == null || previousHeight === height || isJumpScrolling()) {
+		const previousHeight = latestHeight.current;
+		const height = event.nativeEvent.layout.height;
+		latestHeight.current = height;
+		if (!list || previousHeight == null || !isPlaced() || isDragging.current || isGliding.current || isJumpScrolling()) {
+			pendingResize.current = null;
+			return;
+		}
+		if (previousHeight === height) {
 			return;
 		}
 		const { isFollowingEnd, isWithinMaintainScrollAtEndThreshold, scroll } = list.getState();
 		if (isFollowingEnd || isWithinMaintainScrollAtEndThreshold) {
+			pendingResize.current = null;
 			return;
 		}
-		list.scrollToOffset({ offset: scroll + previousHeight - height, animated: false });
-	};
-
-	const onLayout = (event: LayoutChangeEvent) => {
-		latestHeight.current = event.nativeEvent.layout.height;
-		if (!isPlaced() || isDragging.current || isGliding.current) {
-			absorbHeightChange();
-			return;
-		}
-		keepBottom();
+		const previousOffset = pendingResize.current?.scroll === scroll ? pendingResize.current.offset : scroll;
+		const offset = previousOffset + previousHeight - height;
+		const resize = { scroll, offset };
+		pendingResize.current = resize;
+		const clearIfLatest = () => {
+			if (pendingResize.current === resize) {
+				pendingResize.current = null;
+			}
+		};
+		list.scrollToOffset({ offset, animated: false }).then(clearIfLatest, clearIfLatest);
 	};
 
 	const onReady = () => {
 		placedDataKey.current = dataKey;
-		absorbHeightChange();
+		pendingResize.current = null;
 	};
 
 	const onScrollBeginDrag = () => {
 		isDragging.current = true;
 		isGliding.current = false;
-		absorbHeightChange();
+		pendingResize.current = null;
 	};
 
 	const onScrollEndDrag = () => {
@@ -57,6 +58,7 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const onMomentumScrollBegin = () => {
 		isGliding.current = true;
+		pendingResize.current = null;
 	};
 
 	const onMomentumScrollEnd = () => {

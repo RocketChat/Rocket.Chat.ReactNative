@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { type IListContainerRef, type TListRef } from '~/views/RoomView/definitions';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
@@ -18,6 +18,7 @@ const JUMP_SCROLL_POSITION = {
 // A Jump to Message in flight: re-anchor the window, wait for the target to re-emit, scroll once.
 interface IPendingJump {
 	messageId: string;
+	targetInWindow: boolean;
 	anchored: boolean; // set an Anchored Window bound? the abort path releases it
 	resolve: () => void;
 	safety: ReturnType<typeof setTimeout> | null;
@@ -25,6 +26,7 @@ interface IPendingJump {
 
 export const useScroll = ({
 	listRef,
+	isListHeld,
 	messages,
 	highTs,
 	reseedWindowAt,
@@ -32,6 +34,7 @@ export const useScroll = ({
 	tmid
 }: {
 	listRef: TListRef;
+	isListHeld: boolean;
 	messages: TAnyMessageModel[];
 	highTs: number | null;
 	reseedWindowAt: (next: number | null) => boolean;
@@ -111,15 +114,19 @@ export const useScroll = ({
 		}, JUMP_SAFETY_TIMEOUT);
 	};
 
-	const scrollToJumpTarget = (messageId: string) => {
-		const scroll = listRef.current?.scrollToKey({ key: messageId, ...JUMP_SCROLL_POSITION }) ?? null;
+	const scrollToJumpTarget = (jump: IPendingJump) => {
+		if (!listRef.current) {
+			return;
+		}
+		const scroll = listRef.current.scrollToKey({ key: jump.messageId, ...JUMP_SCROLL_POSITION });
 		jumpScroll.current = scroll;
 		const clearIfLatest = () => {
 			if (jumpScroll.current === scroll) {
 				jumpScroll.current = null;
 			}
 		};
-		scroll?.then(clearIfLatest, clearIfLatest);
+		scroll.then(clearIfLatest, clearIfLatest);
+		completeJump(jump);
 	};
 
 	const isJumpScrolling = () => jumpScroll.current != null;
@@ -131,7 +138,8 @@ export const useScroll = ({
 		if (!jump) {
 			return;
 		}
-		if (!messages.some(message => message.id === jump.messageId)) {
+		jump.targetInWindow = messages.some(message => message.id === jump.messageId);
+		if (!jump.targetInWindow) {
 			const growsWindowTowardTarget = jump.anchored || !!tmid;
 			if (growsWindowTowardTarget && jumpGrowthRetries.current < MAX_JUMP_GROWTH_RETRIES) {
 				jumpGrowthRetries.current += 1;
@@ -141,21 +149,18 @@ export const useScroll = ({
 			}
 			return;
 		}
-		scrollToJumpTarget(jump.messageId);
-		completeJump(jump);
+		scrollToJumpTarget(jump);
 	};
 
-	// Latest-closure ref so the trigger effect can key on messages alone (one run per re-observe) with
-	// honest deps: fetchMessages re-keys on highTs, so listing the handler would also fire this mid-jump.
-	const onReObserveRef = useRef(onReObserve);
-	// Refreshed in a layout effect declared first — layout effects run in declaration order, so the
-	// trigger below always reads this commit's closure.
+	const retryPendingJump = useEffectEvent(onReObserve);
 	useLayoutEffect(() => {
-		onReObserveRef.current = onReObserve;
-	});
-	useLayoutEffect(() => {
-		onReObserveRef.current();
+		retryPendingJump();
 	}, [messages]);
+	useLayoutEffect(() => {
+		if (!isListHeld && pendingJump.current?.targetInWindow) {
+			retryPendingJump();
+		}
+	}, [isListHeld]);
 
 	const jumpToMessage: IListContainerRef['jumpToMessage'] = (messageId, highTsMs) =>
 		new Promise<void>(resolve => {
@@ -173,6 +178,7 @@ export const useScroll = ({
 			const anchored = typeof highTsMs === 'number' && Number.isFinite(highTsMs);
 			const jump: IPendingJump = {
 				messageId,
+				targetInWindow: false,
 				anchored,
 				resolve,
 				safety: null
