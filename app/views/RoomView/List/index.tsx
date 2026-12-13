@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo } from 'react';
 import { View } from 'react-native';
 
 import { useDebounce } from '~/lib/methods/helpers/debounce';
@@ -44,7 +44,8 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			isMessageInWindow: (messageId: string) => messages.some(message => message.id === messageId)
 		}));
 
-		const listData = messages.toReversed();
+		const listData = useMemo(() => messages.toReversed(), [messages]);
+		const extraData = useMemo(() => ({ messages: listData, highlightedMessageId }), [listData, highlightedMessageId]);
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (
 			<MessageRow
@@ -66,7 +67,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 						data={listData}
 						dataKey={windowKey}
 						initialMessageId={initialMessageId}
-						extraData={highlightedMessageId}
+						extraData={extraData}
 						renderItem={renderItem}
 						onStartReached={onStartReached}
 						onDragStart={cancelJumpToMessage}
