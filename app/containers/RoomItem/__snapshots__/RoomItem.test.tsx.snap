@@ -65,7 +65,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -389,7 +400,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -755,7 +777,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -1121,7 +1154,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -1487,7 +1531,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -1853,7 +1908,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -2219,7 +2285,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -2585,7 +2662,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -2951,7 +3039,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -3317,7 +3416,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -3683,7 +3793,18 @@ exports[`Story Snapshots: Alerts should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -4053,7 +4174,18 @@ exports[`Story Snapshots: Basic should match snapshot 1`] = `
           }
           accessible={true}
           activeUnderlayOpacity={1}
-          animationDuration={0}
+          animationDuration={
+            {
+              "in": 0,
+              "longPress": {
+                "out": 100,
+              },
+              "out": 100,
+              "tap": {
+                "out": 550,
+              },
+            }
+          }
           collapsable={false}
           focusable={true}
           onBlur={[Function]}
@@ -4359,7 +4491,18 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -4725,7 +4868,18 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -5091,7 +5245,18 @@ exports[`Story Snapshots: CondensedRoomItem should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -5437,7 +5602,18 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -5745,7 +5921,18 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -5989,7 +6176,18 @@ exports[`Story Snapshots: CondensedRoomItemWithoutAvatar should match snapshot 1
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -6277,7 +6475,18 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -6627,7 +6836,18 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -6977,7 +7197,18 @@ exports[`Story Snapshots: ExpandedRoomItemWithoutAvatar should match snapshot 1`
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -7290,7 +7521,18 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -7620,7 +7862,18 @@ exports[`Story Snapshots: InvitedRoom should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -7955,7 +8208,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -8299,7 +8563,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -8643,7 +8918,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -8987,7 +9273,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -9331,7 +9628,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -9739,7 +10047,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -10147,7 +10466,18 @@ exports[`Story Snapshots: LastMessage should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -10560,7 +10890,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -10862,7 +11203,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -11164,7 +11516,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -11466,7 +11829,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -11768,7 +12142,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -12070,7 +12455,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -12372,7 +12768,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -12674,7 +13081,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -12976,7 +13394,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -13278,7 +13707,18 @@ exports[`Story Snapshots: OmnichannelIcon should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -13585,7 +14025,18 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -13926,7 +14377,18 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -14310,7 +14772,18 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -14651,7 +15124,18 @@ exports[`Story Snapshots: Tag should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -15039,7 +15523,18 @@ exports[`Story Snapshots: Touch should match snapshot 1`] = `
           }
           accessible={true}
           activeUnderlayOpacity={1}
-          animationDuration={0}
+          animationDuration={
+            {
+              "in": 0,
+              "longPress": {
+                "out": 100,
+              },
+              "out": 100,
+              "tap": {
+                "out": 550,
+              },
+            }
+          }
           collapsable={false}
           focusable={true}
           onBlur={[Function]}
@@ -15354,7 +15849,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -15664,7 +16170,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -15966,7 +16483,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -16268,7 +16796,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -16570,7 +17109,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -16872,7 +17422,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -17174,7 +17735,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -17476,7 +18048,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -17778,7 +18361,18 @@ exports[`Story Snapshots: Type should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -18085,7 +18679,18 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}
@@ -18395,7 +19000,18 @@ exports[`Story Snapshots: User should match snapshot 1`] = `
             }
             accessible={true}
             activeUnderlayOpacity={1}
-            animationDuration={0}
+            animationDuration={
+              {
+                "in": 0,
+                "longPress": {
+                  "out": 100,
+                },
+                "out": 100,
+                "tap": {
+                  "out": 550,
+                },
+              }
+            }
             collapsable={false}
             focusable={true}
             onBlur={[Function]}

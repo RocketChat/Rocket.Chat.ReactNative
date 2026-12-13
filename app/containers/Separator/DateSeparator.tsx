@@ -2,7 +2,6 @@ import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatLongDate } from '~/lib/dayjs';
-import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
 import { separatorStyles } from './styles';
@@ -26,7 +25,15 @@ const styles = StyleSheet.create({
 	}
 });
 
-export const DateSeparatorLabel = ({ ts, unread }: { ts: Date | string; unread?: boolean }): ReactElement => {
+export const DateSeparatorLabel = ({
+	ts,
+	unread,
+	transparent
+}: {
+	ts: Date | string;
+	unread?: boolean;
+	transparent?: boolean;
+}): ReactElement => {
 	const { colors } = useTheme();
 	const label = (
 		<Text style={[unread ? styles.unread : styles.text, { color: unread ? colors.fontDanger : colors.buttonFontSecondary }]}>
@@ -34,14 +41,12 @@ export const DateSeparatorLabel = ({ ts, unread }: { ts: Date | string; unread?:
 		</Text>
 	);
 
-	if (unread && !hasLiquidGlass) {
+	if (unread) {
 		return label;
 	}
 
 	return (
-		<GlassSurface shape='date'>
-			<View style={[styles.label, !hasLiquidGlass && { backgroundColor: colors.buttonBackgroundSecondaryDefault }]}>{label}</View>
-		</GlassSurface>
+		<View style={[styles.label, !transparent && { backgroundColor: colors.buttonBackgroundSecondaryDefault }]}>{label}</View>
 	);
 };
 
