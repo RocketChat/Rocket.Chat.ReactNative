@@ -193,7 +193,7 @@ distinct_states() {
 }
 
 BOUND_EDITS=()
-CURRENT_DIRS=""
+CURRENT_DIRS=()
 current() {
 	local exported="$1" shard index=0
 	for shard in "${SHARDS[@]}"; do
@@ -203,13 +203,13 @@ current() {
 			STATUS=1
 			return 1
 		fi
-		CURRENT_DIRS="$CURRENT_DIRS $WORK/current-$index"
+		CURRENT_DIRS+=("$WORK/current-$index")
 	done
 }
 
 report_current() {
 	local label="$1" dir found total=0 failed=0 index=0
-	for dir in $CURRENT_DIRS; do
+	for dir in "${CURRENT_DIRS[@]}"; do
 		found="$(outcome "$dir")"
 		if [ "$found" = holds ]; then
 			total=$((total + $(distinct_states "$dir")))
