@@ -2,10 +2,9 @@ import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import I18n from '~/i18n';
-import { formatLongDate } from '~/lib/dayjs';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
-import DateSeparator from './DateSeparator';
+import DateSeparator, { DateSeparatorLabel } from './DateSeparator';
 import { separatorStyles } from './styles';
 
 const styles = StyleSheet.create({
@@ -35,7 +34,7 @@ const MessageSeparator = ({ ts, unread }: { ts?: Date | string | null; unread?: 
 			<View style={separatorStyles.container}>
 				<Text style={[styles.text, unreadText]}>{I18n.t('unread_messages')}</Text>
 				<View style={[separatorStyles.line, unreadLine, styles.marginHorizontal]} />
-				<Text style={[styles.text, unreadText]}>{formatLongDate(ts)}</Text>
+				<DateSeparatorLabel ts={ts} unread />
 			</View>
 		);
 	}

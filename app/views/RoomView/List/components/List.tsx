@@ -5,6 +5,7 @@ import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimate
 import { scheduleOnRN } from 'react-native-worklets';
 
 import NavBottomFAB from './NavBottomFAB';
+import { hasLiquidGlass } from '~/containers/GlassSurface';
 import { type IListProps } from '~/views/RoomView/definitions';
 import { SCROLL_LIMIT } from '../constants';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
@@ -14,6 +15,8 @@ import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
 import { useKeepBottomOnResize } from '../hooks/useKeepBottomOnResize';
 import { useDrawDistance } from '../hooks/useDrawDistance';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
+
+const FIRST_DATE_BOTTOM = 32;
 
 const styles = StyleSheet.create({
 	list: {
@@ -41,9 +44,10 @@ const List = ({
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const topInset = useContext(RoomTopInsetContext);
 	const wasScrolledPastLimit = useSharedValue(false);
+	const firstDateVisible = useSharedValue(false);
 	const { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
 		useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
-	const { drawDistance, widenAfterFirstPaint } = useDrawDistance();
+	const { drawDistance, widenAfterFirstPaint, beginDrag } = useDrawDistance(onScrollBeginDrag);
 	const {
 		ts,
 		opacity: floatingDateOpacity,
@@ -63,6 +67,9 @@ const List = ({
 		onEndDrag,
 		onMomentumEnd,
 		onScroll: event => {
+			if (hasLiquidGlass) {
+				firstDateVisible.set(event.contentOffset.y + topInset <= FIRST_DATE_BOTTOM);
+			}
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
 			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
 			if (isPastLimit !== wasScrolledPastLimit.get()) {
@@ -110,7 +117,7 @@ const List = ({
 				drawDistance={drawDistance}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}
-				onScrollBeginDrag={onScrollBeginDrag}
+				onScrollBeginDrag={beginDrag}
 				onScrollEndDrag={onScrollEndDrag}
 				onMomentumScrollBegin={onMomentumScrollBegin}
 				onMomentumScrollEnd={onMomentumScrollEnd}
@@ -118,7 +125,7 @@ const List = ({
 				keyboardDismissMode='interactive'
 				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
 			/>
-			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} topOffset={topInset} />
+			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} topOffset={topInset} firstDateVisible={firstDateVisible} />
 			<NavBottomFAB visible={visible} onPress={jumpToBottom} />
 		</View>
 	);

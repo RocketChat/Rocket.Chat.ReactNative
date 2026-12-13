@@ -2,6 +2,7 @@ import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { formatLongDate } from '~/lib/dayjs';
+import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
 import { separatorStyles } from './styles';
@@ -14,6 +15,10 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		...sharedStyles.textBold
 	},
+	unread: {
+		fontSize: 14,
+		...sharedStyles.textMedium
+	},
 	label: {
 		paddingHorizontal: 8,
 		paddingVertical: 2,
@@ -21,13 +26,22 @@ const styles = StyleSheet.create({
 	}
 });
 
-export const DateSeparatorLabel = ({ ts }: { ts: Date | string }): ReactElement => {
+export const DateSeparatorLabel = ({ ts, unread }: { ts: Date | string; unread?: boolean }): ReactElement => {
 	const { colors } = useTheme();
+	const label = (
+		<Text style={[unread ? styles.unread : styles.text, { color: unread ? colors.fontDanger : colors.buttonFontSecondary }]}>
+			{formatLongDate(ts)}
+		</Text>
+	);
+
+	if (unread && !hasLiquidGlass) {
+		return label;
+	}
 
 	return (
-		<View style={[styles.label, { backgroundColor: colors.buttonBackgroundSecondaryDefault }]}>
-			<Text style={[styles.text, { color: colors.buttonFontSecondary }]}>{formatLongDate(ts)}</Text>
-		</View>
+		<GlassSurface shape='date'>
+			<View style={[styles.label, !hasLiquidGlass && { backgroundColor: colors.buttonBackgroundSecondaryDefault }]}>{label}</View>
+		</GlassSurface>
 	);
 };
 

@@ -19,13 +19,18 @@ const FloatingDateSeparator = memo(
 	({
 		ts,
 		opacity,
+		firstDateVisible,
 		topOffset = 0
 	}: {
 		ts?: Date | string | null;
 		opacity: SharedValue<number>;
+		firstDateVisible: SharedValue<boolean>;
 		topOffset?: number;
 	}): ReactElement | null => {
-		const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+		const style = useAnimatedStyle(() => ({
+			display: firstDateVisible.get() ? 'none' : 'flex',
+			opacity: opacity.get()
+		}));
 
 		if (!ts) {
 			return null;

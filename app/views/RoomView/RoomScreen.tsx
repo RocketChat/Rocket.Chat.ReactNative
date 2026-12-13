@@ -16,7 +16,7 @@ import { RoomMessageList } from './components/RoomMessageList';
 import { RoomUploadProgress } from './components/RoomUploadProgress';
 import { RoomStoreContext } from './stores/RoomStoreContext';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
-import { RoomScreenContext } from './stores/RoomScreenContext';
+import { LastSeenContext, RoomScreenContext } from './stores/RoomScreenContext';
 import { useRoomMessaging } from './hooks/useRoomMessaging';
 import { useRoomSubscription } from './hooks/useRoomSubscription';
 import { useRoomAudioLifecycle } from './hooks/useRoomAudioLifecycle';
@@ -99,19 +99,21 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 						<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='room-view'>
 							{showsAnnouncement && !hasNativeHeaderBar ? <RoomAnnouncementBanner /> : null}
 							<RoomTopInsetContext.Provider value={topInset}>
-								<RoomMessageList
-									tmid={tmid}
-									listContainerRef={listContainerRef}
-									listRef={listRef}
-									onLongPress={onMessageLongPress}
-									onThreadPress={onThreadPress}
-									onReactionPress={onReactionPress}
-									sendMessage={sendMessage}
-									jumpToMessage={jumpToMessage}
-									closeEmojiAndAction={closeEmojiAndAction}
-									reactionInit={onReactionInit}
-									errorActionsShow={errorActionsShow}
-								/>
+								<LastSeenContext.Provider value={roomScreen.lastSeen}>
+									<RoomMessageList
+										tmid={tmid}
+										listContainerRef={listContainerRef}
+										listRef={listRef}
+										onLongPress={onMessageLongPress}
+										onThreadPress={onThreadPress}
+										onReactionPress={onReactionPress}
+										sendMessage={sendMessage}
+										jumpToMessage={jumpToMessage}
+										closeEmojiAndAction={closeEmojiAndAction}
+										reactionInit={onReactionInit}
+										errorActionsShow={errorActionsShow}
+									/>
+								</LastSeenContext.Provider>
 							</RoomTopInsetContext.Provider>
 							{showsAnnouncement && hasNativeHeaderBar ? (
 								<RoomAnnouncementOverlay top={headerHeight} onLayout={onBannerLayout} />

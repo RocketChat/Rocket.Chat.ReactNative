@@ -57,7 +57,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 
 		return (
 			<>
-				<EmptyRoom rid={rid} length={messages.length} />
+				{hasObservedWindow && !isAnchored ? <EmptyRoom rid={rid} length={messages.length} /> : null}
 				{!hasObservedWindow && !isAnchored ? (
 					<View style={styles.container} />
 				) : (

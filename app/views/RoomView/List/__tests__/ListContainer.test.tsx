@@ -8,11 +8,15 @@ import ListContainer from '..';
 
 const latest = { id: 'latest' };
 let mockRows: (typeof latest)[];
+let mockHasObservedWindow = true;
 
 jest.mock('../hooks/useMessages', () => ({
-	useMessages: () => [mockRows, jest.fn(), { highTs: null, loadOlderMessages: jest.fn(), windowKey: 0, hasObservedWindow: true }]
+	useMessages: () => [
+		mockRows,
+		jest.fn(),
+		{ highTs: null, loadOlderMessages: jest.fn(), windowKey: 0, hasObservedWindow: mockHasObservedWindow }
+	]
 }));
-jest.mock('../components/EmptyRoom', () => () => null);
 jest.mock('../../components/MessageRow', () => ({
 	MessageRow: ({ item }: { item: { id: string } }) => {
 		const { Text } = require('react-native');
@@ -43,6 +47,17 @@ const createRoom = () => {
 		</RoomStoreContext.Provider>
 	);
 };
+
+it('waits for the first database result before showing the empty room', () => {
+	mockRows = [];
+	mockHasObservedWindow = false;
+	const renderRoom = createRoom();
+	const { rerender } = render(renderRoom(false, false));
+	expect(screen.queryByTestId('room-view-empty')).toBeNull();
+	mockHasObservedWindow = true;
+	rerender(renderRoom(false, false));
+	expect(screen.getByTestId('room-view-empty')).toBeOnTheScreen();
+});
 
 it('keeps the list mounted when a new team has no messages', () => {
 	mockRows = [];
