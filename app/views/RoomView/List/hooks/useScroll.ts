@@ -34,7 +34,7 @@ export const useScroll = ({
 	listRef: TListRef;
 	messages: TAnyMessageModel[];
 	highTs: number | null;
-	reseedWindowAt: (next: number | null) => boolean;
+	reseedWindowAt: (next: number | null, messageId?: string) => boolean;
 	fetchMessages: () => Promise<void>;
 	tmid?: string;
 }) => {
@@ -171,7 +171,7 @@ export const useScroll = ({
 			armJumpSafety(jump);
 
 			// Non-contiguous target → set the Anchored Window (re-seeds a QUERY_SIZE window onto the target's Chunk).
-			if (!(anchored && reseedWindowAt(highTsMs as number))) {
+			if (!(anchored && reseedWindowAt(highTsMs as number, messageId))) {
 				onReObserve();
 			}
 		});

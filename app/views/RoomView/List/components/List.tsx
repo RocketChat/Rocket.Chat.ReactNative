@@ -28,6 +28,7 @@ const List = ({
 	listRef,
 	data,
 	dataKey,
+	initialMessageId,
 	extraData,
 	renderItem,
 	onStartReached,
@@ -73,6 +74,7 @@ const List = ({
 
 	// Anchored window: loaded rows' bottom edge isn't the Live Tail, so force the FAB visible to keep a path back to live.
 	const visible = scrolledPastLimit || isAnchored;
+	const targetIndex = isAnchored && initialMessageId ? data.findIndex(message => message.id === initialMessageId) : -1;
 
 	return (
 		<View style={styles.list}>
@@ -96,10 +98,11 @@ const List = ({
 				contentInsetAdjustmentBehavior='never'
 				automaticallyAdjustsScrollIndicatorInsets={false}
 				alignItemsAtEnd
-				initialScrollAtEnd
+				initialScrollAtEnd={!isAnchored}
+				initialScrollIndex={targetIndex >= 0 ? { index: targetIndex, viewPosition: 0.5 } : undefined}
 				showImmediately
 				recycleItems={false}
-				maintainScrollAtEnd
+				maintainScrollAtEnd={!isAnchored}
 				maintainVisibleContentPosition
 				onStartReached={onStartReached}
 				onStartReachedThreshold={0.5}

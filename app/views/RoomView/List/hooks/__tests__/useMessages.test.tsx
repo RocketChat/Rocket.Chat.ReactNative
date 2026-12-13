@@ -249,13 +249,14 @@ describe('useMessages', () => {
 		expect(result.current[2].windowKey).toBe(windowKeyBefore);
 	});
 
-	it('changes the window key only together with the rows of the new window', async () => {
+	it('publishes the jump target and window key together with the new rows', async () => {
 		emittedRows = [msg({ id: 'live-1' }), msg({ id: 'live-2' })];
-		const renders: { windowKey: number; ids: string[] }[] = [];
+		const renders: { windowKey: number; initialMessageId?: string; ids: string[] }[] = [];
 		const { result } = renderHook(
 			() => {
 				const value = useMessages(baseArgs);
-				renders.push({ windowKey: value[2].windowKey, ids: value[0].map(({ id }) => id) });
+				const { windowKey, initialMessageId } = value[2];
+				renders.push({ windowKey, initialMessageId, ids: value[0].map(({ id }) => id) });
 				return value;
 			},
 			{ wrapper }
@@ -267,13 +268,15 @@ describe('useMessages', () => {
 
 		emittedRows = [msg({ id: 'anchored-1' })];
 		act(() => {
-			result.current[2].reseedWindowAt(1500);
+			result.current[2].reseedWindowAt(1500, 'anchored-1');
 		});
 		await waitFor(() => {
 			expect(result.current[0].map(({ id }) => id)).toEqual(['anchored-1']);
 		});
 
 		expect(result.current[2].windowKey).not.toBe(liveWindowKey);
+		expect(result.current[2].initialMessageId).toBe('anchored-1');
+		expect(renders.filter(row => row.windowKey === liveWindowKey).every(row => !row.initialMessageId)).toBe(true);
 		const rendersWithNewKey = renders.filter(({ windowKey }) => windowKey !== liveWindowKey);
 		expect(rendersWithNewKey.every(({ ids }) => ids.join() === 'anchored-1')).toBe(true);
 	});

@@ -84,7 +84,7 @@ describe('useScroll', () => {
 			});
 		});
 
-		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500, 'target');
 		expect(scrollToKey).not.toHaveBeenCalled();
 
 		act(() => {
@@ -181,7 +181,7 @@ describe('useScroll', () => {
 		act(() => {
 			result.current.jumpToMessage('target', 1500);
 		});
-		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500, 'target');
 
 		act(() => {
 			rerender({ rows: [{ id: 'p1-a' }, { id: 'p1-b' }] });
@@ -214,7 +214,7 @@ describe('useScroll', () => {
 				jumpResolved = true;
 			});
 		});
-		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500, 'deep');
 
 		const growthPages = [[{ id: 'p1-a' }], [{ id: 'p2-a' }, { id: 'p2-b' }], [{ id: 'p3-a' }, { id: 'p3-b' }]];
 		for (const [growthIndex, rows] of growthPages.entries()) {
@@ -301,7 +301,7 @@ describe('useScroll', () => {
 				jumpResolved = true;
 			});
 		});
-		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500, 'ghost');
 		reseedWindowAt.mockClear();
 
 		act(() => {
@@ -473,7 +473,7 @@ describe('useScroll', () => {
 				jumpResolved = true;
 			});
 		});
-		expect(reseedWindowAt).toHaveBeenCalledWith(1500);
+		expect(reseedWindowAt).toHaveBeenCalledWith(1500, 'target');
 		reseedWindowAt.mockClear();
 
 		act(() => {

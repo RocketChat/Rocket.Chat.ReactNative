@@ -31,6 +31,7 @@ interface IObservedWindow {
 	rows: TAnyMessageModel[];
 	threadParent: TAnyMessageModel | null;
 	windowKey: number;
+	initialMessageId?: string;
 }
 
 const INITIAL_WINDOW: IObservedWindow = { rows: [], threadParent: null, windowKey: 0 };
@@ -62,8 +63,11 @@ export const useMessages = ({
 	const count = useRef(QUERY_SIZE);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
-	const [bound, setBound] = useState<{ highTs: number | null; windowKey: number }>({ highTs: null, windowKey: 0 });
-	const { highTs, windowKey } = bound;
+	const [bound, setBound] = useState<{ highTs: number | null; windowKey: number; initialMessageId?: string }>({
+		highTs: null,
+		windowKey: 0
+	});
+	const { highTs, windowKey, initialMessageId } = bound;
 	const latestHighTs = useRef<number | null>(null);
 	const growWindowToBound = useCallback((next: number | null) => {
 		latestHighTs.current = next;
@@ -205,17 +209,27 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey });
+			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey, initialMessageId });
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating observeWindow; hideSystemMessages must stay so the DB re-queries for proper pagination
-	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, windowKey, unsubscribe, raiseOrReleaseAnchor]);
+	}, [
+		rid,
+		tmid,
+		showMessageInMainThread,
+		hideSystemMessages,
+		highTs,
+		windowKey,
+		initialMessageId,
+		unsubscribe,
+		raiseOrReleaseAnchor
+	]);
 
 	const fetchMessages = useCallback(() => {
 		count.current += QUERY_SIZE;
 		return observeWindow();
 	}, [observeWindow]);
 
-	const reseedWindowAt = useCallback((next: number | null) => {
+	const reseedWindowAt = useCallback((next: number | null, messageId?: string) => {
 		if (latestHighTs.current === next) {
 			return false;
 		}
@@ -224,7 +238,7 @@ export const useMessages = ({
 		// Fresh anchor (jump / jump-to-bottom): clear the boundary-loader tracking so the first emit of
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
-		setBound(current => ({ highTs: next, windowKey: current.windowKey + 1 }));
+		setBound(current => ({ highTs: next, windowKey: current.windowKey + 1, initialMessageId: messageId }));
 		return true;
 	}, []);
 
@@ -295,6 +309,7 @@ export const useMessages = ({
 			reseedWindowAt,
 			loadOlderMessages,
 			windowKey: observedWindow.windowKey,
+			initialMessageId: observedWindow.initialMessageId,
 			hasObservedWindow: observedWindow !== INITIAL_WINDOW
 		}
 	] as const;
