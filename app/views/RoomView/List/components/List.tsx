@@ -5,6 +5,8 @@ import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimate
 import { scheduleOnRN } from 'react-native-worklets';
 
 import NavBottomFAB from './NavBottomFAB';
+import { StatusBarScrollToTop } from './StatusBarScrollToTop';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { hasLiquidGlass } from '~/containers/GlassSurface';
 import { type IListProps } from '~/views/RoomView/definitions';
 import { SCROLL_LIMIT } from '../constants';
@@ -85,10 +87,12 @@ const List = ({
 
 	return (
 		<View style={styles.list}>
+			{isIOS && data.length > 0 ? <StatusBarScrollToTop listRef={listRef} onDragStart={onDragStart} /> : null}
 			<AnimatedLegendList
 				accessibilityElementsHidden={isAutocompleteVisible}
 				importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
 				testID='room-view-messages'
+				scrollsToTop={false}
 				ref={listRef}
 				data={data}
 				dataKey={dataKey}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useSta
 
 import { type IListContainerRef, type TListRef } from '~/views/RoomView/definitions';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 
 // Abort a jump whose target never re-observes within this window: release the anchor, drop to the Live
 // Tail, resolve the jump. Does not cancel an in-flight scroll — completion is reactive on re-observe.
@@ -72,7 +73,10 @@ export const useScroll = ({
 			reseedWindowAt(null);
 			return;
 		}
-		listRef.current?.scrollToEnd({ animated: true });
+		const list = listRef.current;
+		if (list) {
+			list.scrollToEnd({ animated: !isIOS || list.getState().endBuffered === messages.length - 1 });
+		}
 	};
 
 	const setHighlightTimeout = () => {

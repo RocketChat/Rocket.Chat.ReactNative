@@ -9,7 +9,8 @@ type Row = { id: string };
 const makeListRef = () => {
 	const scrollToKey = jest.fn(() => Promise.resolve());
 	const scrollToEnd = jest.fn();
-	const listRef = { current: { scrollToKey, scrollToEnd } } as unknown as TListRef;
+	const getState = jest.fn(() => ({ endBuffered: 1 }));
+	const listRef = { current: { scrollToKey, scrollToEnd, getState } } as unknown as TListRef;
 	return { listRef, scrollToKey, scrollToEnd };
 };
 
@@ -364,6 +365,12 @@ describe('useScroll', () => {
 		expect(reseedWindowAt).not.toHaveBeenCalled();
 		expect(scrollToEnd).toHaveBeenCalledTimes(1);
 		expect(scrollToEnd).toHaveBeenCalledWith({ animated: true });
+	});
+
+	it('jumps directly to the live tail on iOS when the last message is outside the rendered range', () => {
+		const { result, scrollToEnd } = renderUseScroll([{ id: 'a' }, { id: 'b' }, { id: 'c' }]);
+		act(() => result.current.jumpToBottom());
+		expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
 	});
 
 	it('a newer jump supersedes a pending one: the earlier resolves and its target is never scrolled to', async () => {
