@@ -23179,27 +23179,51 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
           ]
         }
       />
-      <Text
+      <ViewManagerAdapter_ExpoGlassEffect
+        colorScheme="light"
+        glassEffectStyle="regular"
+        isInteractive={false}
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontSize": 14,
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "500",
-              "textAlign": "left",
-            },
-            {
-              "color": "#D40C26",
-            },
-          ]
+          {
+            "borderRadius": 16,
+          }
         }
       >
-        November 10, 2017
-      </Text>
+        <View
+          style={
+            [
+              {
+                "borderRadius": 16,
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
+              },
+              false,
+            ]
+          }
+        >
+          <Text
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "500",
+                  "textAlign": "left",
+                },
+                {
+                  "color": "#D40C26",
+                },
+              ]
+            }
+          >
+            November 10, 2017
+          </Text>
+        </View>
+      </ViewManagerAdapter_ExpoGlassEffect>
     </View>
     <ExternalKeyboardView
       canBeFocused={true}
@@ -24401,42 +24425,51 @@ exports[`Story Snapshots: DateAndUnreadSeparators should match snapshot 1`] = `
           ]
         }
       />
-      <View
+      <ViewManagerAdapter_ExpoGlassEffect
+        colorScheme="light"
+        glassEffectStyle="regular"
+        isInteractive={false}
         style={
-          [
-            {
-              "borderRadius": 16,
-              "paddingHorizontal": 8,
-              "paddingVertical": 2,
-            },
-            {
-              "backgroundColor": "#E4E7EA",
-            },
-          ]
+          {
+            "borderRadius": 16,
+          }
         }
       >
-        <Text
+        <View
           style={
             [
               {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 14,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "700",
-                "textAlign": "left",
+                "borderRadius": 16,
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
               },
-              {
-                "color": "#1F2329",
-              },
+              false,
             ]
           }
         >
-          November 10, 2017
-        </Text>
-      </View>
+          <Text
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "700",
+                  "textAlign": "left",
+                },
+                {
+                  "color": "#1F2329",
+                },
+              ]
+            }
+          >
+            November 10, 2017
+          </Text>
+        </View>
+      </ViewManagerAdapter_ExpoGlassEffect>
       <View
         style={
           [
@@ -25424,27 +25457,51 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
           ]
         }
       />
-      <Text
+      <ViewManagerAdapter_ExpoGlassEffect
+        colorScheme="light"
+        glassEffectStyle="regular"
+        isInteractive={false}
         style={
-          [
-            {
-              "backgroundColor": "transparent",
-              "fontFamily": "Inter",
-              "fontSize": 14,
-              "fontVariant": [
-                "tabular-nums",
-              ],
-              "fontWeight": "500",
-              "textAlign": "left",
-            },
-            {
-              "color": "#D40C26",
-            },
-          ]
+          {
+            "borderRadius": 16,
+          }
         }
       >
-        November 10, 2017
-      </Text>
+        <View
+          style={
+            [
+              {
+                "borderRadius": 16,
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
+              },
+              false,
+            ]
+          }
+        >
+          <Text
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "500",
+                  "textAlign": "left",
+                },
+                {
+                  "color": "#D40C26",
+                },
+              ]
+            }
+          >
+            November 10, 2017
+          </Text>
+        </View>
+      </ViewManagerAdapter_ExpoGlassEffect>
     </View>
     <ExternalKeyboardView
       canBeFocused={true}
@@ -26646,42 +26703,51 @@ exports[`Story Snapshots: DateAndUnreadSeparatorsLargeFont should match snapshot
           ]
         }
       />
-      <View
+      <ViewManagerAdapter_ExpoGlassEffect
+        colorScheme="light"
+        glassEffectStyle="regular"
+        isInteractive={false}
         style={
-          [
-            {
-              "borderRadius": 16,
-              "paddingHorizontal": 8,
-              "paddingVertical": 2,
-            },
-            {
-              "backgroundColor": "#E4E7EA",
-            },
-          ]
+          {
+            "borderRadius": 16,
+          }
         }
       >
-        <Text
+        <View
           style={
             [
               {
-                "backgroundColor": "transparent",
-                "fontFamily": "Inter",
-                "fontSize": 14,
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "fontWeight": "700",
-                "textAlign": "left",
+                "borderRadius": 16,
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
               },
-              {
-                "color": "#1F2329",
-              },
+              false,
             ]
           }
         >
-          November 10, 2017
-        </Text>
-      </View>
+          <Text
+            style={
+              [
+                {
+                  "backgroundColor": "transparent",
+                  "fontFamily": "Inter",
+                  "fontSize": 14,
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "fontWeight": "700",
+                  "textAlign": "left",
+                },
+                {
+                  "color": "#1F2329",
+                },
+              ]
+            }
+          >
+            November 10, 2017
+          </Text>
+        </View>
+      </ViewManagerAdapter_ExpoGlassEffect>
       <View
         style={
           [
