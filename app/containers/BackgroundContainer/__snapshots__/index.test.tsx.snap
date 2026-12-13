@@ -168,7 +168,7 @@ exports[`Story Snapshots: DarkThemeLoading should match snapshot 1`] = `
     accessibilityIgnoresInvertColors={true}
     source={
       {
-        "uri": "message_empty_dark",
+        "uri": "message_empty_black",
       }
     }
     style={
@@ -225,7 +225,7 @@ exports[`Story Snapshots: DarkThemeText should match snapshot 1`] = `
     accessibilityIgnoresInvertColors={true}
     source={
       {
-        "uri": "message_empty_dark",
+        "uri": "message_empty_black",
       }
     }
     style={

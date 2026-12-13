@@ -18,7 +18,7 @@ const ListRadio = ({ value: _, isSelected, ...rest }: IListRadio) => {
 	const isNativeList = useIsNativeList();
 
 	const iconName = isSelected ? 'radio-checked' : 'radio-unchecked';
-	const iconColor = isSelected ? colors.badgeBackgroundLevel2 : colors.strokeMedium;
+	const iconColor = isSelected ? colors.strokeHighlight : colors.strokeMedium;
 
 	return (
 		<ListItem

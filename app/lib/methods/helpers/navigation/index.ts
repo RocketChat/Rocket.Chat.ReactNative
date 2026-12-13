@@ -3,7 +3,7 @@ import { DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { type NativeStackHeaderProps, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { type SearchBarCommands, type SearchBarProps } from 'react-native-screens';
 
-import { themes } from '~/lib/constants/colors';
+import { isLightTheme, themes } from '~/lib/constants/colors';
 import { type TSupportedThemes } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import Header from '~/containers/Header';
@@ -77,7 +77,7 @@ export const translucentHeader: NativeStackNavigationOptions = hasNativeHeaderBa
 export const nativeHeaderContentInset = hasNativeHeaderBar ? 'automatic' : undefined;
 
 export const navigationTheme = (theme: TSupportedThemes) => {
-	const defaultNavTheme = theme === 'light' ? DefaultTheme : DarkTheme;
+	const defaultNavTheme = isLightTheme(theme) ? DefaultTheme : DarkTheme;
 
 	return {
 		...defaultNavTheme,

@@ -33,7 +33,7 @@ const UIKitButton: FC<IUIKitButtonProps> = ({ title, onPress, type = 'primary', 
 	const { colors } = useTheme();
 	const isPrimary = type === 'primary';
 	const backgroundColor = isPrimary ? colors.buttonBackgroundPrimaryDefault : colors.buttonBackgroundSecondaryDefault;
-	const color = isPrimary ? colors.fontWhite : colors.fontDefault;
+	const color = isPrimary ? colors.buttonFontPrimary : colors.fontDefault;
 
 	return (
 		<Pressable

@@ -1,4 +1,4 @@
-import { Component } from 'react';
+import { Component, type ReactNode } from 'react';
 import { Linking, type EmitterSubscription } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,23 +18,13 @@ import StatusBar from './containers/StatusBar';
 import ThemeContextProvider from './containers/ThemeContextProvider';
 import Toast from './containers/Toast';
 import TwoFactor from './containers/TwoFactor';
-import { type IThemePreference } from './definitions/ITheme';
 import { themes } from './lib/constants/colors';
 import { getAllowAnalyticsEvents, getAllowCrashReport } from './lib/methods/crashReport';
 import { hasNativeHeaderBar } from './lib/methods/helpers/deviceInfo';
 import log, { toggleAnalyticsEventsReport, toggleCrashErrorsReport } from './lib/methods/helpers/log';
 import { preloadHeaderIcons } from './lib/methods/helpers/navigation/headerIcon';
 import parseDeepLinking from './lib/methods/helpers/parseDeepLinking';
-import {
-	getTheme,
-	initialTheme,
-	newThemeState,
-	setNativeTheme,
-	subscribeTheme,
-	unsubscribeTheme
-} from './lib/methods/helpers/theme';
-import { initializeStorage } from './lib/methods/userPreferences';
-import { THEME_PREFERENCES_KEY } from './lib/constants/keys';
+import { useAppTheme } from './lib/methods/helpers/theme';
 import { initializePushNotifications, onNotification } from './lib/notifications';
 import { getInitialNotification, setupVideoConfActionListener } from './lib/notifications/videoConf/getInitialNotification';
 import {
@@ -44,34 +34,34 @@ import {
 } from './lib/services/voip/MediaCallEvents';
 import store from './lib/store';
 import { initStore } from './lib/store/auxStore';
-import { type TSupportedThemes } from './theme';
 import ChangePasscodeView from './views/ChangePasscodeView';
 import ScreenLockedView from './views/ScreenLockedView';
 
 enableScreens();
 initStore(store);
 
-interface IState {
-	theme: TSupportedThemes;
-	themePreferences: IThemePreference;
-}
+const AppProviders = ({ children }: { children: ReactNode }) => {
+	const { theme, themePreferences } = useAppTheme();
+	return (
+		<SafeAreaProvider style={{ backgroundColor: themes[theme].surfaceRoom }}>
+			<Provider store={store}>
+				<ThemeContextProvider theme={theme} themePreferences={themePreferences}>
+					{children}
+				</ThemeContextProvider>
+			</Provider>
+		</SafeAreaProvider>
+	);
+};
 
-export default class Root extends Component<{}, IState> {
+export default class Root extends Component {
 	private deepLinkSubscription?: EmitterSubscription;
 	private videoConfActionCleanup?: () => void;
 	private mediaCallEventCleanup?: () => void;
-	private themePreferencesListener?: { remove: () => void };
 
 	constructor(props: any) {
 		super(props);
 		this.init();
 		this.initCrashReport();
-		const theme = initialTheme();
-		this.state = {
-			theme: getTheme(theme),
-			themePreferences: theme
-		};
-		setNativeTheme(theme);
 	}
 
 	private getMediaCallEventsAdapters(): MediaCallEventsAdapters {
@@ -93,20 +83,12 @@ export default class Root extends Component<{}, IState> {
 		this.videoConfActionCleanup = setupVideoConfActionListener();
 		// Set up media call event listeners for incoming calls
 		this.mediaCallEventCleanup = setupMediaCallEvents(this.getMediaCallEventsAdapters());
-		this.themePreferencesListener = initializeStorage.addOnValueChangedListener(key => {
-			if (key === THEME_PREFERENCES_KEY) {
-				this.setTheme(initialTheme());
-			}
-		});
 	}
 
 	componentWillUnmount() {
 		this.deepLinkSubscription?.remove();
 		this.videoConfActionCleanup?.();
 		this.mediaCallEventCleanup?.();
-		this.themePreferencesListener?.remove();
-
-		unsubscribeTheme();
 	}
 
 	init = async () => {
@@ -148,18 +130,6 @@ export default class Root extends Component<{}, IState> {
 		store.dispatch(appInit());
 	};
 
-	setTheme = (newTheme = {}) => {
-		// change theme state
-		this.setState(
-			prevState => newThemeState(prevState, newTheme as IThemePreference),
-			() => {
-				const { themePreferences } = this.state;
-				// subscribe to Appearance changes
-				subscribeTheme(themePreferences, this.setTheme);
-			}
-		);
-	};
-
 	initCrashReport = () => {
 		getAllowCrashReport().then(allowCrashReport => {
 			toggleCrashErrorsReport(allowCrashReport);
@@ -170,31 +140,26 @@ export default class Root extends Component<{}, IState> {
 	};
 
 	render() {
-		const { themePreferences, theme } = this.state;
 		return (
-			<SafeAreaProvider style={{ backgroundColor: themes[this.state.theme].surfaceRoom }}>
-				<Provider store={store}>
-					<ThemeContextProvider theme={theme} themePreferences={themePreferences}>
-						<ResponsiveLayoutProvider>
-							<GestureHandlerRootView>
-								<KeyboardProvider>
-									<ActionSheetProvider>
-										<StatusBar />
-										<AppContainer />
-										<TwoFactor />
-										<ScreenLockedView />
-										<ChangePasscodeView />
-										<InAppNotification />
-										<ConferenceCall />
-										<Toast />
-										<Loading />
-									</ActionSheetProvider>
-								</KeyboardProvider>
-							</GestureHandlerRootView>
-						</ResponsiveLayoutProvider>
-					</ThemeContextProvider>
-				</Provider>
-			</SafeAreaProvider>
+			<AppProviders>
+				<ResponsiveLayoutProvider>
+					<GestureHandlerRootView>
+						<KeyboardProvider>
+							<ActionSheetProvider>
+								<StatusBar />
+								<AppContainer />
+								<TwoFactor />
+								<ScreenLockedView />
+								<ChangePasscodeView />
+								<InAppNotification />
+								<ConferenceCall />
+								<Toast />
+								<Loading />
+							</ActionSheetProvider>
+						</KeyboardProvider>
+					</GestureHandlerRootView>
+				</ResponsiveLayoutProvider>
+			</AppProviders>
 		);
 	}
 }

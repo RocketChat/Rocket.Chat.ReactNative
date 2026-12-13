@@ -18,7 +18,7 @@ const SectionPill = ({ header, title, selected, onSelect }: ISectionPill) => {
 			accessibilityState={{ selected }}
 			accessibilityLabel={title}
 			testID={`category-view-section-${header}`}>
-			<Text style={[styles.title, { color: selected ? colors.fontWhite : colors.fontTitlesLabels }]} numberOfLines={1}>
+			<Text style={[styles.title, { color: selected ? colors.buttonFontPrimary : colors.fontTitlesLabels }]} numberOfLines={1}>
 				{title}
 			</Text>
 		</Pressable>

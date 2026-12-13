@@ -1,3 +1,5 @@
+import { palettes } from './t3Palettes';
+
 const backdropColor = '#000000';
 const overlayBackground = 'rgba(31, 35, 41, 0.65)';
 
@@ -199,7 +201,7 @@ const black = {
 	surfaceHeader: '#000000'
 };
 
-export const colors = {
+const defaults = {
 	light: {
 		...light,
 		backdropColor,
@@ -223,4 +225,82 @@ export const colors = {
 	}
 };
 
+const withPalette = (base: typeof defaults.light, palette: (typeof palettes)[keyof typeof palettes]): typeof defaults.light => ({
+	...base,
+	surfaceLight: palette.surface,
+	surfaceTint: palette.canvas,
+	surfaceRoom: palette.canvas,
+	surfaceNeutral: palette.secondary,
+	surfaceDisabled: palette.secondary,
+	surfaceHover: palette.toolbarControlHover,
+	surfaceSelected: palette.updateSurface,
+	surfaceDark: palette.text,
+	surfaceHeader: palette.toolbar,
+	strokeExtraLight: palette.border,
+	strokeLight: palette.input,
+	strokeMedium: palette.textMuted,
+	strokeDark: palette.textMuted,
+	strokeExtraDark: palette.text,
+	strokeExtraLightHighlight: palette.updateSurface,
+	strokeHighlight: palette.updateForeground,
+	fontAnnotation: palette.textMuted,
+	fontHint: palette.textMuted,
+	fontSecondaryInfo: palette.textMuted,
+	fontDefault: palette.text,
+	fontTitlesLabels: palette.text,
+	fontInfo: palette.updateForeground,
+	statusBackgroundInfo: palette.updateSurface,
+	statusFontInfo: palette.updateForeground,
+	buttonBackgroundPrimaryDefault: palette.accent,
+	buttonBackgroundPrimaryPress: palette.messageActionHover,
+	buttonBackgroundPrimaryDisabled: palette.updateSurface,
+	buttonFontPrimary: palette.accentForeground,
+	buttonPrimaryDisabled: palette.textMuted,
+	buttonBackgroundSecondaryDefault: palette.secondary,
+	buttonBackgroundSecondaryPress: palette.input,
+	buttonBackgroundSecondaryDisabled: palette.secondary,
+	buttonBackgroundSecondaryDangerDefault: palette.secondary,
+	buttonBackgroundSecondaryDangerPress: palette.input,
+	buttonBackgroundSecondaryDangerDisabled: palette.secondary,
+	buttonFontSecondary: palette.secondaryForeground
+});
+
+export const colors = {
+	...defaults,
+	't3-code-light': withPalette(defaults.light, palettes['t3-code-light']),
+	't3-code-dark': withPalette(defaults.dark, palettes['t3-code-dark']),
+	't3-chat-light': withPalette(defaults.light, palettes['t3-chat-light']),
+	't3-chat-dark': withPalette(defaults.dark, palettes['t3-chat-dark']),
+	'grove-light': withPalette(defaults.light, palettes['grove-light']),
+	'grove-dark': withPalette(defaults.dark, palettes['grove-dark']),
+	'ocean-light': withPalette(defaults.light, palettes['ocean-light']),
+	'ocean-dark': withPalette(defaults.dark, palettes['ocean-dark']),
+	'ember-light': withPalette(defaults.light, palettes['ember-light']),
+	'ember-dark': withPalette(defaults.dark, palettes['ember-dark']),
+	'iris-light': withPalette(defaults.light, palettes['iris-light']),
+	'iris-dark': withPalette(defaults.dark, palettes['iris-dark'])
+} as const;
+
 export const themes = colors;
+
+const themeFamilies = [
+	{ id: 't3-code', name: 'T3 Code' },
+	{ id: 't3-chat', name: 'T3 Chat' },
+	{ id: 'grove', name: 'Grove' },
+	{ id: 'ocean', name: 'Ocean' },
+	{ id: 'ember', name: 'Ember' },
+	{ id: 'iris', name: 'Iris' }
+] as const;
+
+export const lightThemes = [
+	{ id: 'light', name: 'Rocket.Chat' },
+	...themeFamilies.map(({ id, name }) => ({ id: `${id}-light` as const, name }))
+] as const;
+
+export const darkThemes = [
+	{ id: 'dark', name: 'Rocket.Chat' },
+	{ id: 'black', name: 'Black' },
+	...themeFamilies.map(({ id, name }) => ({ id: `${id}-dark` as const, name }))
+] as const;
+
+export const isLightTheme = (theme: keyof typeof colors) => theme === 'light' || theme.endsWith('-light');

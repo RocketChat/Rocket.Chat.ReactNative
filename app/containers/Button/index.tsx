@@ -76,7 +76,8 @@ const Button: FC<IButtonProps> = ({
 	const disabledBackgroundColor = isPrimary ? colors.buttonBackgroundPrimaryDisabled : colors.buttonBackgroundSecondaryDisabled;
 
 	const resolvedBackgroundColor = backgroundColor || defaultBackgroundColor;
-	const resolvedTextColor = color || (isPrimary ? colors.fontWhite : colors.fontDefault);
+	const primaryTextColor = backgroundColor ? colors.fontWhite : colors.buttonFontPrimary;
+	const resolvedTextColor = color || (isPrimary ? primaryTextColor : colors.fontDefault);
 
 	const containerStyle = [
 		small ? styles.smallButton : styles.normalButton,

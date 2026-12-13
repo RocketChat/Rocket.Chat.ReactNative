@@ -1,5 +1,6 @@
 import { StatusBar as StatusBarRN } from 'react-native';
 
+import { isLightTheme } from '~/lib/constants/colors';
 import { useTheme } from '../theme';
 
 interface IStatusBar {
@@ -8,13 +9,8 @@ interface IStatusBar {
 
 const StatusBar = ({ barStyle }: IStatusBar) => {
 	const { theme } = useTheme();
-	if (!barStyle) {
-		barStyle = 'light';
-		if (theme === 'light') {
-			barStyle = 'dark';
-		}
-	}
-	return <StatusBarRN animated barStyle={`${barStyle}-content`} />;
+	const contentStyle = barStyle ?? (isLightTheme(theme) ? 'dark' : 'light');
+	return <StatusBarRN animated barStyle={`${contentStyle}-content`} />;
 };
 
 export default StatusBar;

@@ -69,7 +69,7 @@ export default function StartACallActionSheet({ rid, roomType }: { rid: string; 
 			</View>
 			<Button
 				backgroundColor={calling ? colors.buttonBackgroundPrimaryDisabled : colors.buttonBackgroundPrimaryDefault}
-				color={calling ? colors.strokeDark : colors.fontWhite}
+				color={calling ? colors.strokeDark : colors.buttonFontPrimary}
 				onPress={() => {
 					if (calling) {
 						dispatch(cancelCall({}));

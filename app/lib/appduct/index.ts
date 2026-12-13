@@ -34,6 +34,7 @@ import { store } from '~/lib/store/auxStore';
 import { setAllPreferences, setPreference } from '~/actions/sortPreferences';
 import { saveSortPreference } from '~/lib/methods/userPreferencesMethods';
 import UserPreferences from '~/lib/methods/userPreferences';
+import { darkThemes, lightThemes } from '~/lib/constants/colors';
 import { initialTheme } from '~/lib/methods/helpers/theme';
 import { DisplayMode, SortBy } from '~/lib/constants/constantDisplayMode';
 import {
@@ -514,7 +515,7 @@ const sortPreference = (key: keyof IPreferences, values: PreferenceValue[]): Pre
 	}
 });
 
-const themePreference = (key: 'currentTheme' | 'darkLevel', values: PreferenceValue[]): Preference => ({
+const themePreference = (key: 'currentTheme' | 'darkThemeId' | 'lightThemeId', values: PreferenceValue[]): Preference => ({
 	values,
 	read: () => initialTheme()[key],
 	write: value => UserPreferences.setMap(THEME_PREFERENCES_KEY, { ...initialTheme(), [key]: value })
@@ -540,7 +541,14 @@ const preferences: Record<string, Preference> = {
 	showFavorites: sortPreference('showFavorites', booleanValues),
 	groupByType: sortPreference('groupByType', booleanValues),
 	theme: themePreference('currentTheme', supportSystemTheme() ? ['automatic', 'light', 'dark'] : ['light', 'dark']),
-	darkLevel: themePreference('darkLevel', ['black', 'dark']),
+	lightTheme: themePreference(
+		'lightThemeId',
+		lightThemes.map(({ id }) => id)
+	),
+	darkLevel: themePreference(
+		'darkThemeId',
+		darkThemes.map(({ id }) => id)
+	),
 	autoplayGifs: storedPreference(AUTOPLAY_GIFS_PREFERENCES_KEY, true, booleanValues),
 	mentionsWithAtSymbol: storedPreference(USER_MENTIONS_PREFERENCES_KEY, false, booleanValues),
 	roomsWithHashSymbol: storedPreference(ROOM_MENTIONS_PREFERENCES_KEY, false, booleanValues),

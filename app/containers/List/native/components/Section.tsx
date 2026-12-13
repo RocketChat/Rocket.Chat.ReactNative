@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 
 import ListInfo from '~/containers/List/components/ListInfo';
 import { flattenListChildren, isListSeparator } from '~/containers/List/utils/listChildren';
+import { isLightTheme } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
 import { useNativeListContext } from '../context';
 import { translateListText } from '../utils/itemProps';
@@ -29,7 +30,7 @@ const NativeListSection = ({ children, title, translateTitle, headerTrailing }: 
 	const elements = flattenListChildren(children).filter(element => !isListSeparator(element));
 	const infos = elements.filter(isInfo);
 	const rows = elements.filter(element => !isInfo(element));
-	const secondaryLabel = theme === 'light' ? SECONDARY_LABEL.light : SECONDARY_LABEL.dark;
+	const secondaryLabel = isLightTheme(theme) ? SECONDARY_LABEL.light : SECONDARY_LABEL.dark;
 
 	if (!rows.length && !infos.length) {
 		return null;

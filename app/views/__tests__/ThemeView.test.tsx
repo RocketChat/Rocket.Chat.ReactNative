@@ -1,0 +1,53 @@
+import { useNavigation } from '@react-navigation/native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+
+import ThemeView from '../ThemeView';
+import ThemeContextProvider from '~/containers/ThemeContextProvider';
+import type { IThemePreference } from '~/definitions/ITheme';
+import { THEME_PREFERENCES_KEY } from '~/lib/constants/keys';
+import UserPreferences from '~/lib/methods/userPreferences';
+
+const renderThemeView = (preferences: IThemePreference) =>
+	render(
+		<ThemeContextProvider theme='light' themePreferences={preferences}>
+			<ThemeView />
+		</ThemeContextProvider>
+	);
+
+beforeEach(() => {
+	jest.mocked(useNavigation).mockReturnValue({ setOptions: jest.fn() } as ReturnType<typeof useNavigation>);
+	jest.spyOn(UserPreferences, 'setMap').mockImplementation(() => {});
+});
+
+afterEach(() => {
+	jest.restoreAllMocks();
+});
+
+test('preserves Automatic and the legacy Black selection when choosing a light palette', () => {
+	const preferences = { currentTheme: 'automatic', darkLevel: 'black' } as const;
+	renderThemeView(preferences);
+	expect(screen.getByRole('radio', { name: 'Dark Black Selected' })).toBeOnTheScreen();
+	fireEvent.press(screen.getByTestId('theme-view-palette-ocean-light'));
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, lightThemeId: 'ocean-light' });
+});
+
+test('changes the dark palette independently while light mode is active', () => {
+	const preferences = { currentTheme: 'light', darkLevel: 'dark', lightThemeId: 'iris-light' } as const;
+	renderThemeView(preferences);
+	fireEvent.press(screen.getByTestId('theme-view-palette-grove-dark'));
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, darkThemeId: 'grove-dark' });
+});
+
+test('switches modes without resetting either palette', () => {
+	const preferences = {
+		currentTheme: 'light',
+		darkLevel: 'dark',
+		lightThemeId: 'iris-light',
+		darkThemeId: 'grove-dark'
+	} as const;
+	renderThemeView(preferences);
+	expect(screen.getByRole('radio', { name: 'Light Iris Selected' })).toBeOnTheScreen();
+	expect(screen.getByRole('radio', { name: 'Dark Grove Selected' })).toBeOnTheScreen();
+	fireEvent.press(screen.getByTestId('theme-view-dark'));
+	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, currentTheme: 'dark' });
+});
