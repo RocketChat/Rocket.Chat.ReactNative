@@ -23,10 +23,9 @@ const renderUseScroll = (
 	const { listRef, scrollToKey, scrollToEnd } = makeListRef();
 
 	const utils = renderHook(
-		({ rows, highTs = null, isListHeld = false }: { rows: Row[]; highTs?: number | null; isListHeld?: boolean }) => {
+		({ rows, highTs = null }: { rows: Row[]; highTs?: number | null }) => {
 			return useScroll({
 				listRef,
-				isListHeld,
 				messages: rows as unknown as TAnyMessageModel[],
 				highTs,
 				reseedWindowAt,
@@ -388,34 +387,8 @@ describe('useScroll', () => {
 		expect(result.current.highlightedMessageId).toBe('target-b');
 	});
 
-	it('waits for the first page to release the list even when the target rows stay unchanged', async () => {
-		const rows = [{ id: 'latest' }, { id: 'target' }];
-		const { result, rerender, listRef, scrollToKey } = renderUseScroll(rows);
-		const list = listRef.current;
-		listRef.current = null;
-		rerender({ rows, isListHeld: true });
-		const onComplete = jest.fn();
-		await act(async () => {
-			result.current.jumpToMessage('target', null).then(onComplete);
-		});
-		expect(onComplete).not.toHaveBeenCalled();
-		expect(result.current.highlightedMessageId).toBeNull();
-
-		listRef.current = list;
-		await act(async () => {
-			rerender({ rows, isListHeld: false });
-		});
-		expect(scrollToKey).toHaveBeenCalledTimes(1);
-		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
-		expect(result.current.highlightedMessageId).toBe('target');
-		expect(onComplete).toHaveBeenCalledTimes(1);
-	});
-
-	it('settles a held jump without scrolling when the room unmounts', async () => {
-		const rows = [{ id: 'target' }];
-		const { result, rerender, listRef, scrollToKey, unmount } = renderUseScroll(rows);
-		listRef.current = null;
-		rerender({ rows, isListHeld: true });
+	it('settles a pending jump without scrolling when the room unmounts', async () => {
+		const { result, scrollToKey, unmount } = renderUseScroll([]);
 		const onComplete = jest.fn();
 		result.current.jumpToMessage('target', null).then(onComplete);
 
@@ -427,10 +400,9 @@ describe('useScroll', () => {
 		expect(jest.getTimerCount()).toBe(0);
 	});
 
-	it('waits for anchored rows before growing the window when the anchor releases the list', () => {
+	it('waits for anchored rows before growing the window', () => {
 		const rows = [{ id: 'latest' }];
 		const { result, rerender, fetchMessages, scrollToKey } = renderUseScroll(rows);
-		rerender({ rows, isListHeld: true });
 		act(() => {
 			result.current.jumpToMessage('target', 1500);
 		});

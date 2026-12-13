@@ -9,7 +9,6 @@ import styles from '../styles';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
-import { useIsFirstPagePending } from './hooks/useIsFirstPagePending';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
@@ -21,12 +20,9 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			t,
 			serverVersion
 		});
-		const isFirstPagePending = useIsFirstPagePending(messages.length);
 		const isAnchored = highTs != null;
-		const isListHeld = isFirstPagePending && !isAnchored;
 		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId, isJumpScrolling } = useScroll({
 			listRef,
-			isListHeld,
 			messages,
 			highTs,
 			reseedWindowAt,
@@ -58,7 +54,7 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 		return (
 			<>
 				<EmptyRoom rid={rid} length={messages.length} />
-				{isListHeld ? (
+				{messages.length === 0 && !isAnchored ? (
 					<View style={styles.container} />
 				) : (
 					<List

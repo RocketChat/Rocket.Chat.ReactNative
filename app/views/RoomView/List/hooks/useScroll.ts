@@ -18,7 +18,6 @@ const JUMP_SCROLL_POSITION = {
 // A Jump to Message in flight: re-anchor the window, wait for the target to re-emit, scroll once.
 interface IPendingJump {
 	messageId: string;
-	targetInWindow: boolean;
 	anchored: boolean; // set an Anchored Window bound? the abort path releases it
 	resolve: () => void;
 	safety: ReturnType<typeof setTimeout> | null;
@@ -26,7 +25,6 @@ interface IPendingJump {
 
 export const useScroll = ({
 	listRef,
-	isListHeld,
 	messages,
 	highTs,
 	reseedWindowAt,
@@ -34,7 +32,6 @@ export const useScroll = ({
 	tmid
 }: {
 	listRef: TListRef;
-	isListHeld: boolean;
 	messages: TAnyMessageModel[];
 	highTs: number | null;
 	reseedWindowAt: (next: number | null) => boolean;
@@ -137,8 +134,7 @@ export const useScroll = ({
 		if (!jump) {
 			return;
 		}
-		jump.targetInWindow = messages.some(message => message.id === jump.messageId);
-		if (!jump.targetInWindow) {
+		if (!messages.some(message => message.id === jump.messageId)) {
 			const growsWindowTowardTarget = jump.anchored || !!tmid;
 			if (growsWindowTowardTarget && jumpGrowthRetries.current < MAX_JUMP_GROWTH_RETRIES) {
 				jumpGrowthRetries.current += 1;
@@ -155,11 +151,6 @@ export const useScroll = ({
 	useLayoutEffect(() => {
 		retryPendingJump();
 	}, [messages]);
-	useLayoutEffect(() => {
-		if (!isListHeld && pendingJump.current?.targetInWindow) {
-			retryPendingJump();
-		}
-	}, [isListHeld]);
 
 	const jumpToMessage: IListContainerRef['jumpToMessage'] = (messageId, highTsMs) =>
 		new Promise<void>(resolve => {
@@ -169,7 +160,6 @@ export const useScroll = ({
 			const anchored = typeof highTsMs === 'number' && Number.isFinite(highTsMs);
 			const jump: IPendingJump = {
 				messageId,
-				targetInWindow: false,
 				anchored,
 				resolve,
 				safety: null

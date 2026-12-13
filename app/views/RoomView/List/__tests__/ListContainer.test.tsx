@@ -1,0 +1,51 @@
+import { render, screen } from '@testing-library/react-native';
+import { createStore } from 'zustand';
+
+import { type RoomStore } from '~/views/RoomView/definitions';
+import { RoomScreenContext } from '~/views/RoomView/stores/RoomScreenContext';
+import { RoomStoreContext } from '~/views/RoomView/stores/RoomStoreContext';
+import ListContainer from '..';
+
+const latest = { id: 'latest' };
+let mockRows: (typeof latest)[];
+
+jest.mock('../hooks/useMessages', () => ({
+	useMessages: () => [mockRows, jest.fn(), { highTs: null, loadOlderMessages: jest.fn(), windowKey: 0 }]
+}));
+jest.mock('../components/EmptyRoom', () => () => null);
+jest.mock('../../components/MessageRow', () => ({
+	MessageRow: ({ item }: { item: { id: string } }) => {
+		const { Text } = require('react-native');
+		return <Text>{item.id}</Text>;
+	}
+}));
+jest.mock('../components/List', () => require('react-native').FlatList);
+
+it('shows the cached message on first open and keeps it when older history arrives', () => {
+	mockRows = [latest];
+	const room = { id: 'sub', rid: 'room', t: 'c', lastOpen: null };
+	const store = createStore(() => ({ room })) as unknown as RoomStore;
+	const renderRoom = (ready: boolean, loading: boolean) => (
+		<RoomStoreContext.Provider value={store}>
+			<RoomScreenContext.Provider value={{ ready, loading, lastSeen: null, clearLastSeen: jest.fn() }}>
+				<ListContainer
+					rid='room'
+					t='c'
+					listRef={{ current: null }}
+					onLongPress={jest.fn()}
+					hideSystemMessages={[]}
+					showMessageInMainThread
+					serverVersion={null}
+				/>
+			</RoomScreenContext.Provider>
+		</RoomStoreContext.Provider>
+	);
+	const { rerender } = render(renderRoom(false, false));
+	expect(screen.getByText('latest')).toBeVisible();
+	rerender(renderRoom(true, true));
+	expect(screen.getByText('latest')).toBeVisible();
+	mockRows = [latest, { id: 'older' }];
+	rerender(renderRoom(true, false));
+	expect(screen.getByText('older')).toBeVisible();
+	expect(screen.getByText('latest')).toBeVisible();
+});
