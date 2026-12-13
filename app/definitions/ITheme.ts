@@ -7,6 +7,6 @@ export type TDarkLevel = 'black' | 'dark';
 export interface IThemePreference {
 	currentTheme: TThemeMode;
 	darkLevel: TDarkLevel;
-	lightThemeId?: (typeof lightThemes)[number]['id'];
-	darkThemeId?: (typeof darkThemes)[number]['id'];
+	lightThemeId: (typeof lightThemes)[number]['id'];
+	darkThemeId: (typeof darkThemes)[number]['id'];
 }

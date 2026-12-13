@@ -10,7 +10,7 @@ import UserPreferences, { initializeStorage } from '../userPreferences';
 import { type TSupportedThemes } from '~/theme';
 import { isAndroid } from './deviceInfo';
 
-export const initialTheme = (): Required<IThemePreference> => {
+export const initialTheme = (): IThemePreference => {
 	const saved = UserPreferences.getMap(THEME_PREFERENCES_KEY) as Partial<IThemePreference> | null;
 	const mode = saved?.currentTheme;
 	const darkLevel = saved?.darkLevel === 'dark' ? 'dark' : 'black';
@@ -22,10 +22,26 @@ export const initialTheme = (): Required<IThemePreference> => {
 	};
 };
 
+export type ThemePreferenceKey = Exclude<keyof IThemePreference, 'darkLevel'>;
+
+export const saveThemePreference = <Key extends ThemePreferenceKey>(key: Key, value: IThemePreference[Key]) => {
+	const preferences = initialTheme();
+	if (preferences[key] === value) {
+		return false;
+	}
+	preferences[key] = value;
+	const { darkThemeId } = preferences;
+	if (darkThemeId === 'dark' || darkThemeId === 'black') {
+		preferences.darkLevel = darkThemeId;
+	}
+	UserPreferences.setMap(THEME_PREFERENCES_KEY, preferences);
+	return true;
+};
+
 export const getTheme = (preferences: IThemePreference, scheme = Appearance.getColorScheme()): TSupportedThemes => {
-	const { currentTheme, darkLevel, lightThemeId, darkThemeId } = preferences;
+	const { currentTheme, lightThemeId, darkThemeId } = preferences;
 	const appearance = currentTheme === 'automatic' ? scheme : currentTheme;
-	return appearance === 'dark' ? (darkThemeId ?? darkLevel) : (lightThemeId ?? 'light');
+	return appearance === 'dark' ? darkThemeId : lightThemeId;
 };
 
 export const useAppTheme = () => {

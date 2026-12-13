@@ -83,7 +83,7 @@ const Button: FC<IButtonProps> = ({
 		small ? styles.smallButton : styles.normalButton,
 		styles.container,
 		{ backgroundColor: isDisabled ? disabledBackgroundColor : resolvedBackgroundColor },
-		isDisabled && backgroundColor ? styles.disabled : {},
+		disabled && !loading && backgroundColor ? styles.disabled : {},
 		style
 	];
 
@@ -102,7 +102,7 @@ const Button: FC<IButtonProps> = ({
 			hitSlop={hitSlop}
 			accessibilityLabel={accessibilityLabel ?? title}
 			accessibilityRole='button'>
-			{loading ? <ActivityIndicator color={resolvedTextColor} style={{ padding: 0 }} /> : <Text style={textStyle}>{title}</Text>}
+			{loading ? <ActivityIndicator color={colors.fontDefault} style={{ padding: 0 }} /> : <Text style={textStyle}>{title}</Text>}
 		</RectButton>
 	);
 };

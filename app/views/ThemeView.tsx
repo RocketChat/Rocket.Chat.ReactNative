@@ -4,13 +4,12 @@ import { useNavigation } from '@react-navigation/native';
 
 import * as List from '../containers/List';
 import SafeAreaView from '../containers/SafeAreaView';
-import type { IThemePreference, TThemeMode } from '../definitions/ITheme';
+import type { TThemeMode } from '../definitions/ITheme';
 import I18n from '../i18n';
 import { colors, darkThemes, lightThemes } from '../lib/constants/colors';
-import { THEME_PREFERENCES_KEY } from '../lib/constants/keys';
 import { supportSystemTheme } from '../lib/methods/helpers/deviceInfo';
 import { events, logEvent } from '../lib/methods/helpers/log';
-import UserPreferences from '../lib/methods/userPreferences';
+import { initialTheme, saveThemePreference } from '../lib/methods/helpers/theme';
 import { type TSupportedThemes, useTheme } from '../theme';
 
 const modes = [
@@ -29,32 +28,26 @@ const useThemeSettings = () => {
 		setOptions({ title: I18n.t('Theme') });
 	}, [setOptions]);
 
-	const save = (changes: Partial<IThemePreference>) => {
-		UserPreferences.setMap(THEME_PREFERENCES_KEY, { ...themePreferences, ...changes });
-	};
+	const { currentTheme, lightThemeId, darkThemeId } = themePreferences ?? initialTheme();
 
-	const selectMode = (currentTheme: TThemeMode) => {
-		if (currentTheme !== themePreferences?.currentTheme) {
-			logEvent(events.THEME_SET_THEME_GROUP, { theme_group: currentTheme });
-			save({ currentTheme });
+	const selectMode = (mode: TThemeMode) => {
+		if (saveThemePreference('currentTheme', mode)) {
+			logEvent(events.THEME_SET_THEME_GROUP, { theme_group: mode });
 		}
 	};
 
-	const selectDarkTheme = (darkThemeId: (typeof darkThemes)[number]['id']) => {
-		if (darkThemeId === 'dark' || darkThemeId === 'black') {
-			logEvent(events.THEME_SET_DARK_LEVEL, { dark_level: darkThemeId });
-			save({ darkThemeId, darkLevel: darkThemeId });
-		} else {
-			save({ darkThemeId });
+	const selectDarkTheme = (id: (typeof darkThemes)[number]['id']) => {
+		if (saveThemePreference('darkThemeId', id) && (id === 'dark' || id === 'black')) {
+			logEvent(events.THEME_SET_DARK_LEVEL, { dark_level: id });
 		}
 	};
 
 	return {
-		mode: themePreferences?.currentTheme,
-		lightTheme: themePreferences?.lightThemeId ?? 'light',
-		darkTheme: themePreferences?.darkThemeId ?? themePreferences?.darkLevel ?? 'black',
+		mode: currentTheme,
+		lightTheme: lightThemeId,
+		darkTheme: darkThemeId,
 		selectMode,
-		selectLightTheme: (lightThemeId: (typeof lightThemes)[number]['id']) => save({ lightThemeId }),
+		selectLightTheme: (id: (typeof lightThemes)[number]['id']) => saveThemePreference('lightThemeId', id),
 		selectDarkTheme
 	};
 };
@@ -106,7 +99,7 @@ const PaletteSection = <Theme extends TSupportedThemes>({ title, themes, selecte
 						accessibilityLabel={`${I18n.t(title)} ${label} ${state}`}
 						left={() => <ThemePreview id={id} />}
 						value={id}
-						onPress={() => !isSelected && onSelect(id)}
+						onPress={() => onSelect(id)}
 						testID={`theme-view-palette-${id}`}
 					/>
 					<List.Separator />

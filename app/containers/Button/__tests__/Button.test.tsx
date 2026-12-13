@@ -1,3 +1,4 @@
+import { ActivityIndicator, StyleSheet } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 
 import Button from '..';
@@ -14,4 +15,19 @@ it('pairs the Ocean dark accent with dark lettering and preserves custom label c
 
 	expect(screen.getByText('Save')).toHaveStyle({ color: '#241523' });
 	expect(screen.getByText('Delete')).toHaveStyle({ color: '#FFFFFF' });
+});
+
+it.each([
+	{ type: 'primary' as const },
+	{ type: 'secondary' as const },
+	{ type: 'primary' as const, backgroundColor: '#AA0000', color: '#241523' }
+])('keeps the loading indicator visible against the disabled $type surface', props => {
+	render(
+		<ThemeContext.Provider value={{ theme: 'iris-dark', colors: colors['iris-dark'] }}>
+			<Button {...props} testID='save' loading title='Save' onPress={jest.fn()} />
+		</ThemeContext.Provider>
+	);
+
+	expect(screen.UNSAFE_getByType(ActivityIndicator).props.color).toBe('#FFFAFF');
+	expect(StyleSheet.flatten(screen.getByTestId('save').props.style).opacity ?? 1).toBe(1);
 });

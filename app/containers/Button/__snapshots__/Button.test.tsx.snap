@@ -225,7 +225,7 @@ exports[`Story Snapshots: DisabledLoadingButton should match snapshot 1`] = `
   underlayColor="black"
 >
   <ActivityIndicator
-    color="#FFFFFF"
+    color="#2F343D"
     style={
       {
         "padding": 0,
@@ -292,7 +292,7 @@ exports[`Story Snapshots: LoadingButton should match snapshot 1`] = `
   underlayColor="black"
 >
   <ActivityIndicator
-    color="#FFFFFF"
+    color="#2F343D"
     style={
       {
         "padding": 0,

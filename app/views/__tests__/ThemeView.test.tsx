@@ -24,7 +24,8 @@ afterEach(() => {
 });
 
 test('preserves Automatic and the legacy Black selection when choosing a light palette', () => {
-	const preferences = { currentTheme: 'automatic', darkLevel: 'black' } as const;
+	const preferences = { currentTheme: 'automatic', darkLevel: 'black', lightThemeId: 'light', darkThemeId: 'black' } as const;
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(preferences);
 	renderThemeView(preferences);
 	expect(screen.getByRole('radio', { name: 'Dark Black Selected' })).toBeOnTheScreen();
 	fireEvent.press(screen.getByTestId('theme-view-palette-ocean-light'));
@@ -32,7 +33,8 @@ test('preserves Automatic and the legacy Black selection when choosing a light p
 });
 
 test('changes the dark palette independently while light mode is active', () => {
-	const preferences = { currentTheme: 'light', darkLevel: 'dark', lightThemeId: 'iris-light' } as const;
+	const preferences = { currentTheme: 'light', darkLevel: 'dark', lightThemeId: 'iris-light', darkThemeId: 'dark' } as const;
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(preferences);
 	renderThemeView(preferences);
 	fireEvent.press(screen.getByTestId('theme-view-palette-grove-dark'));
 	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, darkThemeId: 'grove-dark' });
@@ -45,9 +47,25 @@ test('switches modes without resetting either palette', () => {
 		lightThemeId: 'iris-light',
 		darkThemeId: 'grove-dark'
 	} as const;
+	jest.spyOn(UserPreferences, 'getMap').mockReturnValue(preferences);
 	renderThemeView(preferences);
 	expect(screen.getByRole('radio', { name: 'Light Iris Selected' })).toBeOnTheScreen();
 	expect(screen.getByRole('radio', { name: 'Dark Grove Selected' })).toBeOnTheScreen();
 	fireEvent.press(screen.getByTestId('theme-view-dark'));
 	expect(UserPreferences.setMap).toHaveBeenCalledWith(THEME_PREFERENCES_KEY, { ...preferences, currentTheme: 'dark' });
+});
+
+test('keeps both choices when two presses arrive before a render', () => {
+	const preferences = { currentTheme: 'automatic', darkLevel: 'black', lightThemeId: 'light', darkThemeId: 'black' } as const;
+	let stored: object = preferences;
+	jest.spyOn(UserPreferences, 'getMap').mockImplementation(() => stored);
+	jest.mocked(UserPreferences.setMap).mockImplementation((_, next) => {
+		stored = next;
+	});
+	renderThemeView(preferences);
+	fireEvent.press(screen.getByTestId('theme-view-palette-ocean-light'));
+	fireEvent.press(screen.getByTestId('theme-view-palette-iris-dark'));
+	expect(stored).toEqual({ ...preferences, lightThemeId: 'ocean-light', darkThemeId: 'iris-dark' });
+	fireEvent.press(screen.getByTestId('theme-view-palette-light'));
+	expect(stored).toEqual({ ...preferences, darkThemeId: 'iris-dark' });
 });
