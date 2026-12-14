@@ -280,6 +280,49 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('downloaded');
 		});
 
+		it('downloads again on a retry instead of using the file a failed download left behind', async () => {
+			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('to-download');
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+		});
+
+		it('downloads again on a retry after a download it joined failed', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+			act(() => emitter.emit(`downloadMedia${result.current.url}`, ''));
+			expect(result.current.status).toBe('to-download');
+			mockIsDownloadActive.mockReturnValue(false);
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not take the file of the download a first tap started as cached on a second tap', async () => {
+			mockDownloadMediaFile.mockImplementation(() => {
+				mockIsDownloadActive.mockReturnValue(true);
+				return new Promise(() => {});
+			});
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			mockGetMediaCache.mockResolvedValueOnce({ exists: false }).mockResolvedValue({ exists: true, uri: 'file://partial' });
+
+			act(() => {
+				result.current.onPress();
+				result.current.onPress();
+			});
+			await flushMount();
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.status).toBe('loading');
+		});
+
 		it('stops listening on unmount to a download a tap joined', async () => {
 			const { result, rerender, unmount } = renderMediaHook({ file: { image_url: '/img' } });
 			await flushMount();

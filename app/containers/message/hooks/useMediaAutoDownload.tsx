@@ -96,11 +96,13 @@ export const useMediaAutoDownload = ({
 	const needsChecksum = isEncrypted || (!!file.encryption && currentFile.e2e !== 'done');
 	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
 	const isMounted = useRef(true);
+	const hasTriedDownload = useRef(false);
 
 	const resumeDownload = () => {
 		if (!isMounted.current) {
 			return;
 		}
+		hasTriedDownload.current = true;
 		dispatchDownloadEvent('download_started');
 		emitter.off(`downloadMedia${url}`, onDownloadEvent);
 		emitter.on(`downloadMedia${url}`, onDownloadEvent);
@@ -117,6 +119,7 @@ export const useMediaAutoDownload = ({
 	const download = async () => {
 		const mimeType = getFileProperty(currentFile, fileType, 'type');
 		const originalChecksum = file.hashes?.sha256;
+		hasTriedDownload.current = true;
 		try {
 			dispatchDownloadEvent('download_started');
 			const uri = await downloadMediaFile({
@@ -208,7 +211,7 @@ export const useMediaAutoDownload = ({
 	}, []);
 
 	const downloadAfterCacheCheck = async () => {
-		cacheCheck.current = cacheCheck.current.then(isCached => isCached || checkCache());
+		cacheCheck.current = cacheCheck.current.then(isCached => isCached || (!hasTriedDownload.current && checkCache()));
 		if (await cacheCheck.current) {
 			return;
 		}
