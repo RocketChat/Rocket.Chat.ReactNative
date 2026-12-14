@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 
 import { type IListContainerRef, type TListRef } from '~/views/RoomView/definitions';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
+import { getJumpPosition } from '../getJumpPosition';
 
 // Abort a jump whose target never re-observes within this window: release the anchor, drop to the Live
 // Tail, resolve the jump. Does not cancel an in-flight scroll — completion is reactive on re-observe.
@@ -10,11 +12,6 @@ const JUMP_SAFETY_TIMEOUT = 5000;
 const HIGHLIGHT_TIMEOUT = 5000;
 
 const MAX_JUMP_GROWTH_RETRIES = 5;
-
-const JUMP_SCROLL_POSITION = {
-	viewPosition: 0.5,
-	animated: false
-} as const;
 
 // A Jump to Message in flight: re-anchor the window, wait for the target to re-emit, scroll once.
 interface IPendingJump {
@@ -39,6 +36,7 @@ export const useScroll = ({
 	fetchMessages: () => Promise<void>;
 	tmid?: string;
 }) => {
+	const topInset = useContext(RoomTopInsetContext);
 	const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
 	const highlightTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const pendingJump = useRef<IPendingJump | null>(null);
@@ -118,7 +116,7 @@ export const useScroll = ({
 		if (!listRef.current) {
 			return;
 		}
-		const scroll = listRef.current.scrollToKey({ key: jump.messageId, ...JUMP_SCROLL_POSITION });
+		const scroll = listRef.current.scrollToKey({ key: jump.messageId, ...getJumpPosition(topInset), animated: false });
 		jumpScroll.current = scroll;
 		const clearIfLatest = () => {
 			if (jumpScroll.current === scroll) {

@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { type TListRef } from '~/views/RoomView/definitions';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 import { useScroll } from '../useScroll';
 
 type Row = { id: string };
@@ -50,6 +51,25 @@ describe('useScroll', () => {
 			jest.runOnlyPendingTimers();
 		});
 		jest.useRealTimers();
+	});
+
+	it('centers a cached target in the space below the native header and announcement', async () => {
+		const { listRef, scrollToKey } = makeListRef();
+		const { result } = renderHook(
+			() =>
+				useScroll({
+					listRef,
+					messages: [{ id: 'target' }] as TAnyMessageModel[],
+					highTs: null,
+					reseedWindowAt: jest.fn(),
+					fetchMessages: jest.fn()
+				}),
+			{ wrapper: ({ children }) => <RoomTopInsetContext.Provider value={117}>{children}</RoomTopInsetContext.Provider> }
+		);
+		await act(async () => {
+			await result.current.jumpToMessage('target');
+		});
+		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', animated: false, viewPosition: 0.5, viewOffset: 58.5 });
 	});
 
 	it('reports a jump scroll in flight until the list finishes it', async () => {

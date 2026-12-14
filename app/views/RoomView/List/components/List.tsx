@@ -4,12 +4,14 @@ import { AnimatedLegendList } from '@legendapp/list/reanimated';
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { RoomListAnchor } from '~modules/room-list-anchor';
 import NavBottomFAB from './NavBottomFAB';
 import { StatusBarScrollToTop } from './StatusBarScrollToTop';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { hasLiquidGlass } from '~/containers/GlassSurface';
 import { type IListProps } from '~/views/RoomView/definitions';
 import { SCROLL_LIMIT } from '../constants';
+import { getJumpPosition } from '../getJumpPosition';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
@@ -19,6 +21,7 @@ import { useDrawDistance } from '../hooks/useDrawDistance';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const getRowType = (_: unknown, index: number) => (index === 0 ? 'first' : 'message');
+const maintainLiveTail = { on: { dataChange: true, footerLayout: true, itemLayout: true, layout: false } } as const;
 const FIRST_DATE_BOTTOM = 32;
 const CACHED_HISTORY_ROW_HEIGHT = isIOS ? 80 : 56;
 const FIRST_OPEN_ROW_HEIGHT = 56;
@@ -28,7 +31,9 @@ const styles = StyleSheet.create({
 		flex: 1
 	},
 	contentContainer: {
-		paddingBottom: 10
+		paddingBottom: 10,
+		minHeight: 0,
+		flexGrow: 1
 	}
 });
 
@@ -74,7 +79,7 @@ const List = ({
 		onMomentumEnd,
 		onScroll: event => {
 			if (hasLiquidGlass) {
-				firstDateVisible.set(event.contentOffset.y + topInset <= FIRST_DATE_BOTTOM);
+				firstDateVisible.set(event.contentOffset.y <= FIRST_DATE_BOTTOM);
 			}
 			const distanceFromEnd = event.contentSize.height - event.layoutMeasurement.height - event.contentOffset.y;
 			const isPastLimit = distanceFromEnd > SCROLL_LIMIT;
@@ -92,48 +97,49 @@ const List = ({
 	return (
 		<View style={styles.list}>
 			{isIOS && data.length > 0 ? <StatusBarScrollToTop listRef={listRef} onDragStart={onDragStart} /> : null}
-			<AnimatedLegendList
-				accessibilityElementsHidden={isAutocompleteVisible}
-				importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
-				testID='room-view-messages'
-				scrollsToTop={false}
-				ref={listRef}
-				data={data}
-				dataKey={dataKey}
-				onLayout={onLayout}
-				onReady={onReady}
-				onLoad={widenAfterFirstPaint}
-				extraData={extraData}
-				renderItem={renderItem}
-				keyExtractor={item => item.id}
-				getItemType={isIOS ? getRowType : undefined}
-				style={styles.list}
-				contentContainerStyle={styles.contentContainer}
-				contentInset={{ top: topInset }}
-				scrollIndicatorInsets={{ top: topInset }}
-				contentInsetAdjustmentBehavior='never'
-				automaticallyAdjustsScrollIndicatorInsets={false}
-				alignItemsAtEnd
-				initialScrollAtEnd={!isAnchored}
-				initialScrollIndex={targetIndex >= 0 ? { index: targetIndex, viewPosition: 0.5 } : undefined}
-				showImmediately
-				recycleItems={false}
-				maintainScrollAtEnd={!isAnchored}
-				maintainVisibleContentPosition
-				onStartReached={onStartReached}
-				onStartReachedThreshold={0.5}
-				estimatedItemSize={estimatedItemSize}
-				drawDistance={drawDistance}
-				scrollEventThrottle={16}
-				onScroll={scrollHandler}
-				onScrollBeginDrag={beginDrag}
-				onScrollEndDrag={onScrollEndDrag}
-				onMomentumScrollBegin={onMomentumScrollBegin}
-				onMomentumScrollEnd={onMomentumScrollEnd}
-				keyboardShouldPersistTaps='handled'
-				keyboardDismissMode='interactive'
-				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
-			/>
+			<RoomListAnchor style={styles.list} enabled={!isAnchored}>
+				<AnimatedLegendList
+					accessibilityElementsHidden={isAutocompleteVisible}
+					importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
+					testID='room-view-messages'
+					scrollsToTop={false}
+					ref={listRef}
+					data={data}
+					dataKey={dataKey}
+					onLayout={isAnchored ? onLayout : undefined}
+					onReady={onReady}
+					onLoad={widenAfterFirstPaint}
+					extraData={extraData}
+					renderItem={renderItem}
+					keyExtractor={item => item.id}
+					getItemType={isIOS ? getRowType : undefined}
+					style={styles.list}
+					contentContainerStyle={[styles.contentContainer, { paddingTop: topInset }]}
+					scrollIndicatorInsets={{ top: topInset }}
+					contentInsetAdjustmentBehavior='never'
+					automaticallyAdjustsScrollIndicatorInsets={false}
+					alignItemsAtEnd
+					initialScrollAtEnd={!isAnchored}
+					initialScrollIndex={targetIndex >= 0 ? { index: targetIndex, ...getJumpPosition(topInset) } : undefined}
+					showImmediately
+					recycleItems={false}
+					maintainScrollAtEnd={isAnchored ? false : maintainLiveTail}
+					maintainVisibleContentPosition
+					onStartReached={onStartReached}
+					onStartReachedThreshold={0.5}
+					estimatedItemSize={estimatedItemSize}
+					drawDistance={drawDistance}
+					scrollEventThrottle={16}
+					onScroll={scrollHandler}
+					onScrollBeginDrag={beginDrag}
+					onScrollEndDrag={onScrollEndDrag}
+					onMomentumScrollBegin={onMomentumScrollBegin}
+					onMomentumScrollEnd={onMomentumScrollEnd}
+					keyboardShouldPersistTaps='handled'
+					keyboardDismissMode='interactive'
+					viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
+				/>
+			</RoomListAnchor>
 			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} topOffset={topInset} firstDateVisible={firstDateVisible} />
 			<NavBottomFAB visible={visible} onPress={jumpToBottom} />
 		</View>

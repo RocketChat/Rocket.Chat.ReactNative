@@ -1,43 +1,24 @@
 import { createContext, useContext, useEffect, useState, type ReactElement } from 'react';
 import { Keyboard } from 'react-native';
 import { KeyboardController, KeyboardEvents, useKeyboardHandler } from 'react-native-keyboard-controller';
-import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
+import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useDebouncedCallback } from 'use-debounce';
+
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 
 interface IEmojiKeyboardProvider {
 	children: ReactElement | null;
 }
 
-interface IEmojiKeyboardContextProps {
-	showEmojiPickerSharedValue: SharedValue<boolean>;
-	showEmojiSearchbarSharedValue: SharedValue<boolean>;
-}
-
-const EmojiKeyboardContext = createContext<IEmojiKeyboardContextProps>({
-	showEmojiPickerSharedValue: { value: false } as SharedValue<boolean>,
-	showEmojiSearchbarSharedValue: { value: false } as SharedValue<boolean>
-});
-
 const MAX_ACCESSORY_BAR_HEIGHT = 120;
 const EMOJI_KEYBOARD_FIXED_HEIGHT = 250;
+const KEYBOARD_OPEN_TIMEOUT = 750;
 
-export const EmojiKeyboardProvider = ({ children }: IEmojiKeyboardProvider) => {
+const useEmojiKeyboardState = () => {
 	const showEmojiPickerSharedValue = useSharedValue(false);
 	const showEmojiSearchbarSharedValue = useSharedValue(false);
-
-	useKeyboardHandler(
-		{
-			onStart: e => {
-				'worklet';
-
-				if (e.height > MAX_ACCESSORY_BAR_HEIGHT && !showEmojiSearchbarSharedValue.get()) {
-					showEmojiPickerSharedValue.set(false);
-				}
-			}
-		},
-		[]
-	);
 
 	useEffect(() => {
 		const subscription = KeyboardEvents.addListener('keyboardDidShow', function dismissKeyboardThatOutranPicker(e) {
@@ -48,78 +29,82 @@ export const EmojiKeyboardProvider = ({ children }: IEmojiKeyboardProvider) => {
 		return () => subscription.remove();
 	}, [showEmojiPickerSharedValue, showEmojiSearchbarSharedValue]);
 
-	return (
-		<EmojiKeyboardContext.Provider value={{ showEmojiPickerSharedValue, showEmojiSearchbarSharedValue }}>
-			{children}
-		</EmojiKeyboardContext.Provider>
-	);
-};
-
-const useKeyboardAnimation = () => {
-	const height = useSharedValue(0);
-
-	useKeyboardHandler(
-		{
-			onStart: e => {
-				'worklet';
-
-				if (e.duration === 0) {
-					return;
-				}
-				height.set(e.height);
-			},
-			onInteractive: e => {
-				'worklet';
-
-				height.set(e.height);
-			},
-			onEnd: e => {
-				'worklet';
-
-				height.set(Math.max(e.height, 0));
-			}
-		},
-		[]
-	);
-
-	return { height };
-};
-
-export const useEmojiKeyboard = () => {
-	const { showEmojiPickerSharedValue, showEmojiSearchbarSharedValue } = useContext(EmojiKeyboardContext);
 	const [showEmojiKeyboard, setShowEmojiKeyboard] = useState(false);
 	const [showEmojiSearchbar, setShowEmojiSearchbar] = useState(false);
 
 	const { bottom } = useSafeAreaInsets();
-	const { height } = useKeyboardAnimation();
+	const height = useSharedValue(0);
 	const keyboardHeight = useSharedValue(bottom);
 	const previousHeight = useSharedValue(bottom);
 
 	const updateHeight = (force: boolean = false) => {
 		'worklet';
 
-		if (
-			!force &&
-			(showEmojiPickerSharedValue.get() === true || showEmojiSearchbarSharedValue.get() === true) &&
-			previousHeight.get() !== EMOJI_KEYBOARD_FIXED_HEIGHT
-		) {
+		if (!force && (showEmojiPickerSharedValue.get() || showEmojiSearchbarSharedValue.get())) {
+			if (previousHeight.get() === EMOJI_KEYBOARD_FIXED_HEIGHT) {
+				keyboardHeight.set(Math.max(EMOJI_KEYBOARD_FIXED_HEIGHT, height.get()));
+			}
 			return;
 		}
-		// When keyboard is closed, add bottom safe area inset to ensure content is visible above
-		// navigation bars/home indicator. When keyboard is open, keyboard height already covers it.
-		const notch = height.get() === 0 ? bottom : 0;
-		keyboardHeight.set(height.get() + notch);
-		if (!showEmojiSearchbarSharedValue.get()) {
-			previousHeight.set(keyboardHeight.get());
-		}
+		keyboardHeight.set(Math.max(bottom, height.get()));
+		previousHeight.set(keyboardHeight.get());
 	};
 
+	useKeyboardHandler(
+		{
+			onStart: e => {
+				'worklet';
+
+				if (e.height > MAX_ACCESSORY_BAR_HEIGHT && !showEmojiSearchbarSharedValue.get()) {
+					showEmojiPickerSharedValue.set(false);
+				}
+				if (isIOS && e.duration > 0) {
+					height.set(Math.max(e.height, 0));
+				}
+			},
+			onMove: e => {
+				'worklet';
+
+				if (isIOS) {
+					return;
+				}
+				const replacingPicker = height.get() === 0 && keyboardHeight.get() >= MAX_ACCESSORY_BAR_HEIGHT;
+				if (replacingPicker && e.height < keyboardHeight.get()) {
+					return;
+				}
+				height.set(Math.max(e.height, 0));
+			},
+			onInteractive: e => {
+				'worklet';
+
+				height.set(Math.max(e.height, 0));
+			},
+			onEnd: e => {
+				'worklet';
+
+				height.set(Math.max(e.height, 0));
+				if (e.height <= 0) {
+					updateHeight();
+				}
+			}
+		},
+		[bottom]
+	);
+
+	const releasePickerWithoutKeyboard = useDebouncedCallback(() => {
+		if (!showEmojiPickerSharedValue.get() && height.get() < MAX_ACCESSORY_BAR_HEIGHT) {
+			updateHeight();
+		}
+	}, KEYBOARD_OPEN_TIMEOUT);
+
 	const openEmojiKeyboard = () => {
+		releasePickerWithoutKeyboard.cancel();
 		showEmojiPickerSharedValue.set(true);
 	};
 
 	const closeEmojiKeyboard = () => {
 		showEmojiPickerSharedValue.set(false);
+		releasePickerWithoutKeyboard();
 	};
 
 	const openEmojiSearchbar = () => {
@@ -132,9 +117,10 @@ export const useEmojiKeyboard = () => {
 	};
 
 	const resetKeyboard = () => {
+		releasePickerWithoutKeyboard.cancel();
 		showEmojiSearchbarSharedValue.set(false);
 		updateHeight(true);
-		closeEmojiKeyboard();
+		showEmojiPickerSharedValue.set(false);
 	};
 
 	const applyFixedPickerHeight = () => {
@@ -170,8 +156,6 @@ export const useEmojiKeyboard = () => {
 			}
 			if (currentValue === true) {
 				applyFixedPickerHeight();
-			} else if (previousHeight.value === EMOJI_KEYBOARD_FIXED_HEIGHT) {
-				updateHeight();
 			}
 			scheduleOnRN(setShowEmojiKeyboard, currentValue);
 		},
@@ -195,17 +179,30 @@ export const useEmojiKeyboard = () => {
 	);
 
 	return {
-		// State values
 		showEmojiPickerSharedValue,
 		showEmojiKeyboard,
 		showEmojiSearchbarSharedValue,
 		showEmojiSearchbar,
 		keyboardHeight,
-		// Functions
 		openEmojiKeyboard,
 		closeEmojiKeyboard,
 		openEmojiSearchbar,
 		backToEmojiPicker,
 		resetKeyboard
 	};
+};
+
+const EmojiKeyboardContext = createContext<ReturnType<typeof useEmojiKeyboardState> | null>(null);
+
+export const EmojiKeyboardProvider = ({ children }: IEmojiKeyboardProvider) => {
+	const keyboard = useEmojiKeyboardState();
+	return <EmojiKeyboardContext.Provider value={keyboard}>{children}</EmojiKeyboardContext.Provider>;
+};
+
+export const useEmojiKeyboard = () => {
+	const keyboard = useContext(EmojiKeyboardContext);
+	if (!keyboard) {
+		throw new Error('useEmojiKeyboard must be used within an EmojiKeyboardProvider');
+	}
+	return keyboard;
 };

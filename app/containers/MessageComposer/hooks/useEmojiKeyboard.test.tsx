@@ -355,18 +355,4 @@ describe('useEmojiKeyboard', () => {
 			expect(keyboardHeight.value).toBe(250);
 		});
 	});
-
-	describe('Context without provider', () => {
-		test('should work when used without EmojiKeyboardProvider', () => {
-			const { result } = renderHook(() => useEmojiKeyboard());
-
-			// Should still provide all expected functions and values
-			expect(result.current.showEmojiPickerSharedValue).toBeDefined();
-			expect(result.current.showEmojiSearchbarSharedValue).toBeDefined();
-			expect(result.current.showEmojiKeyboard).toBe(false);
-			expect(result.current.showEmojiSearchbar).toBe(false);
-			expect(result.current.keyboardHeight).toBeDefined();
-			expect(typeof result.current.resetKeyboard).toBe('function');
-		});
-	});
 });

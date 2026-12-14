@@ -2,18 +2,23 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
 import { type TListRef } from '../../definitions';
+import { RoomTopInsetContext } from '../../stores/RoomTopInsetContext';
 import { StatusBarScrollToTop } from '../components/StatusBarScrollToTop';
 
 const mockIsFocused = jest.fn(() => true);
 jest.mock('@react-navigation/native', () => ({ useIsFocused: () => mockIsFocused() }));
 
-const setup = () => {
+const setup = (topInset = 0) => {
 	const getState = jest.fn(() => ({ isAtStart: false, startBuffered: 240 }));
 	const scrollToIndex = jest.fn();
 	const cancelScroll = jest.fn();
 	const onDragStart = jest.fn();
 	const listRef = { current: { getState, scrollToIndex, cancelScroll } } as unknown as TListRef;
-	render(<StatusBarScrollToTop listRef={listRef} onDragStart={onDragStart} />);
+	render(
+		<RoomTopInsetContext.Provider value={topInset}>
+			<StatusBarScrollToTop listRef={listRef} onDragStart={onDragStart} />
+		</RoomTopInsetContext.Provider>
+	);
 	const responder = screen.UNSAFE_getByType(ScrollView);
 	const moveTo = (y: number) => fireEvent.scroll(responder, { nativeEvent: { contentOffset: { x: 0, y } } });
 	return { getState, scrollToIndex, cancelScroll, onDragStart, responder, moveTo };
@@ -44,6 +49,13 @@ it('leaves a list already at the top in place', () => {
 	moveTo(12);
 	moveTo(0);
 	expect(scrollToIndex).not.toHaveBeenCalled();
+});
+
+it('keeps the first message below the native header and announcement when jumping to the top', () => {
+	const { scrollToIndex, moveTo } = setup(117);
+	moveTo(12);
+	moveTo(0);
+	expect(scrollToIndex).toHaveBeenCalledWith({ index: 0, animated: false, viewOffset: 117 });
 });
 
 it('does not claim status bar taps when the room is behind another screen', () => {

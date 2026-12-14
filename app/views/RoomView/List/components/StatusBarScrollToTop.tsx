@@ -1,8 +1,9 @@
-import { type ComponentRef, useRef } from 'react';
+import { type ComponentRef, useContext, useRef } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import { type TListRef } from '~/views/RoomView/definitions';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const RESPONDER_HEIGHT = 4;
 const RESTING_OFFSET = 12;
@@ -15,6 +16,7 @@ const styles = StyleSheet.create({
 export const StatusBarScrollToTop = ({ listRef, onDragStart }: { listRef: TListRef; onDragStart: () => void }) => {
 	const responder = useRef<ComponentRef<typeof ScrollView>>(null);
 	const focused = useIsFocused();
+	const topInset = useContext(RoomTopInsetContext);
 	const armed = useRef(false);
 	const reset = () => responder.current?.scrollTo({ y: RESTING_OFFSET, animated: false });
 	const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -32,7 +34,7 @@ export const StatusBarScrollToTop = ({ listRef, onDragStart }: { listRef: TListR
 		}
 		onDragStart();
 		list.cancelScroll();
-		list.scrollToIndex({ index: 0, animated: list.getState().startBuffered === 0 });
+		list.scrollToIndex({ index: 0, animated: list.getState().startBuffered === 0, ...(topInset && { viewOffset: topInset }) });
 	};
 
 	return (
