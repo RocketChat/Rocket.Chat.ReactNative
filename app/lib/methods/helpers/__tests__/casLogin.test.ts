@@ -142,6 +142,8 @@ describe('isCallbackForAttempt', () => {
 		'https://server.example/_cas/otherToken',
 		`https://server.example/_cas/${ssoToken}/x`,
 		`https://server.example/_cas/x${ssoToken}`,
+		`https://server.example/foo/${ssoToken}`,
+		`https://server.example/x_cas/${ssoToken}`,
 		'https://server.example/login',
 		'not a url'
 	])('rejects %p', href => {
