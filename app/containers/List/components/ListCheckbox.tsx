@@ -1,9 +1,9 @@
 import { type ReactElement } from 'react';
+import { Switch } from 'react-native';
 
 import { useTheme } from '~/theme';
 import ListIcon from './ListIcon';
 import { useIsNativeList } from '../native/context';
-import NativeListToggle from '../native/components/Toggle';
 
 export interface IListCheckbox {
 	value: boolean;
@@ -16,7 +16,7 @@ const ListCheckbox = ({ value, onValueChange, testID }: IListCheckbox): ReactEle
 	const isNativeList = useIsNativeList();
 
 	if (isNativeList) {
-		return <NativeListToggle value={value} onValueChange={onValueChange} testID={testID} tintColor={colors.strokeHighlight} />;
+		return <Switch value={value} onValueChange={onValueChange} testID={testID} trackColor={{ true: colors.strokeHighlight }} />;
 	}
 
 	return <ListIcon name={value ? 'checkbox-checked' : 'checkbox-unchecked'} color={value ? colors.strokeHighlight : ''} />;

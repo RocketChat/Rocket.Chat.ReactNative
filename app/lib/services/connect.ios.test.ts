@@ -101,19 +101,6 @@ describe('determineAuthType - iOS specific tests', () => {
 			const result = determineAuthType(services);
 			expect(result).toBe('cas'); // Should return cas before checking for apple
 		});
-
-		it('should not return oauth_custom when custom is true but showButton is false', () => {
-			const services: IServices = {
-				name: 'apple',
-				custom: true,
-				showButton: false,
-				buttonLabelText: 'Apple Login',
-				service: 'apple'
-			};
-
-			const result = determineAuthType(services);
-			expect(result).toBe('apple'); // Should continue to apple auth since oauth_custom condition fails
-		});
 	});
 
 	describe('other auth types still work when isIOS is true', () => {

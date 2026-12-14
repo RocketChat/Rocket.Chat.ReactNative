@@ -1,0 +1,283 @@
+jest.mock('expo-file-system/legacy', () => ({
+	getInfoAsync: jest.fn(),
+	moveAsync: jest.fn()
+}));
+
+jest.mock('expo-video-thumbnails', () => ({
+	getThumbnailAsync: jest.fn()
+}));
+
+jest.mock('../helpers/log', () => jest.fn());
+
+let mockGetInfoAsync: jest.Mock;
+let mockMoveAsync: jest.Mock;
+let mockGetThumbnailAsync: jest.Mock;
+
+const VIDEO_A = 'file:///documents/server/messageA/video.mp4';
+const VIDEO_B = 'file:///documents/server/messageB/video.mp4';
+const VIDEO_C = 'file:///documents/server/messageC/video.mp4';
+
+let videoThumbnail: typeof import('../videoThumbnail');
+
+const deferred = <T>() => {
+	let resolve!: (value: T) => void;
+	let reject!: (error: unknown) => void;
+	const promise = new Promise<T>((onResolve, onReject) => {
+		resolve = onResolve;
+		reject = onReject;
+	});
+	return { promise, resolve, reject };
+};
+
+const loadThumbnail = async (videoUri: string) => {
+	await videoThumbnail.loadVideoThumbnail(videoUri);
+	return videoThumbnail.getCachedVideoThumbnail(videoUri);
+};
+
+describe('videoThumbnail', () => {
+	beforeEach(() => {
+		jest.resetModules();
+		mockGetInfoAsync = require('expo-file-system/legacy').getInfoAsync;
+		mockMoveAsync = require('expo-file-system/legacy').moveAsync;
+		mockGetThumbnailAsync = require('expo-video-thumbnails').getThumbnailAsync;
+		videoThumbnail = require('../videoThumbnail');
+		mockGetInfoAsync.mockResolvedValue({ exists: false });
+		mockMoveAsync.mockResolvedValue(undefined);
+		mockGetThumbnailAsync.mockImplementation(() => Promise.resolve({ uri: 'file:///cache/frame.jpg' }));
+	});
+
+	it('reuses the thumbnail on disk without extracting a frame', async () => {
+		mockGetInfoAsync.mockResolvedValue({ exists: true });
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+		expect(mockGetThumbnailAsync).not.toHaveBeenCalled();
+	});
+
+	it('extracts once from the local file and moves the frame to the cache path', async () => {
+		const { getCachedVideoThumbnail } = videoThumbnail;
+
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledWith(VIDEO_A, expect.objectContaining({ time: 0 }));
+		expect(mockMoveAsync).toHaveBeenCalledWith({ from: expect.any(String), to: `${VIDEO_A}.thumbnail.jpg` });
+		expect(getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+	});
+
+	it('checks the disk and extracts once for concurrent and later callers', async () => {
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		const first = loadVideoThumbnail(VIDEO_A);
+		const second = loadVideoThumbnail(VIDEO_A);
+		await Promise.all([first, second]);
+		await loadVideoThumbnail(VIDEO_A);
+
+		expect(mockGetInfoAsync).toHaveBeenCalledTimes(2);
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
+	});
+
+	it('extracts one video at a time', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		const first = loadVideoThumbnail(VIDEO_A);
+		const second = loadVideoThumbnail(VIDEO_B);
+		await new Promise(process.nextTick);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
+
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, second]);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(2);
+		expect(mockGetThumbnailAsync).toHaveBeenLastCalledWith(VIDEO_B, expect.anything());
+	});
+
+	it('extracts the most recently requested video next', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		const first = loadVideoThumbnail(VIDEO_A);
+		await new Promise(setImmediate);
+		const older = loadVideoThumbnail(VIDEO_B);
+		await new Promise(setImmediate);
+		const newer = loadVideoThumbnail(VIDEO_C);
+		await new Promise(setImmediate);
+
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, older, newer]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_C, VIDEO_B]);
+	});
+
+	it('extracts a video whose message is on screen before newer requests whose messages are not', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+		const isOffScreen = () => false;
+
+		const first = loadVideoThumbnail(VIDEO_A, isOffScreen);
+		await new Promise(setImmediate);
+		const onScreen = loadVideoThumbnail(VIDEO_B, () => true);
+		await new Promise(setImmediate);
+		const newerOffScreen = loadVideoThumbnail(VIDEO_C, isOffScreen);
+		await new Promise(setImmediate);
+
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, onScreen, newerOffScreen]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_B, VIDEO_C]);
+	});
+
+	it('checks whether a message is on screen when its extraction is picked, not when it is requested', async () => {
+		const firstExtraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(firstExtraction.promise);
+		const { loadVideoThumbnail } = videoThumbnail;
+		let isBOnScreen = false;
+
+		const first = loadVideoThumbnail(VIDEO_A);
+		await new Promise(setImmediate);
+		const scrolledIntoView = loadVideoThumbnail(VIDEO_B, () => isBOnScreen);
+		await new Promise(setImmediate);
+		const newer = loadVideoThumbnail(VIDEO_C);
+		await new Promise(setImmediate);
+
+		isBOnScreen = true;
+		firstExtraction.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([first, scrolledIntoView, newer]);
+
+		expect(mockGetThumbnailAsync.mock.calls.map(([videoUri]) => videoUri)).toEqual([VIDEO_A, VIDEO_B, VIDEO_C]);
+	});
+
+	it('shows no thumbnail after a failure, does not retry while the video is unchanged, and keeps the queue going', async () => {
+		mockGetThumbnailAsync.mockRejectedValueOnce(new Error('unsupported'));
+		const { getCachedVideoThumbnail } = videoThumbnail;
+
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		await expect(loadThumbnail(VIDEO_B)).resolves.toBe(`${VIDEO_B}.thumbnail.jpg`);
+
+		expect(getCachedVideoThumbnail(VIDEO_A)).toBeNull();
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it('retries a failed video once its file has grown, as when a partial download completes', async () => {
+		const videoSize = { current: 100 };
+		mockGetInfoAsync.mockImplementation((uri: string) =>
+			Promise.resolve(uri === VIDEO_A ? { exists: true, size: videoSize.current } : { exists: false })
+		);
+		mockGetThumbnailAsync.mockRejectedValueOnce(new Error('truncated'));
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		videoSize.current = 500;
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it('retries a video whose download finished while the extraction of its partial file failed', async () => {
+		const videoSize = { current: 100 };
+		mockGetInfoAsync.mockImplementation((uri: string) =>
+			Promise.resolve(uri === VIDEO_A ? { exists: true, size: videoSize.current } : { exists: false })
+		);
+		mockGetThumbnailAsync.mockImplementationOnce(() => {
+			videoSize.current = 500;
+			return Promise.reject(new Error('truncated'));
+		});
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+	});
+
+	it('does not extract a video again when its download finished while it waited for the extraction queue', async () => {
+		const videoSize = { current: 100 };
+		mockGetInfoAsync.mockImplementation((uri: string) =>
+			Promise.resolve(uri === VIDEO_A ? { exists: true, size: videoSize.current } : { exists: false })
+		);
+		const extractionAhead = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockImplementation((uri: string) =>
+			uri === VIDEO_B ? extractionAhead.promise : Promise.reject(new Error('unsupported'))
+		);
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		const requestAhead = loadVideoThumbnail(VIDEO_B);
+		const request = loadVideoThumbnail(VIDEO_A);
+		await new Promise(setImmediate);
+		videoSize.current = 500;
+		extractionAhead.resolve({ uri: 'file:///cache/b.jpg' });
+		await Promise.all([requestAhead, request]);
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+
+		expect(mockGetThumbnailAsync.mock.calls.filter(([uri]) => uri === VIDEO_A)).toHaveLength(1);
+	});
+
+	it('retries a failed video decrypted in place to the same size', async () => {
+		const videoVersion = { size: 100, modificationTime: 1 };
+		mockGetInfoAsync.mockImplementation((uri: string) =>
+			Promise.resolve(uri === VIDEO_A ? { exists: true, ...videoVersion } : { exists: false })
+		);
+		mockGetThumbnailAsync.mockRejectedValueOnce(new Error('encrypted'));
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBeNull();
+		videoVersion.modificationTime = 2;
+		await expect(loadThumbnail(VIDEO_A)).resolves.toBe(`${VIDEO_A}.thumbnail.jpg`);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(2);
+	});
+
+	it('does not extract an unchanged video again when reading its size fails', async () => {
+		mockGetInfoAsync.mockImplementation((uri: string) =>
+			Promise.resolve(uri === VIDEO_A ? { exists: true, size: 100 } : { exists: false })
+		);
+		mockGetThumbnailAsync.mockRejectedValueOnce(new Error('unsupported'));
+		const { loadVideoThumbnail } = videoThumbnail;
+
+		await loadVideoThumbnail(VIDEO_A);
+		mockGetInfoAsync.mockRejectedValueOnce(new Error('io'));
+		await loadVideoThumbnail(VIDEO_A);
+		await loadVideoThumbnail(VIDEO_A);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
+	});
+
+	it('forgets thumbnails on reset and drops results of requests started before it', async () => {
+		const { loadVideoThumbnail, getCachedVideoThumbnail, resetVideoThumbnails } = videoThumbnail;
+		await loadVideoThumbnail(VIDEO_B);
+		const extraction = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(extraction.promise);
+		const staleRequest = loadVideoThumbnail(VIDEO_A);
+		await new Promise(process.nextTick);
+		resetVideoThumbnails();
+		extraction.resolve({ uri: 'file:///cache/a.jpg' });
+
+		await staleRequest;
+		expect(getCachedVideoThumbnail(VIDEO_A)).toBeNull();
+		expect(getCachedVideoThumbnail(VIDEO_B)).toBeNull();
+	});
+
+	it('skips extractions queued before a reset', async () => {
+		const { loadVideoThumbnail, resetVideoThumbnails } = videoThumbnail;
+		const extractionAhead = deferred<{ uri: string }>();
+		mockGetThumbnailAsync.mockReturnValueOnce(extractionAhead.promise);
+		const requestAhead = loadVideoThumbnail(VIDEO_A);
+		const queuedRequest = loadVideoThumbnail(VIDEO_B);
+		await new Promise(setImmediate);
+		resetVideoThumbnails();
+		extractionAhead.resolve({ uri: 'file:///cache/a.jpg' });
+		await Promise.all([requestAhead, queuedRequest]);
+
+		expect(mockGetThumbnailAsync).toHaveBeenCalledTimes(1);
+		await expect(loadThumbnail(VIDEO_B)).resolves.toBe(`${VIDEO_B}.thumbnail.jpg`);
+	});
+
+	it('notifies subscribers when a thumbnail settles', async () => {
+		const { loadVideoThumbnail, subscribeToVideoThumbnails } = videoThumbnail;
+		const listener = jest.fn();
+		const unsubscribe = subscribeToVideoThumbnails(listener);
+
+		await loadVideoThumbnail(VIDEO_A);
+		unsubscribe();
+		await loadVideoThumbnail(VIDEO_B);
+
+		expect(listener).toHaveBeenCalledTimes(1);
+	});
+});

@@ -1,6 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
+import { ScrollView, StyleSheet } from 'react-native';
+import { type IKeyboardState, useKeyboardState } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ModalBlockView from '../ModalBlockView';
 import { ModalActions } from '~/containers/UIKit/interfaces';
@@ -35,7 +38,7 @@ jest.mock('~/lib/apps/actions', () => ({
 	triggerSubmitView: jest.fn()
 }));
 
-const modalData = (triggerId: string) => ({
+const modalData = (triggerId: string, blocks: object[] = []) => ({
 	appId: 'app-id',
 	viewId: 'view-id',
 	triggerId,
@@ -44,7 +47,7 @@ const modalData = (triggerId: string) => ({
 		title: { type: 'plain_text', text: 'Title' },
 		close: { type: 'plain_text', text: 'Cancel' },
 		submit: { type: 'plain_text', text: 'Submit' },
-		blocks: []
+		blocks
 	}
 });
 
@@ -73,18 +76,51 @@ describe('ModalBlockView', () => {
 		expect(navigation.replace).toHaveBeenCalledWith('ModalBlockView', { data: reopened });
 	});
 
-	describe('closing', () => {
-		const renderHeader = (navigation: TNavigation) => {
-			render(renderModal(modalData('trigger-1'), navigation));
-			const { headerLeft, headerRight } = navigation.setOptions.mock.calls[0][0];
-			render(
-				<>
-					{headerLeft()}
-					{headerRight()}
-				</>
-			);
-		};
+	const renderHeader = (navigation: TNavigation, data = modalData('trigger-1')) => {
+		render(renderModal(data, navigation));
+		const { headerLeft, headerRight } = navigation.setOptions.mock.calls[0][0];
+		render(
+			<>
+				{headerLeft()}
+				{headerRight()}
+			</>
+		);
+	};
 
+	it('submits the initialOption of radio_button and static_select fields untouched by the user', async () => {
+		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+		const option = (value: string) => ({ text: { type: 'plain_text', text: value }, value });
+		const input = (blockId: string, element: object) => ({
+			type: 'input',
+			blockId,
+			label: { type: 'plain_text', text: blockId },
+			element
+		});
+		renderHeader(
+			mockNavigation(),
+			modalData('trigger-1', [
+				input('radio-block', {
+					type: 'radio_button',
+					actionId: 'radio',
+					options: [option('a'), option('b')],
+					initialOption: option('b')
+				}),
+				input('select-block', { type: 'static_select', actionId: 'select', options: [option('c')], initialOption: option('c') }),
+				input('empty-block', { type: 'radio_button', actionId: 'empty', options: [option('')], initialOption: option('') }),
+				input('none-block', { type: 'radio_button', actionId: 'none', options: [option('d')] })
+			])
+		);
+
+		await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+		expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({
+			'radio-block': { radio: 'b' },
+			'select-block': { select: 'c' },
+			'empty-block': { empty: '' }
+		});
+	});
+
+	describe('closing', () => {
 		it('closes once the app accepts the submit', async () => {
 			jest.mocked(triggerSubmitView).mockResolvedValueOnce(true);
 			const navigation = mockNavigation();
@@ -168,6 +204,41 @@ describe('ModalBlockView', () => {
 			await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('bottom inset', () => {
+		const defaultInsets = jest.mocked(useSafeAreaInsets).getMockImplementation();
+		const defaultKeyboardState = jest.mocked(useKeyboardState).getMockImplementation();
+
+		afterEach(() => {
+			jest.mocked(useSafeAreaInsets).mockImplementation(defaultInsets);
+			jest.mocked(useKeyboardState).mockImplementation(defaultKeyboardState);
+		});
+
+		const contentPaddingBottom = (isKeyboardVisible: boolean) => {
+			jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, right: 0, bottom: 34, left: 0 });
+			jest.mocked(useKeyboardState).mockImplementation((selector?: (state: IKeyboardState) => unknown) =>
+				selector?.({
+					isVisible: isKeyboardVisible,
+					height: 0,
+					duration: 0,
+					timestamp: 0,
+					target: -1,
+					type: 'default',
+					appearance: 'light'
+				})
+			);
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			return StyleSheet.flatten(screen.UNSAFE_getByType(ScrollView).props.contentContainerStyle).paddingBottom;
+		};
+
+		it('keeps the content above the home indicator while the keyboard is hidden', () => {
+			expect(contentPaddingBottom(false)).toBe(16 + 34);
+		});
+
+		it('drops the home indicator inset while the keyboard is open', () => {
+			expect(contentPaddingBottom(true)).toBe(16);
 		});
 	});
 });

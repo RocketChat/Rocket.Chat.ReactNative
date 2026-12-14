@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react';
-import { ActivityIndicator, ImageBackground, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
@@ -35,7 +35,7 @@ const BackgroundContainer = ({ text, loading }: IBackgroundContainer): ReactElem
 	const { theme } = useTheme();
 	return (
 		<View style={styles.container}>
-			<ImageBackground source={{ uri: `message_empty_${theme}` }} style={styles.image} />
+			<Image source={{ uri: `message_empty_${theme}` }} style={styles.image} accessibilityIgnoresInvertColors />
 			<ScrollView contentContainerStyle={styles.container} contentInsetAdjustmentBehavior='automatic'>
 				{text && !loading ? <Text style={[styles.text, { color: themes[theme].fontHint }]}>{text}</Text> : null}
 				{/* @ts-ignore */}
