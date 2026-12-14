@@ -16,7 +16,7 @@ export const useDrawDistance = (onScrollBeginDrag: () => void) => {
 	const widen = useCallback(() => setDrawDistance(DRAW_DISTANCE), []);
 	const widenAfterFirstPaint = useCallback(() => {
 		loaded.current = true;
-		if (!waitingForTransition.current) {
+		if (isIOS && !waitingForTransition.current) {
 			widen();
 		}
 	}, [widen]);
@@ -45,7 +45,7 @@ export const useDrawDistance = (onScrollBeginDrag: () => void) => {
 
 	const beginDrag = useCallback(() => {
 		onScrollBeginDrag();
-		if (isIOS && drawDistance === FIRST_PAINT_DRAW_DISTANCE) {
+		if (drawDistance === FIRST_PAINT_DRAW_DISTANCE) {
 			widen();
 		}
 	}, [drawDistance, onScrollBeginDrag, widen]);

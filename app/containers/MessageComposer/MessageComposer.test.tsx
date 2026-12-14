@@ -1,6 +1,7 @@
 import { useEffect, type ReactElement, type RefObject } from 'react';
 import { act, render, renderHook, screen, fireEvent, waitFor, userEvent } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
+import { makeMutable } from 'react-native-reanimated';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync, useAudioRecorder, PermissionStatus } from 'expo-audio';
 
 import { MessageComposerContainer } from './MessageComposerContainer';
@@ -204,6 +205,7 @@ const mockEmojiKeyboard = (overrides: Partial<ReturnType<typeof EmojiKeyboardHoo
 		backToEmojiPicker: jest.fn(),
 		resetKeyboard: jest.fn(),
 		keyboardHeight: keyboardHeightSharedValue,
+		keyboardProgress: makeMutable(0),
 		...overrides
 	});
 

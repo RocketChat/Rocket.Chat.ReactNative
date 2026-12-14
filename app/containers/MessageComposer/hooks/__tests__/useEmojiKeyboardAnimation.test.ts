@@ -5,14 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmojiKeyboardProvider, useEmojiKeyboard } from '../useEmojiKeyboard';
 
-let mockIsIOS = false;
-
-jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
-	get isIOS() {
-		return mockIsIOS;
-	}
-}));
-
 const renderKeyboard = () => {
 	const handlers = jest.spyOn(KeyboardController, 'useKeyboardHandler');
 	jest.mocked(useSafeAreaInsets).mockReturnValue({ bottom: 34, left: 0, right: 0, top: 0 });
@@ -46,33 +38,33 @@ const renderKeyboard = () => {
 };
 
 afterEach(() => {
-	mockIsIOS = false;
 	jest.useRealTimers();
 	jest.restoreAllMocks();
 	jest.clearAllMocks();
 });
 
-test('uses the iOS animation target and follows interactive changes without replaying movement frames', () => {
-	mockIsIOS = true;
+test('settles zero-duration changes and reverses interactive dismissal without jumping to the target', () => {
 	const { frame } = renderKeyboard();
-	expect(frame('onStart', 336)).toBe(336);
-	expect(frame('onMove', 150)).toBe(336);
 	expect(frame('onEnd', 336)).toBe(336);
 	expect(frame('onStart', 0, 0)).toBe(336);
 	expect(frame('onInteractive', 180)).toBe(180);
-	expect(frame('onStart', 336)).toBe(336);
-	expect(frame('onStart', 0)).toBe(34);
-	expect(frame('onMove', 200)).toBe(34);
+	expect(frame('onStart', 336)).toBe(180);
+	expect(frame('onMove', 200)).toBe(200);
+	expect(frame('onEnd', 336)).toBe(336);
+	expect(frame('onStart', 0)).toBe(336);
+	expect(frame('onMove', 200)).toBe(200);
 	expect(frame('onEnd', 0)).toBe(34);
 	expect(frame('onStart', 300, 0)).toBe(34);
 	expect(frame('onEnd', 300, 0)).toBe(300);
 });
 
-test('tracks Android native frames without jumping to the destination or below the safe area', () => {
-	const { frame } = renderKeyboard();
+test('tracks native frames without jumping to the destination or below the safe area', () => {
+	const { frame, keyboard } = renderKeyboard();
 	expect(frame('onStart', 336)).toBe(34);
+	expect(keyboard.keyboardProgress.get()).toBe(0);
 	expect(frame('onMove', 12)).toBe(34);
 	expect(frame('onMove', 160)).toBe(160);
+	expect(keyboard.keyboardProgress.get()).toBeCloseTo(160 / 336);
 	expect(frame('onEnd', 336)).toBe(336);
 	expect(frame('onStart', 0)).toBe(336);
 	expect(frame('onMove', 210)).toBe(210);

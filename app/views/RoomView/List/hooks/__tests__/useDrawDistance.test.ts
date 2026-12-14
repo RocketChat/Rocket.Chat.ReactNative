@@ -72,10 +72,20 @@ it('expands even when there is no transition event', () => {
 	expect(result.current.drawDistance).toBe(DRAW_DISTANCE);
 });
 
-it('still expands on first paint on Android without listening to navigation', () => {
+it('waits for the first drag on Android and forwards every drag to the resize handler', () => {
 	mockIsIOS = false;
-	const { result } = renderDrawDistance();
+	const { result, onScrollBeginDrag } = renderDrawDistance();
 	act(result.current.widenAfterFirstPaint);
-	expect(result.current.drawDistance).toBe(DRAW_DISTANCE);
+	act(() => {
+		jest.runOnlyPendingTimers();
+	});
+	expect(result.current.drawDistance).toBe(FIRST_PAINT_DRAW_DISTANCE);
 	expect(mockNavigation.addListener).not.toHaveBeenCalled();
+
+	act(result.current.beginDrag);
+	expect(result.current.drawDistance).toBe(DRAW_DISTANCE);
+	expect(onScrollBeginDrag).toHaveBeenCalledTimes(1);
+
+	act(result.current.beginDrag);
+	expect(onScrollBeginDrag).toHaveBeenCalledTimes(2);
 });

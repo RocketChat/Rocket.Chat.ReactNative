@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactElement } from 'react';
 import { Keyboard } from 'react-native';
-import { KeyboardController, KeyboardEvents, useKeyboardHandler } from 'react-native-keyboard-controller';
+import { KeyboardController, KeyboardEvents, type NativeEvent, useKeyboardHandler } from 'react-native-keyboard-controller';
 import { useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -36,6 +36,7 @@ const useEmojiKeyboardState = () => {
 	const height = useSharedValue(0);
 	const keyboardHeight = useSharedValue(bottom);
 	const previousHeight = useSharedValue(bottom);
+	const keyboardProgress = useSharedValue(!isIOS && KeyboardController.isVisible() ? 1 : 0);
 
 	const updateHeight = (force: boolean = false) => {
 		'worklet';
@@ -50,6 +51,26 @@ const useEmojiKeyboardState = () => {
 		previousHeight.set(keyboardHeight.get());
 	};
 
+	const applyFixedPickerHeight = () => {
+		'worklet';
+
+		if (keyboardHeight.get() < MAX_ACCESSORY_BAR_HEIGHT) {
+			keyboardHeight.set(EMOJI_KEYBOARD_FIXED_HEIGHT);
+			previousHeight.set(keyboardHeight.get());
+		}
+	};
+
+	const updateKeyboardFrame = ({ height: frameHeight, progress }: NativeEvent) => {
+		'worklet';
+
+		height.set(Math.max(frameHeight, 0));
+		updateHeight();
+		if (frameHeight < MAX_ACCESSORY_BAR_HEIGHT && showEmojiPickerSharedValue.get() && !showEmojiSearchbarSharedValue.get()) {
+			applyFixedPickerHeight();
+		}
+		keyboardProgress.set(progress);
+	};
+
 	useKeyboardHandler(
 		{
 			onStart: e => {
@@ -58,35 +79,18 @@ const useEmojiKeyboardState = () => {
 				if (e.height > MAX_ACCESSORY_BAR_HEIGHT && !showEmojiSearchbarSharedValue.get()) {
 					showEmojiPickerSharedValue.set(false);
 				}
-				if (isIOS && e.duration > 0) {
-					height.set(Math.max(e.height, 0));
-				}
 			},
 			onMove: e => {
 				'worklet';
 
-				if (isIOS) {
-					return;
-				}
 				const replacingPicker = height.get() === 0 && keyboardHeight.get() >= MAX_ACCESSORY_BAR_HEIGHT;
 				if (replacingPicker && e.height < keyboardHeight.get()) {
 					return;
 				}
-				height.set(Math.max(e.height, 0));
+				updateKeyboardFrame(e);
 			},
-			onInteractive: e => {
-				'worklet';
-
-				height.set(Math.max(e.height, 0));
-			},
-			onEnd: e => {
-				'worklet';
-
-				height.set(Math.max(e.height, 0));
-				if (e.height <= 0) {
-					updateHeight();
-				}
-			}
+			onInteractive: updateKeyboardFrame,
+			onEnd: updateKeyboardFrame
 		},
 		[bottom]
 	);
@@ -122,31 +126,6 @@ const useEmojiKeyboardState = () => {
 		updateHeight(true);
 		showEmojiPickerSharedValue.set(false);
 	};
-
-	const applyFixedPickerHeight = () => {
-		'worklet';
-
-		if (keyboardHeight.get() < MAX_ACCESSORY_BAR_HEIGHT) {
-			keyboardHeight.set(EMOJI_KEYBOARD_FIXED_HEIGHT);
-			previousHeight.set(keyboardHeight.get());
-		}
-	};
-
-	useAnimatedReaction(
-		() => height.value,
-		(currentValue, previousValue) => {
-			if (previousValue === null) {
-				return;
-			}
-			if (currentValue !== previousValue) {
-				updateHeight();
-			}
-			if (currentValue < MAX_ACCESSORY_BAR_HEIGHT && showEmojiPickerSharedValue.value && !showEmojiSearchbarSharedValue.value) {
-				applyFixedPickerHeight();
-			}
-		},
-		[height]
-	);
 
 	useAnimatedReaction(
 		() => showEmojiPickerSharedValue.value,
@@ -184,6 +163,7 @@ const useEmojiKeyboardState = () => {
 		showEmojiSearchbarSharedValue,
 		showEmojiSearchbar,
 		keyboardHeight,
+		keyboardProgress,
 		openEmojiKeyboard,
 		closeEmojiKeyboard,
 		openEmojiSearchbar,
