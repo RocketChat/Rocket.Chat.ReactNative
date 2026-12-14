@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
@@ -92,6 +92,8 @@ export const useMediaAutoDownload = ({
 		originalUrl
 	);
 	const isEncrypted = currentFile.e2e === 'pending';
+	const needsChecksum = isEncrypted || (!!file.encryption && currentFile.e2e !== 'done');
+	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
 
 	const resumeDownload = () => {
 		dispatchDownloadEvent('download_started');
@@ -146,7 +148,7 @@ export const useMediaAutoDownload = ({
 		if (!result?.exists) {
 			return false;
 		}
-		if (!isEncrypted) {
+		if (!needsChecksum) {
 			updateCurrentFile(result.uri);
 			return true;
 		}
@@ -173,8 +175,8 @@ export const useMediaAutoDownload = ({
 	useEffect(() => {
 		const handleCache = async () => {
 			if (url) {
-				const isCached = await checkCache();
-				if (isCached) {
+				cacheCheck.current = checkCache();
+				if (await cacheCheck.current) {
 					return;
 				}
 				if (isDownloadActive(url)) {
@@ -195,6 +197,17 @@ export const useMediaAutoDownload = ({
 		};
 	}, []);
 
+	const downloadAfterCacheCheck = async () => {
+		if (await cacheCheck.current) {
+			return;
+		}
+		if (isDownloadActive(url)) {
+			resumeDownload();
+			return;
+		}
+		await download();
+	};
+
 	const onPress = () => {
 		if (status === 'loading') {
 			cancelDownload(url);
@@ -202,7 +215,7 @@ export const useMediaAutoDownload = ({
 			return;
 		}
 		if (status === 'to-download') {
-			download();
+			downloadAfterCacheCheck();
 			return;
 		}
 		if (!showAttachment || !currentFile.title_link || isEncrypted) {

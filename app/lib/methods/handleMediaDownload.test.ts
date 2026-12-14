@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 
 import { downloadMediaFile, getFilePath, getFilename, matchDownloadUrl, persistMessage } from './handleMediaDownload';
 import { emitter } from './helpers/emitter';
+import { Encryption } from '../encryption';
 import database from '../database';
 import { getMessageById } from '../database/services/Message';
 import { getThreadById } from '../database/services/Thread';
@@ -40,6 +41,10 @@ jest.mock('../store/auxStore', () => ({
 	store: { getState: () => ({ server: { server: 'https://server.com' } }) }
 }));
 
+jest.mock('../encryption', () => ({
+	Encryption: { addFileToDecryptFileQueue: jest.fn() }
+}));
+
 jest.mock('expo-file-system/legacy', () => ({
 	...jest.requireActual('expo-file-system/legacy'),
 	createDownloadResumable: jest.fn()
@@ -48,20 +53,43 @@ jest.mock('expo-file-system/legacy', () => ({
 describe('downloadMediaFile', () => {
 	const downloadUrl = 'https://server.com/file-upload/abc/image.png';
 	const mockCreateDownloadResumable = FileSystem.createDownloadResumable as jest.Mock;
+	const listener = jest.fn();
+	let consoleError: jest.SpyInstance;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		emitter.on(`downloadMedia${downloadUrl}`, listener);
+		consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		emitter.off(`downloadMedia${downloadUrl}`, listener);
+		consoleError.mockRestore();
+	});
 
 	it.each([
 		['is cancelled', () => Promise.resolve(undefined)],
 		['fails', () => Promise.reject(new Error('network'))]
 	])('tells hooks waiting on the download when it %s', async (_name, downloadAsync) => {
 		mockCreateDownloadResumable.mockReturnValue({ downloadAsync });
-		const listener = jest.fn();
-		emitter.on(`downloadMedia${downloadUrl}`, listener);
-		jest.spyOn(console, 'error').mockImplementation(() => {});
 
 		await expect(downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl })).rejects.toBeUndefined();
 
 		expect(listener).toHaveBeenCalledWith('');
-		emitter.off(`downloadMedia${downloadUrl}`, listener);
+	});
+
+	it('fails without saving the file when the decrypted file does not match its checksum', async () => {
+		mockCreateDownloadResumable.mockReturnValue({ downloadAsync: () => Promise.resolve({ uri: 'file:///cache/image.png' }) });
+		(Encryption.addFileToDecryptFileQueue as jest.Mock).mockResolvedValue(null);
+		const encryption = { key: { k: 'key' }, iv: 'iv' } as Parameters<typeof downloadMediaFile>[0]['encryption'];
+
+		await expect(
+			downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl, encryption, originalChecksum: 'sha' })
+		).rejects.toBeUndefined();
+
+		expect(listener).toHaveBeenCalledWith('');
+		expect(listener).not.toHaveBeenCalledWith('file:///cache/image.png');
+		expect(getMessageById).not.toHaveBeenCalled();
 	});
 });
 

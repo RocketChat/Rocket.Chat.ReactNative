@@ -389,6 +389,65 @@ describe('useMediaAutoDownload', () => {
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 		});
 
+		it('checks a cached Files attachment that has encryption metadata but no pending flag', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
+			mockFileMatchesChecksum.mockResolvedValue(false);
+			const { result } = renderMediaHook({ file: { image_url: URL, encryption, hashes: { sha256: 'sha' } } });
+			await flushMount();
+			expect(mockFileMatchesChecksum).toHaveBeenCalledWith('file://partial', 'sha');
+			expect(result.current.status).toBe('to-download');
+			expect(result.current.fileUri).toBe(URL);
+		});
+
+		it('trusts the cache of an attachment already decrypted in the room', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'done', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(mockFileMatchesChecksum).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			['shows the cached file', true, 0],
+			['downloads once', false, 1]
+		])('on a tap while the cached file is being checked, %s', async (_name, matches, downloads) => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			let settleChecksum: (value: boolean) => void = () => {};
+			mockFileMatchesChecksum.mockReturnValue(
+				new Promise<boolean>(resolve => {
+					settleChecksum = resolve;
+				})
+			);
+			mockDownloadMediaFile.mockReturnValue(new Promise(() => {}));
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(mockFileMatchesChecksum).toHaveBeenCalled());
+
+			act(() => result.current.onPress());
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+
+			await act(async () => settleChecksum(matches));
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(downloads);
+			expect(result.current.status).toBe(matches ? 'downloaded' : 'loading');
+		});
+
+		it('joins a download another message started while a tap waited on the cache check', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			let settleChecksum: (value: boolean) => void = () => {};
+			mockFileMatchesChecksum.mockReturnValue(
+				new Promise<boolean>(resolve => {
+					settleChecksum = resolve;
+				})
+			);
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(mockFileMatchesChecksum).toHaveBeenCalled());
+
+			act(() => result.current.onPress());
+			mockIsDownloadActive.mockReturnValue(true);
+			await act(async () => settleChecksum(false));
+
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+			expect(result.current.status).toBe('loading');
+		});
+
 		it('stays on the workspace url when the download returns no local file', async () => {
 			mockFetchAutoDownloadEnabled.mockReturnValue(true);
 			mockDownloadMediaFile.mockResolvedValue('');

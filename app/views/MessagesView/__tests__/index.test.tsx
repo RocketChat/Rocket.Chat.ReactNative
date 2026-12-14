@@ -65,14 +65,7 @@ const mockedGetMessages = getMessages as jest.Mock;
 const encryptedMessage = (id: string) => ({ _id: id, t: 'e2e', msg: `CIPHER-${id}` });
 
 const renderView = (name: string) =>
-	render(
-		<MessagesView
-			{...({
-				navigation: { setOptions: jest.fn() },
-				route: { params: { rid: 'rid', t: 'c', name } }
-			} as any)}
-		/>
-	);
+	render(<MessagesView navigation={{ setOptions: jest.fn() } as any} route={{ params: { rid: 'rid', t: 'c', name } } as any} />);
 
 describe('MessagesView encrypted messages', () => {
 	beforeEach(() => {
