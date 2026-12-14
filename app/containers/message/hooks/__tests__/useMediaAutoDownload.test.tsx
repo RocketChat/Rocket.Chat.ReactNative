@@ -63,6 +63,7 @@ const mockCancelDownload = cancelDownload as jest.Mock;
 const mockFetchAutoDownloadEnabled = fetchAutoDownloadEnabled as jest.Mock;
 const mockIsImageBase64 = isImageBase64 as jest.Mock;
 const mockEmitterOn = emitter.on as jest.Mock;
+const mockEmitterOff = emitter.off as jest.Mock;
 const mockGetState = store.getState as jest.Mock;
 
 const URL = 'https://open.rocket.chat/file.png';
@@ -267,6 +268,47 @@ describe('useMediaAutoDownload', () => {
 
 			await act(async () => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+		});
+
+		it('uses a file cached after mount instead of downloading it again', async () => {
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+			expect(result.current.status).toBe('downloaded');
+		});
+
+		it('stops listening on unmount to a download a tap joined', async () => {
+			const { result, rerender, unmount } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			rerender({ file: { image_url: '/img' } });
+			mockIsDownloadActive.mockReturnValue(true);
+
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('loading');
+			const [[, listener]] = mockEmitterOn.mock.calls;
+
+			unmount();
+			expect(mockEmitterOff).toHaveBeenLastCalledWith(expect.any(String), listener);
+		});
+
+		it('does not join a download after unmounting while a tap waited on the cache check', async () => {
+			const { result, unmount } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			let settleCache: (value: { exists: boolean }) => void = () => {};
+			mockGetMediaCache.mockReturnValue(
+				new Promise(resolve => {
+					settleCache = resolve;
+				})
+			);
+			mockIsDownloadActive.mockReturnValue(true);
+
+			act(() => result.current.onPress());
+			unmount();
+			await act(async () => settleCache({ exists: false }));
+			expect(mockEmitterOn).not.toHaveBeenCalled();
 		});
 
 		it('opens the attachment when downloaded, unlocked and openable', async () => {

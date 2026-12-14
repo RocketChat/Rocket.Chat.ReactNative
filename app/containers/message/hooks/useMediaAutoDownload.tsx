@@ -3,6 +3,7 @@ import { useEffect, useReducer, useRef, useState } from 'react';
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
 import { Encryption } from '~/lib/encryption';
+import { useLiveRef } from '~/lib/hooks/useLiveRef';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
 import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import {
@@ -94,10 +95,15 @@ export const useMediaAutoDownload = ({
 	const isEncrypted = currentFile.e2e === 'pending';
 	const needsChecksum = isEncrypted || (!!file.encryption && currentFile.e2e !== 'done');
 	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
+	const isMounted = useRef(true);
 
 	const resumeDownload = () => {
+		if (!isMounted.current) {
+			return;
+		}
 		dispatchDownloadEvent('download_started');
-		emitter.on(`downloadMedia${url}`, downloadMediaListener);
+		emitter.off(`downloadMedia${url}`, onDownloadEvent);
+		emitter.on(`downloadMedia${url}`, onDownloadEvent);
 	};
 
 	const tryAutoDownload = async () => {
@@ -171,8 +177,11 @@ export const useMediaAutoDownload = ({
 		}
 		updateCurrentFile(uri);
 	};
+	const latestDownloadListener = useLiveRef(downloadMediaListener);
+	const [onDownloadEvent] = useState(() => (uri: string) => latestDownloadListener.current(uri));
 
 	useEffect(() => {
+		isMounted.current = true;
 		const handleCache = async () => {
 			if (url) {
 				cacheCheck.current = checkCache();
@@ -193,11 +202,13 @@ export const useMediaAutoDownload = ({
 		}
 
 		return () => {
-			emitter.off(`downloadMedia${url}`, downloadMediaListener);
+			isMounted.current = false;
+			emitter.off(`downloadMedia${url}`, onDownloadEvent);
 		};
 	}, []);
 
 	const downloadAfterCacheCheck = async () => {
+		cacheCheck.current = cacheCheck.current.then(isCached => isCached || checkCache());
 		if (await cacheCheck.current) {
 			return;
 		}

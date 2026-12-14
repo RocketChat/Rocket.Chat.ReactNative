@@ -294,7 +294,8 @@ export function downloadMediaFile({
 			if (encryption && originalChecksum) {
 				const decryptedUri = await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);
 				if (!decryptedUri) {
-					throw new Error('Decrypted file does not match its checksum');
+					emitter.emit(`downloadMedia${downloadUrl}`, '');
+					return reject();
 				}
 			}
 
