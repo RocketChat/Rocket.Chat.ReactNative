@@ -29,6 +29,10 @@ class PasteInputView(context: Context, appContext: AppContext) : ExpoView(contex
 
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = Unit
 
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+  }
+
   override fun onViewAdded(child: View) {
     super.onViewAdded(child)
     attachToEditText()
