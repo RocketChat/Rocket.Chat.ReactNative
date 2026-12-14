@@ -311,12 +311,13 @@ jest.mock('react-native-webview', () => {
 	return { WebView };
 });
 
-const rejectSnapshot = () => ({
-	pass: false,
-	message: () => 'Snapshots are not used. Assert the property that must hold instead (CODING_STANDARDS.md, Tests).'
-});
+const rejectSnapshot = () => {
+	throw new Error('Snapshots are not used. Assert the property that must hold instead (CODING_STANDARDS.md, Tests).');
+};
 
 expect.extend({
 	toMatchSnapshot: rejectSnapshot,
-	toMatchInlineSnapshot: rejectSnapshot
+	toMatchInlineSnapshot: rejectSnapshot,
+	toThrowErrorMatchingSnapshot: rejectSnapshot,
+	toThrowErrorMatchingInlineSnapshot: rejectSnapshot
 });

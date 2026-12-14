@@ -270,6 +270,17 @@ describe('MessageComposer', () => {
 	});
 
 	describe('Toolbar', () => {
+		test('requests the emoji picker when the emoji button is pressed', async () => {
+			const openEmojiKeyboard = jest.fn();
+			mockEmojiKeyboard({ openEmojiKeyboard });
+			render(<Render />);
+
+			await fireEvent(screen.getByTestId('message-composer-input'), 'focus');
+			await user.press(screen.getByTestId('message-composer-open-emoji'));
+
+			expect(openEmojiKeyboard).toHaveBeenCalledTimes(1);
+		});
+
 		describe('Markdown', () => {
 			test('tap markdown', async () => {
 				render(<Render />);
@@ -834,10 +845,10 @@ describe('MessageComposer', () => {
 			expect(recorder.record).not.toHaveBeenCalled();
 		});
 
-		test('tap record', async () => {
+		test('shows the recording controls after pressing Record', async () => {
 			render(<Render />);
-			expect(screen.getByTestId('message-composer-send-audio')).toBeOnTheScreen();
 			await user.press(screen.getByTestId('message-composer-send-audio'));
+			expect(await screen.findByTestId('message-composer-delete-audio')).toBeOnTheScreen();
 		});
 	});
 

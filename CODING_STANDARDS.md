@@ -35,7 +35,7 @@ Every test fails on a **plausible wrong edit** to the code it covers: a flipped 
 - Assert what the logic produces: a returned value, the state after an action, arguments the code computes, what the user sees change.
 - One test per path. A second test on the same path and outcome repeats the first.
 - Mock the boundaries (network, native modules, storage) and run the unit under test for real.
-- Assert the one property that must hold instead of a snapshot. Snapshots (`toMatchSnapshot`, `toMatchInlineSnapshot`) are not used: they fail on every refactor and pass on layout bugs.
+- Assert the property that must hold. Jest rejects snapshot matchers, including inline and error snapshots. A serialized render tree can change during a refactor without any change in behavior, and it cannot show whether native views overlap.
 - Flag a test whose only assertion is that something rendered, a static string or style passed straight through, or a bare `toHaveBeenCalled()`.
 - Cover layout and visual bugs with an e2e flow; a Jest render calculates no layout.
 - No test-only code inside non-test-only files.
