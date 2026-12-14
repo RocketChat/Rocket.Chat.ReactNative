@@ -3,6 +3,8 @@ import { Platform, Text, View } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { LegendList, type LegendListRef } from '@legendapp/list/react-native';
 
+import { DRAW_DISTANCE } from '../constants';
+
 const ROW_COUNT = 40;
 const ROW_HEIGHT = 100;
 const SHRUNK_ROW_HEIGHT = 50;
@@ -64,7 +66,7 @@ const renderPatchedLegendList = (offset = SCROLLED_OFFSET) => {
 			maintainScrollAtEnd
 			maintainVisibleContentPosition
 			recycleItems={false}
-			drawDistance={500}
+			drawDistance={DRAW_DISTANCE}
 		/>
 	);
 	const { rerender } = render(list());
@@ -177,5 +179,26 @@ describe('LegendList patch: scroll position during height changes', () => {
 		scrollTo(SCROLLED_OFFSET);
 
 		expect(currentScroll()).toBe(SCROLLED_OFFSET);
+	});
+});
+
+describe('Room history render buffer', () => {
+	beforeEach(() => {
+		jest.useFakeTimers();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	it('keeps older messages mounted when a fling advances the native viewport before the next JS scroll event', () => {
+		renderPatchedLegendList(SCROLLED_OFFSET + 300);
+		act(() => jest.advanceTimersByTime(50));
+		scrollTo(SCROLLED_OFFSET);
+		act(() => jest.advanceTimersByTime(16));
+
+		for (const rowIndex of [6, 7, 8, 9, 10, 11]) {
+			expect(screen.getByTestId('row-' + rowIndex)).toBeOnTheScreen();
+		}
 	});
 });

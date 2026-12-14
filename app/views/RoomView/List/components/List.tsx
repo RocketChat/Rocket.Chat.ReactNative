@@ -10,7 +10,8 @@ import { StatusBarScrollToTop } from './StatusBarScrollToTop';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { hasLiquidGlass } from '~/containers/GlassSurface';
 import { type IListProps } from '~/views/RoomView/definitions';
-import { SCROLL_LIMIT } from '../constants';
+import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
+import { QUERY_SIZE, SCROLL_LIMIT } from '../constants';
 import { getJumpPosition } from '../getJumpPosition';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
@@ -54,6 +55,11 @@ const List = ({
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const topInset = useContext(RoomTopInsetContext);
+	const oldestMessageType = data[0]?.t;
+	const canLoadOlderMessages =
+		data.length >= QUERY_SIZE ||
+		oldestMessageType === MessageTypeLoad.MORE ||
+		oldestMessageType === MessageTypeLoad.PREVIOUS_CHUNK;
 	const wasScrolledPastLimit = useSharedValue(false);
 	const firstDateVisible = useSharedValue(false);
 	const { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
@@ -116,6 +122,7 @@ const List = ({
 					style={styles.list}
 					contentContainerStyle={[styles.contentContainer, { paddingTop: topInset }]}
 					scrollIndicatorInsets={{ top: topInset }}
+					bounces={!canLoadOlderMessages}
 					contentInsetAdjustmentBehavior='never'
 					automaticallyAdjustsScrollIndicatorInsets={false}
 					alignItemsAtEnd
