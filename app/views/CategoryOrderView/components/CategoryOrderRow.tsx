@@ -31,35 +31,25 @@ const styles = StyleSheet.create({
 
 interface ICategoryOrderRow {
 	title: string;
-	disabled?: boolean;
-	dragGesture?: PanGesture;
-	showSeparator?: boolean;
+	dragGesture: PanGesture;
 }
 
-const CategoryOrderRow = ({ title, disabled = false, dragGesture, showSeparator = false }: ICategoryOrderRow) => {
+const CategoryOrderRow = ({ title, dragGesture }: ICategoryOrderRow) => {
 	const { colors } = useTheme();
 	const height = useNativeListRowHeight();
 	const { fontScaleLimited } = useResponsiveLayout();
 	const separatorInset = ROW_PADDING_HORIZONTAL + DRAG_HANDLE_SIZE * fontScaleLimited + CONTENT_SPACING;
 	return (
 		<View style={[styles.row, { height, backgroundColor: colors.surfaceLight }]}>
-			{dragGesture ? (
-				<GestureDetector gesture={dragGesture}>
-					<View>
-						<CustomIcon name='stacked-meatballs' size={DRAG_HANDLE_SIZE} color={colors.fontSecondaryInfo} />
-					</View>
-				</GestureDetector>
-			) : (
-				<CustomIcon
-					name='stacked-meatballs'
-					size={DRAG_HANDLE_SIZE}
-					color={disabled ? colors.fontDisabled : colors.fontSecondaryInfo}
-				/>
-			)}
-			<Text style={[styles.title, { color: disabled ? colors.fontDisabled : colors.fontDefault }]} numberOfLines={1}>
+			<GestureDetector gesture={dragGesture}>
+				<View>
+					<CustomIcon name='stacked-meatballs' size={DRAG_HANDLE_SIZE} color={colors.fontSecondaryInfo} />
+				</View>
+			</GestureDetector>
+			<Text style={[styles.title, { color: colors.fontDefault }]} numberOfLines={1}>
 				{title}
 			</Text>
-			{showSeparator ? <View style={[styles.separator, { left: separatorInset, backgroundColor: colors.strokeLight }]} /> : null}
+			<View style={[styles.separator, { left: separatorInset, backgroundColor: colors.strokeLight }]} />
 		</View>
 	);
 };
