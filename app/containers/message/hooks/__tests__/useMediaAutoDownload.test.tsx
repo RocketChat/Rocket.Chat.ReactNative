@@ -355,7 +355,7 @@ describe('useMediaAutoDownload', () => {
 			expect(listenerCount(`downloadMedia${URL}`)).toBe(0);
 		});
 
-		it('checks the cache once when tapped while the mount check is still running', async () => {
+		it('checks the cache once when tapped while the mount check that starts the auto-download is running', async () => {
 			mockFetchAutoDownloadEnabled.mockReturnValue(true);
 			mockDownloadMediaFile.mockImplementation(() => {
 				mockIsDownloadActive.mockReturnValue(true);

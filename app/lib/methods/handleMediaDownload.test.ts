@@ -92,7 +92,7 @@ describe('downloadMediaFile', () => {
 		expect(getMessageById).not.toHaveBeenCalled();
 	});
 
-	it('saves and announces an encrypted file once it is decrypted', async () => {
+	it('looks up the message and announces an encrypted file once it is decrypted', async () => {
 		mockCreateDownloadResumable.mockReturnValue({ downloadAsync: () => Promise.resolve({ uri: 'file:///cache/image.png' }) });
 		(Encryption.addFileToDecryptFileQueue as jest.Mock).mockResolvedValue('file:///cache/image.png');
 		const encryption = { key: { k: 'key' }, iv: 'iv' } as Parameters<typeof downloadMediaFile>[0]['encryption'];
