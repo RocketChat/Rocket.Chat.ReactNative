@@ -5,5 +5,5 @@ export const SCROLL_LIMIT = 200;
 
 export const EDGE_DISTANCE = 15;
 
-export const FIRST_PAINT_DRAW_DISTANCE = 50;
+export const FIRST_PAINT_DRAW_DISTANCE = 0;
 export const DRAW_DISTANCE = 500;

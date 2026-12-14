@@ -144,10 +144,32 @@ export const MessageProvider = ({
 		createMessageStore({ item, previousItem, lastSeen, isIgnored: isIgnored ?? false, onPress, onLongPress, threadBadgeColor })
 	);
 
-	// Push item/previousItem into the store and (re)subscribe both records to the same tick.
-	// Resubscribing on either change is a single sync commit, so there's no observable churn.
 	useEffect(() => {
-		store.setState({ item, previousItem });
+		const current = store.getState();
+		const ignored = isIgnored ?? false;
+		if (
+			current.item !== item ||
+			current.previousItem !== previousItem ||
+			current.lastSeen !== lastSeen ||
+			current.onPress !== onPress ||
+			current.onLongPress !== onLongPress ||
+			current.threadBadgeColor !== threadBadgeColor ||
+			current.isIgnored !== ignored
+		) {
+			store.setState({
+				item,
+				previousItem,
+				lastSeen,
+				onPress,
+				onLongPress,
+				threadBadgeColor,
+				isIgnored: ignored,
+				manualUnignored: current.isIgnored === ignored && current.manualUnignored
+			});
+		}
+	}, [store, item, previousItem, lastSeen, onPress, onLongPress, threadBadgeColor, isIgnored]);
+
+	useEffect(() => {
 		const unsubscribeItem = subscribeModel(item, store);
 		const unsubscribePrevious = previousItem ? subscribeModel(previousItem, store) : undefined;
 		return () => {
@@ -155,20 +177,6 @@ export const MessageProvider = ({
 			unsubscribePrevious?.();
 		};
 	}, [item, previousItem, store]);
-
-	useEffect(() => {
-		store.setState({ lastSeen });
-	}, [lastSeen, store]);
-
-	// Mirror per-message row handlers so field-level selectors subscribe without churning the context value.
-	useEffect(() => {
-		store.setState({ onPress, onLongPress, threadBadgeColor });
-	}, [onPress, onLongPress, threadBadgeColor, store]);
-
-	// Reset the manual reveal only when the ignore state actually transitions.
-	useEffect(() => {
-		store.setState({ isIgnored: isIgnored ?? false, manualUnignored: false });
-	}, [isIgnored, store]);
 
 	return <MessageStoreContext.Provider value={store}>{children}</MessageStoreContext.Provider>;
 };
@@ -291,13 +299,10 @@ export const useMessageStatus = (): { hasError: boolean; isTemp: boolean } =>
 
 export const useIsEncrypted = (): boolean => useMessageField(item => item.t === E2E_MESSAGE_TYPE && item.e2e !== E2E_STATUS.DONE);
 
-export const useIsInfoMessage = (): boolean =>
-	useMessageField(item => {
-		if (['e2e', 'discussion-created', 'jitsi_call_started', 'videoconf'].includes(item.t as string)) {
-			return false;
-		}
-		return !!item.t;
-	});
+const isInfoMessage = (item: TAnyMessageModel) =>
+	!!item.t && !['e2e', 'discussion-created', 'jitsi_call_started', 'videoconf'].includes(item.t as string);
+
+export const useIsInfoMessage = (): boolean => useMessageField(isInfoMessage);
 
 export const useIsEdited = (): boolean => useMessageField(item => (item.editedBy && !!item.editedBy.username) ?? false);
 
@@ -346,18 +351,19 @@ export const useRevealIgnored = (): (() => void) => useMessageStore(s => s.revea
 // press guard. longPressable drops encrypted messages (tap can still open a thread; the action
 // sheet is suppressed); revealsIgnored is tappable ∧ isIgnored (a tap reveals instead of pressing).
 export const useMessageTouchable = (): { tappable: boolean; longPressable: boolean; revealsIgnored: boolean } => {
-	const isInfo = useIsInfoMessage();
-	const { hasError, isTemp } = useMessageStatus();
-	const isEncrypted = useIsEncrypted();
 	const archived = useIsArchived();
-	const isIgnored = useMessageIgnored();
-	const type = useMessageField(item => item.t);
-
-	const tappable = !(isInfo || hasError || archived || isTemp || type === 'jitsi_call_started');
-	const longPressable = tappable && !isEncrypted;
-	const revealsIgnored = tappable && isIgnored;
-
-	return { tappable, longPressable, revealsIgnored };
+	return useMessageStore(
+		useShallow(({ item, isIgnored, manualUnignored }) => {
+			const tappable =
+				!archived &&
+				!isInfoMessage(item) &&
+				item.status !== messagesStatus.ERROR &&
+				item.status !== messagesStatus.TEMP &&
+				item.t !== 'jitsi_call_started';
+			const encrypted = item.t === E2E_MESSAGE_TYPE && item.e2e !== E2E_STATUS.DONE;
+			return { tappable, longPressable: tappable && !encrypted, revealsIgnored: tappable && isIgnored && !manualUnignored };
+		})
+	);
 };
 
 export const useMessageLongPress = (): (() => void) => {

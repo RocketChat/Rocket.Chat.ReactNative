@@ -117,7 +117,7 @@ const List = ({
 				maintainVisibleContentPosition
 				onStartReached={onStartReached}
 				onStartReachedThreshold={0.5}
-				estimatedItemSize={80}
+				estimatedItemSize={isIOS ? 80 : 56}
 				drawDistance={drawDistance}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}

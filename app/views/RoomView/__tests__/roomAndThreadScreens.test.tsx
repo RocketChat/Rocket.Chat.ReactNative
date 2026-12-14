@@ -137,6 +137,7 @@ jest.mock('~/lib/database', () => ({
 	default: {
 		active: {
 			get: () => ({
+				_cache: { get: (rid: string) => (mockCachedRecord?.record.rid === rid ? mockCachedRecord.record : undefined) },
 				find: () => {
 					const row = mockSubscriptionRows.current[0] as Record<string, unknown> | undefined;
 					if (!row) {

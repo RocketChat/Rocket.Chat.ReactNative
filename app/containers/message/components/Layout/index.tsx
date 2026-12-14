@@ -1,3 +1,7 @@
+import { PlainMessageBody, getPlainMessageText } from '../Message/PlainMessageBody';
+import { useBroadcast } from '~/containers/message/stores/MessageRoomStore';
+import User from '../User';
+import MessageTime from '../Time';
 import { WidthAwareView } from '../WidthAwareView';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import BlocksLayout from './BlocksLayout';
@@ -13,6 +17,17 @@ export const Layout = ({ isPreview, isHeader }: { isPreview?: boolean; isHeader:
 	const { blocks } = useBlocks();
 	const showTimeLarge = isLargeFontScale && isHeader;
 
+	const plainText = useMessageField(getPlainMessageText);
+	const broadcast = useBroadcast();
+	if (plainText && !isPreview && !broadcast) {
+		return (
+			<>
+				{isHeader ? <User /> : null}
+				{showTimeLarge ? <MessageTime /> : null}
+				<PlainMessageBody text={plainText} />
+			</>
+		);
+	}
 	let layout;
 	if (blocks && blocks.length) {
 		layout = <BlocksLayout showTimeLarge={showTimeLarge} />;
@@ -23,7 +38,7 @@ export const Layout = ({ isPreview, isHeader }: { isPreview?: boolean; isHeader:
 	} else if (isPreview) {
 		layout = <PreviewLayout showTimeLarge={showTimeLarge} />;
 	} else {
-		layout = <StandardLayout showTimeLarge={showTimeLarge} />;
+		layout = <StandardLayout isHeader={isHeader} showTimeLarge={showTimeLarge} />;
 	}
 
 	return <WidthAwareView>{layout}</WidthAwareView>;

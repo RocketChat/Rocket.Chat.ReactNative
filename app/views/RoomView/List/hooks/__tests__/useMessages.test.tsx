@@ -7,6 +7,7 @@ import { type IRoomHistoryRequest } from '~/actions/room';
 import { type RoomType } from '~/definitions/IRoom';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import database from '~/lib/database';
+import { fetchQuerySync } from '~/lib/database/readSync';
 import { getMessageById } from '~/lib/database/services/Message';
 import { getThreadById } from '~/lib/database/services/Thread';
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
@@ -26,6 +27,8 @@ jest.mock('~/lib/database', () => ({
 		}
 	}
 }));
+
+jest.mock('~/lib/database/readSync', () => ({ fetchQuerySync: jest.fn(() => []) }));
 
 jest.mock('~/lib/database/services/Message', () => ({
 	getMessageById: jest.fn(() => Promise.resolve(null))
@@ -115,12 +118,15 @@ describe('useMessages', () => {
 			});
 		mockDbGet.mockImplementation(() => ({
 			query: jest.fn((...args: unknown[]) => {
-				queryCalls.push(args);
-				const { query, unsubscribe, emit } = createObservableQuery<TAnyMessageModel>(() => emittedRows);
-				unsubscribeSpies.push(unsubscribe);
-				emitVisibleRows = emit;
 				return {
-					...query,
+					clauses: args,
+					observe: () => {
+						queryCalls.push(args);
+						const { query, unsubscribe, emit } = createObservableQuery<TAnyMessageModel>(() => emittedRows);
+						unsubscribeSpies.push(unsubscribe);
+						emitVisibleRows = emit;
+						return query.observe();
+					},
 					// Targeted one-shot read for the rejoin raise (region above the current bound).
 					fetch: jest.fn(() => {
 						fetchCalls.push(args);
@@ -187,6 +193,29 @@ describe('useMessages', () => {
 		await emitAt(0);
 	};
 
+	it('renders cached rows immediately and lets the live query replace them', async () => {
+		const hiddenTypes = ['uj'];
+		const cached = msg({ id: 'cached' });
+		jest.mocked(fetchQuerySync).mockReturnValueOnce([cached]);
+		emittedRows = [msg({ id: 'live' }), cached];
+		const renders: { ids: string[]; observed: boolean }[] = [];
+		const { result, rerender } = renderHook(
+			() => {
+				const [rows, , window] = useMessages({ ...baseArgs, hideSystemMessages: hiddenTypes, showMessageInMainThread: false });
+				renders.push({ ids: rows.map(row => row.id), observed: window.hasObservedWindow });
+				return rows;
+			},
+			{ wrapper }
+		);
+
+		expect(renders[0]).toEqual({ ids: ['cached'], observed: true });
+		await waitFor(() => expect(result.current.map(row => row.id)).toEqual(['live', 'cached']));
+		rerender({});
+		expect(fetchQuerySync).toHaveBeenCalledTimes(1);
+		expect(fetchQuerySync).toHaveBeenCalledWith(expect.objectContaining({ clauses: queryCalls[0] }));
+		expect(queryCalls).toHaveLength(1);
+	});
+
 	it('distinguishes an empty database result from a window that has not been observed yet', async () => {
 		const { result, rerender } = renderUseMessages({ rid: '' });
 		expect(result.current[2].hasObservedWindow).toBe(false);
@@ -220,6 +249,7 @@ describe('useMessages', () => {
 			await result.current[1]();
 		});
 		expect(mockDbGet).not.toHaveBeenCalled();
+		expect(fetchQuerySync).not.toHaveBeenCalled();
 	});
 
 	it('asks the database to exclude system message types listed in hideSystemMessages', async () => {
@@ -442,6 +472,7 @@ describe('useMessages', () => {
 		await waitFor(() => {
 			expect(mockDbGet).toHaveBeenCalledWith('thread_messages');
 		});
+		expect(fetchQuerySync).not.toHaveBeenCalled();
 		await waitFor(() => {
 			const ids = result.current[0].map(m => m.id);
 			expect(ids).toContain('parent-thread');

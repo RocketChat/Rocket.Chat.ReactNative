@@ -6,6 +6,7 @@ import { useDispatch, useStore } from 'react-redux';
 import { type IApplicationState } from '~/definitions/redux';
 import { type RoomType } from '~/definitions/IRoom';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
+import { fetchQuerySync } from '~/lib/database/readSync';
 import database from '~/lib/database';
 import { getMessageById } from '~/lib/database/services/Message';
 import { getThreadById } from '~/lib/database/services/Thread';
@@ -36,6 +37,33 @@ interface IObservedWindow {
 
 const INITIAL_WINDOW: IObservedWindow = { rows: [], threadParent: null, windowKey: 0 };
 
+interface IWindowQuery {
+	rid: string;
+	tmid?: string;
+	hideSystemMessages: string[];
+	showMessageInMainThread: boolean;
+	highTs?: number | null;
+	windowSize?: number;
+}
+const getWindowClauses = ({
+	rid,
+	tmid,
+	hideSystemMessages,
+	showMessageInMainThread,
+	highTs,
+	windowSize = QUERY_SIZE
+}: IWindowQuery): Q.Clause[] => {
+	const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
+	return [
+		Q.where('rid', tmid ?? rid),
+		...(visibleSystemClause ? [visibleSystemClause] : []),
+		...(highTs != null ? [Q.where('ts', Q.lte(highTs))] : []),
+		...(!tmid && !showMessageInMainThread ? [Q.or(Q.where('tmid', null), Q.where('tshow', Q.eq(true)))] : []),
+		Q.sortBy('ts', Q.desc),
+		Q.take(tmid ? windowSize + 1 : windowSize)
+	];
+};
+
 export const useMessages = ({
 	rid,
 	tmid,
@@ -51,7 +79,12 @@ export const useMessages = ({
 	hideSystemMessages: string[];
 	t: RoomType;
 }) => {
-	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(INITIAL_WINDOW);
+	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(() => {
+		if (tmid || !rid) return INITIAL_WINDOW;
+		const clauses = getWindowClauses({ rid, hideSystemMessages, showMessageInMainThread });
+		const rows = fetchQuerySync(database.active.get('messages').query(...clauses));
+		return rows.length ? { ...INITIAL_WINDOW, rows } : INITIAL_WINDOW;
+	});
 	const olderThreadMessagesMissing = useSyncExternalStore(
 		subscribeThreadLoaded,
 		() => !!tmid && areOlderThreadMessagesMissing(tmid)
@@ -165,8 +198,6 @@ export const useMessages = ({
 		}
 
 		const db = database.active;
-		// hideSystemMessages applied here so Q.take() counts only visible rows
-		const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
 
 		if (tmid) {
 			// Prefer threads table; fall back to messages while thread record isn't available yet
@@ -179,15 +210,7 @@ export const useMessages = ({
 		}
 
 		const windowSize = count.current;
-		const clauses: Q.Clause[] = [
-			Q.where('rid', tmid ?? rid),
-			...(visibleSystemClause ? [visibleSystemClause] : []),
-			// Anchored Window upper bound (ts-only ordering: equal-ts rows can straddle the bound).
-			...(highTs != null ? [Q.where('ts', Q.lte(highTs))] : []),
-			...(!tmid && !showMessageInMainThread ? [Q.or(Q.where('tmid', null), Q.where('tshow', Q.eq(true)))] : []),
-			Q.sortBy('ts', Q.desc),
-			Q.take(tmid ? windowSize + 1 : windowSize)
-		];
+		const clauses = getWindowClauses({ rid, tmid, hideSystemMessages, showMessageInMainThread, highTs, windowSize });
 
 		const observable = db
 			.get(tmid ? 'thread_messages' : 'messages')
@@ -209,7 +232,19 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setObservedWindow({ rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey, initialMessageId });
+			setObservedWindow(previous => {
+				if (
+					previous !== INITIAL_WINDOW &&
+					previous.windowKey === windowKey &&
+					previous.initialMessageId === initialMessageId &&
+					!previous.threadParent &&
+					!tmid &&
+					previous.rows.length === result.length &&
+					result.every((row, index) => previous.rows[index] === row)
+				)
+					return previous;
+				return { rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey, initialMessageId };
+			});
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating observeWindow; hideSystemMessages must stay so the DB re-queries for proper pagination
 	}, [
