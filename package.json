@@ -6,7 +6,6 @@
 	"scripts": {
 		"start": "react-native start",
 		"test": "TZ=UTC jest",
-		"test-update": "TZ=UTC jest --updateSnapshot",
 		"lint": "oxlint && tsc",
 		"format-lint": "oxfmt && pnpm lint",
 		"ios": "react-native run-ios",
