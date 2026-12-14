@@ -1,6 +1,7 @@
 import { type ReactElement } from 'react';
 
 import { useFocused, useShowMarkdownToolbar } from '~/containers/MessageComposer/context';
+import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
 import { Markdown } from './Markdown';
 import { Default } from './Default';
 import { EmojiKeyboard } from './EmojiKeyboard';
@@ -23,6 +24,10 @@ export const Toolbar = (): ReactElement | null => {
 
 	if (showEmojiKeyboard) {
 		return <EmojiKeyboard />;
+	}
+
+	if (isAndroid && !focused) {
+		return null;
 	}
 
 	return (
