@@ -116,6 +116,25 @@ describe('AuthenticationWebView CAS on servers that issue the token', () => {
 		expect(loginOAuthOrSso).not.toHaveBeenCalled();
 		expect(mockNavigation.pop).not.toHaveBeenCalled();
 	});
+	it('keeps the screen open on a CAS sign-in form under /_cas/, then logs in from the callback', () => {
+		renderScreen({ authType: 'cas', url: 'https://idp.example/_cas/login', ssoToken });
+
+		sendMessage('https://idp.example/_cas/login', null);
+		expect(mockNavigation.pop).not.toHaveBeenCalled();
+
+		sendMessage(`${server}/_cas/${ssoToken}`, 'serverToken');
+		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
+	});
+
+	it('ignores a callback for another login attempt', () => {
+		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
+		sendMessage(`${server}/_cas/otherToken`, 'T');
+
+		expect(loginOAuthOrSso).not.toHaveBeenCalled();
+		expect(mockNavigation.pop).not.toHaveBeenCalled();
+	});
+
 	it('ignores a valid message after a rejected one', () => {
 		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
 

@@ -17,7 +17,12 @@ import { type TMethods } from '../lib/methods/helpers/fetch';
 import { fetchForWorkspace } from '../lib/methods/serverBasicAuth';
 import { parseSamlOrCasRedirect } from '../lib/methods/helpers/parseSamlOrCasRedirect';
 import { compareServerVersion } from '../lib/methods/helpers/compareServerVersion';
-import { casCallbackScript, getCasCredentialToken, parseCasCallbackMessage } from '../lib/methods/helpers/casLogin';
+import {
+	casCallbackScript,
+	getCasCredentialToken,
+	isCallbackForAttempt,
+	parseCasCallbackMessage
+} from '../lib/methods/helpers/casLogin';
 
 // iframe uses a postMessage to send the token to the client
 // We'll handle this sending the token to the hash of the window.location
@@ -129,7 +134,7 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 
 	const onCasMessage = ({ url: pageUrl, data }: WebViewMessage) => {
 		const message = parseCasCallbackMessage(data);
-		if (!ssoToken || redirectHandledRef.current || !message) return;
+		if (!ssoToken || redirectHandledRef.current || !message || !isCallbackForAttempt(message, ssoToken)) return;
 		redirectHandledRef.current = true;
 		const credentialToken = getCasCredentialToken({ pageUrl, message, server, ssoToken });
 		if (!credentialToken) {

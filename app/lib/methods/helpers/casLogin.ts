@@ -41,6 +41,9 @@ export const parseCasCallbackMessage = (data: string): CasCallbackMessage | null
 	}
 };
 
+export const isCallbackForAttempt = (message: CasCallbackMessage, ssoToken: string): boolean =>
+	parseAddress(message.href)?.address.endsWith(`/_cas/${ssoToken}`) ?? false;
+
 const isFromCallbackPage = (pageUrl: string, href: string, callbackUrl: string): boolean => {
 	const callback = parseAddress(callbackUrl);
 	if (!callback || parseAddress(href)?.address !== callback.address) {

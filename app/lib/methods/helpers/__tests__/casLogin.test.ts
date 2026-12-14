@@ -1,4 +1,10 @@
-import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCredentialToken, parseCasCallbackMessage } from '../casLogin';
+import {
+	CAS_CALLBACK_MESSAGE,
+	casCallbackScript,
+	getCasCredentialToken,
+	isCallbackForAttempt,
+	parseCasCallbackMessage
+} from '../casLogin';
 
 const server = 'https://server.example';
 const ssoToken = 'ssoToken123';
@@ -7,7 +13,10 @@ const message = (credentialToken?: unknown, href: unknown = callbackUrl) =>
 	JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href, credentialToken });
 const run = (pageUrl: string, data: string, serverUrl = server) => {
 	const parsed = parseCasCallbackMessage(data);
-	return parsed && getCasCredentialToken({ pageUrl, message: parsed, server: serverUrl, ssoToken });
+	if (!parsed) {
+		throw new Error(`not a CAS callback message: ${data}`);
+	}
+	return getCasCredentialToken({ pageUrl, message: parsed, server: serverUrl, ssoToken });
 };
 
 describe('getCasCredentialToken', () => {
@@ -88,13 +97,6 @@ describe('getCasCredentialToken', () => {
 		}
 	);
 
-	it.each(['not json', 'null', '[]', '"text"', JSON.stringify({ type: 'other', credentialToken: 'T' })])(
-		'ignores data that is not a CAS callback message (%p)',
-		data => {
-			expect(run(callbackUrl, data)).toBeNull();
-		}
-	);
-
 	it.each([1, {}, ['T'], 'a"b', 'a<b', 'a b', 'a/b'])('ignores an invalid token (%p)', token => {
 		expect(run(callbackUrl, message(token))).toBeNull();
 	});
@@ -118,6 +120,32 @@ describe('parseCasCallbackMessage', () => {
 		message('T', [callbackUrl])
 	])('ignores %p', data => {
 		expect(parseCasCallbackMessage(data)).toBeNull();
+	});
+});
+
+describe('isCallbackForAttempt', () => {
+	const forHref = (href: string) => isCallbackForAttempt({ href, credentialToken: null }, ssoToken);
+
+	it.each([
+		callbackUrl,
+		`${callbackUrl}/`,
+		`${callbackUrl}?ticket=ST-1`,
+		`${callbackUrl}#x`,
+		`https://idp.example/_cas/${ssoToken}`,
+		`https://host.example/chat/_cas/${ssoToken}`
+	])('accepts %p', href => {
+		expect(forHref(href)).toBe(true);
+	});
+
+	it.each([
+		'https://idp.example/_cas/login',
+		'https://server.example/_cas/otherToken',
+		`https://server.example/_cas/${ssoToken}/x`,
+		`https://server.example/_cas/x${ssoToken}`,
+		'https://server.example/login',
+		'not a url'
+	])('rejects %p', href => {
+		expect(forHref(href)).toBe(false);
 	});
 });
 
