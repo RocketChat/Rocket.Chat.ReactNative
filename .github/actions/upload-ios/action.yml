@@ -1,12 +1,6 @@
 name: 'Upload iOS'
 description: 'Uploads the downloaded IPA to App Store'
 inputs:
-  MATCH_KEYCHAIN_NAME:
-    description: 'Match Keychain Name'
-    required: true
-  MATCH_KEYCHAIN_PASSWORD:
-    description: 'Match Keychain Password'
-    required: true
   MATCH_PASSWORD:
     description: 'Match Password'
     required: true
@@ -22,22 +16,17 @@ inputs:
   APP_STORE_CONNECT_API_KEY_BASE64:
     description: 'Base64 encoded App Store Connect API Key'
     required: true
-  GITHUB_TOKEN:
-    description: 'GitHub token for commenting'
-    required: true
-  trigger:
-    description: 'Trigger for build'
-    required: false
-    default: pr
+outputs:
+  VERSION_NAME:
+    description: 'CFBundleShortVersionString of the uploaded build'
+    value: ${{ steps.extract_ios_version.outputs.VERSION_NAME }}
+  BUILD_VERSION:
+    description: 'CFBundleVersion of the uploaded build'
+    value: ${{ steps.extract_ios_version.outputs.BUILD_VERSION }}
 
 runs:
   using: "composite"
   steps:
-    - name: Decode p8
-      run: |
-        echo ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }} | base64 --decode > ./ios/fastlane/app_store_connect_api_key.p8
-      shell: bash
-
     - name: Pod install
       run: |
         .github/scripts/pod-install.sh
@@ -49,13 +38,11 @@ runs:
         echo "Submitting to TestFlight"
         bundle exec fastlane ios beta
       env:
-        MATCH_KEYCHAIN_NAME: ${{ inputs.MATCH_KEYCHAIN_NAME }}
-        MATCH_KEYCHAIN_PASSWORD: ${{ inputs.MATCH_KEYCHAIN_PASSWORD }}
         MATCH_PASSWORD: ${{ inputs.MATCH_PASSWORD }}
         APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
         APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+        APP_STORE_CONNECT_API_KEY_BASE64: ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }}
         FASTLANE_REPO_PAT: ${{ inputs.FASTLANE_REPO_PAT }}
-        TRIGGER: ${{ inputs.trigger }}
       shell: bash
 
     - name: Extract version info from Info.plist
@@ -66,17 +53,12 @@ runs:
         version_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plist")
         build_version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$plist")
 
-        echo "VERSION_NAME=$version_name" >> $GITHUB_ENV
-        echo "BUILD_VERSION=$build_version" >> $GITHUB_ENV
+        echo "VERSION_NAME=$version_name" >> "$GITHUB_OUTPUT"
+        echo "BUILD_VERSION=$build_version" >> "$GITHUB_OUTPUT"
       shell: bash
 
-    - name: Comment on PR with TestFlight Info
-      if: ${{ inputs.trigger == 'pr' }}
-      env:
-        GH_TOKEN: ${{ inputs.GITHUB_TOKEN }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-      run: |
-        message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
-
-        gh pr comment "$PR_NUMBER" --body "$message"
+    - name: Fastlane Upload dSYMs
+      continue-on-error: true
+      working-directory: ios
+      run: bundle exec fastlane ios upload_symbols
       shell: bash
