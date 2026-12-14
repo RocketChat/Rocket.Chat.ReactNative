@@ -1,4 +1,5 @@
 import { URL } from 'react-native-url-polyfill';
+import * as uri from 'uri-js';
 
 export const CAS_CALLBACK_MESSAGE = 'rc-cas-callback';
 
@@ -17,61 +18,49 @@ const CREDENTIAL_TOKEN_REGEX = /^[A-Za-z0-9_-]+$/;
 
 export const getCasCallbackUrl = (server: string, ssoToken: string): string => `${server}/_cas/${ssoToken}`;
 
-const getOrigin = (url: string): string | null => {
+const parseAddress = (url: string): { origin: string; address: string } | null => {
 	try {
-		return new URL(url).origin.toLowerCase();
+		const { origin, pathname } = new URL(uri.serialize(uri.parse(url)));
+		return { origin, address: `${origin}${pathname.replace(/\/$/, '')}` };
 	} catch {
 		return null;
 	}
 };
 
-const getOriginAndPath = (url: string): string | null => {
-	try {
-		const { origin, pathname } = new URL(url);
-		return `${origin.toLowerCase()}${pathname.replace(/\/$/, '')}`;
-	} catch {
-		return null;
-	}
-};
+export type CasCallbackMessage = { href: string; credentialToken: unknown };
 
-const parseMessage = (data: string): { credentialToken?: unknown; href?: unknown } | null => {
+export const parseCasCallbackMessage = (data: string): CasCallbackMessage | null => {
 	try {
 		const message = JSON.parse(data);
-		if (!message || typeof message !== 'object' || message.type !== CAS_CALLBACK_MESSAGE) {
+		if (!message || message.type !== CAS_CALLBACK_MESSAGE || typeof message.href !== 'string') {
 			return null;
 		}
-		return message;
+		return { href: message.href, credentialToken: message.credentialToken };
 	} catch {
 		return null;
 	}
 };
 
 const isFromCallbackPage = (pageUrl: string, href: string, callbackUrl: string): boolean => {
-	const callbackPath = getOriginAndPath(callbackUrl);
-	if (!callbackPath || getOriginAndPath(href) !== callbackPath) {
+	const callback = parseAddress(callbackUrl);
+	if (!callback || parseAddress(href)?.address !== callback.address) {
 		return false;
 	}
-	const pagePath = getOriginAndPath(pageUrl);
-	return pagePath === callbackPath || pagePath === getOrigin(callbackUrl);
+	const page = parseAddress(pageUrl);
+	return page?.address === callback.address || page?.address === callback.origin;
 };
-
-export const isCasCallbackMessage = (data: string): boolean => parseMessage(data) !== null;
 
 export const getCasCredentialToken = ({
 	pageUrl,
-	data,
+	message,
 	server,
 	ssoToken
 }: {
 	pageUrl: string;
-	data: string;
+	message: CasCallbackMessage;
 	server: string;
 	ssoToken: string;
 }): string | null => {
-	const message = parseMessage(data);
-	if (!message || typeof message.href !== 'string') {
-		return null;
-	}
 	if (!isFromCallbackPage(pageUrl, message.href, getCasCallbackUrl(server, ssoToken))) {
 		return null;
 	}

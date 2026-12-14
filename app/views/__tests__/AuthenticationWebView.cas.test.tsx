@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, render, waitFor } from '@testing-library/react-native';
 
 import { loginOAuthOrSso } from '~/lib/services/connect';
 import { CAS_CALLBACK_MESSAGE, casCallbackScript } from '~/lib/methods/helpers/casLogin';
@@ -43,25 +43,27 @@ beforeEach(() => {
 	mockServerVersion = '8.6.0';
 });
 
-describe('AuthenticationWebView CAS callback', () => {
-	beforeEach(() => {
-		render(<AuthenticationWebView route={{ params: { authType: 'cas', url: 'https://cas.example/login', ssoToken } } as any} />);
-	});
-
+describe('AuthenticationWebView CAS on servers that issue the token', () => {
 	it('logs in with the token from the workspace callback page', async () => {
-		await sendMessage(`${server}/_cas/${ssoToken}`, 'serverToken');
+		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
+		sendMessage(`${server}/_cas/${ssoToken}`, 'serverToken');
 
 		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
-		expect(mockNavigation.pop).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(mockNavigation.pop).toHaveBeenCalledTimes(1));
 	});
 
-	it('logs in when the WebView reports only the page origin, as on Android', async () => {
-		await sendMessage(server, 'serverToken', `${server}/_cas/${ssoToken}`);
+	it('logs in when the WebView reports only the page origin, as on Android', () => {
+		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
+		sendMessage(server, 'serverToken', `${server}/_cas/${ssoToken}`);
 
 		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
 	});
 
 	it('closes the screen without logging in when the callback page is not the workspace one', () => {
+		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
 		sendMessage(`http://server.example/_cas/${ssoToken}`, 'serverToken');
 
 		expect(loginOAuthOrSso).not.toHaveBeenCalled();
@@ -69,40 +71,56 @@ describe('AuthenticationWebView CAS callback', () => {
 	});
 
 	it('ignores messages that are not a CAS callback', () => {
+		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
 		mockWebViewProps.onMessage({ nativeEvent: { url: `${server}/_cas/${ssoToken}`, data: 'https://server.example/x' } });
 
 		expect(loginOAuthOrSso).not.toHaveBeenCalled();
 		expect(mockNavigation.pop).not.toHaveBeenCalled();
 	});
-});
 
-describe('AuthenticationWebView CAS on servers that issue the token', () => {
 	it('injects the CAS callback script', () => {
 		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
 
 		expect(mockWebViewProps.injectedJavaScript).toBe(casCallbackScript);
 	});
 
-	it('logs in with the page token even after navigating to the ticket url', async () => {
-		jest.useFakeTimers();
-		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
-
-		mockWebViewProps.onNavigationStateChange({ url: `${server}/_cas/${ssoToken}?ticket=ST-1` });
-		await sendMessage(`${server}/_cas/${ssoToken}`, 'serverToken');
-		act(() => {
-			jest.advanceTimersByTime(3500);
+	describe('with fake timers', () => {
+		beforeEach(() => {
+			jest.useFakeTimers();
 		});
-		jest.useRealTimers();
 
-		expect(loginOAuthOrSso).toHaveBeenCalledTimes(1);
-		expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
+		afterEach(() => {
+			jest.useRealTimers();
+		});
+
+		it('logs in with the page token even after navigating to the ticket url', () => {
+			renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
+			mockWebViewProps.onNavigationStateChange({ url: `${server}/_cas/${ssoToken}?ticket=ST-1` });
+			sendMessage(`${server}/_cas/${ssoToken}`, 'serverToken');
+			act(() => {
+				jest.advanceTimersByTime(3500);
+			});
+
+			expect(loginOAuthOrSso).toHaveBeenCalledTimes(1);
+			expect(loginOAuthOrSso).toHaveBeenCalledWith({ cas: { credentialToken: 'serverToken' } });
+		});
 	});
 
-	it('ignores a valid message after a rejected one', async () => {
+	it('ignores a CAS message with no page address', () => {
+		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
+
+		mockWebViewProps.onMessage({ nativeEvent: { url: server, data: JSON.stringify({ type: CAS_CALLBACK_MESSAGE }) } });
+
+		expect(loginOAuthOrSso).not.toHaveBeenCalled();
+		expect(mockNavigation.pop).not.toHaveBeenCalled();
+	});
+	it('ignores a valid message after a rejected one', () => {
 		renderScreen({ authType: 'cas', url: 'https://cas.example/login', ssoToken });
 
 		sendMessage(`http://server.example/_cas/${ssoToken}`, 'T');
-		await sendMessage(`${server}/_cas/${ssoToken}`, 'T');
+		sendMessage(`${server}/_cas/${ssoToken}`, 'T');
 
 		expect(loginOAuthOrSso).not.toHaveBeenCalled();
 		expect(mockNavigation.pop).toHaveBeenCalledTimes(1);

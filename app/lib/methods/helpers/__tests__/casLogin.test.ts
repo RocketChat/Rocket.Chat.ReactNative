@@ -1,12 +1,14 @@
-import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCredentialToken, isCasCallbackMessage } from '../casLogin';
+import { CAS_CALLBACK_MESSAGE, casCallbackScript, getCasCredentialToken, parseCasCallbackMessage } from '../casLogin';
 
 const server = 'https://server.example';
 const ssoToken = 'ssoToken123';
 const callbackUrl = `${server}/_cas/${ssoToken}`;
 const message = (credentialToken?: unknown, href: unknown = callbackUrl) =>
 	JSON.stringify({ type: CAS_CALLBACK_MESSAGE, href, credentialToken });
-const run = (pageUrl: string, data: string, serverUrl = server) =>
-	getCasCredentialToken({ pageUrl, data, server: serverUrl, ssoToken });
+const run = (pageUrl: string, data: string, serverUrl = server) => {
+	const parsed = parseCasCallbackMessage(data);
+	return parsed && getCasCredentialToken({ pageUrl, message: parsed, server: serverUrl, ssoToken });
+};
 
 describe('getCasCredentialToken', () => {
 	it('returns the token issued by the server', () => {
@@ -26,6 +28,12 @@ describe('getCasCredentialToken', () => {
 	it('accepts the callback url with an uppercase scheme and host', () => {
 		const upper = `HTTPS://Server.Example/_cas/${ssoToken}`;
 		expect(run(upper, message('T', upper))).toBe('T');
+	});
+
+	it('accepts a workspace with a non-ASCII host that the WebView reports in punycode', () => {
+		const asciiCallback = `https://xn--bcher-kva.example/_cas/${ssoToken}`;
+		expect(run('https://xn--bcher-kva.example', message('T', asciiCallback), 'https://bücher.example')).toBe('T');
+		expect(run(asciiCallback, message('T', asciiCallback), 'https://bücher.example')).toBe('T');
 	});
 
 	it('accepts a workspace served under a subpath', () => {
@@ -72,17 +80,13 @@ describe('getCasCredentialToken', () => {
 		}
 	);
 
-	it.each([
-		null,
-		1,
-		[callbackUrl],
-		`https://server.example/_cas/otherToken`,
-		`https://idp.example/_cas/${ssoToken}`,
-		'not a url'
-	])('ignores a message that reports the page address %p', href => {
-		expect(run(server, message('T', href))).toBeNull();
-		expect(run(callbackUrl, message('T', href))).toBeNull();
-	});
+	it.each([`https://server.example/_cas/otherToken`, `https://idp.example/_cas/${ssoToken}`, 'not a url'])(
+		'ignores a message that reports the page address %p',
+		href => {
+			expect(run(server, message('T', href))).toBeNull();
+			expect(run(callbackUrl, message('T', href))).toBeNull();
+		}
+	);
 
 	it.each(['not json', 'null', '[]', '"text"', JSON.stringify({ type: 'other', credentialToken: 'T' })])(
 		'ignores data that is not a CAS callback message (%p)',
@@ -96,14 +100,24 @@ describe('getCasCredentialToken', () => {
 	});
 });
 
-describe('isCasCallbackMessage', () => {
-	it('recognises a CAS callback message', () => {
-		expect(isCasCallbackMessage(message('T'))).toBe(true);
-		expect(isCasCallbackMessage(message(null))).toBe(true);
+describe('parseCasCallbackMessage', () => {
+	it('reads the page address and token of a CAS callback message', () => {
+		expect(parseCasCallbackMessage(message('T'))).toEqual({ href: callbackUrl, credentialToken: 'T' });
+		expect(parseCasCallbackMessage(message(null))).toEqual({ href: callbackUrl, credentialToken: null });
 	});
 
-	it.each(['not json', 'null', JSON.stringify({ type: 'other' }), 'https://server.example/x'])('ignores %p', data => {
-		expect(isCasCallbackMessage(data)).toBe(false);
+	it.each([
+		'not json',
+		'null',
+		'[]',
+		'"text"',
+		JSON.stringify({ type: 'other', href: callbackUrl }),
+		'https://server.example/x',
+		message('T', null),
+		message('T', 1),
+		message('T', [callbackUrl])
+	])('ignores %p', data => {
+		expect(parseCasCallbackMessage(data)).toBeNull();
 	});
 });
 
