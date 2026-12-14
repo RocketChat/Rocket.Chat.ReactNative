@@ -33,7 +33,7 @@ export const PlainMessageBody = ({ text }: { text: string }) => {
 	const { colors } = useTheme();
 	return (
 		<View testID={`message-content-${text}`}>
-			<Text accessibilityLabel={text} style={[markdownStyles.text, markdownStyles.plainText, { color: colors.fontDefault }]}>
+			<Text accessibilityLabel={text} style={[markdownStyles.text, { flexShrink: 1, color: colors.fontDefault }]}>
 				{text}
 			</Text>
 		</View>

@@ -76,11 +76,11 @@ It's always important to ensure everything is working properly and that's why te
 
 ### Unit tests
 
-We use [Jest](https://jestjs.io/) and [Storybook](https://storybook.js.org/) on our tests.
+We use [Jest](https://jestjs.io/) for unit tests and [Storybook](https://storybook.js.org/) to develop UI components.
 
 #### Storybook
 
-Storybook is a tool for developing UI Components and has some plugins to make Jest generate snapshots of them.
+Storybook is a tool for developing UI Components in isolation.
 
 To open the Storybook, run `pnpm storybook:start`, and then use `pnpm android` or `pnpm ios` to launch it on your desired platform.
 
@@ -90,7 +90,7 @@ You'll see some tests like this:
 
 #### Jest
 
-We use Jest for our unit tests and to generate Storybook snapshots. We have a pre-commit hook enforcing preventing commits that breaks any test.
+We use Jest for our unit tests. We have a pre-commit hook enforcing preventing commits that breaks any test.
 
 To check for test issues on your code, run this on your terminal:
 

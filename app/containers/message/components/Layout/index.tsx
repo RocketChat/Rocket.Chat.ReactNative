@@ -2,7 +2,6 @@ import { PlainMessageBody, getPlainMessageText } from '../Message/PlainMessageBo
 import { useBroadcast } from '~/containers/message/stores/MessageRoomStore';
 import User from '../User';
 import MessageTime from '../Time';
-import { WidthAwareView } from '../WidthAwareView';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import BlocksLayout from './BlocksLayout';
 import JitsiLayout from './JitsiLayout';
@@ -28,18 +27,17 @@ export const Layout = ({ isPreview, isHeader }: { isPreview?: boolean; isHeader:
 			</>
 		);
 	}
-	let layout;
 	if (blocks && blocks.length) {
-		layout = <BlocksLayout showTimeLarge={showTimeLarge} />;
-	} else if (type === 'jitsi_call_started') {
-		layout = <JitsiLayout showTimeLarge={showTimeLarge} />;
-	} else if (type === 'discussion-created') {
-		layout = <DiscussionLayout showTimeLarge={showTimeLarge} />;
-	} else if (isPreview) {
-		layout = <PreviewLayout showTimeLarge={showTimeLarge} />;
-	} else {
-		layout = <StandardLayout isHeader={isHeader} showTimeLarge={showTimeLarge} />;
+		return <BlocksLayout showTimeLarge={showTimeLarge} />;
 	}
-
-	return <WidthAwareView>{layout}</WidthAwareView>;
+	if (type === 'jitsi_call_started') {
+		return <JitsiLayout showTimeLarge={showTimeLarge} />;
+	}
+	if (type === 'discussion-created') {
+		return <DiscussionLayout showTimeLarge={showTimeLarge} />;
+	}
+	if (isPreview) {
+		return <PreviewLayout showTimeLarge={showTimeLarge} />;
+	}
+	return <StandardLayout isHeader={isHeader} showTimeLarge={showTimeLarge} />;
 };

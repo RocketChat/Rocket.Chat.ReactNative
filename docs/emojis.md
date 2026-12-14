@@ -61,9 +61,9 @@ are emojibase emitting the fully-qualified sequence:
 
 - 158 gained one, on bases that already default to emoji presentation — `:alien:` is `1F47D FE0F`
   where the old map had `1F47D`. The glyph is the same, the string is not: anything matching emoji
-  text literally, or counting code units, sees the extra codepoint. `Markdown.test.tsx.snap` was
-  regenerated for that, `testID` and `accessibilityLabel` values included, so a selector written
-  against one of those has to use the fully-qualified sequence. It also broke the emoji keyboard's
+  text literally, or counting code units, sees the extra codepoint. Emoji `testID` and
+  `accessibilityLabel` values carry it too, so a selector written against one of those has to use
+  the fully-qualified sequence. It also broke the emoji keyboard's
   backspace, which read a fixed two-code-unit window and so deleted only the invisible selector —
   `lastGlyphLength` in `app/containers/MessageComposer/helpers` measures the whole sequence now.
 - 175 lost one, in every case immediately before a skin tone modifier — `:man_detective_tone1:` is
