@@ -1,4 +1,14 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useSyncLayout } from '@legendapp/list/react-native';
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactElement,
+	type ReactNode
+} from 'react';
 import { createStore, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { Keyboard } from 'react-native';
@@ -28,7 +38,6 @@ type MessageStoreState = {
 	tick: number;
 	item: TAnyMessageModel;
 	previousItem?: TAnyMessageModel;
-	lastSeen: Date | null;
 	isIgnored: boolean;
 	manualUnignored: boolean;
 	reveal: () => void;
@@ -38,10 +47,7 @@ type MessageStoreState = {
 };
 
 const createMessageStore = (
-	initial: Pick<
-		MessageStoreState,
-		'item' | 'previousItem' | 'lastSeen' | 'isIgnored' | 'onPress' | 'onLongPress' | 'threadBadgeColor'
-	>
+	initial: Pick<MessageStoreState, 'item' | 'previousItem' | 'isIgnored' | 'onPress' | 'onLongPress' | 'threadBadgeColor'>
 ) =>
 	createStore<MessageStoreState>(set => ({
 		tick: 0,
@@ -116,15 +122,17 @@ export const useMessageField: <T>(selector: (item: TAnyMessageModel) => T) => T 
 	: useMessageFieldProd;
 
 // Plain REST objects (no experimentalSubscribe) never emit again after the initial render.
-const subscribeModel = (m: TAnyMessageModel, store: MessageStore) => {
+const subscribeModel = (m: TAnyMessageModel, store: MessageStore, syncLayout: () => void) => {
 	if (typeof m.experimentalSubscribe !== 'function') return undefined;
-	return m.experimentalSubscribe(() => store.setState(s => ({ tick: s.tick + 1 })));
+	return m.experimentalSubscribe(() => {
+		store.setState(s => ({ tick: s.tick + 1 }));
+		syncLayout();
+	});
 };
 
 export const MessageProvider = ({
 	item,
 	previousItem,
-	lastSeen = null,
 	onPress,
 	onLongPress,
 	threadBadgeColor,
@@ -133,24 +141,23 @@ export const MessageProvider = ({
 }: {
 	item: TAnyMessageModel;
 	previousItem?: TAnyMessageModel;
-	lastSeen?: Date | null;
 	onPress?: () => void;
 	onLongPress?: (item: TAnyMessageModel) => void;
 	threadBadgeColor?: string;
 	isIgnored?: boolean;
 	children: ReactNode;
 }): ReactElement => {
+	const syncLayout = useSyncLayout();
 	const [store] = useState(() =>
-		createMessageStore({ item, previousItem, lastSeen, isIgnored: isIgnored ?? false, onPress, onLongPress, threadBadgeColor })
+		createMessageStore({ item, previousItem, isIgnored: isIgnored ?? false, onPress, onLongPress, threadBadgeColor })
 	);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const current = store.getState();
 		const ignored = isIgnored ?? false;
 		if (
 			current.item !== item ||
 			current.previousItem !== previousItem ||
-			current.lastSeen !== lastSeen ||
 			current.onPress !== onPress ||
 			current.onLongPress !== onLongPress ||
 			current.threadBadgeColor !== threadBadgeColor ||
@@ -159,7 +166,6 @@ export const MessageProvider = ({
 			store.setState({
 				item,
 				previousItem,
-				lastSeen,
 				onPress,
 				onLongPress,
 				threadBadgeColor,
@@ -167,16 +173,16 @@ export const MessageProvider = ({
 				manualUnignored: current.isIgnored === ignored && current.manualUnignored
 			});
 		}
-	}, [store, item, previousItem, lastSeen, onPress, onLongPress, threadBadgeColor, isIgnored]);
+	}, [store, item, previousItem, onPress, onLongPress, threadBadgeColor, isIgnored]);
 
 	useEffect(() => {
-		const unsubscribeItem = subscribeModel(item, store);
-		const unsubscribePrevious = previousItem ? subscribeModel(previousItem, store) : undefined;
+		const unsubscribeItem = subscribeModel(item, store, syncLayout);
+		const unsubscribePrevious = previousItem ? subscribeModel(previousItem, store, syncLayout) : undefined;
 		return () => {
 			unsubscribeItem?.();
 			unsubscribePrevious?.();
 		};
-	}, [item, previousItem, store]);
+	}, [item, previousItem, store, syncLayout]);
 
 	return <MessageStoreContext.Provider value={store}>{children}</MessageStoreContext.Provider>;
 };
@@ -232,8 +238,15 @@ export const useAttachments = (): TAnyMessageModel['attachments'] => useMessageF
 export const useMessageHeaderMeta = (): Pick<TAnyMessageModel, 'ts' | 'unread' | 'pinned' | 't'> =>
 	useMessageStore(useShallow(s => ({ ts: s.item.ts, unread: s.item.unread, pinned: s.item.pinned, t: s.item.t })));
 
-export const useMessageSeparators = (): TMessageSeparators =>
-	useMessageStore(useShallow(s => getMessageSeparators(s.previousItem, s.item, s.lastSeen)));
+export const useMessageSeparators = ({
+	item,
+	previousItem,
+	lastSeen = null
+}: {
+	item: TAnyMessageModel;
+	previousItem?: TAnyMessageModel;
+	lastSeen?: Date | null;
+}): TMessageSeparators => useMessageStore(useShallow(() => getMessageSeparators(previousItem, item, lastSeen)));
 
 const computeIsHeader = (
 	prev: TAnyMessageModel | undefined,

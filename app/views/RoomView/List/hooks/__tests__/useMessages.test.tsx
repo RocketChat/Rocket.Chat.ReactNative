@@ -311,6 +311,18 @@ describe('useMessages', () => {
 		expect(rendersWithNewKey.every(({ ids }) => ids.join() === 'anchored-1')).toBe(true);
 	});
 
+	it('loads a gap found in the synchronous cache exactly once when the observer repeats it', () => {
+		const dispatchSpy = jest.spyOn(mockedStore, 'dispatch');
+		emittedRows = [msg({ id: 'cached-gap', t: MessageTypeLoad.PREVIOUS_CHUNK })];
+		jest.mocked(fetchQuerySync).mockReturnValueOnce(emittedRows);
+
+		renderUseMessages({ serverVersion: '6.0.0', hideSystemMessages: ['uj'] });
+		emitRows([...emittedRows]);
+
+		expect(getHistoryDispatches(dispatchSpy)).toEqual([expect.objectContaining({ rid: 'ROOM_ID', loaderId: 'cached-gap' })]);
+		dispatchSpy.mockRestore();
+	});
+
 	it('dispatches room history request when server is 3.16+, user hides system messages, and a load row exists', async () => {
 		const dispatchSpy = jest.spyOn(mockedStore, 'dispatch');
 		emittedRows = [msg({ id: 'm1', t: undefined }), msg({ id: 'load-more-x', t: MessageTypeLoad.MORE })];
@@ -436,8 +448,6 @@ describe('useMessages', () => {
 		rerender({ rid: 'ROOM_B', serverVersion: '6.0.0', hideSystemMessages: ['uj'] });
 
 		await waitFor(() => {
-			// Exactly 1 dispatch for ROOM_B (not 2) — the old room-a-loader was
-			// snapshotted into lastDispatchedLoaderId on rid change, so it is skipped.
 			expect(getHistoryDispatchCount(dispatchSpy)).toBe(2);
 			expect(getHistoryDispatches(dispatchSpy).at(-1)).toEqual(
 				expect.objectContaining({ rid: 'ROOM_B', loaderId: 'room-b-loader' })

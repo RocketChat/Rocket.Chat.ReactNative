@@ -29,13 +29,14 @@ import { findNewerLoaderAbove } from '~/views/RoomView/services/getLocalAnchor';
 const findFirstLoaderId = (messages: TAnyMessageModel[]): string | null => messages.find(isLoaderMessage)?.id ?? null;
 
 interface IObservedWindow {
+	rid: string;
 	rows: TAnyMessageModel[];
 	threadParent: TAnyMessageModel | null;
 	windowKey: number;
 	initialMessageId?: string;
 }
 
-const INITIAL_WINDOW: IObservedWindow = { rows: [], threadParent: null, windowKey: 0 };
+const INITIAL_WINDOW: IObservedWindow = { rid: '', rows: [], threadParent: null, windowKey: 0 };
 
 interface IWindowQuery {
 	rid: string;
@@ -83,7 +84,7 @@ export const useMessages = ({
 		if (tmid || !rid) return INITIAL_WINDOW;
 		const clauses = getWindowClauses({ rid, hideSystemMessages, showMessageInMainThread });
 		const rows = fetchQuerySync(database.active.get('messages').query(...clauses));
-		return rows.length ? { ...INITIAL_WINDOW, rows } : INITIAL_WINDOW;
+		return rows.length ? { ...INITIAL_WINDOW, rid, rows } : INITIAL_WINDOW;
 	});
 	const olderThreadMessagesMissing = useSyncExternalStore(
 		subscribeThreadLoaded,
@@ -234,7 +235,7 @@ export const useMessages = ({
 			}
 			setObservedWindow(previous => {
 				if (
-					previous !== INITIAL_WINDOW &&
+					previous.rid === rid &&
 					previous.windowKey === windowKey &&
 					previous.initialMessageId === initialMessageId &&
 					!previous.threadParent &&
@@ -243,7 +244,7 @@ export const useMessages = ({
 					result.every((row, index) => previous.rows[index] === row)
 				)
 					return previous;
-				return { rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey, initialMessageId };
+				return { rid, rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey, initialMessageId };
 			});
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating observeWindow; hideSystemMessages must stay so the DB re-queries for proper pagination
@@ -296,14 +297,10 @@ export const useMessages = ({
 		}
 	}, [fetchMessages, tmid, rid]);
 
-	useEffect(
-		() => {
-			lastDispatchedLoaderId.current = findFirstLoaderId(messages);
-			autoLoadCount.current = 0;
-		},
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- messages intentionally omitted: stale read at rid-change is the desired behaviour
-		[rid]
-	);
+	useEffect(() => {
+		lastDispatchedLoaderId.current = null;
+		autoLoadCount.current = 0;
+	}, [rid]);
 
 	/**
 	 * Since 3.16.0, the server omits system messages when hideSystemMessages is set.
@@ -311,7 +308,7 @@ export const useMessages = ({
 	 */
 	useEffect(() => {
 		// Anchored Window deliberately does not auto-follow; only a Live Window auto-dispatches.
-		if (highTs != null) {
+		if (highTs != null || observedWindow.rid !== rid) {
 			return;
 		}
 
@@ -334,7 +331,7 @@ export const useMessages = ({
 			autoLoadCount.current += 1;
 			dispatch(roomHistoryRequest({ rid, t, loaderId }));
 		}
-	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
+	}, [highTs, serverVersion, rid, observedWindow.rid, t, hideSystemMessages, messages, dispatch, store]);
 
 	return [
 		messages,

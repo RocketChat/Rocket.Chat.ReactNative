@@ -1,55 +1,69 @@
-import { useContext, useEffect, useState } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { useSyncLayout } from '@legendapp/list/react-native';
 
 import { isValidUrl } from '~/lib/methods/helpers/isValidUrl';
 import { useTheme } from '~/theme';
 import styles from '~/containers/message/styles';
 import OverlayComponent from '~/containers/message/components/OverlayComponent';
 import { type IMessageImage } from './definitions';
-import { WidthAwareContext } from '~/containers/message/components/WidthAwareView';
 import { useUserPreferences } from '~/lib/methods/userPreferences';
 import { AUTOPLAY_GIFS_PREFERENCES_KEY } from '~/lib/constants/keys';
 import ImageBadge from './ImageBadge';
 import log from '~/lib/methods/helpers/log';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 
-export const MessageImage = ({ uri, status, encrypted = false, imagePreview, imageType }: IMessageImage) => {
-	const { colors } = useTheme();
-	const [imageDimensions, setImageDimensions] = useState({ width: 0, height: 0 });
-	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
-	const maxSize = useContext(WidthAwareContext);
-	const showImage = isValidUrl(uri) && imageDimensions.width && status === 'downloaded';
-	const isGif = imageType === 'image/gif';
-
+const useImageDimensions = ({ uri, status, encrypted, dimensions }: IMessageImage) => {
+	const syncLayout = useSyncLayout();
+	const [decoded, setDecoded] = useState<{ uri: string; width: number; height: number }>();
+	const { width = 0, height = 0 } = dimensions ?? {};
+	const hasDimensions = width > 0 && height > 0 && Number.isFinite(width) && Number.isFinite(height);
+	const needsDecode = !encrypted && !hasDimensions && status === 'downloaded' && isValidUrl(uri) && decoded?.uri !== uri;
 	useEffect(() => {
-		if (status === 'downloaded') {
-			Image.loadAsync(uri, {
-				onError: e => {
-					log(e);
-				},
-				maxHeight: 1000,
-				maxWidth: 1000
-			}).then(image => {
-				setImageDimensions({ width: image.width, height: image.height });
-			});
-		}
-	}, [uri, status]);
+		if (!needsDecode) return;
+		let active = true;
+		Image.loadAsync(uri, { maxHeight: 1000, maxWidth: 1000 })
+			.then(image => {
+				if (!active) return;
+				setDecoded({ uri, width: image.width, height: image.height });
+				syncLayout();
+			})
+			.catch(log);
+		return () => {
+			active = false;
+		};
+	}, [uri, needsDecode, syncLayout]);
 
-	const width = Math.min(imageDimensions.width, maxSize) || 0;
-	const height = Math.min((imageDimensions.height * ((width * 100) / imageDimensions.width)) / 100, maxSize) || 0;
-	const imageStyle = {
-		width,
-		height
+	if (encrypted) return;
+	if (hasDimensions) return { width, height };
+	if (decoded?.uri === uri && decoded.width > 0 && decoded.height > 0) return decoded;
+};
+
+const getImageLayout = (dimensions?: { width: number; height: number }) => {
+	if (!dimensions) return { frame: styles.image, content: styles.image, contentFit: 'cover' as const };
+	const { width, height } = dimensions;
+	const frame: ViewStyle = {
+		maxWidth: '100%',
+		width: '100%',
+		aspectRatio: Math.max(1, width / height),
+		maxHeight: Math.max(64, height),
+		minHeight: 64,
+		alignItems: 'center'
 	};
+	const content: ViewStyle = { width: '100%', height: '100%', maxWidth: Math.max(64, width) };
+	return { frame, content, contentFit: width >= height || width < 64 ? ('contain' as const) : ('cover' as const) };
+};
 
-	const containerStyle: ViewStyle = {
-		alignItems: 'center',
-		justifyContent: 'center',
-		...(imageDimensions.width <= 64 && { width: 64 }),
-		...(imageDimensions.height <= 64 && { height: 64 })
-	};
-
+export const MessageImage = (props: IMessageImage) => {
+	const { uri, status, encrypted, imagePreview, imageType } = props;
+	const { colors } = useTheme();
+	const dimensions = useImageDimensions(props);
+	const [autoplayGifs] = useUserPreferences<boolean>(AUTOPLAY_GIFS_PREFERENCES_KEY, true);
+	const showImage = dimensions && status === 'downloaded' && isValidUrl(uri);
+	const isGif = imageType === 'image/gif';
+	const preview = imagePreview && imageType && !encrypted ? { uri: `data:${imageType};base64,${imagePreview}` } : undefined;
+	const { frame, content, contentFit } = getImageLayout(dimensions);
 	const borderStyle: ViewStyle = {
 		borderColor: colors.strokeLight,
 		borderWidth: 1,
@@ -68,31 +82,27 @@ export const MessageImage = ({ uri, status, encrypted = false, imagePreview, ima
 
 	return (
 		<>
-			{showImage ? (
-				<View style={[containerStyle, borderStyle]}>
-					<Image autoplay={autoplayGifs} style={imageStyle} source={{ uri: encodeAttachmentUrl(uri) }} contentFit='cover' />
-				</View>
-			) : null}
-			{['loading', 'to-download'].includes(status) || (status === 'downloaded' && !showImage) ? (
-				<>
-					{imagePreview && imageType && !encrypted ? (
+			<View style={frame}>
+				<View style={[content, borderStyle]}>
+					{showImage || preview ? (
 						<Image
 							autoplay={autoplayGifs}
-							style={styles.image}
-							source={{ uri: `data:${imageType};base64,${imagePreview}` }}
-							contentFit='cover'
+							style={StyleSheet.absoluteFill}
+							source={showImage ? { uri: encodeAttachmentUrl(uri) } : preview}
+							contentFit={contentFit}
+							transition={100}
 						/>
-					) : (
-						<View style={[styles.image, borderStyle]} />
-					)}
-					<OverlayComponent
-						loading={['loading', 'downloaded'].includes(status)}
-						style={[styles.image, borderStyle]}
-						iconName={status === 'to-download' ? 'arrow-down-circle' : 'loading'}
-						showBackground={!imagePreview || !imageType}
-					/>
-				</>
-			) : null}
+					) : null}
+					{!showImage ? (
+						<OverlayComponent
+							loading={status !== 'to-download'}
+							style={StyleSheet.absoluteFill}
+							iconName={status === 'to-download' ? 'arrow-down-circle' : 'loading'}
+							showBackground={!preview}
+						/>
+					) : null}
+				</View>
+			</View>
 			<View style={styles.badgeContainer}>{isGif ? <ImageBadge title='GIF' /> : null}</View>
 		</>
 	);

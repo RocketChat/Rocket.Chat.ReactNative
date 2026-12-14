@@ -46,13 +46,13 @@ const scrollTo = (offset: number) => {
 	});
 };
 
-const renderPatchedLegendList = () => {
+const renderPatchedLegendList = (offset = SCROLLED_OFFSET) => {
 	const listRef = createRef<LegendListRef>();
-	render(
+	const list = (messages = rows) => (
 		<LegendList
 			ref={listRef}
 			testID='room-view-messages'
-			data={rows}
+			data={messages}
 			keyExtractor={row => row.id}
 			renderItem={({ item }) => (
 				<View testID={item.id}>
@@ -67,15 +67,21 @@ const renderPatchedLegendList = () => {
 			drawDistance={500}
 		/>
 	);
+	const { rerender } = render(list());
 	act(() => {
 		fireEvent(screen.getByTestId('room-view-messages'), 'layout', layoutEvent(VIEWPORT_HEIGHT));
 		jest.runOnlyPendingTimers();
 	});
-	scrollTo(SCROLLED_OFFSET);
+	scrollTo(offset);
 	act(() => jest.runOnlyPendingTimers());
 	screen.queryAllByText(/^row-/).forEach(row => measureRow(String(row.props.children), ROW_HEIGHT));
 	act(() => jest.runOnlyPendingTimers());
-	return () => listRef.current!.getState().scroll;
+	const state = () => listRef.current!.getState();
+	return {
+		currentScroll: () => state().scroll,
+		screenY: (id: string) => state().positionByKey(id)! - state().scroll,
+		prepend: () => rerender(list([...Array.from({ length: 5 }, (_, index) => ({ id: 'older-' + index })), ...rows]))
+	};
 };
 
 describe('LegendList patch: opening at the end', () => {
@@ -107,7 +113,7 @@ describe('LegendList patch: opening at the end', () => {
 	});
 });
 
-describe('LegendList patch: scroll position after a row above the screen shrinks', () => {
+describe('LegendList patch: scroll position during height changes', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 	});
@@ -116,8 +122,33 @@ describe('LegendList patch: scroll position after a row above the screen shrinks
 		jest.useRealTimers();
 	});
 
+	it('holds the first visible message when history arrives and rows on both sides resize', () => {
+		const { screenY, prepend } = renderPatchedLegendList();
+		const readingPosition = screenY('row-20');
+
+		prepend();
+		act(() => jest.runOnlyPendingTimers());
+		expect(screenY('row-20')).toBe(readingPosition);
+		measureRow(ROW_ABOVE_VIEWPORT, 180);
+		measureRow('row-19', SHRUNK_ROW_HEIGHT);
+		expect(screenY('row-20')).toBe(readingPosition);
+		measureRow('row-23', ROW_HEIGHT * 2);
+		expect(screenY('row-20')).toBe(readingPosition);
+		measureRow('row-23', ROW_HEIGHT);
+		expect(screenY('row-20')).toBe(readingPosition);
+	});
+
+	it('keeps the newest message pinned when earlier messages grow and shrink at the bottom', () => {
+		const { screenY } = renderPatchedLegendList(ROW_COUNT * ROW_HEIGHT - VIEWPORT_HEIGHT);
+		const bottom = screenY('row-39');
+		measureRow('row-36', 180);
+		expect(screenY('row-39')).toBe(bottom);
+		measureRow('row-38', SHRUNK_ROW_HEIGHT);
+		expect(screenY('row-39')).toBe(bottom);
+	});
+
 	it('ignores a scroll event that reports the offset from before the shrink', () => {
-		const currentScroll = renderPatchedLegendList();
+		const { currentScroll } = renderPatchedLegendList();
 
 		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
 		const correctedScroll = currentScroll();
@@ -128,7 +159,7 @@ describe('LegendList patch: scroll position after a row above the screen shrinks
 	});
 
 	it.each(['scrollBeginDrag', 'momentumScrollBegin'])('follows user movement during a correction after %s', event => {
-		const currentScroll = renderPatchedLegendList();
+		const { currentScroll } = renderPatchedLegendList();
 		const userOffset = SCROLLED_OFFSET + ROW_HEIGHT;
 
 		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
@@ -139,7 +170,7 @@ describe('LegendList patch: scroll position after a row above the screen shrinks
 	});
 
 	it('follows scroll events again once the correction has settled', () => {
-		const currentScroll = renderPatchedLegendList();
+		const { currentScroll } = renderPatchedLegendList();
 
 		measureRow(ROW_ABOVE_VIEWPORT, SHRUNK_ROW_HEIGHT);
 		act(() => jest.advanceTimersByTime(200));

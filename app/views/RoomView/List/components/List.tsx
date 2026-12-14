@@ -18,7 +18,10 @@ import { useKeepBottomOnResize } from '../hooks/useKeepBottomOnResize';
 import { useDrawDistance } from '../hooks/useDrawDistance';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
+const getRowType = (_: unknown, index: number) => (index === 0 ? 'first' : 'message');
 const FIRST_DATE_BOTTOM = 32;
+const CACHED_HISTORY_ROW_HEIGHT = isIOS ? 80 : 56;
+const FIRST_OPEN_ROW_HEIGHT = 56;
 
 const styles = StyleSheet.create({
 	list: {
@@ -42,6 +45,7 @@ const List = ({
 	isAnchored,
 	isJumpScrolling
 }: IListProps) => {
+	const [estimatedItemSize] = useState(data.length > 1 ? CACHED_HISTORY_ROW_HEIGHT : FIRST_OPEN_ROW_HEIGHT);
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const topInset = useContext(RoomTopInsetContext);
@@ -102,6 +106,7 @@ const List = ({
 				extraData={extraData}
 				renderItem={renderItem}
 				keyExtractor={item => item.id}
+				getItemType={isIOS ? getRowType : undefined}
 				style={styles.list}
 				contentContainerStyle={styles.contentContainer}
 				contentInset={{ top: topInset }}
@@ -117,7 +122,7 @@ const List = ({
 				maintainVisibleContentPosition
 				onStartReached={onStartReached}
 				onStartReachedThreshold={0.5}
-				estimatedItemSize={isIOS ? 80 : 56}
+				estimatedItemSize={estimatedItemSize}
 				drawDistance={drawDistance}
 				scrollEventThrottle={16}
 				onScroll={scrollHandler}

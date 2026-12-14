@@ -11,6 +11,15 @@ index 0108dc2..8217200 100644
          const threshold = state.scroll - positionDiff / 2;
          if (!state.ignoreScrollFromMVCP) {
            state.ignoreScrollFromMVCP = {};
+@@ -1927,7 +1927,7 @@
+     }
+   } = props;
+   const isWeb = Platform.OS === "web";
+-  const anchorCandidateIds = props.alignItemsAtEnd && props.maintainScrollAtEnd ? [...idsInView].reverse() : idsInView;
++  const anchorCandidateIds = props.alignItemsAtEnd && props.maintainScrollAtEnd && (isWeb || peek$(ctx, "isFollowingEnd")) ? [...idsInView].reverse() : idsInView;
+   const now = Date.now();
+   const enableMVCPAnchorLock = isWeb && (!!dataChanged || !!state.mvcpAnchorLock);
+   const scrollingTo = state.scrollingTo;
 @@ -2229,7 +2229,7 @@ function updateScroll(ctx, newScroll, forceUpdate, options) {
    if (scrollHistory.length > 5) {
      scrollHistory.shift();
@@ -42,6 +51,15 @@ index d7b200a..d28dbb2 100644
          const threshold = state.scroll - positionDiff / 2;
          if (!state.ignoreScrollFromMVCP) {
            state.ignoreScrollFromMVCP = {};
+@@ -1906,7 +1906,7 @@
+     }
+   } = props;
+   const isWeb = Platform.OS === "web";
+-  const anchorCandidateIds = props.alignItemsAtEnd && props.maintainScrollAtEnd ? [...idsInView].reverse() : idsInView;
++  const anchorCandidateIds = props.alignItemsAtEnd && props.maintainScrollAtEnd && (isWeb || peek$(ctx, "isFollowingEnd")) ? [...idsInView].reverse() : idsInView;
+   const now = Date.now();
+   const enableMVCPAnchorLock = isWeb && (!!dataChanged || !!state.mvcpAnchorLock);
+   const scrollingTo = state.scrollingTo;
 @@ -2208,7 +2208,7 @@ function updateScroll(ctx, newScroll, forceUpdate, options) {
    if (scrollHistory.length > 5) {
      scrollHistory.shift();

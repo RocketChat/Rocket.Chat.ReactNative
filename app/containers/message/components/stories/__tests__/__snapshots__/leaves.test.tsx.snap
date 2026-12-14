@@ -332,91 +332,89 @@ exports[`Story Snapshots: Default should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "borderWidth": 0,
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "alignItems": "center",
-          "justifyContent": "center",
-          "position": "absolute",
-        },
-      ]
+      {
+        "borderRadius": 4,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   >
-    <ActivityIndicator
-      color="#6C727A"
-      size={54}
+    <View
       style={
         [
           {
-            "flex": 1,
-            "padding": 16,
+            "borderRadius": 4,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
           },
-          undefined,
+          {
+            "borderColor": "#CBCED1",
+            "borderRadius": 4,
+            "borderWidth": 1,
+            "overflow": "hidden",
+          },
         ]
       }
-    />
+    >
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "borderWidth": 0,
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "backgroundColor": "#E4E7EA",
+            },
+          ]
+        }
+      />
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+            },
+          ]
+        }
+      >
+        <ActivityIndicator
+          color="#6C727A"
+          size={54}
+          style={
+            [
+              {
+                "flex": 1,
+                "padding": 16,
+              },
+              undefined,
+            ]
+          }
+        />
+      </View>
+    </View>
   </View>
   <View
     style={
@@ -814,91 +812,89 @@ exports[`Story Snapshots: GIF should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "borderWidth": 0,
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "alignItems": "center",
-          "justifyContent": "center",
-          "position": "absolute",
-        },
-      ]
+      {
+        "borderRadius": 4,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   >
-    <ActivityIndicator
-      color="#6C727A"
-      size={54}
+    <View
       style={
         [
           {
-            "flex": 1,
-            "padding": 16,
+            "borderRadius": 4,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
           },
-          undefined,
+          {
+            "borderColor": "#CBCED1",
+            "borderRadius": 4,
+            "borderWidth": 1,
+            "overflow": "hidden",
+          },
         ]
       }
-    />
+    >
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "borderWidth": 0,
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "backgroundColor": "#E4E7EA",
+            },
+          ]
+        }
+      />
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+            },
+          ]
+        }
+      >
+        <ActivityIndicator
+          color="#6C727A"
+          size={54}
+          style={
+            [
+              {
+                "flex": 1,
+                "padding": 16,
+              },
+              undefined,
+            ]
+          }
+        />
+      </View>
+    </View>
   </View>
   <View
     style={
@@ -1117,91 +1113,89 @@ exports[`Story Snapshots: Loading should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "borderWidth": 0,
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "alignItems": "center",
-          "justifyContent": "center",
-          "position": "absolute",
-        },
-      ]
+      {
+        "borderRadius": 4,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   >
-    <ActivityIndicator
-      color="#6C727A"
-      size={54}
+    <View
       style={
         [
           {
-            "flex": 1,
-            "padding": 16,
+            "borderRadius": 4,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
           },
-          undefined,
+          {
+            "borderColor": "#CBCED1",
+            "borderRadius": 4,
+            "borderWidth": 1,
+            "overflow": "hidden",
+          },
         ]
       }
-    />
+    >
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "borderWidth": 0,
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "backgroundColor": "#E4E7EA",
+            },
+          ]
+        }
+      />
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+            },
+          ]
+        }
+      >
+        <ActivityIndicator
+          color="#6C727A"
+          size={54}
+          style={
+            [
+              {
+                "flex": 1,
+                "padding": 16,
+              },
+              undefined,
+            ]
+          }
+        />
+      </View>
+    </View>
   </View>
   <View
     style={
@@ -1515,10 +1509,12 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -1539,102 +1535,89 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
       <View
         accessibilityLabel="Alternative text"
@@ -1757,10 +1740,12 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -1781,102 +1766,89 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
       <View
         accessibilityLabel="Alternative text"
@@ -1999,10 +1971,12 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -2023,102 +1997,89 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
       <View
         accessibilityLabel="Alternative text"
@@ -2241,10 +2202,12 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -2265,102 +2228,89 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
       <View
         accessibilityLabel="Alternative text"
@@ -2483,10 +2433,12 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -2507,102 +2459,89 @@ exports[`Story Snapshots: MultipleImagesNewServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
       <View
         accessibilityLabel="Alternative text"
@@ -2806,10 +2745,12 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -2830,102 +2771,89 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
     </View>
     <View
@@ -3036,10 +2964,12 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -3060,102 +2990,89 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
     </View>
     <View
@@ -3266,10 +3183,12 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -3290,102 +3209,89 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
     </View>
     <View
@@ -3496,10 +3402,12 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -3520,102 +3428,89 @@ exports[`Story Snapshots: MultipleImagesOldServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
     </View>
   </View>
@@ -4238,10 +4133,12 @@ exports[`Story Snapshots: SingleImageNewServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -4262,102 +4159,89 @@ exports[`Story Snapshots: SingleImageNewServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
       <View
         accessibilityLabel="Alternative text"
@@ -4493,10 +4377,12 @@ exports[`Story Snapshots: SingleImageNoAlt should match snapshot 1`] = `
       }
     >
       <View
-        onLayout={[Function]}
         style={
           {
-            "flex": 1,
+            "borderRadius": 4,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
           }
         }
       >
@@ -4517,102 +4403,89 @@ exports[`Story Snapshots: SingleImageNoAlt should match snapshot 1`] = `
               },
             ]
           }
-        />
-        <View
-          style={
-            [
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ],
-              {
-                "borderWidth": 0,
-                "bottom": 0,
-                "left": 0,
-                "position": "absolute",
-                "right": 0,
-                "top": 0,
-              },
-              {
-                "backgroundColor": "#E4E7EA",
-              },
-            ]
-          }
-        />
-        <View
-          style={
-            [
-              [
-                {
-                  "borderRadius": 4,
-                  "minHeight": 200,
-                  "overflow": "hidden",
-                  "width": "100%",
-                },
-                {
-                  "borderColor": "#CBCED1",
-                  "borderRadius": 4,
-                  "borderWidth": 1,
-                  "overflow": "hidden",
-                },
-              ],
-              {
-                "alignItems": "center",
-                "justifyContent": "center",
-                "position": "absolute",
-              },
-            ]
-          }
         >
-          <Text
-            allowFontScaling={false}
-            selectable={false}
+          <View
             style={
               [
                 {
-                  "color": "#2F343D",
-                  "fontSize": 54,
+                  "bottom": 0,
+                  "left": 0,
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 0,
                 },
-                [
-                  {
-                    "lineHeight": 54,
-                  },
-                  undefined,
-                ],
                 {
-                  "fontFamily": "custom",
-                  "fontStyle": "normal",
-                  "fontWeight": "normal",
+                  "borderWidth": 0,
+                  "bottom": 0,
+                  "left": 0,
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 0,
                 },
-                {},
+                {
+                  "backgroundColor": "#E4E7EA",
+                },
+              ]
+            }
+          />
+          <View
+            style={
+              [
+                {
+                  "bottom": 0,
+                  "left": 0,
+                  "position": "absolute",
+                  "right": 0,
+                  "top": 0,
+                },
+                {
+                  "alignItems": "center",
+                  "justifyContent": "center",
+                  "position": "absolute",
+                },
               ]
             }
           >
-            
-          </Text>
+            <Text
+              allowFontScaling={false}
+              selectable={false}
+              style={
+                [
+                  {
+                    "color": "#2F343D",
+                    "fontSize": 54,
+                  },
+                  [
+                    {
+                      "lineHeight": 54,
+                    },
+                    undefined,
+                  ],
+                  {
+                    "fontFamily": "custom",
+                    "fontStyle": "normal",
+                    "fontWeight": "normal",
+                  },
+                  {},
+                ]
+              }
+            >
+              
+            </Text>
+          </View>
         </View>
-        <View
-          style={
-            {
-              "bottom": 8,
-              "flexDirection": "row",
-              "gap": 8,
-              "position": "absolute",
-              "right": 8,
-            }
-          }
-        />
       </View>
+      <View
+        style={
+          {
+            "bottom": 8,
+            "flexDirection": "row",
+            "gap": 8,
+            "position": "absolute",
+            "right": 8,
+          }
+        }
+      />
     </View>
   </View>
 </View>
@@ -4742,10 +4615,12 @@ exports[`Story Snapshots: SingleImageOldServer should match snapshot 1`] = `
         }
       >
         <View
-          onLayout={[Function]}
           style={
             {
-              "flex": 1,
+              "borderRadius": 4,
+              "minHeight": 200,
+              "overflow": "hidden",
+              "width": "100%",
             }
           }
         >
@@ -4766,102 +4641,89 @@ exports[`Story Snapshots: SingleImageOldServer should match snapshot 1`] = `
                 },
               ]
             }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "borderWidth": 0,
-                  "bottom": 0,
-                  "left": 0,
-                  "position": "absolute",
-                  "right": 0,
-                  "top": 0,
-                },
-                {
-                  "backgroundColor": "#E4E7EA",
-                },
-              ]
-            }
-          />
-          <View
-            style={
-              [
-                [
-                  {
-                    "borderRadius": 4,
-                    "minHeight": 200,
-                    "overflow": "hidden",
-                    "width": "100%",
-                  },
-                  {
-                    "borderColor": "#CBCED1",
-                    "borderRadius": 4,
-                    "borderWidth": 1,
-                    "overflow": "hidden",
-                  },
-                ],
-                {
-                  "alignItems": "center",
-                  "justifyContent": "center",
-                  "position": "absolute",
-                },
-              ]
-            }
           >
-            <Text
-              allowFontScaling={false}
-              selectable={false}
+            <View
               style={
                 [
                   {
-                    "color": "#2F343D",
-                    "fontSize": 54,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  [
-                    {
-                      "lineHeight": 54,
-                    },
-                    undefined,
-                  ],
                   {
-                    "fontFamily": "custom",
-                    "fontStyle": "normal",
-                    "fontWeight": "normal",
+                    "borderWidth": 0,
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
                   },
-                  {},
+                  {
+                    "backgroundColor": "#E4E7EA",
+                  },
+                ]
+              }
+            />
+            <View
+              style={
+                [
+                  {
+                    "bottom": 0,
+                    "left": 0,
+                    "position": "absolute",
+                    "right": 0,
+                    "top": 0,
+                  },
+                  {
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "position": "absolute",
+                  },
                 ]
               }
             >
-              
-            </Text>
+              <Text
+                allowFontScaling={false}
+                selectable={false}
+                style={
+                  [
+                    {
+                      "color": "#2F343D",
+                      "fontSize": 54,
+                    },
+                    [
+                      {
+                        "lineHeight": 54,
+                      },
+                      undefined,
+                    ],
+                    {
+                      "fontFamily": "custom",
+                      "fontStyle": "normal",
+                      "fontWeight": "normal",
+                    },
+                    {},
+                  ]
+                }
+              >
+                
+              </Text>
+            </View>
           </View>
-          <View
-            style={
-              {
-                "bottom": 8,
-                "flexDirection": "row",
-                "gap": 8,
-                "position": "absolute",
-                "right": 8,
-              }
-            }
-          />
         </View>
+        <View
+          style={
+            {
+              "bottom": 8,
+              "flexDirection": "row",
+              "gap": 8,
+              "position": "absolute",
+              "right": 8,
+            }
+          }
+        />
       </View>
     </View>
   </View>
@@ -5506,91 +5368,89 @@ exports[`Story Snapshots: WithAltTextNewServer should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "borderWidth": 0,
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "alignItems": "center",
-          "justifyContent": "center",
-          "position": "absolute",
-        },
-      ]
+      {
+        "borderRadius": 4,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   >
-    <ActivityIndicator
-      color="#6C727A"
-      size={54}
+    <View
       style={
         [
           {
-            "flex": 1,
-            "padding": 16,
+            "borderRadius": 4,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
           },
-          undefined,
+          {
+            "borderColor": "#CBCED1",
+            "borderRadius": 4,
+            "borderWidth": 1,
+            "overflow": "hidden",
+          },
         ]
       }
-    />
+    >
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "borderWidth": 0,
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "backgroundColor": "#E4E7EA",
+            },
+          ]
+        }
+      />
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+            },
+          ]
+        }
+      >
+        <ActivityIndicator
+          color="#6C727A"
+          size={54}
+          style={
+            [
+              {
+                "flex": 1,
+                "padding": 16,
+              },
+              undefined,
+            ]
+          }
+        />
+      </View>
+    </View>
   </View>
   <View
     style={
@@ -5616,91 +5476,89 @@ exports[`Story Snapshots: WithAltTextOldServer should match snapshot 1`] = `
 >
   <View
     style={
-      [
-        {
-          "borderRadius": 4,
-          "minHeight": 200,
-          "overflow": "hidden",
-          "width": "100%",
-        },
-        {
-          "borderColor": "#CBCED1",
-          "borderRadius": 4,
-          "borderWidth": 1,
-          "overflow": "hidden",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "borderWidth": 0,
-          "bottom": 0,
-          "left": 0,
-          "position": "absolute",
-          "right": 0,
-          "top": 0,
-        },
-        {
-          "backgroundColor": "#E4E7EA",
-        },
-      ]
-    }
-  />
-  <View
-    style={
-      [
-        [
-          {
-            "borderRadius": 4,
-            "minHeight": 200,
-            "overflow": "hidden",
-            "width": "100%",
-          },
-          {
-            "borderColor": "#CBCED1",
-            "borderRadius": 4,
-            "borderWidth": 1,
-            "overflow": "hidden",
-          },
-        ],
-        {
-          "alignItems": "center",
-          "justifyContent": "center",
-          "position": "absolute",
-        },
-      ]
+      {
+        "borderRadius": 4,
+        "minHeight": 200,
+        "overflow": "hidden",
+        "width": "100%",
+      }
     }
   >
-    <ActivityIndicator
-      color="#6C727A"
-      size={54}
+    <View
       style={
         [
           {
-            "flex": 1,
-            "padding": 16,
+            "borderRadius": 4,
+            "minHeight": 200,
+            "overflow": "hidden",
+            "width": "100%",
           },
-          undefined,
+          {
+            "borderColor": "#CBCED1",
+            "borderRadius": 4,
+            "borderWidth": 1,
+            "overflow": "hidden",
+          },
         ]
       }
-    />
+    >
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "borderWidth": 0,
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "backgroundColor": "#E4E7EA",
+            },
+          ]
+        }
+      />
+      <View
+        style={
+          [
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            },
+            {
+              "alignItems": "center",
+              "justifyContent": "center",
+              "position": "absolute",
+            },
+          ]
+        }
+      >
+        <ActivityIndicator
+          color="#6C727A"
+          size={54}
+          style={
+            [
+              {
+                "flex": 1,
+                "padding": 16,
+              },
+              undefined,
+            ]
+          }
+        />
+      </View>
+    </View>
   </View>
   <View
     style={

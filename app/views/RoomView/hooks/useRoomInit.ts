@@ -1,5 +1,7 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
+import { isSubscriptionModel } from '~/definitions/TRoom';
+import { getUnreadAnchor } from '../services/getUnreadAnchor';
 import { useLiveRef } from '~/lib/hooks/useLiveRef';
 import log from '~/lib/methods/helpers/log';
 import { type IRoomScreenContextValue, type RoomStore } from '../definitions';
@@ -61,7 +63,11 @@ export function useRoomInit({
 	const onLoadedRef = useLiveRef(onThreadMessagesLoaded);
 
 	// The unread divider anchor belongs to this screen, not to the room — see stores/RoomScreenContext.
-	const [lastSeen, setLastSeen] = useState<Date | null>(null);
+	const [lastSeen, setLastSeen] = useState<Date | null>(() => {
+		if (!rid || tmid || !isAuthenticated) return null;
+		const { room, membership } = roomStore.getState();
+		return room.rid === rid && membership === 'subscribed' && isSubscriptionModel(room) ? getUnreadAnchor(room) : null;
+	});
 	const hasInitWork = !!rid && isAuthenticated && ready;
 	const [settledTarget, setSettledTarget] = useState<IInitTarget | null>(null);
 	const loading = hasInitWork && (settledTarget?.rid !== rid || settledTarget?.tmid !== tmid);
