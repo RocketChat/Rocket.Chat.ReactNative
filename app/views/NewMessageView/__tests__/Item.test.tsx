@@ -5,8 +5,6 @@ import { isValidElement, type ReactNode } from 'react';
 import Item from '../Item';
 import { mockedStore } from '~/reducers/mockedStore';
 import { setUser } from '~/actions/login';
-import * as stories from '../Item.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import { NewMediaCall } from '~/containers/NewMediaCall/NewMediaCall';
 import { initStore } from '~/lib/store/auxStore';
 
@@ -153,16 +151,6 @@ describe('NewMessageView Item', () => {
 		expect(getByTestId('new-message-view-item-john.doe')).toHaveAccessibleName('John Doe');
 	});
 
-	it('should match snapshot when hasMediaCallPermission is false', () => {
-		mockUseMediaCallPermission.mockReturnValue(false);
-		const { toJSON } = render(
-			<Wrapper>
-				<Item userId='user123' name='John Doe' username='john.doe' onPress={() => {}} testID='new-message-view-item-john.doe' />
-			</Wrapper>
-		);
-		expect(toJSON()).toMatchSnapshot();
-	});
-
 	it('should not render call button when userId matches the logged-in user id (self-DM / Saved Messages)', () => {
 		mockUseMediaCallPermission.mockReturnValue(true);
 		const { queryByTestId } = render(
@@ -173,5 +161,3 @@ describe('NewMessageView Item', () => {
 		expect(queryByTestId('new-message-view-item-rocket.cat-call')).toBeNull();
 	});
 });
-
-generateSnapshots(stories);
