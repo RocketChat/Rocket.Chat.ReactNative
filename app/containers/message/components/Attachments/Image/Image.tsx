@@ -88,9 +88,11 @@ export const MessageImage = (props: IMessageImage) => {
 						<Image
 							autoplay={autoplayGifs}
 							style={StyleSheet.absoluteFill}
-							source={showImage ? { uri: encodeAttachmentUrl(uri) } : preview}
+							placeholder={preview}
+							placeholderContentFit={contentFit}
+							source={showImage ? { uri: encodeAttachmentUrl(uri) } : undefined}
 							contentFit={contentFit}
-							transition={100}
+							transition={{ duration: 100, skipOnCacheHit: 'all' }}
 						/>
 					) : null}
 					{!showImage ? (

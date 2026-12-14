@@ -37,6 +37,29 @@ describe('MessageImage', () => {
 		expect(ExpoImage.loadAsync).not.toHaveBeenCalled();
 	});
 
+	it('keeps the preview mounted until the native image has decoded the downloaded file', () => {
+		const uri = 'https://open.rocket.chat/cached.png';
+		const attachment = (status: 'loading' | 'downloaded') => (
+			<MessageImage
+				uri={uri}
+				status={status}
+				encrypted={false}
+				dimensions={{ width: 640, height: 360 }}
+				imagePreview='preview'
+				imageType='image/png'
+			/>
+		);
+		const { UNSAFE_getByType, rerender } = render(attachment('loading'));
+		const image = UNSAFE_getByType(ExpoImage);
+		expect(image.props.placeholder).toEqual({ uri: 'data:image/png;base64,preview' });
+		rerender(attachment('downloaded'));
+		expect(UNSAFE_getByType(ExpoImage)).toBe(image);
+		expect(image.props.placeholder).toEqual({ uri: 'data:image/png;base64,preview' });
+		expect(image.props.placeholderContentFit).toBe(image.props.contentFit);
+		expect(image.props.source).toEqual({ uri });
+		expect(image.props.transition.skipOnCacheHit).toBe('all');
+	});
+
 	it('decodes the file when the server reports an invalid height', async () => {
 		const uri = 'https://open.rocket.chat/portrait.png';
 		const { UNSAFE_getByType } = render(
