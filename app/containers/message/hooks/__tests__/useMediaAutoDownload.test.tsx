@@ -50,7 +50,8 @@ jest.mock('~/lib/methods/helpers/emitter', () => {
 		emitter: {
 			on: jest.fn((type: string, handler: (uri: string) => void) => instance.on(type, handler)),
 			off: jest.fn((type: string, handler: (uri: string) => void) => instance.off(type, handler)),
-			emit: (type: string, event: string) => instance.emit(type, event)
+			emit: (type: string, event: string) => instance.emit(type, event),
+			listenerCount: (type: string) => instance.all.get(type)?.length ?? 0
 		}
 	};
 });
@@ -65,6 +66,7 @@ const mockIsImageBase64 = isImageBase64 as jest.Mock;
 const mockEmitterOn = emitter.on as jest.Mock;
 const mockEmitterOff = emitter.off as jest.Mock;
 const mockGetState = store.getState as jest.Mock;
+const listenerCount = (emitter as unknown as { listenerCount: (type: string) => number }).listenerCount;
 
 const URL = 'https://open.rocket.chat/file.png';
 const USER = { id: 'user-1', username: 'john', token: 'token' };
@@ -335,6 +337,67 @@ describe('useMediaAutoDownload', () => {
 
 			unmount();
 			expect(mockEmitterOff).toHaveBeenLastCalledWith(expect.any(String), listener);
+		});
+
+		it('keeps one listener when a tap joins a download again after the first one failed', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result, unmount } = renderMediaHook({ file: { image_url: '/file.png' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, ''));
+			await waitFor(() => expect(result.current.status).toBe('to-download'));
+			mockGetMediaCache.mockResolvedValue({ exists: false });
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('loading');
+			expect(listenerCount(`downloadMedia${URL}`)).toBe(1);
+
+			unmount();
+			expect(listenerCount(`downloadMedia${URL}`)).toBe(0);
+		});
+
+		it('checks the cache once when tapped while the mount check is still running', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockDownloadMediaFile.mockImplementation(() => {
+				mockIsDownloadActive.mockReturnValue(true);
+				return new Promise(() => {});
+			});
+			let settleCache: (value: { exists: boolean }) => void = () => {};
+			mockGetMediaCache.mockReturnValue(
+				new Promise(resolve => {
+					settleCache = resolve;
+				})
+			);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+
+			act(() => result.current.onPress());
+			await act(async () => settleCache({ exists: false }));
+			await flushMount();
+			expect(mockGetMediaCache).toHaveBeenCalledTimes(1);
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('keeps a joined encrypted file locked when it has no checksum to decrypt with', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			const { result } = renderMediaHook({ file: { image_url: '/file.png', e2e: 'pending', encryption } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, 'file://encrypted'));
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.isEncrypted).toBe(true);
+		});
+
+		it('unlocks a joined file with the encryption metadata of the latest render', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result, rerender } = renderMediaHook({ file: { image_url: '/file.png', e2e: 'pending' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			rerender({ file: { image_url: '/file.png', e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			act(() => emitter.emit(`downloadMedia${URL}`, 'file://decrypted'));
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.isEncrypted).toBe(false);
 		});
 
 		it('does not join a download after unmounting while a tap waited on the cache check', async () => {

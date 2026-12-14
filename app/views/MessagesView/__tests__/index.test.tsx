@@ -105,4 +105,18 @@ describe('MessagesView encrypted messages', () => {
 		});
 		expect(fetchMock).toHaveBeenCalledTimes(2);
 	});
+
+	it('renders unencrypted messages unchanged next to decrypted ones, in order', async () => {
+		mockedGetPinned.mockResolvedValueOnce({
+			success: true,
+			messages: [{ _id: 'plain-0', msg: 'hello' }, encryptedMessage('e-1'), { _id: 'plain-2', t: 'uj', msg: 'joined' }],
+			total: 3
+		});
+
+		const view = renderView('Pinned');
+		await view.findByText('clear-e-1');
+		const data = view.UNSAFE_getByType(FlatList).props.data;
+		expect(data.map((m: { msg: string }) => m.msg)).toEqual(['hello', 'clear-e-1', 'joined']);
+		expect(view.getByText('hello')).toBeTruthy();
+	});
 });

@@ -91,6 +91,21 @@ describe('downloadMediaFile', () => {
 		expect(listener).not.toHaveBeenCalledWith('file:///cache/image.png');
 		expect(getMessageById).not.toHaveBeenCalled();
 	});
+
+	it('saves and announces an encrypted file once it is decrypted', async () => {
+		mockCreateDownloadResumable.mockReturnValue({ downloadAsync: () => Promise.resolve({ uri: 'file:///cache/image.png' }) });
+		(Encryption.addFileToDecryptFileQueue as jest.Mock).mockResolvedValue('file:///cache/image.png');
+		const encryption = { key: { k: 'key' }, iv: 'iv' } as Parameters<typeof downloadMediaFile>[0]['encryption'];
+
+		await expect(
+			downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl, encryption, originalChecksum: 'sha' })
+		).resolves.toBe('file:///cache/image.png');
+
+		expect(Encryption.addFileToDecryptFileQueue).toHaveBeenCalledWith('m1', 'file:///cache/image.png', encryption, 'sha');
+		expect(getMessageById).toHaveBeenCalledWith('m1');
+		expect(listener).toHaveBeenCalledWith('file:///cache/image.png');
+		expect(listener).not.toHaveBeenCalledWith('');
+	});
 });
 
 describe('getFilePath', () => {
