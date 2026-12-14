@@ -281,6 +281,14 @@ describe('MessageComposer', () => {
 			expect(openEmojiKeyboard).toHaveBeenCalledTimes(1);
 		});
 
+		test('shows Search and Backspace when the emoji keyboard is open', () => {
+			mockEmojiKeyboard({ showEmojiKeyboard: true });
+			render(<Render />);
+
+			expect(screen.getByTestId('emoji-picker-search')).toBeOnTheScreen();
+			expect(screen.getByTestId('emoji-picker-backspace')).toBeOnTheScreen();
+		});
+
 		describe('Markdown', () => {
 			test('tap markdown', async () => {
 				render(<Render />);
@@ -297,7 +305,7 @@ describe('MessageComposer', () => {
 				expect(screen.getByTestId('message-composer-code-block')).toBeOnTheScreen();
 			});
 
-			test('tap bold', async () => {
+			test('sends the bold markers and restores the microphone after sending', async () => {
 				const onSendMessage = jest.fn();
 				render(<Render context={{ onSendMessage }} />);
 
@@ -309,6 +317,7 @@ describe('MessageComposer', () => {
 				await user.press(screen.getByTestId('message-composer-send'));
 				expect(onSendMessage).toHaveBeenCalledTimes(1);
 				expect(onSendMessage).toHaveBeenCalledWith('**', false);
+				expect(screen.getByTestId('message-composer-send-audio')).toBeOnTheScreen();
 			});
 
 			test('type test and tap bold', async () => {
