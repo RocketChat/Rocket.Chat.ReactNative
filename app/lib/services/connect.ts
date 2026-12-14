@@ -38,6 +38,7 @@ import { fetchForWorkspace, withBasicAuth } from '../methods/serverBasicAuth';
 
 interface IServices {
 	[index: string]: string | boolean | undefined;
+	_id: string;
 	name: string;
 	custom?: boolean;
 	showButton?: boolean;
@@ -466,13 +467,16 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 			const loginServices = Object.fromEntries(
 				services
 					.filter(service => !isHiddenCustomService(service))
-					.map(service => ({
-						...service,
-						name: service.name || service.buttonLabelText || service.service,
-						authType: determineAuthType(service)
-					}))
+					.map(service => {
+						const authType = determineAuthType(service);
+						return {
+							...service,
+							name: authType === 'apple' ? 'apple' : service.name || service.buttonLabelText || service.service,
+							authType
+						};
+					})
 					.filter(service => service.authType !== 'not_supported' || service.hideButtonOnMobile)
-					.map(service => [service.name, service])
+					.map(service => [service._id, service])
 			);
 			store.dispatch(setLoginServices(loginServices));
 		} else {
@@ -489,7 +493,7 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 
 const isHiddenCustomService = ({ custom, showButton }: IServices) => custom && showButton === false;
 
-function determineAuthType(services: IServices) {
+function determineAuthType(services: Pick<IServices, 'name' | 'custom' | 'service'>) {
 	const { name, custom, service } = services;
 
 	const authName = name || service;
