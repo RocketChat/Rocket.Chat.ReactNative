@@ -56,6 +56,16 @@ jest.mock('@rocket.chat/mobile-crypto', () => ({
 	aesDecryptFile: jest.fn()
 }));
 
+const mockPendingKeys = new Map<string, object>();
+jest.mock('../methods/userPreferences', () => ({
+	__esModule: true,
+	default: {
+		getMap: (key: string) => mockPendingKeys.get(key),
+		setMap: (key: string, value: object) => mockPendingKeys.set(key, value),
+		removeItem: (key: string) => mockPendingKeys.delete(key)
+	}
+}));
+
 jest.mock('../methods/getSingleMessage', () => ({
 	__esModule: true,
 	default: jest.fn()
@@ -128,6 +138,7 @@ const build256ByteBase64 = (fill = 7) => bufferToB64(new Uint8Array(256).fill(fi
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	mockPendingKeys.clear();
 	mockGetState.mockReturnValue({ server: { version: '7.13.0' }, settings: {} });
 });
 
@@ -266,6 +277,69 @@ describe('createRoomKey', () => {
 
 		await expect(room.createRoomKey()).rejects.toThrow('Failed to wrap the room key for its creator');
 		expect(mockE2eSetRoomKeyID).not.toHaveBeenCalled();
+	});
+
+	it.each([undefined, 'pending-key'])('retries storing the same creator key when the cached room ID is %s', async cachedKeyId => {
+		const room = createRoom();
+		const sub = { encrypted: true, e2eKeyId: undefined as string | undefined };
+		mockGetSubscriptionByRoomId.mockResolvedValue(sub);
+		const generate = jest.spyOn(room, 'createNewRoomKey').mockImplementation(() => {
+			room.keyID = 'pending-key';
+			return Promise.resolve();
+		});
+		const wrap = jest.spyOn(room, 'encryptRoomKeyForUser').mockResolvedValue('wrapped-pending-key');
+		const share = jest.spyOn(room, 'encryptKeyForOtherParticipants').mockResolvedValue(undefined);
+		mockE2eSetRoomKeyID.mockResolvedValueOnce({ success: true });
+		mockE2eUpdateGroupKey.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ success: true });
+
+		await room.handshake();
+		expect(room.ready).toBe(false);
+		expect(share).not.toHaveBeenCalled();
+
+		sub.e2eKeyId = cachedKeyId;
+		await room.handshake();
+
+		expect(generate).toHaveBeenCalledTimes(1);
+		expect(wrap).toHaveBeenCalledTimes(1);
+		expect(mockE2eSetRoomKeyID).toHaveBeenCalledTimes(1);
+		expect(mockE2eUpdateGroupKey.mock.calls).toEqual([
+			['user1', 'room1', 'wrapped-pending-key'],
+			['user1', 'room1', 'wrapped-pending-key']
+		]);
+		expect(share).toHaveBeenCalledTimes(1);
+		expect(room.ready).toBe(true);
+	});
+
+	it('recovers the wrapped creator key after the room instance is reopened', async () => {
+		const room = createRoom();
+		const sub = { encrypted: true, e2eKeyId: undefined as string | undefined };
+		mockGetSubscriptionByRoomId.mockResolvedValue(sub);
+		jest.spyOn(room, 'createNewRoomKey').mockImplementation(() => {
+			room.keyID = 'pending-key';
+			return Promise.resolve();
+		});
+		jest.spyOn(room, 'encryptRoomKeyForUser').mockResolvedValue('wrapped-pending-key');
+		mockE2eSetRoomKeyID.mockResolvedValueOnce({ success: true });
+		mockE2eUpdateGroupKey.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ success: true });
+		await room.handshake();
+
+		sub.e2eKeyId = 'pending-key';
+		const reopened = createRoom();
+		const restore = jest.spyOn(reopened, 'importRoomKey').mockResolvedValue({
+			keyID: 'pending-key',
+			roomKey: new ArrayBuffer(32),
+			sessionKeyExportedString: 'restored-key',
+			algorithm: 'A256GCM'
+		});
+		jest.spyOn(reopened, 'encryptKeyForOtherParticipants').mockResolvedValue(undefined);
+		await reopened.handshake();
+
+		expect(restore).toHaveBeenCalledWith('wrapped-pending-key', 'private-key', 'pending-key');
+		expect(mockE2eSetRoomKeyID).toHaveBeenCalledTimes(1);
+		expect(mockE2eUpdateGroupKey).toHaveBeenLastCalledWith('user1', 'room1', 'wrapped-pending-key');
+		expect(reopened.roomKey.byteLength).toBe(32);
+		expect(reopened.ready).toBe(true);
+		expect(mockPendingKeys.size).toBe(0);
 	});
 });
 

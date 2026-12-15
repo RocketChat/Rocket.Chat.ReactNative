@@ -21,6 +21,7 @@ import Deferred from './helpers/deferred';
 import { compareServerVersion } from '../methods/helpers/compareServerVersion';
 import { debounce } from '../methods/helpers/debounce';
 import log from '../methods/helpers/log';
+import UserPreferences from '../methods/userPreferences';
 import {
 	b64ToBuffer,
 	bufferToB64,
@@ -57,6 +58,8 @@ import { store } from '../store/auxStore';
 import { importAccountKey, unwrapRoomKey, wrapRoomKey, type RoomWrapKey } from './roomKeyWrap';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
+type PendingCreatorKey = { keyId: string; wrapped: string; published: boolean };
+
 type OldRoomKey = Omit<NonNullable<ISubscription['oldRoomKeys']>[number], 'E2EKey'> & { E2EKey?: string };
 
 export default class EncryptionRoom {
@@ -72,11 +75,15 @@ export default class EncryptionRoom {
 	subscription: TSubscriptionModel | null;
 	encryption: IEncryption;
 
+	private readonly pendingRoomKeyStorageId: string;
+	private pendingRoomKey?: PendingCreatorKey;
+
 	constructor(roomId: string, userId: string, encryption: IEncryption) {
 		this.ready = false;
 		this.roomId = roomId;
 		this.userId = userId;
 		this.encryption = encryption;
+		this.pendingRoomKeyStorageId = `e2e-pending-room-key:${JSON.stringify([store.getState().server.server, userId, roomId])}`;
 		this.establishing = false;
 		this.keyID = '';
 		this.algorithm = '';
@@ -137,6 +144,7 @@ export default class EncryptionRoom {
 		}
 
 		const { E2EKey, e2eKeyId, E2ESuggestedKey } = this.subscription;
+		this.loadPendingRoomKey(e2eKeyId);
 		this.establishing = true;
 		if (E2ESuggestedKey) {
 			try {
@@ -151,6 +159,7 @@ export default class EncryptionRoom {
 				this.algorithm = algorithm;
 				try {
 					await e2eAcceptSuggestedGroupKey(this.roomId);
+					this.clearPendingRoomKey();
 					this.readyPromise.resolve();
 					this.encryption.deleteRoomInstance(this.roomId);
 					return;
@@ -174,6 +183,7 @@ export default class EncryptionRoom {
 				this.roomKey = roomKey;
 				this.sessionKeyExportedString = sessionKeyExportedString;
 				this.algorithm = algorithm;
+				this.clearPendingRoomKey();
 				this.readyPromise.resolve();
 				return;
 			} catch (error) {
@@ -182,25 +192,32 @@ export default class EncryptionRoom {
 			}
 		}
 
-		// If it doesn't have a e2eKeyId, we need to create keys to the room
-		if (!e2eKeyId) {
-			try {
-				await this.createRoomKey();
-				this.readyPromise.resolve();
-				this.encryption.deleteRoomInstance(this.roomId);
-				return;
-			} catch (error) {
-				log(error);
-				// Cannot create room key, room will remain not ready
-			}
+		if (await this.tryCreateRoomKey(e2eKeyId)) {
+			return;
 		}
 
-		// Request a E2EKey for this room to other users
-		// Room will remain not ready until the key is received via subscription update
-		// When E2EKey arrives, next handshake() call will succeed
-		this.requestRoomKey(e2eKeyId);
+		if (!this.pendingRoomKey) {
+			this.requestRoomKey(e2eKeyId);
+		}
 		this.failHandshake();
 	};
+
+	private async tryCreateRoomKey(currentKeyId: string | undefined): Promise<boolean> {
+		if (currentKeyId && !this.pendingRoomKey) {
+			return false;
+		}
+
+		try {
+			await this.createRoomKey();
+		} catch (error) {
+			log(error);
+			return false;
+		}
+
+		this.readyPromise.resolve();
+		this.encryption.deleteRoomInstance(this.roomId);
+		return true;
+	}
 
 	importRoomKey = async (
 		E2EKey: string,
@@ -267,15 +284,81 @@ export default class EncryptionRoom {
 		}
 	};
 
-	createRoomKey = async () => {
-		await this.createNewRoomKey();
-		const { publicKey } = this.encryption;
-		const myKey = publicKey && (await this.encryptRoomKeyForUser(publicKey));
-		if (!myKey) {
-			throw new Error('Failed to wrap the room key for its creator');
+	private loadPendingRoomKey(currentKeyId: string | undefined) {
+		const stored = this.pendingRoomKey ?? UserPreferences.getMap(this.pendingRoomKeyStorageId);
+		if (
+			!stored ||
+			typeof stored !== 'object' ||
+			!('keyId' in stored) ||
+			typeof stored.keyId !== 'string' ||
+			!('wrapped' in stored) ||
+			typeof stored.wrapped !== 'string' ||
+			!('published' in stored) ||
+			typeof stored.published !== 'boolean'
+		) {
+			return;
 		}
-		await e2eSetRoomKeyID(this.roomId, this.keyID);
-		await e2eUpdateGroupKey(this.userId, this.roomId, myKey);
+
+		if (currentKeyId && currentKeyId !== stored.keyId) {
+			this.clearPendingRoomKey();
+			this.keyID = '';
+			this.sessionKeyExportedString = '';
+			this.roomKey = new ArrayBuffer(0);
+			this.algorithm = '';
+			return;
+		}
+
+		this.pendingRoomKey = { keyId: stored.keyId, wrapped: stored.wrapped, published: stored.published };
+	}
+
+	private savePendingRoomKey(pending: PendingCreatorKey) {
+		UserPreferences.setMap(this.pendingRoomKeyStorageId, pending);
+		this.pendingRoomKey = pending;
+		return pending;
+	}
+
+	private clearPendingRoomKey() {
+		if (this.pendingRoomKey) {
+			UserPreferences.removeItem(this.pendingRoomKeyStorageId);
+			this.pendingRoomKey = undefined;
+		}
+	}
+
+	createRoomKey = async () => {
+		let pending = this.pendingRoomKey;
+		if (!pending) {
+			await this.createNewRoomKey();
+			const { publicKey } = this.encryption;
+			const myKey = publicKey && (await this.encryptRoomKeyForUser(publicKey));
+			if (!myKey) {
+				throw new Error('Failed to wrap the room key for its creator');
+			}
+			pending = this.savePendingRoomKey({ keyId: this.keyID, wrapped: myKey, published: false });
+		}
+
+		if (this.keyID !== pending.keyId) {
+			if (!this.encryption.privateKey) {
+				throw new Error('Private key not found');
+			}
+			const { roomKey, sessionKeyExportedString, keyID, algorithm } = await this.importRoomKey(
+				pending.wrapped,
+				this.encryption.privateKey,
+				pending.keyId
+			);
+			this.roomKey = roomKey;
+			this.sessionKeyExportedString = sessionKeyExportedString;
+			this.keyID = keyID;
+			this.algorithm = algorithm;
+		}
+
+		if (!pending.published) {
+			if (this.subscription?.e2eKeyId !== pending.keyId) {
+				await e2eSetRoomKeyID(this.roomId, pending.keyId);
+			}
+			this.savePendingRoomKey({ ...pending, published: true });
+		}
+		await e2eUpdateGroupKey(this.userId, this.roomId, pending.wrapped);
+		this.clearPendingRoomKey();
 		await this.encryptKeyForOtherParticipants();
 	};
 
