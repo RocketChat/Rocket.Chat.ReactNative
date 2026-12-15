@@ -1,13 +1,13 @@
 import { useMemo, type FC } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { type Root } from '@rocket.chat/message-parser';
-import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
 import { type IUserMention, type IUserChannel, type TOnLinkPress } from './interfaces';
 import { buildMarkdownStyle } from './buildMarkdownStyle';
 import { useMarkdownLinkPress } from './hooks/useMarkdownLinkPress';
 import { useMarkdownSegments } from './hooks/useMarkdownSegments';
 import { useTheme } from '~/theme';
+import MarkdownText from './components/MarkdownText';
 import Table from './components/Table';
 import styles from './styles';
 
@@ -58,30 +58,22 @@ const Markdown: FC<IMarkdownProps> = ({
 					return <View key={`linebreak-${index}`} style={styles.lineBreak} />;
 				}
 
-				const text = (
-					<EnrichedMarkdownText
-						key={`markdown-${index}`}
-						markdown={segment.content}
-						markdownStyle={markdownStyle}
-						flavor='github'
-						md4cFlags={{ latexMath: true }}
-						selectable={false}
-						enableTaskListItemToggle={false}
-						enableBlockContextMenu={false}
-						onLinkPress={event => handleLinkPress(event.url)}
-						onLinkLongPress={event => handleLinkLongPress(event.url)}
-					/>
-				);
+				const textProps = {
+					content: segment.content,
+					markdownStyle,
+					onLinkPress: handleLinkPress,
+					onLinkLongPress: handleLinkLongPress
+				};
 
 				if (segment.type === 'table') {
 					return (
 						<Table key={`table-${index}`} content={segment.content}>
-							{text}
+							<MarkdownText {...textProps} />
 						</Table>
 					);
 				}
 
-				return text;
+				return <MarkdownText key={`markdown-${index}`} {...textProps} />;
 			})}
 		</View>
 	);

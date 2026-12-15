@@ -20,7 +20,9 @@ const Table = ({ content, children }: ITableProps) => {
 
 	return (
 		<View>
-			<Animated.View sharedTransitionTag={sharedTransitionTag}>{children}</Animated.View>
+			<Animated.View sharedTransitionTag={sharedTransitionTag} style={styles.table}>
+				{children}
+			</Animated.View>
 			<Pressable
 				onPress={openFullScreen}
 				hitSlop={8}
@@ -38,11 +40,16 @@ const Table = ({ content, children }: ITableProps) => {
 	);
 };
 
+const BUTTON_GUTTER = 32;
+
 const styles = StyleSheet.create({
+	table: {
+		marginRight: BUTTON_GUTTER
+	},
 	button: {
 		position: 'absolute',
-		top: 4,
-		right: 4,
+		top: 0,
+		right: 0,
 		padding: 4,
 		borderRadius: 4,
 		borderWidth: StyleSheet.hairlineWidth

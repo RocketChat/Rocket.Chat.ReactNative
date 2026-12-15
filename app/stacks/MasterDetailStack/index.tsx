@@ -171,13 +171,11 @@ const ShareViewScreen: ComponentType<StaticScreenProps<MasterDetailInsideStackPa
 
 const ChatsStack = createNativeStackNavigator({
 	screenOptions: defaultHeader,
-	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		RoomView: createNativeStackScreen({
 			screen: RoomViewScreen,
 			options: { title: '' }
-		}),
-		MarkdownTableView
+		})
 	}
 }).with(({ Navigator }) => {
 	const { theme } = useContext(ThemeContext);
@@ -303,6 +301,7 @@ const InsideStack = createNativeStackNavigator({
 		...defaultHeader,
 		presentation: isIOS ? 'containedTransparentModal' : 'containedModal'
 	},
+	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		DrawerNavigator: createNativeStackScreen({
 			screen: SplitNav as any,
@@ -313,6 +312,10 @@ const InsideStack = createNativeStackNavigator({
 			options: { headerShown: false }
 		}),
 		AttachmentView,
+		MarkdownTableView: createNativeStackScreen({
+			screen: MarkdownTableView,
+			options: { presentation: 'card' }
+		}),
 		ModalBlockView: createNativeStackScreen({
 			screen: ModalBlockViewScreen,
 			options: ModalBlockView.navigationOptions as any

@@ -1,15 +1,15 @@
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
-import { buildMarkdownStyle } from '../containers/markdown/buildMarkdownStyle';
-import { useMarkdownLinkPress } from '../containers/markdown/hooks/useMarkdownLinkPress';
-import I18n from '../i18n';
-import { useAppNavigation, useAppRoute } from '../lib/hooks/navigation';
-import { headerLeftCloseModal } from '../lib/methods/helpers/navigation/headerActions';
-import { type TNavigation } from '../stacks/stackType';
-import { useTheme } from '../theme';
+import { buildMarkdownStyle } from '~/containers/markdown/buildMarkdownStyle';
+import MarkdownText from '~/containers/markdown/components/MarkdownText';
+import { useMarkdownLinkPress } from '~/containers/markdown/hooks/useMarkdownLinkPress';
+import I18n from '~/i18n';
+import { useAppNavigation, useAppRoute } from '~/lib/hooks/navigation';
+import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
+import { type TNavigation } from '~/stacks/stackType';
+import { useTheme } from '~/theme';
 
 const MarkdownTableView = () => {
 	const navigation = useAppNavigation<TNavigation, 'MarkdownTableView'>();
@@ -19,6 +19,7 @@ const MarkdownTableView = () => {
 	const { colors } = useTheme();
 	const { fontScale } = useWindowDimensions();
 	const { handleLinkPress, handleLinkLongPress } = useMarkdownLinkPress({});
+	const markdownStyle = useMemo(() => buildMarkdownStyle(colors, false, fontScale), [colors, fontScale]);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
@@ -33,15 +34,12 @@ const MarkdownTableView = () => {
 			contentContainerStyle={styles.content}
 			testID='markdown-table-view'>
 			<Animated.View sharedTransitionTag={sharedTransitionTag}>
-				<EnrichedMarkdownText
-					markdown={content}
-					markdownStyle={buildMarkdownStyle(colors, false, fontScale)}
-					flavor='github'
+				<MarkdownText
+					content={content}
+					markdownStyle={markdownStyle}
 					selectable
-					enableTaskListItemToggle={false}
-					enableBlockContextMenu={false}
-					onLinkPress={event => handleLinkPress(event.url)}
-					onLinkLongPress={event => handleLinkLongPress(event.url)}
+					onLinkPress={handleLinkPress}
+					onLinkLongPress={handleLinkLongPress}
 				/>
 			</Animated.View>
 		</ScrollView>

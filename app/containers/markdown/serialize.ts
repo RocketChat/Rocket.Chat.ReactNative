@@ -463,8 +463,5 @@ export const buildRenderSegments = (root: Root, context: ISerializeContext): TRe
 			return [{ type: 'linebreak' }];
 		}
 		const content = serializeBlock(block, context);
-		if (!content) {
-			return [];
-		}
-		return [{ type: block.type === 'TABLE' ? 'table' : 'markdown', content }];
+		return content ? [{ type: block.type === 'TABLE' ? 'table' : 'markdown', content }] : [];
 	});

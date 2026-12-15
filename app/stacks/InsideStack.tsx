@@ -165,7 +165,6 @@ const AttachmentViewScreen: ComponentType<StaticScreenProps<TNavigation['Attachm
 
 const ChatsStack = createNativeStackNavigator({
 	screenOptions: defaultHeader,
-	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		RoomsListView: createNativeStackScreen({
 			screen: RoomsListView,
@@ -180,7 +179,6 @@ const ChatsStack = createNativeStackNavigator({
 		ConfirmCategoryRoomsView,
 		RenameCategoryView,
 		RoomView: RoomViewScreen,
-		MarkdownTableView,
 		RoomActionsView: createNativeStackScreen({
 			screen: RoomActionsViewScreen,
 			options: (args: any): NativeStackNavigationOptions => (RoomActionsView as any).navigationOptions(args)
@@ -370,6 +368,7 @@ const E2EEnterYourPasswordStack = createNativeStackNavigator({
 
 const InsideStack = createNativeStackNavigator({
 	screenOptions: { ...defaultHeader, presentation: 'containedModal' },
+	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		DrawerNavigator: createNativeStackScreen({
 			screen: DrawerStack,
@@ -388,6 +387,10 @@ const InsideStack = createNativeStackNavigator({
 			options: { headerShown: false }
 		}),
 		AttachmentView: AttachmentViewScreen,
+		MarkdownTableView: createNativeStackScreen({
+			screen: MarkdownTableView,
+			options: { presentation: 'card' }
+		}),
 		StatusView: StatusViewScreen,
 		ShareView: ShareViewScreen,
 		ModalBlockView: createNativeStackScreen({
