@@ -26,7 +26,7 @@ exports:
 falls back to [legacy shortnames](#legacy-shortnames), which a test keeps out of the generated map,
 so a name resolving is never the same question as a name being in `data.ts`.
 
-The output is committed, like `mappedIcons.js` (see [icons](./icons.md)). Nothing in the build or
+The output is committed, like `mappedIcons.ts` (see [icons](./icons.md)). Nothing in the build or
 release runs the script — bumping the emoji set means bumping `emojibase-data` in `package.json`,
 re-running the script, reviewing the diff and committing it. `emojibase-data` is dev-only and
 never reaches the bundle; the generated file does, exactly as a hand-written one would.
