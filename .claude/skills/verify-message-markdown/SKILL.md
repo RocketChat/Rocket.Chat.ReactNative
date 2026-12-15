@@ -95,7 +95,7 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `05aea4acc4`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
+Last confirmed to describe the code at commit `d7ac078491`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
 
 - `app/containers/markdown/serialize.ts`: `buildRenderSegments` and everything it calls, including `percentEncodeUrl`, the `COLOR` case and the custom emoji alt in `serializeEmoji`.
 - `app/containers/markdown/toPlainTextRoot.ts`: imported and fed through the serializer.
@@ -113,7 +113,7 @@ Last confirmed to describe the code at commit `05aea4acc4`. The parser records t
 To see whether the check needs another look:
 
 ```bash
-git diff 05aea4acc4 -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
+git diff d7ac078491 -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
 ```
 
 Move the sync commit forward only after reading that diff, updating `expectedTargets` / `expectedVisibleText` / `parseOptions` / `md4c_cli.cpp` / `KNOWN_FINDINGS` to match, and seeing `SKIP_KNOWN=1 RUNS=200000 run.sh` pass at the new commit.
