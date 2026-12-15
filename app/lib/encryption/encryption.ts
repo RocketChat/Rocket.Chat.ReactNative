@@ -65,6 +65,7 @@ class Encryption {
 	ready: boolean;
 	privateKey: string | null;
 	publicKey: string | null;
+	sessionGeneration = 0;
 	readyPromise: Deferred;
 	userId: string | null;
 	roomInstances: Record<string, EncryptionRoom>;
@@ -93,6 +94,7 @@ class Encryption {
 
 	// Initialize Encryption client
 	initialize = (userId: string) => {
+		this.sessionGeneration += 1;
 		this.userId = userId;
 		this.roomInstances = {};
 
@@ -120,6 +122,7 @@ class Encryption {
 
 	// Stop Encryption client
 	stop = () => {
+		this.sessionGeneration += 1;
 		this.userId = null;
 		this.privateKey = null;
 		this.publicKey = null;
@@ -143,6 +146,7 @@ class Encryption {
 	};
 
 	stopRoom = (rid: string) => {
+		this.roomInstances[rid]?.stopHistoricalKeyImports();
 		delete this.roomInstances[rid];
 	};
 

@@ -142,14 +142,17 @@ const expectedInline = (node: Inlines, context: ISerializeContext, out: TExpecte
 				out.push({ kind: 'link', url: `user://${name}` });
 				return;
 			}
-			const found = context.mentions?.find(mention => mention.username === name);
-			if (found) out.push({ kind: 'link', url: `user://${found._id}${name === MY_USERNAME ? '?me=1' : ''}` });
+			const found = context.mentions?.find(mention => mention.username === name || mention.name === name);
+			if (found) {
+				const query = found.type === 'team' ? '?team=1' : name === context.username ? '?me=1' : '';
+				out.push({ kind: 'link', url: `user://${found._id}${query}` });
+			}
 			return;
 		}
 		case 'MENTION_CHANNEL': {
 			if (insideLink) return;
 			const found = context.channels?.find(channel => channel.name === node.value.value);
-			if (found) out.push({ kind: 'link', url: `channel://${found._id}` });
+			if (found?._id) out.push({ kind: 'link', url: `channel://${found._id}` });
 			return;
 		}
 		case 'EMOJI': {
@@ -618,9 +621,9 @@ const checkRoot = async (
 	options: Options,
 	from: string,
 	tokens: Root,
-	convertAsciiEmoji: boolean
+	context: ISerializeContext
 ): Promise<void> => {
-	const context = buildContext(tokens, convertAsciiEmoji);
+	const { convertAsciiEmoji } = context;
 	const segments = buildRenderSegments(tokens, context);
 	const markdown = segments.flatMap(segment => (segment.type === 'markdown' ? [segment.content] : []));
 	const rendered: TExpectedTarget[] = [];
@@ -670,13 +673,45 @@ const rendersWhatTheParserFound = fc.asyncProperty(
 		const tokens = messageRoot(msg, options, from);
 		const plainText = toPlainTextRoot(msg);
 		if (SKIP_KNOWN) fc.pre(knownFindingsHit(msg, tokens).length === 0);
-		await checkRoot(msg, options, from, tokens, convertAsciiEmoji);
+		await checkRoot(msg, options, from, tokens, buildContext(tokens, convertAsciiEmoji));
 		if (JSON.stringify(tokens) !== JSON.stringify(plainText)) {
-			await checkRoot(msg, options, 'plain-text fallback (toPlainTextRoot)', plainText, convertAsciiEmoji);
+			await checkRoot(
+				msg,
+				options,
+				'plain-text fallback (toPlainTextRoot)',
+				plainText,
+				buildContext(plainText, convertAsciiEmoji)
+			);
 		}
 		return true;
 	}
 );
+
+const checkDenseMentions = async () => {
+	const names = Array.from({ length: 80 }, (_, index) => `filler${index}`);
+	const prefix = names.map(name => `@${name} #${name}`).join(' ');
+	const msg = `${prefix} @collision @reverse #collision #unavailable @unknown`;
+	const tokens = parse(msg);
+	const context: ISerializeContext = {
+		...buildContext(tokens, true),
+		mentions: [
+			{ _id: 'first-user', name: 'collision', username: 'first', type: 'user' },
+			{ _id: 'second-user', username: 'collision', type: 'user' },
+			{ _id: 'first-team', name: 'reverse', type: 'team' },
+			{ _id: 'third-user', username: 'reverse', type: 'user' },
+			...names.map(name => ({ _id: name, username: name, type: 'user' }))
+		],
+		channels: [
+			{ _id: 'first-channel', name: 'collision' },
+			{ _id: 'second-channel', name: 'collision' },
+			{ _id: '', name: 'unavailable' },
+			{ _id: 'third-channel', name: 'unavailable' },
+			...names.map(name => ({ _id: name, name }))
+		]
+	};
+	await checkRoot(msg, {}, 'dense Mentions', tokens, context);
+	console.log('PASS dense Mentions: first user, team and Channel targets survive indexing');
+};
 
 const nonStringMsg = fc.oneof(
 	fc.integer(),
@@ -732,6 +767,7 @@ const runProperty = async (name: string, property: fc.IAsyncProperty<any>, numRu
 };
 
 const main = async () => {
+	await checkDenseMentions();
 	const messagesPass = await runProperty('messages', rendersWhatTheParserFound, RUNS);
 	const nonStringPass = await runProperty(
 		'non-string msg',
