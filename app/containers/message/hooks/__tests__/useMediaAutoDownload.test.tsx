@@ -318,6 +318,36 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('loading');
 		});
 
+		it('stays loading on a new download when the one cancelled before it completes late', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+
+			await act(async () => cancelled.resolve('file://old'));
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('stays loading on a joined download when its own cancelled download fails late', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			mockIsDownloadActive.mockReturnValue(true);
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('loading');
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+
+			await act(async () => cancelled.reject(new Error('cancelled')));
+			expect(result.current.status).toBe('loading');
+		});
+
 		it('shows a verified copy saved elsewhere after its own encrypted download failed', async () => {
 			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
 			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));

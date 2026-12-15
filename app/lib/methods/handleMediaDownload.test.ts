@@ -131,6 +131,26 @@ describe('downloadMediaFile', () => {
 		await cancelling;
 	});
 
+	it('lets a download started after a cancel report when the cancelled one completes late', async () => {
+		const cancelled = deferred();
+		mockCreateDownloadResumable
+			.mockReturnValueOnce({
+				downloadAsync: () => cancelled.promise.then(() => ({ uri: 'file:///cache/old.png' })),
+				cancelAsync: () => Promise.resolve()
+			})
+			.mockReturnValueOnce({ downloadAsync: () => new Promise(() => {}) });
+		const first = downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+		await cancelDownload(downloadUrl);
+		downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+
+		cancelled.resolve();
+		await first;
+		expect(listener).not.toHaveBeenCalled();
+		expect(isDownloadActive(downloadUrl)).toBe(true);
+	});
+
 	it('tells hooks waiting on a cancelled download when it settles with no newer download', async () => {
 		const cancelled = deferred();
 		mockCreateDownloadResumable.mockReturnValue({

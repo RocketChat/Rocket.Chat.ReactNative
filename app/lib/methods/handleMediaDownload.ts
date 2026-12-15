@@ -277,9 +277,9 @@ export function downloadMediaFile({
 	return new Promise(async (resolve, reject) => {
 		let downloadKey = '';
 		let download: FileSystem.DownloadResumable | undefined;
-		const emitFailure = () => {
+		const emitResult = (uri: string) => {
 			if (!downloadQueue[downloadKey] || downloadQueue[downloadKey] === download) {
-				emitter.emit(`downloadMedia${downloadUrl}`, '');
+				emitter.emit(`downloadMedia${downloadUrl}`, uri);
 			}
 		};
 		try {
@@ -295,25 +295,25 @@ export function downloadMediaFile({
 			const result = await download.downloadAsync();
 
 			if (!result) {
-				emitFailure();
+				emitResult('');
 				return reject();
 			}
 
 			if (encryption && originalChecksum) {
 				const decryptedUri = await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);
 				if (!decryptedUri) {
-					emitFailure();
+					emitResult('');
 					return reject();
 				}
 			}
 
 			await persistMessage(messageId, result.uri, !!encryption, downloadUrl);
 
-			emitter.emit(`downloadMedia${downloadUrl}`, result.uri);
+			emitResult(result.uri);
 			return resolve(result.uri);
 		} catch (e) {
 			console.error(e);
-			emitFailure();
+			emitResult('');
 			return reject();
 		} finally {
 			if (downloadQueue[downloadKey] === download) {

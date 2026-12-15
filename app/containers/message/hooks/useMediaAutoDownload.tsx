@@ -104,6 +104,7 @@ export const useMediaAutoDownload = ({
 			return;
 		}
 		hasTriedDownload.current = true;
+		latestDownload.current += 1;
 		dispatchDownloadEvent('download_started');
 		emitter.off(`downloadMedia${url}`, onDownloadEvent);
 		emitter.on(`downloadMedia${url}`, onDownloadEvent);
@@ -132,6 +133,9 @@ export const useMediaAutoDownload = ({
 				encryption: file.encryption,
 				originalChecksum
 			});
+			if (thisDownload !== latestDownload.current) {
+				return;
+			}
 			setDecrypted();
 			updateCurrentFile(uri);
 		} catch (e) {
