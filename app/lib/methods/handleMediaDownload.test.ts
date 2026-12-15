@@ -205,12 +205,59 @@ describe('persistMessage', () => {
 
 		await expect(Promise.all([concurrentWrite, persisting])).resolves.toBeDefined();
 
-		// All three records committed in one batch, with the downloaded file attached.
+		// All three records committed in one batch, without a local path written into title_link.
 		const batched = mockDbBatch.mock.calls.map(call => call.flat()).find(items => items.includes(threadRecord));
 		expect(batched).toEqual([messageRecord, threadRecord, threadMessageRecord]);
 		[messageRecord, threadRecord, threadMessageRecord].forEach(record => {
-			expect(record.attachments[0].title_link).toBe(uri);
+			expect(record.attachments[0].title_link).toBeUndefined();
 			expect(record._preparedState).toBeNull();
+		});
+	});
+
+	describe('AC2: title_link is never overwritten', () => {
+		const run = async (attachments: any[], encryption: boolean) => {
+			const messageRecord = makeFakeRecord(`messages#${messageId}`, { attachments });
+			const threadRecord = makeFakeRecord(`threads#${messageId}`, { attachments: attachments.map(a => ({ ...a })) });
+			const threadMessageRecord = makeFakeRecord(`thread_messages#${messageId}`, {
+				attachments: attachments.map(a => ({ ...a }))
+			});
+			(getMessageById as jest.Mock).mockResolvedValue(messageRecord);
+			(getThreadById as jest.Mock).mockResolvedValue(threadRecord);
+			(getThreadMessageById as jest.Mock).mockResolvedValue(threadMessageRecord);
+			await persistMessage(messageId, uri, encryption, downloadUrl);
+			return [messageRecord, threadRecord, threadMessageRecord];
+		};
+
+		it('AC2: keeps an existing title_link on message, thread and thread message records', async () => {
+			const records = await run([{ image_url: '/file-upload/abc/photo.jpg', title_link: '/file-upload/abc/photo.jpg' }], false);
+			records.forEach(record => {
+				expect(record.attachments[0].title_link).toBe('/file-upload/abc/photo.jpg');
+			});
+		});
+
+		it('AC2: never writes the local uri into any attachment, even if one was not matched', async () => {
+			const records = await run(
+				[
+					{ image_url: '/file-upload/abc/photo.jpg', title_link: '/file-upload/abc/photo.jpg' },
+					{ image_url: '/file-upload/other/other.jpg', title_link: '/file-upload/other/other.jpg' }
+				],
+				false
+			);
+			records.forEach(record => {
+				record.attachments.forEach((att: any) => expect(att.title_link).not.toBe(uri));
+				expect(record.attachments[1].title_link).toBe('/file-upload/other/other.jpg');
+			});
+		});
+
+		it('AC2: sets e2e to done for encrypted downloads while keeping title_link', async () => {
+			const records = await run(
+				[{ image_url: '/file-upload/abc/photo.jpg', title_link: '/file-upload/abc/photo.jpg', e2e: 'pending' }],
+				true
+			);
+			records.forEach(record => {
+				expect(record.attachments[0].e2e).toBe('done');
+				expect(record.attachments[0].title_link).toBe('/file-upload/abc/photo.jpg');
+			});
 		});
 	});
 
