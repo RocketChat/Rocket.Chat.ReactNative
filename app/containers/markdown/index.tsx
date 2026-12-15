@@ -66,11 +66,7 @@ const Markdown: FC<IMarkdownProps> = ({
 				};
 
 				if (segment.type === 'table') {
-					return (
-						<Table key={`table-${index}`} content={segment.content}>
-							<MarkdownText {...textProps} />
-						</Table>
-					);
+					return <Table key={`table-${index}`} {...textProps} />;
 				}
 
 				return <MarkdownText key={`markdown-${index}`} {...textProps} />;

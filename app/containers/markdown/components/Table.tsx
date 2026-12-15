@@ -1,4 +1,4 @@
-import { useId, type ReactElement } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -6,22 +6,20 @@ import { CustomIcon } from '~/containers/CustomIcon';
 import I18n from '~/i18n';
 import Navigation from '~/lib/navigation/appNavigation';
 import { useTheme } from '~/theme';
+import MarkdownText from './MarkdownText';
 
-interface ITableProps {
-	content: string;
-	children: ReactElement;
-}
+type TTableProps = ComponentProps<typeof MarkdownText>;
 
-const Table = ({ content, children }: ITableProps) => {
+const Table = (props: TTableProps) => {
 	const { colors } = useTheme();
 	const sharedTransitionTag = `markdown-table-${useId()}`;
 
-	const openFullScreen = () => Navigation.navigate('MarkdownTableView', { content, sharedTransitionTag });
+	const openFullScreen = () => Navigation.navigate('MarkdownTableView', { content: props.content, sharedTransitionTag });
 
 	return (
 		<View>
 			<Animated.View sharedTransitionTag={sharedTransitionTag} style={styles.table}>
-				{children}
+				<MarkdownText {...props} />
 			</Animated.View>
 			<Pressable
 				onPress={openFullScreen}
