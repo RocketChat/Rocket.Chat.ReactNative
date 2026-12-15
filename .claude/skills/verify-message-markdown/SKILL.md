@@ -95,7 +95,7 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `a6bc80ecbf`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks. A table renders as a `table` segment, which the harness checks like a `markdown` segment.
+Last confirmed to describe the code at commit `54caf99fd1`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks. A table renders as a `table` segment, which the harness checks like a `markdown` segment.
 
 - `app/containers/markdown/serialize.ts`: `buildRenderSegments` and everything it calls, including `percentEncodeUrl`, the `COLOR` case and the custom emoji alt in `serializeEmoji`.
 - `app/containers/markdown/toPlainTextRoot.ts`: imported and fed through the serializer.
