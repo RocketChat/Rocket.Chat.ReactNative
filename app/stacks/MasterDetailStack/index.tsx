@@ -81,6 +81,8 @@ import DiscussionsView from '~/views/DiscussionsView';
 import AccessibilityAndAppearanceView from '~/views/AccessibilityAndAppearanceView';
 import { SupportedVersionsWarning } from '~/containers/SupportedVersions/SupportedVersionsWarning';
 import AttachmentView from '~/views/AttachmentView';
+import MarkdownTableView from '~/views/MarkdownTableView';
+import { sharedTransitionScreenLayout } from '~/lib/navigation/SharedTransitionScreen';
 import ModalBlockView from '~/views/ModalBlockView';
 import ConferenceView from '~/views/ConferenceView';
 import JitsiMeetView from '~/views/JitsiMeetView';
@@ -169,11 +171,13 @@ const ShareViewScreen: ComponentType<StaticScreenProps<MasterDetailInsideStackPa
 
 const ChatsStack = createNativeStackNavigator({
 	screenOptions: defaultHeader,
+	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		RoomView: createNativeStackScreen({
 			screen: RoomViewScreen,
 			options: { title: '' }
-		})
+		}),
+		MarkdownTableView
 	}
 }).with(({ Navigator }) => {
 	const { theme } = useContext(ThemeContext);

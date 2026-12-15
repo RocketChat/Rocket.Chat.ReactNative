@@ -17,4 +17,8 @@ export type TNavigation = {
 	AttachmentView: {
 		attachment: IAttachment;
 	};
+	MarkdownTableView: {
+		content: string;
+		sharedTransitionTag: string;
+	};
 };

@@ -1,9 +1,10 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 import { type Root } from '@rocket.chat/message-parser';
 
 import Markdown from '..';
 import { MESSAGE_MAX_PARSE_LENGTH } from '../parseMessage';
+import Navigation from '~/lib/navigation/appNavigation';
 
 jest.mock('~/lib/hooks/useAppSelector', () => ({
 	useAppSelector: jest.fn(() => false)
@@ -36,6 +37,25 @@ describe('Markdown integration', () => {
 		markdownText.props.onLinkPress({ url: 'https://rocket.chat' });
 
 		expect(onLinkPress).toHaveBeenCalledWith('https://rocket.chat');
+	});
+
+	it('opens a table in full screen with the table markdown and a shared transition tag', () => {
+		const navigate = jest.spyOn(Navigation, 'navigate').mockImplementation(() => undefined);
+
+		render(<Markdown msg={'intro\n\n| a |\n| - |\n| 1 |'} />);
+
+		fireEvent.press(screen.getByTestId('markdown-table-full-screen'));
+
+		expect(navigate).toHaveBeenCalledWith('MarkdownTableView', {
+			content: '| a |\n| --- |\n| 1 |',
+			sharedTransitionTag: expect.stringMatching(/^markdown-table-/)
+		});
+	});
+
+	it('shows no full-screen button for a message without a table', () => {
+		render(<Markdown msg='just text' />);
+
+		expect(screen.queryByTestId('markdown-table-full-screen')).toBeNull();
 	});
 
 	it('renders the server-parsed tree instead of parsing the text again', () => {

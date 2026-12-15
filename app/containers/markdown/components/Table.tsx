@@ -1,0 +1,52 @@
+import { useId, type ReactElement } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+
+import { CustomIcon } from '~/containers/CustomIcon';
+import I18n from '~/i18n';
+import Navigation from '~/lib/navigation/appNavigation';
+import { useTheme } from '~/theme';
+
+interface ITableProps {
+	content: string;
+	children: ReactElement;
+}
+
+const Table = ({ content, children }: ITableProps) => {
+	const { colors } = useTheme();
+	const sharedTransitionTag = `markdown-table-${useId()}`;
+
+	const openFullScreen = () => Navigation.navigate('MarkdownTableView', { content, sharedTransitionTag });
+
+	return (
+		<View>
+			<Animated.View sharedTransitionTag={sharedTransitionTag}>{children}</Animated.View>
+			<Pressable
+				onPress={openFullScreen}
+				hitSlop={8}
+				accessibilityRole='button'
+				accessibilityLabel={I18n.t('Open_table_full_screen')}
+				testID='markdown-table-full-screen'
+				style={({ pressed }) => [
+					styles.button,
+					{ backgroundColor: colors.surfaceLight, borderColor: colors.strokeLight },
+					pressed && { backgroundColor: colors.surfaceNeutral }
+				]}>
+				<CustomIcon name='arrow-expand' size={16} color={colors.fontDefault} />
+			</Pressable>
+		</View>
+	);
+};
+
+const styles = StyleSheet.create({
+	button: {
+		position: 'absolute',
+		top: 4,
+		right: 4,
+		padding: 4,
+		borderRadius: 4,
+		borderWidth: StyleSheet.hairlineWidth
+	}
+});
+
+export default Table;

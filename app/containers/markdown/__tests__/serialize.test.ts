@@ -17,7 +17,7 @@ const baseContext: ISerializeContext = {
 
 const serialize = (msg: string, ctx: Partial<ISerializeContext> = {}, parseOptions: Options = {}) =>
 	buildRenderSegments(parse(msg, parseOptions), { ...baseContext, ...ctx })
-		.map(segment => (segment.type === 'markdown' ? segment.content : ''))
+		.map(segment => (segment.type === 'linebreak' ? '' : segment.content))
 		.join('\n\n');
 
 describe('markdown serialize', () => {
@@ -138,6 +138,16 @@ describe('markdown serialize', () => {
 		expect(serialize('| a | b | c |\n| :- | :-: | -: |\n| *x* | y | z |')).toBe(
 			'| a | b | c |\n| :--- | :---: | ---: |\n| **x** | y | z |'
 		);
+	});
+
+	it('renders a table as its own table segment between markdown segments', () => {
+		expect(buildRenderSegments(parse('before\n\n| a |\n| - |\n| 1 |\n\nafter'), baseContext)).toEqual([
+			{ type: 'markdown', content: 'before' },
+			{ type: 'linebreak' },
+			{ type: 'table', content: '| a |\n| --- |\n| 1 |' },
+			{ type: 'linebreak' },
+			{ type: 'markdown', content: 'after' }
+		]);
 	});
 
 	it('keeps inline code inside a table cell', () => {
@@ -397,7 +407,7 @@ describe('server md stored before 5.0', () => {
 	] as unknown as Root;
 	const serializeRoot = (root: Root, ctx: Partial<ISerializeContext>) =>
 		buildRenderSegments(root, { ...baseContext, formatShortnameToUnicode, ...ctx })
-			.map(segment => (segment.type === 'markdown' ? segment.content : ''))
+			.map(segment => (segment.type === 'linebreak' ? '' : segment.content))
 			.join('\n\n');
 
 	it.each([true, false])('shows an emoji without shortCode as its emoji when convertAsciiEmoji is %s', convertAsciiEmoji => {

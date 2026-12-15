@@ -8,6 +8,7 @@ import { buildMarkdownStyle } from './buildMarkdownStyle';
 import { useMarkdownLinkPress } from './hooks/useMarkdownLinkPress';
 import { useMarkdownSegments } from './hooks/useMarkdownSegments';
 import { useTheme } from '~/theme';
+import Table from './components/Table';
 import styles from './styles';
 
 export { default as MarkdownPreview } from './components/Preview';
@@ -57,7 +58,7 @@ const Markdown: FC<IMarkdownProps> = ({
 					return <View key={`linebreak-${index}`} style={styles.lineBreak} />;
 				}
 
-				return (
+				const text = (
 					<EnrichedMarkdownText
 						key={`markdown-${index}`}
 						markdown={segment.content}
@@ -71,6 +72,16 @@ const Markdown: FC<IMarkdownProps> = ({
 						onLinkLongPress={event => handleLinkLongPress(event.url)}
 					/>
 				);
+
+				if (segment.type === 'table') {
+					return (
+						<Table key={`table-${index}`} content={segment.content}>
+							{text}
+						</Table>
+					);
+				}
+
+				return text;
 			})}
 		</View>
 	);

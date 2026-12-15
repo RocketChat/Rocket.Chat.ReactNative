@@ -254,8 +254,8 @@
 	},
 	"reanimated": {
 		"staticFeatureFlags": {
-			"USE_LEGACY_LAYOUT_ANIMATIONS_PROXY": true,
-			"ENABLE_SHARED_ELEMENT_TRANSITIONS": false
+			"USE_LEGACY_LAYOUT_ANIMATIONS_PROXY": false,
+			"ENABLE_SHARED_ELEMENT_TRANSITIONS": true
 		}
 	},
 	"codegenConfig": {
