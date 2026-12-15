@@ -3,11 +3,9 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { MESSAGE_TYPE_ANY_LOAD, type MessageTypeLoad } from '../constants/messageTypeLoad';
 import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
-import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
 import database from '../database';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { Encryption } from '../encryption';
 import buildMessage from './helpers/buildMessage';
 import { generateLoadMoreId } from './helpers/generateLoadMoreId';
@@ -21,21 +19,9 @@ interface IUpdateMessages {
 	loaderItem?: TMessageModel;
 }
 
-export default async function updateMessages({
-	rid,
-	update = [],
-	remove = [],
-	loaderItem
-}: IUpdateMessages): Promise<number | void> {
+export default function updateMessages({ rid, update = [], remove = [], loaderItem }: IUpdateMessages): Promise<number | void> {
 	if (!((update && update.length) || (remove && remove.length))) {
 		return Promise.resolve(0);
-	}
-
-	let sub = (await getSubscriptionByRoomId(rid)) as TSubscriptionModel;
-	if (!sub) {
-		sub = { id: rid } as any;
-		// TODO: If I didn't join the room I obviously don't have a subscription, this error catch is imperfect. Think of a way to handle the error when I actually try to open a room without subscription.
-		console.log('updateMessages: subscription not found');
 	}
 
 	const db = database.active;
@@ -62,12 +48,17 @@ export default async function updateMessages({
 		if (isLoaderGone) {
 			return 0;
 		}
-		const allThreadsRecords = await threadCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(messageIds))).fetch();
-		const allThreadMessagesRecords = await threadMessagesCollection
-			.query(Q.where('subscription_id', rid), Q.where('id', Q.oneOf(messageIds)))
-			.fetch();
-
 		update = update.map(m => buildMessage(m)) as IMessage[];
+		const threads = update.filter(message => message.tlm);
+		const threadMessages = update.filter(message => message.tmid);
+		const allThreadsRecords =
+			threads.length || removedIds.size
+				? await threadCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(messageIds))).fetch()
+				: [];
+		const allThreadMessagesRecords =
+			threadMessages.length || removedIds.size
+				? await threadMessagesCollection.query(Q.where('subscription_id', rid), Q.where('id', Q.oneOf(messageIds))).fetch()
+				: [];
 
 		// filter loaders to delete
 		let loadersToDelete = allMessagesRecords.filter(record => replacedLoaderIds.has(record.id));
@@ -93,12 +84,12 @@ export default async function updateMessages({
 
 		const messageWrites = planMessageWrites(update, allMessagesRecords);
 		const threadWrites = planMessageWrites(
-			update.filter(message => message.tlm),
+			threads,
 			allThreadsRecords,
 			(record, message) => record._updatedAt < message._updatedAt
 		);
 		const threadMessageWrites = planMessageWrites(
-			update.filter(message => message.tmid),
+			threadMessages,
 			allThreadMessagesRecords,
 			(record, message) => record._updatedAt < message._updatedAt
 		);
@@ -109,7 +100,7 @@ export default async function updateMessages({
 				protectedFunction((m: TMessageModel) => {
 					m._raw = sanitizedRaw({ id: message._id }, msgCollection.schema);
 					if (m.subscription) {
-						m.subscription.id = sub.id;
+						m.subscription.id = rid;
 					}
 					Object.assign(m, message);
 				})
@@ -120,7 +111,7 @@ export default async function updateMessages({
 				protectedFunction((t: TThreadModel) => {
 					t._raw = sanitizedRaw({ id: thread._id }, threadCollection.schema);
 					if (t.subscription) {
-						t.subscription.id = sub.id;
+						t.subscription.id = rid;
 					}
 					Object.assign(t, thread);
 				})
@@ -132,7 +123,7 @@ export default async function updateMessages({
 					tm._raw = sanitizedRaw({ id: threadMessage._id }, threadMessagesCollection.schema);
 					Object.assign(tm, threadMessage);
 					if (tm.subscription) {
-						tm.subscription.id = sub.id;
+						tm.subscription.id = rid;
 					}
 					if (threadMessage.tmid) {
 						tm.rid = threadMessage.tmid;
