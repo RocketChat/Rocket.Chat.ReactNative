@@ -1,4 +1,4 @@
-import { put, spawn, take, takeLatest } from 'redux-saga/effects';
+import { put, spawn as spawnSaga, take, takeLatest } from 'redux-saga/effects';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { call } from 'typed-redux-saga';
@@ -74,7 +74,7 @@ const handleRequest = function* handleRequest({ data }: ReturnType<typeof create
 		} catch {
 			// do nothing
 		}
-		yield spawn(assignRoomToCategory, sub!.rid as string, data.category);
+		yield spawnSaga(assignRoomToCategory, sub!.rid as string, data.category);
 		yield put(createChannelSuccess(sub!));
 	} catch (err) {
 		logEvent(events[data.group ? 'SELECTED_USERS_CREATE_GROUP_F' : 'CR_CREATE_F']);

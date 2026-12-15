@@ -1,4 +1,4 @@
-import { put, spawn, take, takeLatest } from 'redux-saga/effects';
+import { put, spawn as spawnSaga, take, takeLatest } from 'redux-saga/effects';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { call } from 'typed-redux-saga';
@@ -35,7 +35,7 @@ const handleRequest = function* handleRequest({ data }: ReturnType<typeof create
 			} catch {
 				// do nothing
 			}
-			yield spawn(assignRoomToCategory, sub.rid, data.category);
+			yield spawnSaga(assignRoomToCategory, sub.rid, data.category);
 			yield put(createDiscussionSuccess(sub));
 		} else {
 			logEvent(events.CD_CREATE_F);

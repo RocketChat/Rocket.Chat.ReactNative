@@ -6,7 +6,7 @@ import {
 	fork as forkEffect,
 	put,
 	race as raceEffect,
-	spawn,
+	spawn as spawnSaga,
 	take as takeEffect,
 	takeLatest
 } from 'redux-saga/effects';
@@ -361,7 +361,7 @@ const handleLoginSuccess = function* handleLoginSuccess({ user }: TLoginSuccess)
 		// VoIP must spawn before the awaited fetches so it survives the 2s cancel race in root().
 		// On warm relaunch, redux is already populated by selectServer; on cold login, it re-checks
 		// when PERMISSIONS.SET / ENTERPRISE_MODULES.SET land.
-		yield spawn(startVoipFork);
+		yield spawnSaga(startVoipFork);
 		yield all([callEffect(fetchPermissions), callEffect(fetchEnterpriseModules, { user })]);
 		yield forkEffect(fetchCustomEmojisFork);
 		yield forkEffect(fetchRolesFork);
