@@ -2,6 +2,7 @@ import { type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import EasyToast from 'react-native-easy-toast';
 
+import { isLightTheme } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import { registerToastHost } from './toastHosts';
@@ -27,7 +28,7 @@ const Toast = (): ReactElement => {
 			ref={registerToastHost}
 			position='center'
 			style={[styles.toast, { backgroundColor: colors.surfaceDark }]}
-			textStyle={[styles.text, { color: theme === 'light' ? colors.fontWhite : colors.fontPureBlack }]}
+			textStyle={[styles.text, { color: isLightTheme(theme) ? colors.fontWhite : colors.fontPureBlack }]}
 			opacity={0.9}
 		/>
 	);

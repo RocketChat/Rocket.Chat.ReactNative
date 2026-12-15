@@ -20,13 +20,13 @@ export const BadgeWarn = ({ color }: { color: string }): ReactElement => (
 	<View style={[styles.badgeContainer, { width: 10, height: 10, borderRadius: 5, backgroundColor: color }]} />
 );
 
-export const BadgeCount = ({ value, color }: { value: number; color: string }): ReactElement => {
+export const BadgeCount = ({ value, color, textColor }: { value: number; color: string; textColor?: string }): ReactElement => {
 	const { colors } = useTheme();
 	return (
 		<CountBadge
 			text={formatUnreadCount(value)}
 			backgroundColor={color}
-			color={colors.fontWhite}
+			color={textColor ?? colors.fontWhite}
 			small
 			style={styles.badgeContainer}
 		/>

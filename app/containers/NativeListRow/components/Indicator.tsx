@@ -16,7 +16,7 @@ const MIRRORED = { transform: [{ scaleX: -1 }] };
 
 const Indicator = ({ indicator }: { indicator: TIndicator }) => {
 	const { colors } = useTheme();
-	const iosColor = indicator === 'check' ? colors.badgeBackgroundLevel2 : colors.fontHint;
+	const iosColor = indicator === 'check' ? colors.strokeHighlight : colors.fontHint;
 
 	return (
 		<ListIcon

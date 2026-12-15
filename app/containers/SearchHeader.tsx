@@ -3,7 +3,7 @@ import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import I18n from '../i18n';
 import { useTheme } from '../theme';
 import sharedStyles from '../views/Styles';
-import { themes } from '../lib/constants/colors';
+import { isLightTheme, themes } from '../lib/constants/colors';
 import { TextInput } from './TextInput/TextInput';
 
 const styles = StyleSheet.create({
@@ -27,7 +27,7 @@ interface ISearchHeaderProps {
 
 const SearchHeader = ({ onSearchChangeText, testID, style }: ISearchHeaderProps) => {
 	const { theme } = useTheme();
-	const isLight = theme === 'light';
+	const isLight = isLightTheme(theme);
 
 	return (
 		<View style={[styles.container, style]}>

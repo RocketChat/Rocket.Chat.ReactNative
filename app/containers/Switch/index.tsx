@@ -30,7 +30,7 @@ const Switch = (props: SwitchProps): ReactElement => {
 		<RNSwitch
 			onValueChange={onValueChange}
 			trackColor={trackColor}
-			thumbColor={colors.fontPureWhite}
+			thumbColor={!isIOS && props.value ? colors.buttonFontPrimary : colors.fontPureWhite}
 			ios_backgroundColor={colors.strokeDark}
 			{...props}
 		/>

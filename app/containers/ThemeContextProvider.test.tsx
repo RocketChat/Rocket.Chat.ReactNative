@@ -6,7 +6,7 @@ import ThemeContextProvider from './ThemeContextProvider';
 import { ThemeContext } from '../theme';
 import type { IThemePreference } from '../definitions/ITheme';
 
-const defaultPrefs: IThemePreference = { currentTheme: 'light', darkLevel: 'dark' };
+const defaultPrefs: IThemePreference = { currentTheme: 'light', darkLevel: 'dark', lightThemeId: 'light', darkThemeId: 'dark' };
 
 function ContextCapture({ onCapture }: { onCapture: (v: object) => void }) {
 	const value = useContext(ThemeContext);

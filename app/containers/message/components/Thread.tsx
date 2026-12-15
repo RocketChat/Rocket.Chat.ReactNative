@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import styles from '../styles';
 import ThreadDetails from '~/containers/ThreadDetails';
 import I18n from '~/i18n';
+import { isLightTheme } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
 import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { useMessageItem, useMessageText, useReplies, useThreadBadgeColor, useThreadData } from '../stores/MessageStore';
@@ -21,7 +22,7 @@ const Thread = () => {
 	const { messageText } = useMessageText();
 
 	const backgroundColor = threadBadgeColor ? colors.badgeBackgroundLevel2 : colors.buttonBackgroundSecondaryDefault;
-	const textColor = threadBadgeColor || theme !== 'light' ? colors.fontWhite : colors.fontPureBlack;
+	const textColor = threadBadgeColor || !isLightTheme(theme) ? colors.fontWhite : colors.fontPureBlack;
 
 	if (!tlm || isThreadRoom || tcount === null) {
 		return null;

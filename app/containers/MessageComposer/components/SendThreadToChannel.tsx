@@ -76,7 +76,7 @@ export const SendThreadToChannel = (): ReactElement | null => {
 				testID={alsoSendThreadToChannel ? 'send-to-channel-checked' : 'send-to-channel-unchecked'}
 				name={alsoSendThreadToChannel ? 'checkbox-checked' : 'checkbox-unchecked'}
 				size={24}
-				color={alsoSendThreadToChannel ? colors.buttonBackgroundPrimaryDefault : colors.fontDefault}
+				color={alsoSendThreadToChannel ? colors.strokeHighlight : colors.fontDefault}
 			/>
 			<Text style={[styles.text, { color: colors.fontDefault }]}>{I18n.t('Message_composer_Send_to_channel')}</Text>
 		</Touchable>

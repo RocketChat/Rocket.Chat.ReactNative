@@ -1,85 +1,113 @@
-import { Appearance } from 'react-native';
+import { useLayoutEffect, useState } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 import * as SystemUI from 'expo-system-ui';
 import { NavigationBar } from '@zoontek/react-native-navigation-bar';
 
 import { type IThemePreference, type TThemeMode } from '~/definitions/ITheme';
-import { themes } from '~/lib/constants/colors';
+import { darkThemes, isLightTheme, lightThemes, themes } from '~/lib/constants/colors';
 import { THEME_PREFERENCES_KEY } from '~/lib/constants/keys';
-import UserPreferences from '../userPreferences';
+import UserPreferences, { initializeStorage } from '../userPreferences';
 import { type TSupportedThemes } from '~/theme';
 import { isAndroid } from './deviceInfo';
 
-let themeListener: { remove: () => void } | null;
+const readSavedTheme = () => UserPreferences.getMap(THEME_PREFERENCES_KEY) as Partial<IThemePreference> | null;
 
-export const initialTheme = (): IThemePreference => {
-	const theme = UserPreferences.getMap(THEME_PREFERENCES_KEY) as IThemePreference;
-	const initialTheme: IThemePreference = {
-		currentTheme: defaultTheme(),
-		darkLevel: 'black'
+const isThemeMode = (mode: unknown): mode is TThemeMode => mode === 'automatic' || mode === 'light' || mode === 'dark';
+
+let mountedThemeMode: TThemeMode | undefined;
+
+const normalizeTheme = (saved: Partial<IThemePreference> | null, fallbackMode?: TThemeMode): IThemePreference => {
+	const mode = saved?.currentTheme;
+	const darkLevel = saved?.darkLevel === 'dark' ? 'dark' : 'black';
+	return {
+		currentTheme: isThemeMode(mode) ? mode : (fallbackMode ?? mountedThemeMode ?? Appearance.getColorScheme() ?? 'light'),
+		darkLevel,
+		lightThemeId: lightThemes.find(({ id }) => id === saved?.lightThemeId)?.id ?? 'light',
+		darkThemeId: darkThemes.find(({ id }) => id === saved?.darkThemeId)?.id ?? darkLevel
 	};
-	return theme || initialTheme;
 };
 
-export const defaultTheme = (): TThemeMode => {
-	const systemTheme = Appearance.getColorScheme();
-	if (systemTheme === 'light' || systemTheme === 'dark') {
-		return systemTheme;
+export const initialTheme = () => normalizeTheme(readSavedTheme());
+
+export type ThemePreferenceKey = Exclude<keyof IThemePreference, 'darkLevel'>;
+
+const persistTheme = (preferences: IThemePreference) => {
+	const { darkThemeId } = preferences;
+	if (darkThemeId === 'dark' || darkThemeId === 'black') {
+		preferences.darkLevel = darkThemeId;
 	}
-	return 'light';
+	UserPreferences.setMap(THEME_PREFERENCES_KEY, preferences);
+	return true;
 };
 
-export const getTheme = (themePreferences: IThemePreference): TSupportedThemes => {
-	const { darkLevel, currentTheme } = themePreferences;
-	let theme = currentTheme;
-	if (currentTheme === 'automatic') {
-		theme = defaultTheme();
+export const saveThemePreference = <Key extends ThemePreferenceKey>(
+	key: Key,
+	value: IThemePreference[Key],
+	{ fallbackMode, activatePalette }: { fallbackMode?: TThemeMode; activatePalette?: boolean } = {}
+) => {
+	const saved = readSavedTheme();
+	const preferences = normalizeTheme(saved, fallbackMode);
+	if (activatePalette && preferences.currentTheme !== 'automatic' && key !== 'currentTheme') {
+		preferences.currentTheme = key === 'lightThemeId' ? 'light' : 'dark';
 	}
-	return theme === 'dark' ? darkLevel : 'light';
-};
-
-export const newThemeState = (prevState: { themePreferences: IThemePreference }, newTheme: IThemePreference) => {
-	// new theme preferences
-	const themePreferences = {
-		...prevState.themePreferences,
-		...newTheme
-	};
-	// set new state of themePreferences
-	// and theme (based on themePreferences)
-	return { themePreferences, theme: getTheme(themePreferences) };
-};
-
-export const setNativeTheme = (themePreferences: IThemePreference) => {
-	const theme = getTheme(themePreferences);
-	const isLightTheme = theme === 'light';
-	if (isAndroid) {
-		try {
-			NavigationBar.setBarStyle(isLightTheme ? 'dark-content' : 'light-content');
-		} catch (error) {
-			// Do nothing
-		}
-	} else {
-		Appearance.setColorScheme(
-			themePreferences.currentTheme === 'automatic' ? 'unspecified' : theme === 'light' ? 'light' : 'dark'
-		);
+	preferences[key] = value;
+	if (saved?.currentTheme === preferences.currentTheme && saved[key] === value) {
+		return false;
 	}
-	SystemUI.setBackgroundColorAsync(themes[theme].surfaceHeader);
+	return persistTheme(preferences);
 };
 
-export const unsubscribeTheme = () => {
-	if (themeListener && themeListener.remove) {
-		themeListener.remove();
-		themeListener = null;
+export const saveThemePair = (
+	lightThemeId: IThemePreference['lightThemeId'],
+	darkThemeId: IThemePreference['darkThemeId'],
+	fallbackMode: TThemeMode
+) => {
+	const saved = readSavedTheme();
+	if (isThemeMode(saved?.currentTheme) && saved?.lightThemeId === lightThemeId && saved.darkThemeId === darkThemeId) {
+		return false;
 	}
+	return persistTheme({ ...normalizeTheme(saved, fallbackMode), lightThemeId, darkThemeId });
 };
 
-export const subscribeTheme = (themePreferences: IThemePreference, setTheme: () => void): void => {
+export const getTheme = (preferences: IThemePreference, scheme = Appearance.getColorScheme()): TSupportedThemes => {
+	const { currentTheme, lightThemeId, darkThemeId } = preferences;
+	const appearance = currentTheme === 'automatic' ? scheme : currentTheme;
+	return appearance === 'dark' ? darkThemeId : lightThemeId;
+};
+
+export const useAppTheme = () => {
+	const [themePreferences, setPreferences] = useState(initialTheme);
+	const scheme = useColorScheme();
+	const theme = getTheme(themePreferences, scheme);
 	const { currentTheme } = themePreferences;
-	if (!themeListener && currentTheme === 'automatic') {
-		// not use listener params because we use getTheme
-		themeListener = Appearance.addChangeListener(() => setTheme());
-	} else if (currentTheme !== 'automatic') {
-		// unsubscribe appearance changes when automatic was disabled
-		unsubscribeTheme();
-	}
-	setNativeTheme(themePreferences);
+
+	useLayoutEffect(() => {
+		const subscription = initializeStorage.addOnValueChangedListener(key => {
+			if (key === THEME_PREFERENCES_KEY) {
+				setPreferences(initialTheme());
+			}
+		});
+		return () => subscription.remove();
+	}, []);
+
+	useLayoutEffect(() => {
+		mountedThemeMode = currentTheme;
+		if (!isAndroid) {
+			Appearance.setColorScheme(currentTheme === 'automatic' ? 'unspecified' : currentTheme);
+		}
+		return () => {
+			mountedThemeMode = undefined;
+		};
+	}, [currentTheme]);
+
+	useLayoutEffect(() => {
+		if (isAndroid) {
+			try {
+				NavigationBar.setBarStyle(isLightTheme(theme) ? 'dark-content' : 'light-content');
+			} catch {}
+		}
+		SystemUI.setBackgroundColorAsync(themes[theme].surfaceHeader);
+	}, [theme]);
+
+	return { themePreferences, theme };
 };

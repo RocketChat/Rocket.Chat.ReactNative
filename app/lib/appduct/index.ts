@@ -34,13 +34,13 @@ import { store } from '~/lib/store/auxStore';
 import { setAllPreferences, setPreference } from '~/actions/sortPreferences';
 import { saveSortPreference } from '~/lib/methods/userPreferencesMethods';
 import UserPreferences from '~/lib/methods/userPreferences';
-import { initialTheme } from '~/lib/methods/helpers/theme';
+import { darkThemes, lightThemes } from '~/lib/constants/colors';
+import { initialTheme, saveThemePreference, type ThemePreferenceKey } from '~/lib/methods/helpers/theme';
 import { DisplayMode, SortBy } from '~/lib/constants/constantDisplayMode';
 import {
 	ALERT_DISPLAY_TYPE_PREFERENCES_KEY,
 	AUTOPLAY_GIFS_PREFERENCES_KEY,
 	ROOM_MENTIONS_PREFERENCES_KEY,
-	THEME_PREFERENCES_KEY,
 	USER_MENTIONS_PREFERENCES_KEY
 } from '~/lib/constants/keys';
 
@@ -514,10 +514,18 @@ const sortPreference = (key: keyof IPreferences, values: PreferenceValue[]): Pre
 	}
 });
 
-const themePreference = (key: 'currentTheme' | 'darkLevel', values: PreferenceValue[]): Preference => ({
+const themePreference = <Key extends ThemePreferenceKey>(
+	key: Key,
+	values: ReturnType<typeof initialTheme>[Key][]
+): Preference => ({
 	values,
 	read: () => initialTheme()[key],
-	write: value => UserPreferences.setMap(THEME_PREFERENCES_KEY, { ...initialTheme(), [key]: value })
+	write: value => {
+		const selection = values.find(option => option === value);
+		if (selection) {
+			saveThemePreference(key, selection);
+		}
+	}
 });
 
 const storedPreference = (key: string, defaultValue: PreferenceValue, values: PreferenceValue[]): Preference => ({
@@ -540,7 +548,14 @@ const preferences: Record<string, Preference> = {
 	showFavorites: sortPreference('showFavorites', booleanValues),
 	groupByType: sortPreference('groupByType', booleanValues),
 	theme: themePreference('currentTheme', supportSystemTheme() ? ['automatic', 'light', 'dark'] : ['light', 'dark']),
-	darkLevel: themePreference('darkLevel', ['black', 'dark']),
+	lightTheme: themePreference(
+		'lightThemeId',
+		lightThemes.map(({ id }) => id)
+	),
+	darkLevel: themePreference(
+		'darkThemeId',
+		darkThemes.map(({ id }) => id)
+	),
 	autoplayGifs: storedPreference(AUTOPLAY_GIFS_PREFERENCES_KEY, true, booleanValues),
 	mentionsWithAtSymbol: storedPreference(USER_MENTIONS_PREFERENCES_KEY, false, booleanValues),
 	roomsWithHashSymbol: storedPreference(ROOM_MENTIONS_PREFERENCES_KEY, false, booleanValues),

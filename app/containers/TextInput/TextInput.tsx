@@ -2,7 +2,7 @@ import { type ComponentRef, forwardRef } from 'react';
 import { I18nManager, type StyleProp, StyleSheet, TextInput as RNTextInput, type TextStyle } from 'react-native';
 
 import { type IRCTextInputProps } from './FormTextInput';
-import { themes } from '~/lib/constants/colors';
+import { isLightTheme, themes } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
 
 const styles = StyleSheet.create({
@@ -24,7 +24,7 @@ export const TextInput = forwardRef<TextInputInstance, IThemedTextInput>(({ styl
 			ref={ref}
 			style={[{ color: themes[theme].fontTitlesLabels }, style, styles.input]}
 			placeholderTextColor={themes[theme].fontSecondaryInfo}
-			keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
+			keyboardAppearance={isLightTheme(theme) ? 'light' : 'dark'}
 			{...props}
 		/>
 	);

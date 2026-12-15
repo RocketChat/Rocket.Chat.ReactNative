@@ -18,6 +18,7 @@ import { fetchIsAllOrHere } from '../helpers/fetchIsAllOrHere';
 import { getMentionRegexp } from '../helpers/getMentionRegexp';
 import { useAutoSaveDraft } from '../hooks/useAutoSaveDraft';
 import sharedStyles from '~/views/Styles';
+import { isLightTheme } from '~/lib/constants/colors';
 import { useTheme } from '~/theme';
 import { userTyping } from '~/actions/room';
 import { parseJson } from '~/lib/methods/helpers/parseJson';
@@ -408,7 +409,7 @@ export const ComposerInput = memo(
 				defaultValue=''
 				multiline
 				{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
-				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
+				keyboardAppearance={isLightTheme(theme) ? 'light' : 'dark'}
 				// eslint-disable-next-line no-nested-ternary
 				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
 			/>

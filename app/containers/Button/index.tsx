@@ -52,6 +52,9 @@ const styles = StyleSheet.create({
 	}
 });
 
+const getButtonBackground = (style: IButtonProps['style'], backgroundColor: string) =>
+	StyleSheet.flatten(style)?.backgroundColor ?? backgroundColor;
+
 const Button: FC<IButtonProps> = ({
 	type = 'primary',
 	disabled,
@@ -76,15 +79,18 @@ const Button: FC<IButtonProps> = ({
 	const disabledBackgroundColor = isPrimary ? colors.buttonBackgroundPrimaryDisabled : colors.buttonBackgroundSecondaryDisabled;
 
 	const resolvedBackgroundColor = backgroundColor || defaultBackgroundColor;
-	const resolvedTextColor = color || (isPrimary ? colors.fontWhite : colors.fontDefault);
-
 	const containerStyle = [
 		small ? styles.smallButton : styles.normalButton,
 		styles.container,
 		{ backgroundColor: isDisabled ? disabledBackgroundColor : resolvedBackgroundColor },
-		isDisabled && backgroundColor ? styles.disabled : {},
+		disabled && !loading && backgroundColor ? styles.disabled : {},
 		style
 	];
+
+	const effectiveBackgroundColor = getButtonBackground(style, resolvedBackgroundColor);
+	const primaryTextColor =
+		effectiveBackgroundColor === colors.buttonBackgroundPrimaryDefault ? colors.buttonFontPrimary : colors.fontWhite;
+	const resolvedTextColor = color || (isPrimary ? primaryTextColor : colors.fontDefault);
 
 	const textStyle = [
 		{ color: isDisabled ? colors.buttonPrimaryDisabled : resolvedTextColor, fontSize },
@@ -101,7 +107,7 @@ const Button: FC<IButtonProps> = ({
 			hitSlop={hitSlop}
 			accessibilityLabel={accessibilityLabel ?? title}
 			accessibilityRole='button'>
-			{loading ? <ActivityIndicator color={resolvedTextColor} style={{ padding: 0 }} /> : <Text style={textStyle}>{title}</Text>}
+			{loading ? <ActivityIndicator color={colors.fontDefault} style={{ padding: 0 }} /> : <Text style={textStyle}>{title}</Text>}
 		</RectButton>
 	);
 };

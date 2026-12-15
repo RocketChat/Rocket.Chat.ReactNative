@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 
+import { themes } from '~/lib/constants/colors';
 import { type IHeaderAction } from '~/lib/methods/helpers/navigation/headerActions';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { showConfirmationAlert } from '~/lib/methods/helpers/info';
@@ -21,7 +22,7 @@ jest.mock('~/lib/hooks/useSetting', () => ({ useSetting: () => mockLivechatReque
 
 let mockUserId = 'user-1';
 jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: () => mockUserId }));
-jest.mock('~/theme', () => ({ useTheme: () => ({ theme: 'light', colors: { buttonBackgroundDangerDefault: '#f00' } }) }));
+jest.mock('~/theme', () => ({ useTheme: () => ({ theme: 'ocean-dark', colors: { buttonBackgroundDangerDefault: '#f00' } }) }));
 jest.mock('~/lib/methods/helpers/log', () => ({
 	...jest.requireActual('~/lib/methods/helpers/log'),
 	logEvent: jest.fn()
@@ -248,6 +249,16 @@ describe('useRoomHeaderActions', () => {
 			expect(threads?.badge?.color).toEqual(expect.any(String));
 			threads?.onPress?.();
 			expect(mockGoThreadsView).toHaveBeenCalled();
+		});
+
+		it('pairs the unmentioned thread count with its dark palette foreground', () => {
+			mockButtonsData = { ...mockButtonsData, threadsEnabled: true, tunread: ['t1'] };
+
+			expect(actionByTestID(renderRoomActions(), 'room-view-header-threads')?.badge).toEqual({
+				value: 1,
+				color: themes['ocean-dark'].buttonBackgroundPrimaryPress,
+				textColor: themes['ocean-dark'].buttonFontPrimary
+			});
 		});
 
 		it('leaves threads without a badge when nothing is unread', () => {

@@ -50,7 +50,7 @@ const FloatingActionButton = ({ icon, accessibilityLabel, testID, onPress }: IFl
 					styles.button,
 					{ backgroundColor: pressed ? colors.buttonBackgroundPrimaryPress : colors.buttonBackgroundPrimaryDefault }
 				]}>
-				<CustomIcon name={icon} size={24} color={colors.fontWhite} />
+				<CustomIcon name={icon} size={24} color={colors.buttonFontPrimary} />
 			</Pressable>
 		</SafeAreaView>
 	);

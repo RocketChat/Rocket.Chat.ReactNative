@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { getContrast } from 'color2k';
 import { Provider } from 'react-redux';
 import { PermissionStatus, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { getInfoAsync } from 'expo-file-system/legacy';
 import { useKeepAwake } from 'expo-keep-awake';
 
 import { RecordAudio } from '../RecordAudio';
+import { colors } from '~/lib/constants/colors';
+import { ThemeContext } from '~/theme';
 import { RECORDING_MODE, RECORDING_SETTINGS } from '~/lib/constants/audio';
 import { ComposerProvider } from '../../../ComposerStore';
 import { MessageComposerProvider, useMessageComposerApi, useRecordingAudio } from '../../../context';
@@ -18,19 +21,6 @@ import { sendFileMessage } from '~/lib/methods/sendFileMessage';
 import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploadFile';
 import log from '~/lib/methods/helpers/log';
 
-jest.mock('~/theme', () => ({
-	useTheme: () => ({
-		theme: 'light',
-		colors: {
-			surfaceLight: '#fff',
-			strokeLight: '#eee',
-			fontDanger: '#f00',
-			fontSecondaryInfo: '#666',
-			buttonBackgroundPrimaryDefault: '#054',
-			fontDefault: '#000'
-		}
-	})
-}));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (k: string) => k } }));
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('expo-file-system/legacy', () => ({ getInfoAsync: jest.fn() }));
@@ -73,7 +63,9 @@ const renderRecordAudio = ({ rid = 'rid', seedRecording = false }: { rid?: strin
 				<MessageComposerProvider>
 					<>
 						{seedRecording ? <SeedRecordingTrue /> : null}
-						<RecordAudio />
+						<ThemeContext.Provider value={{ theme: 'bloom-dark', colors: colors['bloom-dark'] }}>
+							<RecordAudio />
+						</ThemeContext.Provider>
 						<RecordingFlag />
 					</>
 				</MessageComposerProvider>
@@ -176,6 +168,8 @@ test('stopping recording renders the review UI', async () => {
 	fireEvent.press(screen.getByLabelText('Review_message'));
 	expect(recorder.stop).toHaveBeenCalled();
 	expect(await screen.findByTestId('message-composer-send')).toBeOnTheScreen();
+	const send = screen.UNSAFE_getByProps({ name: 'send-filled' });
+	expect(getContrast(send.props.color, colors['bloom-dark'].surfaceLight)).toBeGreaterThanOrEqual(3);
 });
 
 test('send builds IUpload and calls sendFileMessage', async () => {
