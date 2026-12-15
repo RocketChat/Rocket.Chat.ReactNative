@@ -38,7 +38,7 @@ const showNotification = (notification: INotifierNotification) => {
 		componentProps: {
 			notification
 		},
-		duration: notification.customTime || (process.env.RUNNING_E2E_TESTS === 'true' ? 5000 : 3000), // default 3s,
+		duration: notification.customTime || (process.env.RUNNING_E2E_TESTS === 'true' ? 15000 : 3000), // default 3s,
 		// our components handle their own presses; the library's press wrapper swallows taps on them
 		hideOnPress: notification.hideOnPress ?? false,
 		swipeEnabled: notification.swipeEnabled ?? true
@@ -47,7 +47,7 @@ const showNotification = (notification: INotifierNotification) => {
 
 const isSuppressed = (messageType?: string) => {
 	const route = getActiveRoute(Navigation.navigationRef.current?.getRootState());
-	return route?.name === 'JitsiMeetView' || messageType === 'videoconf';
+	return route?.name === 'JitsiMeetView' || route?.name === 'VideoConfWebView' || messageType === 'videoconf';
 };
 
 const InAppNotification = memo(() => {

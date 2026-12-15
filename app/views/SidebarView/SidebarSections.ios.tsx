@@ -1,6 +1,7 @@
 import { type DrawerNavigationProp } from '@react-navigation/drawer';
 
 import * as List from '~/containers/List';
+import ListContainer from '~/containers/List/components/ListContainer.ios';
 import { type DrawerParamList } from '~/stacks/types';
 import SupportedVersionsWarnItem, { useIsSupportedVersionsWarnVisible } from './components/SupportedVersionsWarnItem';
 import CustomStatus, { useIsCustomStatusVisible } from './components/CustomStatus';
@@ -8,6 +9,8 @@ import { useStackItems } from './components/useStackItems';
 import { useAdminRoute, useIsAdmin } from './components/Admin';
 import { sidebarNavigate } from './methods/sidebarNavigate';
 import Profile from './components/Profile';
+import AppActionItem from './components/AppActionItem';
+import { useSidebarAppActions } from './components/useSidebarAppActions';
 import { useCurrentScreen } from './useCurrentScreen';
 
 const SidebarSections = ({ navigation }: { navigation: DrawerNavigationProp<DrawerParamList> }) => {
@@ -17,9 +20,10 @@ const SidebarSections = ({ navigation }: { navigation: DrawerNavigationProp<Draw
 	const stackItems = useStackItems(currentScreen);
 	const isAdmin = useIsAdmin();
 	const adminRoute = useAdminRoute();
+	const appActions = useSidebarAppActions();
 
 	return (
-		<>
+		<ListContainer>
 			<List.Section>
 				<Profile navigation={navigation} />
 			</List.Section>
@@ -55,7 +59,14 @@ const SidebarSections = ({ navigation }: { navigation: DrawerNavigationProp<Draw
 					/>
 				</List.Section>
 			) : null}
-		</>
+			{appActions.length ? (
+				<List.Section title='Apps'>
+					{appActions.map(item => (
+						<AppActionItem key={item.id} item={item} />
+					))}
+				</List.Section>
+			) : null}
+		</ListContainer>
 	);
 };
 

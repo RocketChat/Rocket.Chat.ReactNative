@@ -3,11 +3,12 @@ import { type Dispatch } from 'redux';
 
 import { appStart } from '~/actions/app';
 import { selectServerRequest } from '~/actions/server';
-import { RootEnum } from '~/definitions';
+import { RootEnum } from '~/definitions/redux/TRootEnum';
 import I18n from '~/i18n';
 import database from '../database';
 import { disconnect } from '../services/connect';
 import { deleteMediaFiles } from './handleMediaDownload';
+import { resetVideoThumbnails } from './videoThumbnail';
 
 export async function clearCache({ server }: { server: string }): Promise<void> {
 	try {
@@ -42,6 +43,7 @@ export async function clearCacheAndReconnect({
 }): Promise<void> {
 	dispatch(appStart({ root: RootEnum.ROOT_LOADING, text: I18n.t('Clear_cache_loading') }));
 	await deleteMediaFiles(server);
+	resetVideoThumbnails();
 	await clearCache({ server });
 	await Image.clearMemoryCache();
 	await Image.clearDiskCache();

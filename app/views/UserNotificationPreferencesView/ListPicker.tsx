@@ -6,7 +6,7 @@ import I18n from '~/i18n';
 import { useTheme } from '~/theme';
 import sharedStyles from '../Styles';
 import { OPTIONS } from './options';
-import { useActionSheet } from '~/containers/ActionSheet';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 
 const styles = StyleSheet.create({
 	pickerText: {
@@ -66,8 +66,7 @@ const ListPicker = ({
 			testID={testID}
 			options={OPTIONS[preference].map(i => ({
 				label: I18n.t(i.label, { defaultValue: i.label }),
-				value: i.value.toString(),
-				testID: `notification-preferences-${preference}-${i.value}`
+				value: i.value.toString()
 			}))}
 			selection={option?.value.toString() ?? ''}
 			onSelectionChange={selected => onChangeValue({ [preference]: selected })}>

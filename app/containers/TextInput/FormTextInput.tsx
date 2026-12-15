@@ -1,14 +1,5 @@
 import { useMemo, useState, type ReactElement, type Ref } from 'react';
-import {
-	type StyleProp,
-	StyleSheet,
-	Text,
-	type TextInput as RNTextInput,
-	type TextInputProps,
-	type TextStyle,
-	View,
-	type ViewStyle
-} from 'react-native';
+import { type StyleProp, StyleSheet, Text, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
 import { A11y } from 'react-native-a11y-order';
 
 import i18n from '~/i18n';
@@ -16,8 +7,8 @@ import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import ActivityIndicator from '../ActivityIndicator';
 import { CustomIcon, type TIconsName } from '../CustomIcon';
-import { TextInput } from './TextInput';
-import { isIOS } from '~/lib/methods/helpers';
+import { TextInput, type TextInputInstance } from './TextInput';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import Touch from '../Touch';
 
 const styles = StyleSheet.create({
@@ -86,7 +77,7 @@ export interface IRCTextInputProps extends TextInputProps {
 	loading?: boolean;
 	containerStyle?: StyleProp<ViewStyle>;
 	inputStyle?: StyleProp<TextStyle>;
-	inputRef?: Ref<RNTextInput>;
+	inputRef?: Ref<TextInputInstance>;
 	iconLeft?: TIconsName;
 	iconRight?: TIconsName;
 	left?: ReactElement;
@@ -128,7 +119,7 @@ export const FormTextInput = ({
 	const inputError = getInputError(error);
 	// iOS 26 surfaces a system "Save Password?" sheet asynchronously after any
 	// credential-classified field submit. It overlays the app and blocks
-	// XCUITest hit-testing, breaking Maestro flows that interact with the
+	// XCUITest hit-testing, breaking e2e tests that interact with the
 	// screen underneath. iOS classifies a field as a credential via any of
 	// `secureTextEntry`, `textContentType` in {password, newPassword, ...},
 	// or `autoComplete` in {password, password-new, ...} — so we must suppress

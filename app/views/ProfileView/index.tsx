@@ -1,6 +1,6 @@
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type ReactElement, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Keyboard, ScrollView, View, type TextInput } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as yup from 'yup';
@@ -10,17 +10,18 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import { setUser } from '~/actions/login';
-import { useActionSheet } from '~/containers/ActionSheet';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import { AvatarWithEdit } from '~/containers/Avatar';
 import Button from '~/containers/Button';
 import KeyboardView from '~/containers/KeyboardView';
 import SafeAreaView from '~/containers/SafeAreaView';
-import { ControlledFormTextInput } from '~/containers/TextInput';
+import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
+import { type TextInputInstance } from '~/containers/TextInput/TextInput';
 import { LISTENER } from '~/containers/Toast';
-import { type IProfileParams } from '~/definitions';
+import { type IProfileParams } from '~/definitions/IProfile';
 import { TwoFactorMethods } from '~/definitions/ITotp';
 import I18n from '~/i18n';
-import { compareServerVersion } from '~/lib/methods/helpers';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
 import { headerLeftDrawer, headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { events, logEvent } from '~/lib/methods/helpers/log';
@@ -112,7 +113,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	const { parsedCustomFields } = useParsedCustomFields(Accounts_CustomFields);
 	const [customFields, setCustomFields] = useState(user?.customFields ?? {});
 	const hasPromptedTwoFactorRef = useRef(false);
-	const customFieldsRef = useRef<{ [key: string]: TextInput | undefined }>({});
+	const customFieldsRef = useRef<{ [key: string]: TextInputInstance | undefined }>({});
 
 	const isCustomFieldsDirty = () => {
 		if (!parsedCustomFields) return false;
@@ -182,18 +183,19 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	const applySaveSuccess = (params: IProfileParams) => {
 		logEvent(events.PROFILE_SAVE_CHANGES);
 
-		const updatedUser = { ...user, ...params };
+		const emails = params.email ? [{ address: params.email, verified: false }] : user.emails;
+		const updatedUser = { ...user, ...params, emails };
 
 		reset({
 			name: updatedUser.name || '',
 			username: updatedUser.username || '',
-			email: updatedUser.emails?.[0]?.address || updatedUser.email || '',
+			email: updatedUser.emails?.[0]?.address || '',
 			currentPassword: null,
 			bio: updatedUser.bio || '',
 			nickname: updatedUser.nickname || '',
 			saving: false
 		});
-		dispatch(setUser({ ...user, ...params, customFields }));
+		dispatch(setUser({ ...updatedUser, customFields }));
 		EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully') });
 	};
 

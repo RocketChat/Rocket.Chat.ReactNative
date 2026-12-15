@@ -2,13 +2,10 @@ import { type Model, Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { MESSAGE_TYPE_ANY_LOAD } from '../constants/messageTypeLoad';
-import {
-	type IMessage,
-	type TMessageModel,
-	type TSubscriptionModel,
-	type TThreadMessageModel,
-	type TThreadModel
-} from '~/definitions';
+import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
+import { type TSubscriptionModel } from '~/definitions/ISubscription';
+import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
+import { type TThreadModel } from '~/definitions/IThread';
 import database from '../database';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { Encryption } from '../encryption';
@@ -52,6 +49,10 @@ export default async function updateMessages({
 		const allMessagesRecords = await msgCollection
 			.query(Q.where('rid', rid), Q.or(Q.where('id', Q.oneOf(messagesIds)), Q.where('t', Q.oneOf(MESSAGE_TYPE_ANY_LOAD))))
 			.fetch();
+		const isLoaderGone = loaderItem && !allMessagesRecords.some(record => record.id === loaderItem.id);
+		if (isLoaderGone) {
+			return 0;
+		}
 		const allThreadsRecords = await threadCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(messagesIds))).fetch();
 		const allThreadMessagesRecords = await threadMessagesCollection
 			.query(Q.where('subscription_id', rid), Q.where('id', Q.oneOf(messagesIds)))

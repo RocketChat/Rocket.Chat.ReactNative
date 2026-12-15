@@ -22,6 +22,12 @@ loadAsyncMock.mockImplementation(() => Promise.resolve({ width: 200, height: 300
 
 jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/lib/module/mock'));
 
+jest.mock('./app/containers/markdown/parseOffThread', () => ({
+	parseOffThread: (msg, options, onParsed) => onParsed(jest.requireActual('@rocket.chat/message-parser').parse(msg, options))
+}));
+
+jest.mock('react-native-audio-api', () => jest.requireActual('react-native-audio-api/mock'));
+
 jest.mock('react-native-reanimated/src/css/native/proxy', () => ({
 	...jest.requireActual('react-native-reanimated/src/css/native/proxy'),
 	setCSSEventHandler: jest.fn()
@@ -47,7 +53,12 @@ jest.mock('react-native-reanimated', () => {
 		withTiming: jest.fn(value => value),
 		useAnimatedGestureHandler: jest.fn(() => jest.fn()),
 		useAnimatedStyle: jest.fn(fn => fn),
-		useDerivedValue: jest.fn(fn => fn)
+		useDerivedValue: jest.fn(derive => ({
+			get value() {
+				return derive();
+			},
+			get: derive
+		}))
 	};
 });
 
@@ -248,16 +259,7 @@ jest.mock('@lodev09/react-native-true-sheet', () => {
 	};
 });
 
-jest.mock('react-native-math-view', () => {
-	const react = require('react-native');
-	return {
-		__esModule: true,
-		default: react.View, // Default export
-		MathText: react.View // {...} Named export
-	};
-});
-
-jest.mock('react-native-keyboard-controller');
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
 
 jest.mock('react-native-keychain', () => ({
 	ACCESS_CONTROL: { BIOMETRY_CURRENT_SET: 'BiometryCurrentSet' },
@@ -275,9 +277,20 @@ jest.mock('react-native-keychain', () => ({
 	hasGenericPassword: jest.fn(() => Promise.resolve(false))
 }));
 
+jest.mock('./app/lib/native/NativeSSLPinningAndroid', () => ({
+	__esModule: true,
+	default: {
+		setCertificate: jest.fn(() => Promise.resolve(null)),
+		removeCertificate: jest.fn(),
+		pickCertificate: jest.fn()
+	}
+}));
+
 jest.mock('./app/lib/methods/helpers/externalInput', () => ({
 	isExternalKeyboardConnected: jest.fn(() => false)
 }));
+
+jest.mock('react-native-enriched-markdown', () => require('react-native-enriched-markdown/jest'));
 
 jest.mock('react-native-webview', () => {
 	const { forwardRef } = require('react');
@@ -287,52 +300,13 @@ jest.mock('react-native-webview', () => {
 	return { WebView };
 });
 
-/**
- * Custom serializer to address an issue where `ref` causes React internals
- * to appear in snapshots or triggers "RangeError: Invalid string length", or
- * "Maximum call stack size exceeded"
- *
- * If this issue is resolved in the future, these serializers can likely be removed,
- * and snapshots updated accordingly.
- *
- * See: https://github.com/jestjs/jest/issues/15402
- */
+const rejectSnapshot = () => {
+	throw new Error('Snapshots are not used. Assert the property that must hold instead (CODING_STANDARDS.md, Tests).');
+};
 
-/**
- * This serializer is **shallow**:
- * - It only cleans the top-level object passed to it.
- * - Removes React internal properties that can cause huge or circular snapshots
- * - Removes `ref` from `props` to avoid dumping the full React internal instance.
- *
- * Note: Nested refs inside `props.children` or deeper objects are not affected.
- */
-expect.addSnapshotSerializer({
-	test: val => val && !!val.ref,
-	print: (value, serialize) => {
-		return serialize({
-			...value,
-			_debugOwner: undefined,
-			child: undefined,
-			return: undefined,
-			ref: undefined,
-			props: { ...value.props, ref: undefined }
-		});
-	}
+expect.extend({
+	toMatchSnapshot: rejectSnapshot,
+	toMatchInlineSnapshot: rejectSnapshot,
+	toThrowErrorMatchingSnapshot: rejectSnapshot,
+	toThrowErrorMatchingInlineSnapshot: rejectSnapshot
 });
-
-const _isReactRefObject = val => {
-	return val && typeof val === 'object' && val.constructor === Object && Object.keys(val).length === 1 && 'current' in val;
-};
-
-/**
- * Serializes a React ref object for snapshots.
- * Instead of including the full component instance (which can be huge and circular),
- * it replaces it with a simple JSON object containing the component's name.
- */
-const _printRefObject = val => {
-	const { current } = val;
-	const name = current?.constructor?.name || current?.displayName || current?.name || 'Object';
-	return JSON.stringify({ current: name });
-};
-
-expect.addSnapshotSerializer({ test: _isReactRefObject, print: _printRefObject });

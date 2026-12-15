@@ -3,14 +3,14 @@ import { View } from 'react-native';
 import { Image } from 'expo-image';
 import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
-import Emoji from '../markdown/components/emoji/Emoji';
 import { getAvatarURL } from '~/lib/methods/helpers/getAvatarUrl';
 import { headers } from '~/lib/methods/helpers/fetch';
-import { SubscriptionType } from '~/definitions';
+import { SubscriptionType } from '~/definitions/ISubscription';
 import { type IAvatar } from './interfaces';
 import I18n from '~/i18n';
 import Touch from '../Touch';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { AVATAR_BORDER_RADIUS } from './constants';
+import AvatarEmoji from './AvatarEmoji';
 
 const Avatar = memo(
 	({
@@ -29,7 +29,7 @@ const Avatar = memo(
 		serverVersion,
 		text,
 		size = 25,
-		borderRadius = isIOS ? 8 : 4,
+		borderRadius = AVATAR_BORDER_RADIUS,
 		type = SubscriptionType.DIRECT,
 		avatarExternalProviderUrl,
 		roomAvatarExternalProviderUrl,
@@ -50,13 +50,7 @@ const Avatar = memo(
 
 		let image;
 		if (emoji) {
-			image = (
-				<Emoji
-					block={{ type: 'EMOJI', value: { type: 'PLAIN_TEXT', value: emoji }, shortCode: emoji }}
-					style={avatarStyle}
-					isAvatar={true}
-				/>
-			);
+			image = <AvatarEmoji emoji={emoji} avatarStyle={avatarStyle} />;
 		} else {
 			let uri = avatar;
 			if (!isStatic) {

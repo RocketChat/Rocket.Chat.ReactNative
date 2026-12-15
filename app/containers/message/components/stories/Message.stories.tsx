@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 
 import MessageContainer from '~/containers/message/index';
-import { type TAnyMessageModel } from '~/definitions';
+import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { themes } from '~/lib/constants/colors';
@@ -60,6 +60,8 @@ const longText =
 store.dispatch(setUser(user));
 store.dispatch(selectServerSuccess({ server: baseUrl, version: '', name: '' }));
 store.dispatch(updateSettings('API_Embed', true));
+store.dispatch(updateSettings('Katex_Enabled', true));
+store.dispatch(updateSettings('Katex_Parenthesis_Syntax', true));
 store.dispatch(
 	setCustomEmojis({
 		marioparty: { name: 'marioparty', extension: 'gif' },
@@ -90,16 +92,21 @@ const roomHandlers: Partial<MessageRoomState> = {
 	handlers: { navToRoomInfo: () => {}, showAttachment: undefined }
 };
 
+let storyMessageIdCounter = 0;
+
 export default {
 	title: 'Message',
 	decorators: [
-		(Story: ComponentType) => (
-			<NavigationContainer>
-				<ScrollView style={{ backgroundColor: themes[_theme].surfaceRoom }}>
-					<Story />
-				</ScrollView>
-			</NavigationContainer>
-		)
+		(Story: ComponentType) => {
+			storyMessageIdCounter = 0;
+			return (
+				<NavigationContainer>
+					<ScrollView style={{ backgroundColor: themes[_theme].surfaceRoom }}>
+						<Story />
+					</ScrollView>
+				</NavigationContainer>
+			);
+		}
 	]
 };
 
@@ -108,8 +115,6 @@ const rid = 'GENERAL';
 const otherUser = { _id: 'other-user', username: 'other.user', name: 'Other User' };
 
 const editedByFixture = { _id: 'edited-by', username: 'diego.mello' };
-
-let storyMessageIdCounter = 0;
 
 const buildMessage = (overrides: Record<string, unknown> = {}): TAnyMessageModel => {
 	const definedOverrides = Object.fromEntries(Object.entries(overrides).filter(([, value]) => value !== undefined));
@@ -145,7 +150,6 @@ const buildMessage = (overrides: Record<string, unknown> = {}): TAnyMessageModel
 		tmsg: undefined,
 		blocks: undefined,
 		e2e: undefined,
-		md: undefined,
 		comment: undefined,
 		...definedOverrides
 	} as unknown as TAnyMessageModel;
@@ -373,41 +377,11 @@ export const PinnedLargeFont = () => (
 
 export const Translated = () => (
 	<>
-		<Message
-			msg='Message translated'
-			md={[
-				{
-					type: 'PARAGRAPH',
-					value: [
-						{
-							type: 'PLAIN_TEXT',
-							value: 'md is never translated'
-						}
-					]
-				}
-			]}
-			isTranslated
-		/>
+		<Message msg='Message translated' isTranslated />
 	</>
 );
 
-export const TranslatedLargeFont = () => (
-	<MessageLargeFont
-		msg='Message translated'
-		md={[
-			{
-				type: 'PARAGRAPH',
-				value: [
-					{
-						type: 'PLAIN_TEXT',
-						value: 'md is never translated'
-					}
-				]
-			}
-		]}
-		isTranslated
-	/>
-);
+export const TranslatedLargeFont = () => <MessageLargeFont msg='Message translated' isTranslated />;
 
 export const Encrypted = () => (
 	<>
@@ -2460,6 +2434,8 @@ export const SystemMessages = () => (
 		<Message type='user-deleted-room-from-team' isInfo msg='channel-name' />
 		<Message type='user-removed-room-from-team' isInfo msg='channel-name' />
 		<Message type='abac-removed-user-from-room' isInfo />
+		<Message msg='1' type='abac-removed-users-from-room' isInfo />
+		<Message msg='50' type='abac-removed-users-from-room' isInfo />
 		<Message type='unsupported' isInfo />
 	</>
 );
@@ -2503,6 +2479,7 @@ export const SystemMessagesLargeFont = () => (
 		<MessageLargeFont type='user-deleted-room-from-team' isInfo msg='channel-name' />
 		<MessageLargeFont type='user-removed-room-from-team' isInfo msg='channel-name' />
 		<MessageLargeFont type='abac-removed-user-from-room' isInfo />
+		<MessageLargeFont msg='50' type='abac-removed-users-from-room' isInfo />
 		<MessageLargeFont type='unsupported' isInfo />
 	</>
 );
@@ -2792,14 +2769,7 @@ export const AttachmentWithTextAndLink = () => <Message attachments={attachmentW
 
 export const AttachmentWithTextAndLinkLargeFont = () => <MessageLargeFont attachments={attachmentWithTextAndLink} />;
 const katex = {
-	msg: '\\[ \\color{black} \\colorbox{white}{ \\boxed{ \\begin{matrix} \\;\\;\\;\\; \\overlinesegment {\\underlinesegment{ \\Huge Test\\; Test \\; in \\; Test} } & \\\\ \\;\\;\\textit{develop}\\end{matrix} } }\\]',
-	md: [
-		{
-			type: 'KATEX',
-			value:
-				' \\color{black} \\colorbox{white}{ \\boxed{ \\begin{matrix} \\;\\;\\;\\; \\overlinesegment {\\underlinesegment{ \\Huge Test\\; Test \\; in \\; Test} } & \\\\ \\;\\;\\textit{develop}\\end{matrix} } }'
-		}
-	]
+	msg: '\\[ \\color{black} \\colorbox{white}{ \\boxed{ \\begin{matrix} \\;\\;\\;\\; \\overlinesegment {\\underlinesegment{ \\Huge Test\\; Test \\; in \\; Test} } & \\\\ \\;\\;\\textit{develop}\\end{matrix} } }\\]'
 };
 
 export const Katex = () => (
@@ -2810,14 +2780,7 @@ export const Katex = () => (
 export const KatexLargeFont = () => <MessageLargeFont {...katex} />;
 
 const katexArray = {
-	msg: '\\begin{array}{|c|c|c|c|c|c|} \\hline \\text{...} & \\text{...} \\\\ \\hline \\end{array}',
-	md: [
-		{
-			type: 'KATEX',
-			value:
-				' \\begin{array}{|c|c|c|c|c|c|} \\hline \\text{testing} & \\text{testingII} & \\text{testing III} & \\text{testing IV} & \\text{testV} & \\text{testVI} \\\\ \\hline \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} \\\\ \\hline\\text{TEST} & \\text{✅} & \\text{test} & \\text{test} & \\text{test} & \\text{✅} \\\\ \\hline \\end{array} '
-		}
-	]
+	msg: '\\[ \\begin{array}{|c|c|c|c|c|c|} \\hline \\text{testing} & \\text{testingII} & \\text{testing III} & \\text{testing IV} & \\text{testV} & \\text{testVI} \\\\ \\hline \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} & \\text{TEST} \\\\ \\hline\\text{TEST} & \\text{✅} & \\text{test} & \\text{test} & \\text{test} & \\text{✅} \\\\ \\hline \\end{array} \\]'
 };
 
 export const KatexArray = () => (
@@ -2829,18 +2792,7 @@ export const KatexArray = () => (
 export const KatexArrayLargeFont = () => <MessageLargeFont {...katexArray} />;
 
 const inlineKatex = {
-	msg: '\\(xˆ2 + yˆ2 - zˆ2\\)',
-	md: [
-		{
-			type: 'PARAGRAPH',
-			value: [
-				{
-					type: 'INLINE_KATEX',
-					value: 'xˆ2 + yˆ2 - zˆ2'
-				}
-			]
-		}
-	]
+	msg: '\\(xˆ2 + yˆ2 - zˆ2\\)'
 };
 
 export const InlineKatex = () => (

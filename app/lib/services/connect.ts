@@ -1,6 +1,5 @@
 import { Rocketchat as RocketchatClient } from '@rocket.chat/sdk';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
-import { InteractionManager } from 'react-native';
 import { Q } from '@nozbe/watermelondb';
 
 import log from '../methods/helpers/log';
@@ -13,15 +12,13 @@ import { loginRequest, logout, setLoginServices, setUser } from '~/actions/login
 import { waitForLoginReady } from './waitForLoginReady';
 import sdk, { type IStreamDataListener } from './sdk';
 import { mediaSessionInstance } from './voip/MediaSessionInstance';
+import { onAppsStreamData, useAppsStore } from '../apps/appsStore';
+import { clearTriggers } from '../apps/actions';
 import { pendingHangups } from './voip/pendingHangups';
 import I18n from '~/i18n';
-import {
-	type ILoginCredentials,
-	type ICredentialsPasswordAPI,
-	type ILoggedUser,
-	STATUSES,
-	type TUserStatus
-} from '~/definitions';
+import { type ILoginCredentials, type ICredentialsPasswordAPI } from '~/definitions/ILoginCredentials';
+import { type ILoggedUser } from '~/definitions/ILoggedUser';
+import { STATUSES, type TUserStatus } from '~/definitions/TUserStatus';
 import { connectRequest, connectSuccess, disconnect as disconnectAction } from '~/actions/connect';
 import { updatePermission } from '~/actions/permissions';
 import EventEmitter from '../methods/helpers/events';
@@ -40,12 +37,14 @@ import { normalizeStatusExpiresAt } from '../methods/helpers/normalizeStatusExpi
 import { fetchForWorkspace, withBasicAuth } from '../methods/serverBasicAuth';
 
 interface IServices {
-	[index: string]: string | boolean;
+	[index: string]: string | boolean | undefined;
+	_id: string;
 	name: string;
-	custom: boolean;
-	showButton: boolean;
+	custom?: boolean;
+	showButton?: boolean;
 	buttonLabelText: string;
 	service: string;
+	hideButtonOnMobile?: boolean;
 }
 
 let connectingListener: any;
@@ -57,6 +56,7 @@ let notifyAllListener: any;
 let rolesListener: any;
 let userPresenceListener: Promise<IStreamDataListener> | undefined;
 let notifyLoggedListener: any;
+let appsListener: Promise<IStreamDataListener> | undefined;
 let logoutListener: any;
 
 function connect({ server, logoutOnError = false }: { server: string; logoutOnError?: boolean }): Promise<void> {
@@ -79,6 +79,7 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 			rolesListener,
 			userPresenceListener,
 			notifyLoggedListener,
+			appsListener,
 			logoutListener
 		].forEach(listener => listener?.then(stopListener));
 
@@ -183,6 +184,8 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 			protectedFunction((ddpMessage: any) => onRolesChanged(ddpMessage))
 		);
 
+		appsListener = sdk.onStreamData('stream-apps', protectedFunction(onAppsStreamData));
+
 		// RC 4.1
 		userPresenceListener = sdk.onStreamData('stream-user-presence', (ddpMessage: { fields: { args?: any; uid?: any } }) => {
 			const userStatus = ddpMessage.fields.args[0];
@@ -211,10 +214,8 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 					if (!_setUserTimer.setUserTimer) {
 						_setUserTimer.setUserTimer = setTimeout(() => {
 							const activeUsersBatch = _activeUsers.activeUsers;
-							InteractionManager.runAfterInteractions(() => {
-								// @ts-ignore
-								store.dispatch(setActiveUsers(activeUsersBatch));
-							});
+							// @ts-ignore
+							store.dispatch(setActiveUsers(activeUsersBatch));
 							_setUserTimer.setUserTimer = null;
 							_activeUsers.activeUsers = {} as IActiveUsers;
 							return null;
@@ -339,7 +340,8 @@ async function login(credentials: ILoginCredentials): Promise<ILoggedUser> {
 		bio: result.me.bio,
 		nickname: result.me.nickname,
 		requirePasswordChange: result.me.requirePasswordChange,
-		sidebarCategories: result.me.settings?.preferences?.sidebarCategories
+		sidebarCategories: result.me.settings?.preferences?.sidebarCategories,
+		settings: { preferences: { ...result.me.settings?.preferences } }
 	};
 	return user;
 }
@@ -422,6 +424,8 @@ function abort(): void {
 function disconnect(): void {
 	sdk.disconnect();
 	mediaSessionInstance.reset();
+	useAppsStore.getState().reset();
+	clearTriggers();
 }
 
 async function getWebsocketInfo({
@@ -454,26 +458,27 @@ async function getWebsocketInfo({
 
 async function getLoginServices(server: string, signal?: AbortSignal) {
 	try {
-		let loginServices = [];
 		const loginServicesResult = await fetchForWorkspace(server, `${server}/api/v1/settings.oauth`, { signal }).then(response =>
 			response.json()
 		);
 
 		if (loginServicesResult.success && loginServicesResult.services) {
-			const { services } = loginServicesResult;
-			loginServices = services;
-
-			const loginServicesReducer = loginServices.reduce((ret: IServices[], item: IServices) => {
-				const name = item.name || item.buttonLabelText || item.service;
-				const authType = determineAuthType(item);
-
-				if (authType !== 'not_supported') {
-					ret[name as unknown as number] = { ...item, name, authType };
-				}
-
-				return ret;
-			}, {});
-			store.dispatch(setLoginServices(loginServicesReducer));
+			const services: IServices[] = loginServicesResult.services;
+			const loginServices = Object.fromEntries(
+				services
+					.filter(service => !isHiddenCustomService(service))
+					.map(service => {
+						const authType = determineAuthType(service);
+						return {
+							...service,
+							name: authType === 'apple' ? 'apple' : service.name || service.buttonLabelText || service.service,
+							authType
+						};
+					})
+					.filter(service => service.authType !== 'not_supported' || service.hideButtonOnMobile)
+					.map(service => [service._id, service])
+			);
+			store.dispatch(setLoginServices(loginServices));
 		} else {
 			store.dispatch(setLoginServices({}));
 		}
@@ -486,12 +491,14 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 	}
 }
 
-function determineAuthType(services: IServices) {
-	const { name, custom, showButton, service } = services;
+const isHiddenCustomService = ({ custom, showButton }: IServices) => custom && showButton === false;
+
+function determineAuthType(services: Pick<IServices, 'name' | 'custom' | 'service'>) {
+	const { name, custom, service } = services;
 
 	const authName = name || service;
 
-	if (custom && showButton !== false) {
+	if (custom) {
 		return 'oauth_custom';
 	}
 

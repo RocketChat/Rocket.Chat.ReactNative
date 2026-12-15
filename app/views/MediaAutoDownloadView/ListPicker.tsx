@@ -1,7 +1,7 @@
 import { Fragment, type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { useActionSheet } from '~/containers/ActionSheet';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import * as List from '~/containers/List';
 import I18n from '~/i18n';
 import { useTheme } from '~/theme';
@@ -87,7 +87,7 @@ const ListPicker = ({
 		<List.Picker
 			title={title}
 			testID={testID}
-			options={OPTIONS.map(i => ({ label: I18n.t(i.label), value: i.value, testID: `${testID}-${i.value}` }))}
+			options={OPTIONS.map(i => ({ label: I18n.t(i.label), value: i.value }))}
 			selection={option.value}
 			onSelectionChange={onChangeValue}>
 			<List.Item

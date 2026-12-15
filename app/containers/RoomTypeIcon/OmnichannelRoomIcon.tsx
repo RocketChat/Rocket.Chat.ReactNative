@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { type StyleProp } from 'react-native';
 import { Image, type ImageStyle } from 'expo-image';
 
-import { type IOmnichannelSource, type TUserStatus } from '~/definitions';
+import { type IOmnichannelSource } from '~/definitions/IRoom';
+import { type TUserStatus } from '~/definitions/TUserStatus';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { CustomIcon } from '../CustomIcon';
 import { getOmnichannelIconName, getOmnichannelSidebarIconUri } from './roomTypeIconName';
@@ -10,7 +12,7 @@ import { useUserStatusColor } from '~/lib/hooks/useUserStatusColor';
 interface IOmnichannelRoomIconProps {
 	size: number;
 	type: string;
-	style?: ImageStyle;
+	style?: StyleProp<ImageStyle>;
 	status?: TUserStatus;
 	sourceType?: IOmnichannelSource;
 }

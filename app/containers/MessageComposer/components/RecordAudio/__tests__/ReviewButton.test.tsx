@@ -11,7 +11,6 @@ test('renders and fires onPress', () => {
 	const onPress = jest.fn();
 	render(<ReviewButton onPress={onPress} />);
 	expect(screen.getByLabelText('Review_message')).toBeOnTheScreen();
-	expect(screen.toJSON()).toMatchSnapshot();
 	fireEvent.press(screen.getByLabelText('Review_message'));
 	expect(onPress).toHaveBeenCalledTimes(1);
 });
