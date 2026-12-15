@@ -18,7 +18,16 @@ const config = {
 	},
 	resolver: {
 		// When running E2E tests, prioritize .mock.ts files for app code
-		sourceExts: process.env.RUNNING_E2E_TESTS === 'true' ? ['mock.ts', ...sourceExts] : sourceExts
+		sourceExts: process.env.RUNNING_E2E_TESTS === 'true' ? ['mock.ts', ...sourceExts] : sourceExts,
+		resolveRequest: (context, moduleName, platform) => {
+			if (
+				/[/\\]node_modules[/\\](?:@hpke[/\\]|mlkem[/\\])/.test(context.originModulePath) &&
+				(moduleName === 'crypto' || moduleName === 'node:crypto')
+			) {
+				return { type: 'empty' };
+			}
+			return context.resolveRequest(context, moduleName, platform);
+		}
 	},
 	serializer: {
 		getPolyfills: options => [...defaultConfig.serializer.getPolyfills(options), expoFetchStreamsPolyfill]

@@ -229,13 +229,20 @@ describe('createNewRoomKey', () => {
 });
 
 describe('createRoomKey', () => {
-	it('creates a new room key, persists the keyID, then shares it with participants, in that order', async () => {
+	it('stores the creator’s room key before sharing it with other participants', async () => {
 		const room = createRoom();
 		const order: string[] = [];
 		jest.spyOn(room, 'createNewRoomKey').mockImplementation(() => {
 			order.push('create');
 			room.keyID = 'new-key-id';
 			return Promise.resolve();
+		});
+		jest.spyOn(room, 'encryptRoomKeyForUser').mockImplementation(() => {
+			order.push('wrap');
+			return Promise.resolve('wrapped-key');
+		});
+		mockE2eUpdateGroupKey.mockImplementation(() => {
+			order.push('store');
 		});
 		mockE2eSetRoomKeyID.mockImplementation(() => {
 			order.push('setKeyID');
@@ -247,8 +254,18 @@ describe('createRoomKey', () => {
 
 		await room.createRoomKey();
 
-		expect(order).toEqual(['create', 'setKeyID', 'share']);
+		expect(order).toEqual(['create', 'wrap', 'setKeyID', 'store', 'share']);
 		expect(mockE2eSetRoomKeyID).toHaveBeenCalledWith('room1', 'new-key-id');
+		expect(mockE2eUpdateGroupKey).toHaveBeenCalledWith('user1', 'room1', 'wrapped-key');
+	});
+
+	it('leaves the room key ID unset on the server when the creator cannot wrap the room key', async () => {
+		const room = createRoom();
+		jest.spyOn(room, 'createNewRoomKey').mockResolvedValue(undefined);
+		jest.spyOn(room, 'encryptRoomKeyForUser').mockResolvedValue(undefined);
+
+		await expect(room.createRoomKey()).rejects.toThrow('Failed to wrap the room key for its creator');
+		expect(mockE2eSetRoomKeyID).not.toHaveBeenCalled();
 	});
 });
 
@@ -356,7 +373,9 @@ describe('encryptOldKeysForParticipant', () => {
 		const room = createRoom();
 		mockRsaImportKey.mockRejectedValue(new Error('bad key'));
 
-		const result = await room.encryptOldKeysForParticipant(EJSON.stringify({ n: 'bad-pub' }), [{ e2eKeyId: 'a', E2EKey: 'x' }]);
+		const result = await room.encryptOldKeysForParticipant(EJSON.stringify({ n: 'bad-pub' }), [
+			{ e2eKeyId: 'a', E2EKey: 'x', ts: new Date(0) }
+		]);
 
 		expect(result).toBeUndefined();
 	});
@@ -364,19 +383,24 @@ describe('encryptOldKeysForParticipant', () => {
 	it('re-encrypts each old key, prefixed with its own keyID, skipping entries without an E2EKey', async () => {
 		const room = createRoom();
 		mockRsaImportKey.mockResolvedValue('imported');
-		mockRsaEncrypt.mockImplementation((data: string) => `enc(${data})`);
+		const firstWrap = bufferToB64(new Uint8Array(256).fill(1).buffer);
+		const thirdWrap = bufferToB64(new Uint8Array(256).fill(3).buffer);
+		mockRsaEncrypt.mockResolvedValueOnce(firstWrap).mockResolvedValueOnce(thirdWrap);
+		const ts = new Date(0);
 		const oldKeys = [
-			{ e2eKeyId: 'k1', E2EKey: 'old-key-1', ts: 't1' },
-			{ e2eKeyId: 'k2', ts: 't2' },
-			{ e2eKeyId: 'k3', E2EKey: 'old-key-3', ts: 't3' }
+			{ e2eKeyId: 'k1', E2EKey: 'old-key-1', ts },
+			{ e2eKeyId: 'k2', ts },
+			{ e2eKeyId: 'k3', E2EKey: 'old-key-3', ts }
 		];
 
 		const result = await room.encryptOldKeysForParticipant(EJSON.stringify({ n: 'pub' }), oldKeys);
 
 		expect(result).toEqual([
-			{ e2eKeyId: 'k1', ts: 't1', E2EKey: 'k1enc(old-key-1)' },
-			{ e2eKeyId: 'k3', ts: 't3', E2EKey: 'k3enc(old-key-3)' }
+			{ e2eKeyId: 'k1', ts, E2EKey: `k1${firstWrap}` },
+			{ e2eKeyId: 'k3', ts, E2EKey: `k3${thirdWrap}` }
 		]);
+		expect(mockRsaEncrypt).toHaveBeenNthCalledWith(1, 'old-key-1', 'imported');
+		expect(mockRsaEncrypt).toHaveBeenNthCalledWith(2, 'old-key-3', 'imported');
 	});
 });
 
@@ -400,18 +424,18 @@ describe('exportOldRoomKeys', () => {
 		});
 
 		const result = await room.exportOldRoomKeys([
-			{ e2eKeyId: 'k1' },
-			{ e2eKeyId: 'k2', E2EKey: 'good' },
-			{ e2eKeyId: 'k3', E2EKey: 'bad' }
+			{ e2eKeyId: 'k1', ts: new Date(0) },
+			{ e2eKeyId: 'k2', E2EKey: 'good', ts: new Date(0) },
+			{ e2eKeyId: 'k3', E2EKey: 'bad', ts: new Date(0) }
 		]);
 
-		expect(result).toEqual([{ e2eKeyId: 'k2', E2EKey: 'decrypted(good)' }]);
+		expect(result).toEqual([{ e2eKeyId: 'k2', E2EKey: 'decrypted(good)', ts: new Date(0) }]);
 	});
 
 	it('skips every key when there is no private key available', async () => {
 		const room = createRoom({ privateKey: null });
 
-		const result = await room.exportOldRoomKeys([{ e2eKeyId: 'k1', E2EKey: 'good' }]);
+		const result = await room.exportOldRoomKeys([{ e2eKeyId: 'k1', E2EKey: 'good', ts: new Date(0) }]);
 
 		expect(result).toEqual([]);
 	});
@@ -852,7 +876,7 @@ describe('decryptContent', () => {
 
 		const result = await room.decryptContent('payload' as any);
 
-		expect(room.importRoomKey).toHaveBeenCalledWith('oldkey', 'priv');
+		expect(room.importRoomKey).toHaveBeenCalledWith('oldkey', 'priv', 'old');
 		expect(room.doDecrypt).toHaveBeenCalledWith('ct', oldRoomKeyBuffer, expect.any(ArrayBuffer), 'A128CBC');
 		expect(result).toEqual({ msg: 'old-plain' });
 	});
