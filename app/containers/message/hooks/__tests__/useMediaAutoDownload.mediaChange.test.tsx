@@ -107,4 +107,16 @@ describe('useMediaAutoDownload when the media url changes in place', () => {
 
 		expect(result.current.fileUri).toBe('file://a');
 	});
+
+	it('opens the new image, not the previous local file, when pressed after the url changes', async () => {
+		const showAttachment = jest.fn();
+		const { result, rerender } = renderMediaHook({ file: { image_url: IMAGE_A }, showAttachment });
+		await waitFor(() => expect(result.current.fileUri).toBe('file://a'));
+
+		rerender({ file: { image_url: IMAGE_B }, showAttachment });
+		result.current.onPress();
+
+		expect(result.current.currentFile.title_link).toBeUndefined();
+		expect(showAttachment).not.toHaveBeenCalledWith(expect.objectContaining({ title_link: 'file://a' }));
+	});
 });

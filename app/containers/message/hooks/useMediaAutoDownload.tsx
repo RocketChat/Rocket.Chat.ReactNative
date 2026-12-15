@@ -84,8 +84,9 @@ export const useMediaAutoDownload = ({
 	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, 'to-download');
 	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(null);
 	const [downloadedFrom, setDownloadedFrom] = useState<string | null>(null);
-	const currentFile = fileOverrides ? { ...file, ...fileOverrides } : file;
 	const originalUrl = getOriginalURL(file);
+	const localTitleLink = downloadedFrom === originalUrl ? fileOverrides?.title_link : undefined;
+	const currentFile = fileOverrides ? { ...file, ...fileOverrides, title_link: localTitleLink ?? file.title_link } : file;
 	const storedUrl = isLocalFile(file.title_link) ? undefined : file.title_link;
 	const url = formatAttachmentUrl(
 		storedUrl || getFileProperty(currentFile, fileType, 'url'),
@@ -198,8 +199,7 @@ export const useMediaAutoDownload = ({
 		showAttachment(currentFile);
 	};
 
-	const localUri = status === 'downloaded' && downloadedFrom === originalUrl ? fileOverrides?.title_link : undefined;
-	const fileUri = localUri || url;
+	const fileUri = localTitleLink || url;
 
 	return {
 		status,
