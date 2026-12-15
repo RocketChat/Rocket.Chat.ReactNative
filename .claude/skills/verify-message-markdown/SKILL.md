@@ -12,6 +12,8 @@ metadata:
     - app/containers/markdown/hooks/useMessageRoot.ts
     - app/containers/markdown/index.tsx
     - app/containers/markdown/components/MarkdownText.tsx
+    - app/containers/markdown/components/Table.tsx
+    - app/views/MarkdownTableView.tsx
     - app/containers/message/components/Content/MarkdownContent.tsx
     - app/lib/hooks/useShortnameToUnicode
     - app/lib/constants/emojis
@@ -96,7 +98,7 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `e2ce38d006`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks. A table renders as a `table` segment, which the harness checks like a `markdown` segment.
+Last confirmed to describe the code at commit `9592a89e7c`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks. A table renders as a `table` segment, which the harness checks like a `markdown` segment.
 
 - `app/containers/markdown/serialize.ts`: `buildRenderSegments` and everything it calls, including `percentEncodeUrl`, the `COLOR` case and the custom emoji alt in `serializeEmoji`.
 - `app/containers/markdown/toPlainTextRoot.ts`: imported and fed through the serializer.
@@ -109,13 +111,14 @@ Last confirmed to describe the code at commit `e2ce38d006`. The parser records t
 - `app/containers/markdown/hooks/useMarkdownSegments.ts`: the serializer context it builds (`convertAsciiEmoji` and the mention preferences) and its `toPlainTextRoot(msg)` catch path.
 - `app/containers/markdown/index.tsx`: `String(msg || '')` (line 41) and the choice of `Table` or `MarkdownText` per segment.
 - `app/containers/markdown/components/MarkdownText.tsx`: the one `EnrichedMarkdownText` the app draws every segment with (also the full-screen table in `app/views/MarkdownTableView.tsx`): `flavor='github'` and `md4cFlags={{ latexMath: true }}`, which `harness/md4c_cli.cpp` mirrors.
+- `app/containers/markdown/components/Table.tsx`: takes the `MarkdownText` props and renders `<MarkdownText {...props} />` inside an `Animated.View`; passes `props.content` unchanged to the full-screen `MarkdownTableView`, which draws the same `content` with `MarkdownText`. The harness checks the `table` segment's content, so a change that rewrites or drops it here is not caught.
 - `@rocket.chat/message-parser` 0.33.0 and `react-native-enriched-markdown` 1.2.0 (`cpp/parser/MD4CParser.cpp`, `cpp/enrmrkd/`), versions from `package.json`.
 - Generator reach per 20,000 messages (from a node-type count over generated inputs): about 1,900 nested list items, 200 code blocks, 250 multi-line quotes, 9,000 links, 3,900 user mentions; at c851e386e6 (seed 42) 217 messages over 10,000 characters, 44 parses that throw, 301 messages with a `COLOR` node, 3,665 images of which 2,896 have a source that percent-encoding changes, 89 messages with an emoji node without `shortCode`, and about a third of messages from each tree source. Big emoji (seed 42, 20,000 samples): 1,592 `BIG_EMOJI` roots (515 local, 566 server `md`, 511 pre-5.0), 825 expected big and 767 expected normal, 247 with an unknown `:shortname:`, 366 with a custom emoji, 967 with an ASCII emoticon (484 with `convertAsciiEmoji` on), 297 with an emoji without `shortCode`. Non-string `msg` (1,000 samples): 579 truthy (465 numbers, 114 `true`), 421 falsy. Image alt at 31c53ded60 (seed 42, both properties, plain-text fallback included): 1,129 custom emoji images with alt text, 395 of them `party_cat`, 1 inside a link; 3,065 images with empty alt.
 
 To see whether the check needs another look:
 
 ```bash
-git diff e2ce38d006 -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/markdown/components/MarkdownText.tsx app/containers/message/components/Content/MarkdownContent.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
+git diff 9592a89e7c -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/markdown/components/MarkdownText.tsx app/containers/markdown/components/Table.tsx app/views/MarkdownTableView.tsx app/containers/message/components/Content/MarkdownContent.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
 ```
 
 Move the sync commit forward only after reading that diff, updating `expectedTargets` / `expectedVisibleText` / `parseOptions` / `md4c_cli.cpp` / `KNOWN_FINDINGS` to match, and seeing `SKIP_KNOWN=1 RUNS=200000 run.sh` pass at the new commit.
