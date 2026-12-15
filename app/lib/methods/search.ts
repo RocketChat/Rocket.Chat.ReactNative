@@ -8,7 +8,7 @@ import { type ISearch, type ISearchLocal } from '~/definitions/ISearch';
 import { type IUserMessage } from '~/definitions/IMessage';
 import { SubscriptionType, type TSubscriptionModel } from '~/definitions/ISubscription';
 import { isGroupChat } from './helpers/isGroupChat';
-import { isReadOnly } from './helpers/isReadOnly';
+import { isReadOnly, isReadOnlySync } from './helpers/isReadOnly';
 import { isE2EEDisabledEncryptedRoom, isMissingRoomE2EEKey } from '../encryption/utils';
 
 export type TSearch = ISearchLocal | IUserMessage | ISearch;
@@ -35,11 +35,16 @@ export const localSearchSubscription = async ({
 	}
 
 	if (filterMessagingAllowed) {
-		const username = reduxStore.getState().login.user.username as string;
-		const encryptionEnabled = reduxStore.getState().encryption.enabled as boolean;
+		const { login, encryption, permissions } = reduxStore.getState();
+		const username = login.user.username as string;
+		const encryptionEnabled = encryption.enabled as boolean;
 		const filteredSubscriptions = await Promise.all(
 			subscriptions.map(async item => {
-				if (await isReadOnly(item, username)) {
+				const readOnly =
+					item.id === item.rid && database.active === db
+						? isReadOnlySync(item, username, permissions['post-readonly'], login.user.roles ?? [])
+						: await isReadOnly(item, username);
+				if (readOnly) {
 					return null;
 				}
 
@@ -122,6 +127,44 @@ export const searchLocal = ({
 	return localSearchSubscription({ text, filterUsers, filterRooms });
 };
 
+const appendSpotlightUsers = (data: TSearch[], users: ISearch[], rid: string) => {
+	const remoteUsernames = new Set<string | undefined>(users.map(user => user.username));
+	for (const entry of data) {
+		remoteUsernames.delete(rid && 'username' in entry ? entry.username : entry.name);
+	}
+	const userIds = new Set<string>();
+	for (const user of users) {
+		if (userIds.has(user._id)) {
+			continue;
+		}
+		userIds.add(user._id);
+		if (remoteUsernames.has(user.username)) {
+			data.push({
+				...user,
+				rid: user.username,
+				name: user.username,
+				fname: user.name,
+				t: SubscriptionType.DIRECT,
+				search: true
+			});
+		}
+	}
+};
+
+const appendSpotlightRooms = (data: TSearch[], rooms: ISearch[]) => {
+	const remoteRoomIds = new Set(rooms.map(room => room._id));
+	for (const entry of data) {
+		if ('rid' in entry) {
+			remoteRoomIds.delete(entry.rid);
+		}
+	}
+	for (const room of rooms) {
+		if (remoteRoomIds.delete(room._id)) {
+			data.push({ ...room, rid: room._id, search: true });
+		}
+	}
+};
+
 // Augments the already-computed local results with the spotlight (backend) results.
 // Callers are expected to render `localData` first and then re-render with the value
 // returned here, so the UI never blocks on the network round-trip.
@@ -151,39 +194,11 @@ export const searchRemote = async ({
 				new Promise((_resolve, reject) => (debounce = reject))
 			])) as { users: ISearch[]; rooms: ISearch[] };
 
-			if (filterUsers) {
-				users
-					.filter((item1, index) => users.findIndex(item2 => item2._id === item1._id) === index) // Remove duplicated data from response
-					.filter(
-						user =>
-							!data.some(sub =>
-								// Check comments at usernames' declaration
-								rid && 'username' in sub ? user.username === sub.username : user.username === sub.name
-							)
-					) // Make sure to remove users already on local database
-					.forEach(user => {
-						data.push({
-							...user,
-							rid: user.username,
-							name: user.username,
-							fname: user.name,
-							t: SubscriptionType.DIRECT,
-							search: true
-						});
-					});
+			if (filterUsers && users.length > 0) {
+				appendSpotlightUsers(data, users, rid);
 			}
-			if (filterRooms) {
-				rooms.forEach(room => {
-					// Check if it exists on local database
-					const index = data.findIndex(item => 'rid' in item && item.rid === room._id);
-					if (index === -1) {
-						data.push({
-							...room,
-							rid: room._id,
-							search: true
-						});
-					}
-				});
+			if (filterRooms && rooms.length > 0) {
+				appendSpotlightRooms(data, rooms);
 			}
 		}
 		debounce = null;

@@ -1,6 +1,6 @@
 import { Q } from '@nozbe/watermelondb';
 import orderBy from 'lodash/orderBy';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList } from 'react-native';
 import { shallowEqual, useDispatch } from 'react-redux';
 import { type Subscription } from 'rxjs';
@@ -69,7 +69,7 @@ const SelectedUsersView = () => {
 		sendLoadingEvent({ visible: loading });
 	}, [loading]);
 
-	const isChecked = (username: string) => users.findIndex(el => el.name === username) !== -1;
+	const selectedUsernames = useMemo(() => new Set(users.map(selectedUser => selectedUser.name)), [users]);
 
 	const isGroupChat = () => maxUsers && maxUsers > 2;
 
@@ -160,7 +160,7 @@ const SelectedUsersView = () => {
 			return;
 		}
 
-		if (!isChecked(userItem.name)) {
+		if (!selectedUsernames.has(userItem.name)) {
 			if (isGroupChat() && users.length === maxUsers) {
 				return showErrorAlert(I18n.t('Max_number_of_users_allowed_is_number', { maxUsers }), I18n.t('Oops'));
 			}
@@ -193,15 +193,16 @@ const SelectedUsersView = () => {
 				renderItem={({ item, index }) => {
 					const name = useRealName && item.fname ? item.fname : item.name;
 					const username = item.search ? (item.username as string) : item.name;
+					const isChecked = selectedUsernames.has(username);
 					return (
 						<UserItem
 							name={name}
 							username={username}
 							onPress={() => _onPressItem(item)}
 							testID={`select-users-view-item-${item.name}`}
-							icon={isChecked(username) ? 'checkbox-checked' : 'checkbox-unchecked'}
-							iconColor={isChecked(username) ? colors.fontHint : colors.strokeLight}
-							isChecked={isChecked(username)}
+							icon={isChecked ? 'checkbox-checked' : 'checkbox-unchecked'}
+							iconColor={isChecked ? colors.fontHint : colors.strokeLight}
+							isChecked={isChecked}
 							isFirst={index === 0}
 							isLast={index === data.length - 1}
 						/>
