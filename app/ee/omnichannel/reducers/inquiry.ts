@@ -1,11 +1,11 @@
-import { type IOmnichannelRoom } from '~/definitions/IRoom';
+import { type TQueuedInquiry } from '../actions/inquiry';
 import { type TApplicationActions } from '~/definitions/redux';
 import { INQUIRY } from '~/actions/actionsTypes';
 
 export interface IInquiry {
 	enabled: boolean;
-	queued: IOmnichannelRoom[];
-	error: any;
+	queued: TQueuedInquiry[];
+	error: unknown;
 }
 
 export const initialState: IInquiry = {

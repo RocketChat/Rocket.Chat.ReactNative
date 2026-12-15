@@ -1,10 +1,14 @@
 import { Q } from '@nozbe/watermelondb';
 
+import type { Serialized } from '~/definitions/rest/helpers';
 import { type IServerSubscription } from '~/definitions/ISubscription';
 import { type IServerRoom } from '~/definitions/IRoom';
 import database from '~/lib/database';
 
-export default async function findSubscriptionsRooms(subscriptions: IServerSubscription[], rooms: IServerRoom[]) {
+export default async function findSubscriptionsRooms(
+	subscriptions: (IServerSubscription | Serialized<IServerSubscription>)[],
+	rooms: Pick<IServerRoom, '_id'>[]
+) {
 	let sub = subscriptions;
 	try {
 		const db = database.active;

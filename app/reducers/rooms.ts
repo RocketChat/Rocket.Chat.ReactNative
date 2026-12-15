@@ -5,7 +5,7 @@ export interface IRooms {
 	isFetching: boolean;
 	refreshing: boolean;
 	failure: boolean;
-	errorMessage: Record<string, any> | string;
+	errorMessage: unknown;
 }
 
 export const initialState: IRooms = {

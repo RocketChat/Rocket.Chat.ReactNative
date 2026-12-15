@@ -4,7 +4,7 @@ import { type IPreferences } from '../definitions/IPreferences';
 import { SORT_PREFERENCES } from './actionsTypes';
 
 interface ISetAllPreferences extends Action {
-	preferences: IPreferences;
+	preferences: Partial<IPreferences> | null;
 }
 
 interface ISetPreference extends Action {
@@ -13,7 +13,7 @@ interface ISetPreference extends Action {
 
 export type TActionSortPreferences = ISetAllPreferences & ISetPreference;
 
-export function setAllPreferences(preferences: IPreferences): ISetAllPreferences {
+export function setAllPreferences(preferences: Partial<IPreferences> | null): ISetAllPreferences {
 	return {
 		type: SORT_PREFERENCES.SET_ALL,
 		preferences

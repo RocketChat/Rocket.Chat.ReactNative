@@ -98,7 +98,7 @@ prints it as removable.
 
 ## Pinned shortnames
 
-`scripts/pinned-shortnames.js` is **hand-maintained**, and build-time only — the generator applies it
+`scripts/pinned-shortnames.json` is **hand-maintained**, and build-time only — the generator applies it
 over the emojibase value, so the pin lands in `data.ts` and nothing reverse-maps at runtime. It
 exists because the generated map is read first: `useShortnameToUnicode` falls back to
 `legacyShortnames.json`, so a hand-maintained map can add a name but never hold one.

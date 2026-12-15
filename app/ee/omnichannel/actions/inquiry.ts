@@ -1,7 +1,10 @@
 import { type Action } from 'redux';
 
+import { type Serialized } from '~/definitions/rest/helpers';
 import { type IOmnichannelRoom } from '~/definitions/IRoom';
 import { INQUIRY } from '~/actions/actionsTypes';
+
+export type TQueuedInquiry = IOmnichannelRoom | Serialized<IOmnichannelRoom>;
 
 interface IInquirySetEnabled extends Action {
 	enabled: boolean;
@@ -12,7 +15,7 @@ interface IInquiryQueueAddAndUpdate extends Action {
 }
 
 interface IInquirySuccess extends Action {
-	inquiries: IOmnichannelRoom[];
+	inquiries: TQueuedInquiry[];
 }
 
 interface IInquiryQueueRemove extends Action {
@@ -69,7 +72,7 @@ export function inquiryRequest(): Action {
 	};
 }
 
-export function inquirySuccess(inquiries: IOmnichannelRoom[]): IInquirySuccess {
+export function inquirySuccess(inquiries: TQueuedInquiry[]): IInquirySuccess {
 	return {
 		type: INQUIRY.SUCCESS,
 		inquiries
