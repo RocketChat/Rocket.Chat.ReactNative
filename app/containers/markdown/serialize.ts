@@ -29,7 +29,7 @@ export interface ISerializeContext {
 	formatShortnameToUnicode: (shortname: string) => string;
 }
 
-export type TRenderSegment = { type: 'markdown' | 'table'; content: string } | { type: 'linebreak' };
+export type TRenderSegment = { type: 'markdown'; content: string } | { type: 'linebreak' };
 
 const ESCAPE_PATTERN = /[\\`*_{}[\]()#+\-.!|~^$=<>&]/g;
 
@@ -463,5 +463,5 @@ export const buildRenderSegments = (root: Root, context: ISerializeContext): TRe
 			return [{ type: 'linebreak' }];
 		}
 		const content = serializeBlock(block, context);
-		return content ? [{ type: block.type === 'TABLE' ? 'table' : 'markdown', content }] : [];
+		return content ? [{ type: 'markdown', content }] : [];
 	});

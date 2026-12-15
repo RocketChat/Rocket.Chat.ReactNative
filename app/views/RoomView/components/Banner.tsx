@@ -1,8 +1,7 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useState } from 'react';
 import { Text } from 'react-native';
 import { GestureHandlerRootView, ScrollView } from 'react-native-gesture-handler';
 import Modal from 'react-native-modal';
-import { useFocusEffect } from '@react-navigation/native';
 
 import { BorderlessButton } from '~/containers/GestureButtons';
 import Markdown, { MarkdownPreview } from '~/containers/markdown';
@@ -22,8 +21,6 @@ const Banner = memo(({ text, title, bannerClosed, closeBanner }: IBannerProps) =
 	const { colors } = useTheme();
 
 	const toggleModal = () => openModal(prevState => !prevState);
-
-	useFocusEffect(useCallback(() => () => openModal(false), []));
 
 	if (text && !bannerClosed) {
 		return (

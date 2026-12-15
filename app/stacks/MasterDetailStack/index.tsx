@@ -81,8 +81,6 @@ import DiscussionsView from '~/views/DiscussionsView';
 import AccessibilityAndAppearanceView from '~/views/AccessibilityAndAppearanceView';
 import { SupportedVersionsWarning } from '~/containers/SupportedVersions/SupportedVersionsWarning';
 import AttachmentView from '~/views/AttachmentView';
-import MarkdownTableView from '~/views/MarkdownTableView';
-import { sharedTransitionScreenLayout } from '~/lib/navigation/SharedTransitionScreen';
 import ModalBlockView from '~/views/ModalBlockView';
 import ConferenceView from '~/views/ConferenceView';
 import JitsiMeetView from '~/views/JitsiMeetView';
@@ -301,7 +299,6 @@ const InsideStack = createNativeStackNavigator({
 		...defaultHeader,
 		presentation: isIOS ? 'containedTransparentModal' : 'containedModal'
 	},
-	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		DrawerNavigator: createNativeStackScreen({
 			screen: SplitNav as any,
@@ -312,10 +309,6 @@ const InsideStack = createNativeStackNavigator({
 			options: { headerShown: false }
 		}),
 		AttachmentView,
-		MarkdownTableView: createNativeStackScreen({
-			screen: MarkdownTableView,
-			options: { presentation: 'card' }
-		}),
 		ModalBlockView: createNativeStackScreen({
 			screen: ModalBlockViewScreen,
 			options: ModalBlockView.navigationOptions as any

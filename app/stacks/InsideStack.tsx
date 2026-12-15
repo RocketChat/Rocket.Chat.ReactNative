@@ -10,7 +10,6 @@ import { getFocusedRouteNameFromRoute, type StaticScreenProps } from '@react-nav
 
 import { ThemeContext } from '../theme';
 import { defaultHeader, themedHeader } from '../lib/methods/helpers/navigation';
-import { sharedTransitionScreenLayout } from '../lib/navigation/SharedTransitionScreen';
 import withNavigation from '../lib/navigation/withNavigation';
 import Sidebar from '../views/SidebarView';
 import { isIOS } from '../lib/methods/helpers/deviceInfo';
@@ -85,7 +84,6 @@ import E2ESaveYourPasswordView from '../views/E2ESaveYourPasswordView';
 import E2EHowItWorksView from '../views/E2EHowItWorksView';
 import E2EEnterYourPasswordView from '../views/E2EEnterYourPasswordView';
 import AttachmentView from '../views/AttachmentView';
-import MarkdownTableView from '../views/MarkdownTableView';
 import ModalBlockView from '../views/ModalBlockView';
 import StatusView from '../views/StatusView';
 import ShareView from '../views/ShareView';
@@ -368,7 +366,6 @@ const E2EEnterYourPasswordStack = createNativeStackNavigator({
 
 const InsideStack = createNativeStackNavigator({
 	screenOptions: { ...defaultHeader, presentation: 'containedModal' },
-	screenLayout: sharedTransitionScreenLayout,
 	screens: {
 		DrawerNavigator: createNativeStackScreen({
 			screen: DrawerStack,
@@ -387,10 +384,6 @@ const InsideStack = createNativeStackNavigator({
 			options: { headerShown: false }
 		}),
 		AttachmentView: AttachmentViewScreen,
-		MarkdownTableView: createNativeStackScreen({
-			screen: MarkdownTableView,
-			options: { presentation: 'card' }
-		}),
 		StatusView: StatusViewScreen,
 		ShareView: ShareViewScreen,
 		ModalBlockView: createNativeStackScreen({

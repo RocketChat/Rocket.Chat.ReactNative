@@ -622,7 +622,7 @@ const checkRoot = async (
 ): Promise<void> => {
 	const context = buildContext(tokens, convertAsciiEmoji);
 	const segments = buildRenderSegments(tokens, context);
-	const markdown = segments.flatMap(segment => (segment.type === 'linebreak' ? [] : [segment.content]));
+	const markdown = segments.flatMap(segment => (segment.type === 'markdown' ? [segment.content] : []));
 	const rendered: TExpectedTarget[] = [];
 	const problems: string[] = [];
 	let renderedText = '';
@@ -690,7 +690,7 @@ const renderedTextOf = async (tokens: Root | undefined, convertAsciiEmoji: boole
 	const segments = buildRenderSegments(tokens, buildContext(tokens, convertAsciiEmoji));
 	let text = '';
 	for (const segment of segments) {
-		if (segment.type !== 'linebreak') text += renderedVisibleText(await parseNative(segment.content));
+		if (segment.type === 'markdown') text += renderedVisibleText(await parseNative(segment.content));
 	}
 	return text;
 };
