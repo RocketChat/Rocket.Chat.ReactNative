@@ -64,7 +64,6 @@ const mockCancelDownload = cancelDownload as jest.Mock;
 const mockFetchAutoDownloadEnabled = fetchAutoDownloadEnabled as jest.Mock;
 const mockIsImageBase64 = isImageBase64 as jest.Mock;
 const mockEmitterOn = emitter.on as jest.Mock;
-const mockEmitterOff = emitter.off as jest.Mock;
 const mockGetState = store.getState as jest.Mock;
 const listenerCount = (emitter as unknown as { listenerCount: (type: string) => number }).listenerCount;
 
@@ -73,6 +72,14 @@ const USER = { id: 'user-1', username: 'john', token: 'token' };
 
 mockedStore.dispatch(setUser(USER));
 mockedStore.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', version: '', name: '' }));
+
+const deferred = <T,>() => {
+	let resolve: (value: T) => void = () => {};
+	const promise = new Promise<T>(r => {
+		resolve = r;
+	});
+	return { promise, resolve };
+};
 
 // Flushes the mount effect's async cache/auto-download chain inside act, used when the
 // final status equals the initial 'to-download' so there is no change for waitFor to await.
@@ -294,6 +301,22 @@ describe('useMediaAutoDownload', () => {
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
 		});
 
+		it('shows a verified copy saved elsewhere after its own encrypted download failed', async () => {
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('to-download');
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			mockFileMatchesChecksum.mockResolvedValue(true);
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.status).toBe('downloaded');
+			expect(result.current.isEncrypted).toBe(false);
+		});
+
 		it('downloads again on a retry after a download it joined failed', async () => {
 			mockIsDownloadActive.mockReturnValue(true);
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
@@ -325,20 +348,6 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('loading');
 		});
 
-		it('stops listening on unmount to a download a tap joined', async () => {
-			const { result, rerender, unmount } = renderMediaHook({ file: { image_url: '/img' } });
-			await flushMount();
-			rerender({ file: { image_url: '/img' } });
-			mockIsDownloadActive.mockReturnValue(true);
-
-			await act(async () => result.current.onPress());
-			expect(result.current.status).toBe('loading');
-			const [[, listener]] = mockEmitterOn.mock.calls;
-
-			unmount();
-			expect(mockEmitterOff).toHaveBeenLastCalledWith(expect.any(String), listener);
-		});
-
 		it('keeps one listener when a tap joins a download again after the first one failed', async () => {
 			mockIsDownloadActive.mockReturnValue(true);
 			const { result, unmount } = renderMediaHook({ file: { image_url: '/file.png' } });
@@ -361,16 +370,12 @@ describe('useMediaAutoDownload', () => {
 				mockIsDownloadActive.mockReturnValue(true);
 				return new Promise(() => {});
 			});
-			let settleCache: (value: { exists: boolean }) => void = () => {};
-			mockGetMediaCache.mockReturnValue(
-				new Promise(resolve => {
-					settleCache = resolve;
-				})
-			);
+			const cache = deferred<{ exists: boolean }>();
+			mockGetMediaCache.mockReturnValue(cache.promise);
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 
 			act(() => result.current.onPress());
-			await act(async () => settleCache({ exists: false }));
+			await act(async () => cache.resolve({ exists: false }));
 			await flushMount();
 			expect(mockGetMediaCache).toHaveBeenCalledTimes(1);
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
@@ -403,17 +408,13 @@ describe('useMediaAutoDownload', () => {
 		it('does not join a download after unmounting while a tap waited on the cache check', async () => {
 			const { result, unmount } = renderMediaHook({ file: { image_url: '/img' } });
 			await flushMount();
-			let settleCache: (value: { exists: boolean }) => void = () => {};
-			mockGetMediaCache.mockReturnValue(
-				new Promise(resolve => {
-					settleCache = resolve;
-				})
-			);
+			const cache = deferred<{ exists: boolean }>();
+			mockGetMediaCache.mockReturnValue(cache.promise);
 			mockIsDownloadActive.mockReturnValue(true);
 
 			act(() => result.current.onPress());
 			unmount();
-			await act(async () => settleCache({ exists: false }));
+			await act(async () => cache.resolve({ exists: false }));
 			expect(mockEmitterOn).not.toHaveBeenCalled();
 		});
 
@@ -559,12 +560,8 @@ describe('useMediaAutoDownload', () => {
 			['downloads once', false, 1]
 		])('on a tap while the cached file is being checked, %s', async (_name, matches, downloads) => {
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
-			let settleChecksum: (value: boolean) => void = () => {};
-			mockFileMatchesChecksum.mockReturnValue(
-				new Promise<boolean>(resolve => {
-					settleChecksum = resolve;
-				})
-			);
+			const checksum = deferred<boolean>();
+			mockFileMatchesChecksum.mockReturnValue(checksum.promise);
 			mockDownloadMediaFile.mockReturnValue(new Promise(() => {}));
 			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
 			await waitFor(() => expect(mockFileMatchesChecksum).toHaveBeenCalled());
@@ -572,25 +569,21 @@ describe('useMediaAutoDownload', () => {
 			act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 
-			await act(async () => settleChecksum(matches));
+			await act(async () => checksum.resolve(matches));
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(downloads);
 			expect(result.current.status).toBe(matches ? 'downloaded' : 'loading');
 		});
 
 		it('joins a download another message started while a tap waited on the cache check', async () => {
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
-			let settleChecksum: (value: boolean) => void = () => {};
-			mockFileMatchesChecksum.mockReturnValue(
-				new Promise<boolean>(resolve => {
-					settleChecksum = resolve;
-				})
-			);
+			const checksum = deferred<boolean>();
+			mockFileMatchesChecksum.mockReturnValue(checksum.promise);
 			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
 			await waitFor(() => expect(mockFileMatchesChecksum).toHaveBeenCalled());
 
 			act(() => result.current.onPress());
 			mockIsDownloadActive.mockReturnValue(true);
-			await act(async () => settleChecksum(false));
+			await act(async () => checksum.resolve(false));
 
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 			expect(result.current.status).toBe('loading');

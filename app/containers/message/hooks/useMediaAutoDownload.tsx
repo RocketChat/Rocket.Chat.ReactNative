@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
@@ -181,7 +181,7 @@ export const useMediaAutoDownload = ({
 		updateCurrentFile(uri);
 	};
 	const latestDownloadListener = useLiveRef(downloadMediaListener);
-	const [onDownloadEvent] = useState(() => (uri: string) => latestDownloadListener.current(uri));
+	const onDownloadEvent = useCallback((uri: string) => latestDownloadListener.current(uri), [latestDownloadListener]);
 
 	useEffect(() => {
 		isMounted.current = true;
@@ -211,7 +211,9 @@ export const useMediaAutoDownload = ({
 	}, []);
 
 	const downloadAfterCacheCheck = async () => {
-		cacheCheck.current = cacheCheck.current.then(isCached => isCached || (!hasTriedDownload.current && checkCache()));
+		cacheCheck.current = cacheCheck.current.then(
+			isCached => isCached || ((!hasTriedDownload.current || needsChecksum) && checkCache())
+		);
 		if (await cacheCheck.current) {
 			return;
 		}

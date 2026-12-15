@@ -1,6 +1,14 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
-import { downloadMediaFile, getFilePath, getFilename, matchDownloadUrl, persistMessage } from './handleMediaDownload';
+import {
+	cancelDownload,
+	downloadMediaFile,
+	getFilePath,
+	getFilename,
+	isDownloadActive,
+	matchDownloadUrl,
+	persistMessage
+} from './handleMediaDownload';
 import { emitter } from './helpers/emitter';
 import { Encryption } from '../encryption';
 import database from '../database';
@@ -105,6 +113,38 @@ describe('downloadMediaFile', () => {
 		expect(getMessageById).toHaveBeenCalledWith('m1');
 		expect(listener).toHaveBeenCalledWith('file:///cache/image.png');
 		expect(listener).not.toHaveBeenCalledWith('');
+	});
+
+	it('stops counting a download as active as soon as it is cancelled', async () => {
+		const cancel = deferred();
+		mockCreateDownloadResumable.mockReturnValue({
+			downloadAsync: () => new Promise(() => {}),
+			cancelAsync: () => cancel.promise
+		});
+		downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+		expect(isDownloadActive(downloadUrl)).toBe(true);
+
+		const cancelling = cancelDownload(downloadUrl);
+		expect(isDownloadActive(downloadUrl)).toBe(false);
+		cancel.resolve();
+		await cancelling;
+	});
+
+	it('keeps a download started after a cancel active when the cancelled one settles', async () => {
+		const cancelled = deferred();
+		mockCreateDownloadResumable
+			.mockReturnValueOnce({ downloadAsync: () => cancelled.promise.then(() => undefined), cancelAsync: () => Promise.resolve() })
+			.mockReturnValueOnce({ downloadAsync: () => new Promise(() => {}) });
+		const first = downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl }).catch(() => undefined);
+		await flush();
+		await cancelDownload(downloadUrl);
+		downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+
+		cancelled.resolve();
+		await first;
+		expect(isDownloadActive(downloadUrl)).toBe(true);
 	});
 });
 
