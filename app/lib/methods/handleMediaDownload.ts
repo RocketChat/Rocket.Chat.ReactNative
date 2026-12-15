@@ -208,22 +208,17 @@ export const matchDownloadUrl = (att: IAttachment, downloadUrl: string) =>
 
 const mapAttachments = ({
 	attachments,
-	uri,
-	encryption,
-	downloadUrl
+	encryption
 }: {
 	attachments?: IAttachment[];
-	uri: string;
 	encryption: boolean;
-	downloadUrl: string;
 }): TMessageModel['attachments'] =>
 	attachments?.map(att => ({
 		...att,
-		title_link: matchDownloadUrl(att, downloadUrl) ? uri : att.title_link,
 		e2e: encryption ? 'done' : undefined
 	}));
 
-export const persistMessage = async (messageId: string, uri: string, encryption: boolean, downloadUrl: string) => {
+export const persistMessage = async (messageId: string, _uri: string, encryption: boolean, _downloadUrl: string) => {
 	const db = database.active;
 
 	await db.write(async () => {
@@ -232,7 +227,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 		if (messageRecord) {
 			batch.push(
 				messageRecord.prepareUpdate(m => {
-					m.attachments = mapAttachments({ attachments: m.attachments, uri, encryption, downloadUrl });
+					m.attachments = mapAttachments({ attachments: m.attachments, encryption });
 				})
 			);
 		}
@@ -240,7 +235,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 		if (threadRecord) {
 			batch.push(
 				threadRecord.prepareUpdate(m => {
-					m.attachments = mapAttachments({ attachments: m.attachments, uri, encryption, downloadUrl });
+					m.attachments = mapAttachments({ attachments: m.attachments, encryption });
 				})
 			);
 		}
@@ -248,7 +243,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 		if (threadMessageRecord) {
 			batch.push(
 				threadMessageRecord.prepareUpdate(m => {
-					m.attachments = mapAttachments({ attachments: m.attachments, uri, encryption, downloadUrl });
+					m.attachments = mapAttachments({ attachments: m.attachments, encryption });
 				})
 			);
 		}

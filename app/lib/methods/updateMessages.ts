@@ -160,7 +160,7 @@ export default async function updateMessages({
 						}
 						Object.assign(m, newMessage);
 
-						// If image_url didn't change, keep the same attachments, trying to stick to already downloaded media inside att.title_link (starting with file://)
+						// If image_url didn't change, keep the same attachments
 						if (attachments?.[0]?.image_url === newMessage?.attachments?.[0]?.image_url) {
 							m.attachments = attachments;
 						}

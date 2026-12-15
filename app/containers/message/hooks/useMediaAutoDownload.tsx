@@ -36,6 +36,8 @@ const getFileProperty = (file: IAttachment, fileType: MediaTypes, property: 'url
 	}
 };
 
+const isLocalFile = (uri?: string | null) => !!uri?.startsWith('file://');
+
 const getOriginalURL = (file: IAttachment): string | null => {
 	if (file.image_url) {
 		return file.image_url;
@@ -83,8 +85,9 @@ export const useMediaAutoDownload = ({
 	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(null);
 	const currentFile = fileOverrides ? { ...file, ...fileOverrides } : file;
 	const originalUrl = getOriginalURL(file);
+	const storedUrl = isLocalFile(file.title_link) ? undefined : file.title_link;
 	const url = formatAttachmentUrl(
-		file.title_link || getFileProperty(currentFile, fileType, 'url'),
+		storedUrl || getFileProperty(currentFile, fileType, 'url'),
 		user.id,
 		user.token,
 		baseUrl,
@@ -193,9 +196,12 @@ export const useMediaAutoDownload = ({
 		showAttachment(currentFile);
 	};
 
+	const fileUri = status === 'downloaded' && fileOverrides?.title_link ? fileOverrides.title_link : url;
+
 	return {
 		status,
 		url,
+		fileUri,
 		onPress,
 		currentFile,
 		isEncrypted
