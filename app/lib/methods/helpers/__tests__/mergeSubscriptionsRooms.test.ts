@@ -1,5 +1,14 @@
+import { type IServerRoom } from '~/definitions/IRoom';
 import { type IServerSubscription } from '~/definitions/ISubscription';
-import { merge } from '../mergeSubscriptionsRooms';
+import mergeSubscriptionsRooms, { merge } from '../mergeSubscriptionsRooms';
+
+jest.mock('~/lib/database', () => ({
+	active: { get: () => ({ query: () => ({ fetch: async () => [] }) }) }
+}));
+
+jest.mock('~/lib/encryption', () => ({
+	Encryption: { decryptSubscriptions: async (subscriptions: IServerSubscription[]) => subscriptions }
+}));
 
 jest.mock('~/lib/store/auxStore', () => ({
 	store: { getState: () => ({ server: { version: '7.0.0' } }) }
@@ -13,5 +22,53 @@ describe('merge', () => {
 		Object.assign(storedSubscription, merge(subscription));
 
 		expect(storedSubscription.category).toBeUndefined();
+	});
+});
+
+describe('mergeSubscriptionsRooms', () => {
+	it('matches out-of-order rooms by ID and keeps subscriptions without a matching room', async () => {
+		const subscriptions = [
+			{ _id: 'sub-1', rid: 'room-1', name: 'general' },
+			{ _id: 'sub-2', rid: 'room-2', name: 'support', avatarETag: 'stored-avatar' },
+			{ _id: 'sub-3', rid: 'room-3', name: 'random' }
+		] as IServerSubscription[];
+		const rooms = [
+			{ _id: 'room-3', avatarETag: 'random-avatar' },
+			{ _id: 'room-1', avatarETag: 'general-avatar' }
+		] as IServerRoom[];
+
+		const mergedSubscriptions = await mergeSubscriptionsRooms(
+			{ update: subscriptions, remove: [], success: true },
+			{ update: rooms, remove: [], success: true }
+		);
+
+		expect(mergedSubscriptions.map(({ _id, avatarETag }) => ({ _id, avatarETag }))).toEqual([
+			{ _id: 'sub-1', avatarETag: 'general-avatar' },
+			{ _id: 'sub-2', avatarETag: 'stored-avatar' },
+			{ _id: 'sub-3', avatarETag: 'random-avatar' }
+		]);
+	});
+
+	it('matches each duplicate room once in update order', async () => {
+		const subscriptions = [
+			{ _id: 'sub-1', rid: 'room-1', name: 'general' },
+			{ _id: 'sub-2', rid: 'room-1', name: 'general' },
+			{ _id: 'sub-3', rid: 'room-1', name: 'general' }
+		] as IServerSubscription[];
+		const rooms = [
+			{ _id: 'room-1', avatarETag: 'first-avatar' },
+			{ _id: 'room-1', avatarETag: 'second-avatar' }
+		] as IServerRoom[];
+
+		const mergedSubscriptions = await mergeSubscriptionsRooms(
+			{ update: subscriptions, remove: [], success: true },
+			{ update: rooms, remove: [], success: true }
+		);
+
+		expect(mergedSubscriptions.map(({ _id, avatarETag }) => ({ _id, avatarETag }))).toEqual([
+			{ _id: 'sub-1', avatarETag: 'first-avatar' },
+			{ _id: 'sub-2', avatarETag: 'second-avatar' },
+			{ _id: 'sub-3', avatarETag: undefined }
+		]);
 	});
 });
