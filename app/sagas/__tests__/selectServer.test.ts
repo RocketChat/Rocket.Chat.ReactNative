@@ -629,6 +629,25 @@ describe('selectServer saga — selecting the connected workspace', () => {
 		expect(dispatchedActions).toContainEqual(selectServerCancel());
 	});
 
+	it('preserves newer Redux user fields when the connected workspace is selected again', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(getLoggedUserById).mockResolvedValueOnce({ id: OLD_USER_ID, username: 'old-user', status: 'online' } as any);
+
+		const { store } = setupStore();
+		store.dispatch(setUser({ id: OLD_USER_ID, token: 'token-old', status: 'busy' }));
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
+		await flushSagaMicrotasks();
+
+		expect(store.getState().login.user).toMatchObject({
+			id: OLD_USER_ID,
+			token: 'token-old',
+			username: 'old-user',
+			status: 'busy'
+		});
+	});
+
 	it('does not dispatch resume loginRequest in the short-circuit branch when socket is not connected', async () => {
 		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
 		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');

@@ -43,6 +43,7 @@ import { setRoles } from '../lib/methods/getRoles';
 import { connect, disconnect, getWebsocketInfo, getLoginServices } from '../lib/services/connect';
 import sdk from '../lib/services/sdk';
 import { appSelector } from '../lib/hooks/useAppSelector';
+import { type IUser } from '../definitions/IUser';
 import { getServerById } from '../lib/database/services/Server';
 import { getLoggedUserById } from '../lib/database/services/LoggedUser';
 import { applyServerCertificate } from '../lib/methods/helpers/sslPinning';
@@ -185,6 +186,9 @@ const resolveUser = function* resolveUser(userId: string | null, token: string, 
 	}
 };
 
+const restoredUserToSet = (storedUser: Partial<IUser>, existingUser: Partial<IUser>, userId: string | null, token: string) =>
+	userId && existingUser.id === userId ? { ...storedUser, ...existingUser, token } : storedUser;
+
 const resumeIfConnectedUnauthenticated = function* resumeIfConnectedUnauthenticated(token: string) {
 	const isConnected = yield* appSelector(state => state.meteor.connected);
 	const isAuthenticated = yield* appSelector(state => state.login.isAuthenticated);
@@ -201,7 +205,8 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		if (sdk.host === server && token) {
 			applyBasicAuth(server);
 			const user = yield* resolveUser(userId, token, true);
-			yield put(setUser(user));
+			const existingUser = yield* appSelector(state => state.login.user);
+			yield put(setUser(restoredUserToSet(user, existingUser, userId, token)));
 			yield* resumeIfConnectedUnauthenticated(token);
 			yield* startInsideUnlessSharing();
 			yield put(selectServerCancel());
