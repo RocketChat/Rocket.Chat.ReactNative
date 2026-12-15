@@ -1,13 +1,21 @@
+import { rsaDecrypt } from '@rocket.chat/mobile-crypto';
+
 import { generateAccountKeys, importAccountKey, unwrapRoomKey, wrapRoomKey } from '../roomKeyWrap';
 import webVectors from './webRoomKeyWrapVectors.json';
 
-jest.mock('@rocket.chat/mobile-crypto', () => ({ rsaImportKey: jest.fn() }));
+jest.mock('@rocket.chat/mobile-crypto', () => ({ rsaImportKey: jest.fn(), rsaDecrypt: jest.fn() }));
 jest.mock('react-native-quick-crypto', () => jest.requireActual('node:crypto').webcrypto);
 jest.mock('../../store/auxStore', () => ({ store: { getState: jest.fn() } }));
 
 const roomKey = '{"kty":"oct","alg":"A256GCM","k":"dGVzdA"}';
 
 describe('room key wrapping', () => {
+	it('rejects a stale legacy room key before RSA decryption', async () => {
+		const legacyWrap = `older-key${Buffer.alloc(256).toString('base64')}`;
+		await expect(unwrapRoomKey('legacy-key', 'room1', legacyWrap, 'current-key')).rejects.toThrow('Unexpected E2EE room key ID');
+		expect(rsaDecrypt).not.toHaveBeenCalled();
+	});
+
 	it.each(webVectors)('opens a $suite room key produced by the web client', async ({ privateKey, data }) => {
 		const recipient = await importAccountKey(privateKey, false);
 
