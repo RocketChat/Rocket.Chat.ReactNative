@@ -7,7 +7,7 @@ interface IInquirySetEnabled extends Action {
 	enabled: boolean;
 }
 
-interface IInquiryQueueAddAndUpdate extends Action {
+interface IInquiryQueueUpsert extends Action {
 	inquiry: IOmnichannelRoom;
 }
 
@@ -23,11 +23,7 @@ interface IInquiryFailure extends Action {
 	error: unknown;
 }
 
-export type TActionInquiry = IInquirySetEnabled &
-	IInquiryQueueAddAndUpdate &
-	IInquirySuccess &
-	IInquiryQueueRemove &
-	IInquiryFailure;
+export type TActionInquiry = IInquirySetEnabled & IInquiryQueueUpsert & IInquirySuccess & IInquiryQueueRemove & IInquiryFailure;
 
 export function inquirySetEnabled(enabled: boolean): IInquirySetEnabled {
 	return {
@@ -42,16 +38,9 @@ export function inquiryReset(): Action {
 	};
 }
 
-export function inquiryQueueAdd(inquiry: IOmnichannelRoom): IInquiryQueueAddAndUpdate {
+export function inquiryQueueUpsert(inquiry: IOmnichannelRoom): IInquiryQueueUpsert {
 	return {
-		type: INQUIRY.QUEUE_ADD,
-		inquiry
-	};
-}
-
-export function inquiryQueueUpdate(inquiry: IOmnichannelRoom): IInquiryQueueAddAndUpdate {
-	return {
-		type: INQUIRY.QUEUE_UPDATE,
+		type: INQUIRY.QUEUE_UPSERT,
 		inquiry
 	};
 }

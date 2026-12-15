@@ -19,6 +19,7 @@ import { themes } from '~/lib/constants/colors';
 import log from '~/lib/methods/helpers/log';
 import CannedResponseItem from './CannedResponseItem';
 import DepartmentFilter from './DepartmentFilter';
+import { useCannedResponsesWithScopeNames } from './useCannedResponsesWithScopeNames';
 import styles from './styles';
 import { type ICannedResponse } from '~/definitions/ICannedResponse';
 import { type ChatsStackParamList } from '~/stacks/types';
@@ -139,16 +140,7 @@ const CannedResponsesListView = ({ navigation, route }: ICannedResponsesListView
 		}
 	};
 
-	const getScopeName = (cannedResponse: ICannedResponse) => {
-		if (cannedResponse.departmentId) {
-			return departments.find(department => department._id === cannedResponse.departmentId)?.name || 'Department';
-		}
-		return departments.find(department => department._id === cannedResponse.scope)?.name ?? '';
-	};
-
-	const cannedResponsesScopeName: ICannedResponse[] = departments.length
-		? cannedResponses.map(cannedResponse => ({ ...cannedResponse, scopeName: getScopeName(cannedResponse) }))
-		: [];
+	const cannedResponsesScopeName = useCannedResponsesWithScopeNames(cannedResponses, departments);
 
 	const searchCallback = useDebounce(async (text = '', department = '', depId = '') => {
 		await handleGetListCannedResponse({ text, department, depId, debounced: true });
