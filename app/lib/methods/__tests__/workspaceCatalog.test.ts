@@ -7,7 +7,8 @@ import CustomEmoji from '~/lib/database/model/CustomEmoji';
 import Permission from '~/lib/database/model/Permission';
 import appSchema from '~/lib/database/schema/app';
 import sdk from '~/lib/services/sdk';
-import { getCustomEmojis } from '../getCustomEmojis';
+import { store as reduxStore } from '~/lib/store/auxStore';
+import { getCustomEmojis, setCustomEmojis } from '../getCustomEmojis';
 import { getPermissions } from '../getPermissions';
 
 jest.mock('~/lib/services/sdk', () => ({ __esModule: true, default: { get: jest.fn(), subscribe: jest.fn() } }));
@@ -22,20 +23,29 @@ const emojiResponse = (update: (typeof emoji)[] = [], remove: { _id: string }[] 
 	success: true,
 	emojis: { update, remove }
 });
+const workspaceVersions = [
+	{ version: '8.9.0', endpoint: 'emoji-custom.list', response: (record: typeof emoji) => emojiResponse([record]) },
+	{ version: '0.74.0', endpoint: 'emoji-custom', response: (record: typeof emoji) => ({ emojis: [record] }) }
+];
 
 let db: typeof database.active;
 let mockWorkspaceVersion: string;
 
-beforeEach(() => {
-	get.mockReset();
-	mockWorkspaceVersion = '8.9.0';
+const createCatalogDatabase = () => {
 	const adapter = new LokiJSAdapter({
 		schema: appSchema,
 		useWebWorker: false,
 		useIncrementalIndexedDB: false,
 		extraLokiOptions: { autosave: false }
 	});
-	db = new Database({ adapter, modelClasses: [CustomEmoji, Permission] }) as typeof database.active;
+	return new Database({ adapter, modelClasses: [CustomEmoji, Permission] }) as typeof database.active;
+};
+
+beforeEach(() => {
+	get.mockReset();
+	jest.mocked(reduxStore.dispatch).mockClear();
+	mockWorkspaceVersion = '8.9.0';
+	db = createCatalogDatabase();
 	jest.replaceProperty(database, 'active', db);
 });
 
@@ -91,6 +101,56 @@ describe('getPermissions', () => {
 });
 
 describe('getCustomEmojis', () => {
+	it.each(workspaceVersions)(
+		'leaves both catalogs alone after switching Workspaces during the $endpoint cursor query',
+		async ({ version, response }) => {
+			mockWorkspaceVersion = version;
+			const nextWorkspace = createCatalogDatabase();
+			const nextEmoji = { ...emoji, _id: 'next-emoji', name: 'next-emoji' };
+			const adapter = db.adapter.underlyingAdapter;
+			const queryCatalog = adapter.query.bind(adapter);
+			let finishCursorQuery!: () => void;
+			jest.spyOn(adapter, 'query').mockImplementationOnce((query, callback) => {
+				finishCursorQuery = () => queryCatalog(query, callback);
+			});
+			get.mockImplementation(() => Promise.resolve(response(database.active === nextWorkspace ? nextEmoji : emoji)));
+
+			const refresh = getCustomEmojis();
+			jest.replaceProperty(database, 'active', nextWorkspace);
+			finishCursorQuery();
+			await refresh;
+
+			expect((await db.get('custom_emojis').query().fetch()).map(record => record.id)).toEqual([]);
+			expect(await nextWorkspace.get('custom_emojis').query().fetch()).toHaveLength(0);
+			expect(get).not.toHaveBeenCalled();
+		}
+	);
+
+	it.each(workspaceVersions)(
+		'keeps an in-flight $endpoint response in its originating Workspace',
+		async ({ version, endpoint, response }) => {
+			mockWorkspaceVersion = version;
+			const nextWorkspace = createCatalogDatabase();
+			const requestStarted = Promise.withResolvers<void>();
+			const pendingResponse = Promise.withResolvers<ReturnType<typeof response>>();
+			get.mockImplementationOnce(() => {
+				requestStarted.resolve();
+				return pendingResponse.promise;
+			});
+
+			const refresh = getCustomEmojis();
+			await requestStarted.promise;
+			jest.replaceProperty(database, 'active', nextWorkspace);
+			pendingResponse.resolve(response(emoji));
+			await refresh;
+
+			expect(get.mock.calls[0][0]).toBe(endpoint);
+			expect((await db.get('custom_emojis').query().fetch()).map(record => record.id)).toEqual([emoji._id]);
+			expect(await nextWorkspace.get('custom_emojis').query().fetch()).toHaveLength(0);
+			expect(reduxStore.dispatch).not.toHaveBeenCalled();
+		}
+	);
+
 	it('fetches only the newest row when the server returns no updates', async () => {
 		get.mockResolvedValueOnce(emojiResponse([emoji, { ...emoji, _id: 'wave', _updatedAt: new Date('2026-02-01') }]));
 		await getCustomEmojis();
@@ -157,5 +217,30 @@ describe('getCustomEmojis', () => {
 			['party', 'gif'],
 			['wave', 'gif']
 		]);
+	});
+});
+
+describe('setCustomEmojis', () => {
+	it('does not publish the previous Workspace catalog after switching during the read', async () => {
+		await db.write(async () => {
+			await db.get('custom_emojis').create(record => {
+				record.name = 'previous-workspace-emoji';
+				record.extension = 'png';
+			});
+		});
+		const adapter = db.adapter.underlyingAdapter;
+		const queryCatalog = adapter.query.bind(adapter);
+		let finishCatalogRead!: () => void;
+		jest.spyOn(adapter, 'query').mockImplementationOnce((query, callback) => {
+			finishCatalogRead = () => queryCatalog(query, callback);
+		});
+		const nextWorkspace = createCatalogDatabase();
+
+		const publish = setCustomEmojis();
+		jest.replaceProperty(database, 'active', nextWorkspace);
+		finishCatalogRead();
+		await publish;
+
+		expect(reduxStore.dispatch).not.toHaveBeenCalled();
 	});
 });

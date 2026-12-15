@@ -57,6 +57,9 @@ export async function setCustomEmojis() {
 	const db = database.active;
 	const emojisCollection = db.get('custom_emojis');
 	const allEmojis = await emojisCollection.query().fetch();
+	if (db !== database.active) {
+		return;
+	}
 	const parsed = allEmojis.reduce((ret: ICustomEmojis, item) => {
 		if (item.name) {
 			ret[item.name] = {
@@ -87,6 +90,9 @@ export function getCustomEmojis() {
 			const serverVersion = reduxStore.getState().server.version as string;
 			const db = database.active;
 			const updatedSince = await getUpdatedSince(db);
+			if (db !== database.active) {
+				return resolve();
+			}
 
 			// if server version is lower than 0.75.0, fetches from old api
 			if (compareServerVersion(serverVersion, 'lowerThan', '0.75.0')) {
