@@ -646,6 +646,37 @@ describe('connect — resume login on reconnect', () => {
 
 		expect(mockStoreDispatch).toHaveBeenCalledWith(loginRequest({ resume: 'resume-token-123' }, false));
 		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === loginActionType)).toHaveLength(1);
+		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === connectSuccessType)).toHaveLength(1);
+	});
+
+	it('dispatches connectSuccess only once across repeated connected events without a token', async () => {
+		mockStoreGetState.mockReturnValue({
+			meteor: { connected: false },
+			login: { user: null, isAuthenticated: false },
+			settings: {}
+		});
+
+		await connect({ server: 'https://example.com' });
+
+		const connectingHandler = getHandlersByEvent('connecting')[0];
+		const connectedHandler = getHandlersByEvent('connected')[0];
+		const closeHandler = getHandlersByEvent('close')[0];
+		mockStoreDispatch.mockClear();
+
+		connectingHandler();
+		connectedHandler();
+		connectedHandler();
+		await flushMicrotasks();
+
+		const connectSuccessType = connectSuccess().type;
+		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === connectSuccessType)).toHaveLength(1);
+
+		closeHandler();
+		connectingHandler();
+		connectedHandler();
+		await flushMicrotasks();
+
+		expect(mockStoreDispatch.mock.calls.filter(([action]: any) => action?.type === connectSuccessType)).toHaveLength(2);
 	});
 });
 

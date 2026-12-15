@@ -100,23 +100,27 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 			});
 
 		let isConnected = false;
+		let successNotified = false;
 
 		connectingListener = sdk.onStreamData('connecting', () => {
 			isConnected = false;
+			successNotified = false;
 			store.dispatch(connectRequest());
 		});
 
 		connectedListener = sdk.onStreamData('connected', () => {
+			if (!successNotified) {
+				successNotified = true;
+				store.dispatch(connectSuccess());
+			}
 			if (isConnected) {
 				return;
 			}
 			const { user } = store.getState().login;
 			if (!user?.token) {
-				store.dispatch(connectSuccess());
 				return;
 			}
 			isConnected = true;
-			store.dispatch(connectSuccess());
 			store.dispatch(loginRequest({ resume: user.token }, logoutOnError));
 		});
 
@@ -126,6 +130,7 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 
 		closeListener = sdk.onStreamData('close', () => {
 			isConnected = false;
+			successNotified = false;
 			pendingHangupsDrainArmed = true;
 			store.dispatch(disconnectAction());
 		});
