@@ -108,6 +108,18 @@ it('leaves historical Messages encrypted when a shared import fails and lets a l
 	}
 });
 
+it('returns null when stored historical key data cannot be searched', async () => {
+	const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+	try {
+		const room = createRoom();
+		Object.assign(room.subscription!, { oldRoomKeys: [null] });
+
+		expect(await room.decryptContent(historicalMessage(room, 'first').content)).toBeNull();
+	} finally {
+		consoleError.mockRestore();
+	}
+});
+
 it('drops an import across logout and keeps it out of a new session using the same key handle', async () => {
 	const room = createRoom();
 	const message = historicalMessage(room, 'first');

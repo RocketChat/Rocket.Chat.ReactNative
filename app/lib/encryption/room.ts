@@ -82,7 +82,7 @@ export default class EncryptionRoom {
 	roomKey: ArrayBuffer;
 	subscription: TSubscriptionModel | null;
 	encryption: IEncryption;
-	private historicalKeyImports = new Map<string, IHistoricalKeyImport>();
+	private historicalKeyImports?: Map<string, IHistoricalKeyImport>;
 	private historicalKeySession: number | null;
 
 	constructor(roomId: string, userId: string, encryption: IEncryption) {
@@ -677,35 +677,36 @@ export default class EncryptionRoom {
 
 	stopHistoricalKeyImports = () => {
 		this.historicalKeySession = null;
-		this.historicalKeyImports.clear();
+		this.historicalKeyImports?.clear();
 	};
 
 	private getHistoricalKeyImport(kid: string, wrappedKey: string, privateKey: string) {
-		const pending = this.historicalKeyImports.get(kid);
+		const imports = (this.historicalKeyImports ??= new Map<string, IHistoricalKeyImport>());
+		const pending = imports.get(kid);
 		const currentKeyId = this.keyID;
 		if (pending?.wrappedKey === wrappedKey && pending.privateKey === privateKey && pending.currentKeyId === currentKeyId) {
 			return pending.promise;
 		}
 
 		const promise = this.importRoomKey(wrappedKey, privateKey).finally(() => {
-			if (this.historicalKeyImports.get(kid)?.promise === promise) {
-				this.historicalKeyImports.delete(kid);
+			if (imports.get(kid)?.promise === promise) {
+				imports.delete(kid);
 			}
 		});
-		this.historicalKeyImports.set(kid, { wrappedKey, privateKey, currentKeyId, promise });
+		imports.set(kid, { wrappedKey, privateKey, currentKeyId, promise });
 		return promise;
 	}
 
-	private async decryptWithHistoricalKey({ kid, iv, ciphertext }: ReturnType<EncryptionRoom['parse']>) {
+	private decryptWithHistoricalKey({ kid, iv, ciphertext }: ReturnType<EncryptionRoom['parse']>) {
 		const { privateKey, sessionGeneration } = this.encryption;
 		if (!privateKey || this.historicalKeySession !== sessionGeneration) {
-			return null;
+			return Promise.resolve(null);
 		}
 
 		const historicalKeys = this.subscription?.oldRoomKeys;
 		const wrappedKey = historicalKeys?.find(key => key.e2eKeyId === kid)?.E2EKey;
 		if (!wrappedKey) {
-			return null;
+			return Promise.resolve(null);
 		}
 
 		const currentKeyId = this.keyID;
@@ -720,19 +721,19 @@ export default class EncryptionRoom {
 			);
 		};
 
-		let importedKey;
-		try {
-			importedKey = await this.getHistoricalKeyImport(kid, wrappedKey, privateKey);
-		} catch (error) {
-			console.error(error);
-			return null;
-		}
-		if (!canUseKey()) {
-			return null;
-		}
+		return this.getHistoricalKeyImport(kid, wrappedKey, privateKey)
+			.catch(error => {
+				console.error(error);
+				return null;
+			})
+			.then(async importedKey => {
+				if (!importedKey || !canUseKey()) {
+					return null;
+				}
 
-		const plaintext = await this.doDecrypt(ciphertext, importedKey.roomKey, iv, importedKey.algorithm);
-		return canUseKey() ? plaintext : null;
+				const plaintext = await this.doDecrypt(ciphertext, importedKey.roomKey, iv, importedKey.algorithm);
+				return canUseKey() ? plaintext : null;
+			});
 	}
 
 	decryptContent = (content: IMessage['content'] | string) => {
