@@ -131,6 +131,21 @@ describe('downloadMediaFile', () => {
 		await cancelling;
 	});
 
+	it('tells hooks waiting on a cancelled download when it settles with no newer download', async () => {
+		const cancelled = deferred();
+		mockCreateDownloadResumable.mockReturnValue({
+			downloadAsync: () => cancelled.promise.then(() => undefined),
+			cancelAsync: () => Promise.resolve()
+		});
+		const download = downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl }).catch(() => undefined);
+		await flush();
+		await cancelDownload(downloadUrl);
+
+		cancelled.resolve();
+		await download;
+		expect(listener).toHaveBeenCalledWith('');
+	});
+
 	it('keeps a download started after a cancel active when the cancelled one settles', async () => {
 		const cancelled = deferred();
 		mockCreateDownloadResumable
@@ -145,6 +160,7 @@ describe('downloadMediaFile', () => {
 		cancelled.resolve();
 		await first;
 		expect(isDownloadActive(downloadUrl)).toBe(true);
+		expect(listener).not.toHaveBeenCalledWith('');
 	});
 });
 

@@ -97,6 +97,7 @@ export const useMediaAutoDownload = ({
 	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
 	const isMounted = useRef(true);
 	const hasTriedDownload = useRef(false);
+	const latestDownload = useRef(0);
 
 	const resumeDownload = () => {
 		if (!isMounted.current) {
@@ -120,6 +121,7 @@ export const useMediaAutoDownload = ({
 		const mimeType = getFileProperty(currentFile, fileType, 'type');
 		const originalChecksum = file.hashes?.sha256;
 		hasTriedDownload.current = true;
+		const thisDownload = ++latestDownload.current;
 		try {
 			dispatchDownloadEvent('download_started');
 			const uri = await downloadMediaFile({
@@ -133,7 +135,9 @@ export const useMediaAutoDownload = ({
 			setDecrypted();
 			updateCurrentFile(uri);
 		} catch (e) {
-			dispatchDownloadEvent('download_failed');
+			if (thisDownload === latestDownload.current) {
+				dispatchDownloadEvent('download_failed');
+			}
 		}
 	};
 

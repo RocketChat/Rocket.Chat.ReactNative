@@ -75,10 +75,12 @@ mockedStore.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', v
 
 const deferred = <T,>() => {
 	let resolve: (value: T) => void = () => {};
-	const promise = new Promise<T>(r => {
-		resolve = r;
+	let reject: (error: Error) => void = () => {};
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
 	});
-	return { promise, resolve };
+	return { promise, resolve, reject };
 };
 
 // Flushes the mount effect's async cache/auto-download chain inside act, used when the
@@ -299,6 +301,21 @@ describe('useMediaAutoDownload', () => {
 
 			await act(async () => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+		});
+
+		it('stays loading on a new download when the one cancelled before it fails late', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			expect(result.current.status).toBe('to-download');
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+
+			await act(async () => cancelled.reject(new Error('cancelled')));
+			expect(result.current.status).toBe('loading');
 		});
 
 		it('shows a verified copy saved elsewhere after its own encrypted download failed', async () => {
