@@ -332,6 +332,21 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('loading');
 		});
 
+		it('keeps the file locked when a cancelled encrypted download finishes decrypting after a newer one started', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			const { result } = renderMediaHook({ file: { image_url: '/img', e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			await act(async () => result.current.onPress());
+
+			await act(async () => cancelled.resolve('file://old'));
+			expect(result.current.status).toBe('loading');
+			expect(result.current.isEncrypted).toBe(true);
+		});
+
 		it('stays loading on a joined download when its own cancelled download fails late', async () => {
 			const cancelled = deferred<string>();
 			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise);
