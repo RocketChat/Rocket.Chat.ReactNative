@@ -1,4 +1,4 @@
-import orderBy from 'lodash/orderBy';
+import { Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { store as reduxStore } from '../store/auxStore';
@@ -8,60 +8,43 @@ import { setCustomEmojis as setCustomEmojisAction } from '~/actions/customEmojis
 import { type ICustomEmojiModel, type TCustomEmojiModel, type ICustomEmojis } from '~/definitions/IEmoji';
 import sdk from '../services/sdk';
 import { compareServerVersion } from './helpers/compareServerVersion';
+import { partitionCatalogUpdates } from './helpers/partitionCatalogUpdates';
+import { type TAppDatabase } from '../database/interfaces';
 
 interface IUpdateEmojis {
-	update: TCustomEmojiModel[];
-	remove?: TCustomEmojiModel[];
-	allRecords: TCustomEmojiModel[];
+	update?: ICustomEmojiModel[];
+	remove?: { _id: string }[];
 }
 
-const getUpdatedSince = (allEmojis: ICustomEmojiModel[]) => {
-	if (!allEmojis.length) {
-		return null;
-	}
-	const ordered = orderBy(
-		allEmojis.filter(item => item._updatedAt !== null),
-		['_updatedAt'],
-		['desc']
-	);
-	return ordered && ordered[0]._updatedAt.toISOString();
+const getUpdatedSince = async (db: TAppDatabase) => {
+	const [latest] = await db.get('custom_emojis').query(Q.sortBy('_updated_at', Q.desc), Q.take(1)).fetch();
+	return latest?._updatedAt?.toISOString() ?? null;
 };
 
-const updateEmojis = async ({ update = [], remove = [], allRecords }: IUpdateEmojis) => {
-	if (!((update && update.length) || (remove && remove.length))) {
+const updateEmojis = async (db: TAppDatabase, { update, remove }: IUpdateEmojis) => {
+	if (!update?.length && !remove?.length) {
 		return;
-	}
-	const db = database.active;
-	const emojisCollection = db.get('custom_emojis');
-	let emojisToCreate: TCustomEmojiModel[] = [];
-	let emojisToUpdate: TCustomEmojiModel[] = [];
-	let emojisToDelete: TCustomEmojiModel[] = [];
-
-	// Create or update
-	if (update && update.length) {
-		const filterEmojisToCreate = update.filter(i1 => !allRecords.find(i2 => i1._id === i2.id));
-		const filterEmojisToUpdate = allRecords.filter(i1 => update.find(i2 => i1.id === i2._id));
-		emojisToCreate = filterEmojisToCreate.map(emoji =>
-			emojisCollection.prepareCreate(e => {
-				e._raw = sanitizedRaw({ id: emoji._id }, emojisCollection.schema);
-				Object.assign(e, emoji);
-			})
-		);
-		emojisToUpdate = filterEmojisToUpdate.map(emoji => {
-			const newEmoji = update.find(e => e._id === emoji.id);
-			return emoji.prepareUpdate(e => {
-				Object.assign(e, newEmoji);
-			});
-		});
-	}
-
-	if (remove && remove.length) {
-		const filterEmojisToDelete = allRecords.filter(i1 => remove.find(i2 => i1.id === i2._id));
-		emojisToDelete = filterEmojisToDelete.map(emoji => emoji.prepareDestroyPermanently());
 	}
 
 	try {
 		await db.write(async () => {
+			const emojisCollection = db.get('custom_emojis');
+			const allRecords = await emojisCollection.query().fetch();
+			const { toCreate, toUpdate } = partitionCatalogUpdates(allRecords, update ?? []);
+			const emojisToCreate = toCreate.map(emoji =>
+				emojisCollection.prepareCreate(e => {
+					e._raw = sanitizedRaw({ id: emoji._id }, emojisCollection.schema);
+					Object.assign(e, emoji);
+				})
+			);
+			const emojisToUpdate = toUpdate.map(({ record, changes }) =>
+				record.prepareUpdate(emoji => {
+					Object.assign(emoji, changes);
+				})
+			);
+			const removedIds = new Set(remove?.map(emoji => emoji._id));
+			const emojisToDelete = allRecords.filter(emoji => removedIds.has(emoji.id)).map(emoji => emoji.prepareDestroyPermanently());
+
 			await db.batch([...emojisToCreate, ...emojisToUpdate, ...emojisToDelete]);
 		});
 		return true;
@@ -103,9 +86,7 @@ export function getCustomEmojis() {
 		try {
 			const serverVersion = reduxStore.getState().server.version as string;
 			const db = database.active;
-			const emojisCollection = db.get('custom_emojis');
-			const allRecords = await emojisCollection.query().fetch();
-			const updatedSince = await getUpdatedSince(allRecords);
+			const updatedSince = await getUpdatedSince(db);
 
 			// if server version is lower than 0.75.0, fetches from old api
 			if (compareServerVersion(serverVersion, 'lowerThan', '0.75.0')) {
@@ -115,11 +96,11 @@ export function getCustomEmojis() {
 				// @ts-ignore
 				let { emojis } = result;
 				emojis = emojis.filter((emoji: TCustomEmojiModel) => !updatedSince || emoji._updatedAt.toISOString() > updatedSince);
-				const changedEmojis = await updateEmojis({ update: emojis, allRecords });
+				const changedEmojis = await updateEmojis(db, { update: emojis });
 
 				// `setCustomEmojis` is fired on selectServer
 				// We run it again only if emojis were changed
-				if (changedEmojis) {
+				if (changedEmojis && db === database.active) {
 					setCustomEmojis();
 				}
 				return resolve();
@@ -139,11 +120,11 @@ export function getCustomEmojis() {
 			const { emojis } = result;
 			// @ts-ignore
 			const { update, remove } = emojis;
-			const changedEmojis = await updateEmojis({ update, remove, allRecords });
+			const changedEmojis = await updateEmojis(db, { update, remove });
 
 			// `setCustomEmojis` is fired on selectServer
 			// We run it again only if emojis were changed
-			if (changedEmojis) {
+			if (changedEmojis && db === database.active) {
 				setCustomEmojis();
 			}
 
