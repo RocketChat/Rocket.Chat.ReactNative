@@ -63,6 +63,13 @@ import { store } from '../store/auxStore';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
 
+interface IHistoricalKeyImport {
+	wrappedKey: string;
+	privateKey: string;
+	currentKeyId: string;
+	promise: ReturnType<EncryptionRoom['importRoomKey']>;
+}
+
 export default class EncryptionRoom {
 	ready: boolean;
 	roomId: string;
@@ -75,12 +82,15 @@ export default class EncryptionRoom {
 	roomKey: ArrayBuffer;
 	subscription: TSubscriptionModel | null;
 	encryption: IEncryption;
+	private historicalKeyImports = new Map<string, IHistoricalKeyImport>();
+	private historicalKeySession: number | null;
 
 	constructor(roomId: string, userId: string, encryption: IEncryption) {
 		this.ready = false;
 		this.roomId = roomId;
 		this.userId = userId;
 		this.encryption = encryption;
+		this.historicalKeySession = encryption.sessionGeneration;
 		this.establishing = false;
 		this.keyID = '';
 		this.algorithm = '';
@@ -665,27 +675,82 @@ export default class EncryptionRoom {
 		return EJSON.parse(bufferToUtf8(b64ToBuffer(decrypted)));
 	};
 
-	decryptContent = async (content: IMessage['content'] | string) => {
+	stopHistoricalKeyImports = () => {
+		this.historicalKeySession = null;
+		this.historicalKeyImports.clear();
+	};
+
+	private getHistoricalKeyImport(kid: string, wrappedKey: string, privateKey: string) {
+		const pending = this.historicalKeyImports.get(kid);
+		const currentKeyId = this.keyID;
+		if (pending?.wrappedKey === wrappedKey && pending.privateKey === privateKey && pending.currentKeyId === currentKeyId) {
+			return pending.promise;
+		}
+
+		const promise = this.importRoomKey(wrappedKey, privateKey).finally(() => {
+			if (this.historicalKeyImports.get(kid)?.promise === promise) {
+				this.historicalKeyImports.delete(kid);
+			}
+		});
+		this.historicalKeyImports.set(kid, { wrappedKey, privateKey, currentKeyId, promise });
+		return promise;
+	}
+
+	private async decryptWithHistoricalKey({ kid, iv, ciphertext }: ReturnType<EncryptionRoom['parse']>) {
+		const { privateKey, sessionGeneration } = this.encryption;
+		if (!privateKey || this.historicalKeySession !== sessionGeneration) {
+			return null;
+		}
+
+		const historicalKeys = this.subscription?.oldRoomKeys;
+		const wrappedKey = historicalKeys?.find(key => key.e2eKeyId === kid)?.E2EKey;
+		if (!wrappedKey) {
+			return null;
+		}
+
+		const currentKeyId = this.keyID;
+		const canUseKey = () => {
+			const latestHistoricalKeys = this.subscription?.oldRoomKeys;
+			return (
+				this.historicalKeySession === this.encryption.sessionGeneration &&
+				this.encryption.privateKey === privateKey &&
+				this.keyID === currentKeyId &&
+				(latestHistoricalKeys === historicalKeys ||
+					latestHistoricalKeys?.find(key => key.e2eKeyId === kid)?.E2EKey === wrappedKey)
+			);
+		};
+
+		let importedKey;
 		try {
-			if (!content) {
-				return null;
-			}
-
-			const { kid, iv, ciphertext } = this.parse(content);
-
-			if (kid !== this.keyID) {
-				const oldRoomKey = this.subscription?.oldRoomKeys?.find((key: any) => key.e2eKeyId === kid);
-				if (oldRoomKey?.E2EKey && this.encryption.privateKey) {
-					const { roomKey, algorithm } = await this.importRoomKey(oldRoomKey.E2EKey, this.encryption.privateKey);
-					return this.doDecrypt(ciphertext, roomKey, iv, algorithm);
-				}
-				return null;
-			}
-
-			return this.doDecrypt(ciphertext, this.roomKey, iv, this.algorithm);
+			importedKey = await this.getHistoricalKeyImport(kid, wrappedKey, privateKey);
 		} catch (error) {
 			console.error(error);
 			return null;
+		}
+		if (!canUseKey()) {
+			return null;
+		}
+
+		const plaintext = await this.doDecrypt(ciphertext, importedKey.roomKey, iv, importedKey.algorithm);
+		return canUseKey() ? plaintext : null;
+	}
+
+	decryptContent = (content: IMessage['content'] | string) => {
+		try {
+			if (!content) {
+				return Promise.resolve(null);
+			}
+
+			const payload = this.parse(content);
+
+			if (payload.kid !== this.keyID) {
+				return this.decryptWithHistoricalKey(payload);
+			}
+
+			return this.doDecrypt(payload.ciphertext, this.roomKey, payload.iv, this.algorithm);
+		} catch (error) {
+			console.error(error);
+			return Promise.resolve(null);
 		}
 	};
 

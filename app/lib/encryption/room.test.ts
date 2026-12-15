@@ -116,6 +116,7 @@ const mockE2eUpdateGroupKey = e2eUpdateGroupKey as jest.Mock;
 const createEncryption = (overrides: Partial<IEncryption> = {}): IEncryption => ({
 	privateKey: 'private-key',
 	publicKey: 'public-key',
+	sessionGeneration: 0,
 	deleteRoomInstance: jest.fn(),
 	...overrides
 });
