@@ -23,11 +23,13 @@ export const VIDEO_PICKER_CONFIG: Options = {
 };
 
 export const TOOLBAR_BUTTON_SIZE = 24;
-export const SEND_CIRCLE_SIZE = 32;
+const SEND_CIRCLE_PADDING = 4;
 export const TOOLBAR_PADDING = 12;
 
+export const sendCircleSize = (fontScale: number) => TOOLBAR_BUTTON_SIZE * fontScale + SEND_CIRCLE_PADDING * 2;
+
 export const toolbarRowHeight = (fontScale: number) =>
-	(hasLiquidGlass ? SEND_CIRCLE_SIZE : TOOLBAR_BUTTON_SIZE) * fontScale + TOOLBAR_PADDING * 2;
+	(hasLiquidGlass ? sendCircleSize(fontScale) : TOOLBAR_BUTTON_SIZE * fontScale) + TOOLBAR_PADDING * 2;
 export const MIN_HEIGHT = 48;
 export const MAX_HEIGHT = 200;
 
