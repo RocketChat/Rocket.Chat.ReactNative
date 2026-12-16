@@ -53,10 +53,14 @@ const requestRoom = function* requestRoom(data: ReturnType<typeof createChannelR
 			encrypted
 		});
 		const result = yield* call(createChannel, data);
-		const { channel, group } = result ?? {};
+		const { channel, group } = result;
 		sub = { rid: channel?._id || group?._id, ...channel, ...group };
 	}
-	return sub;
+	const rid = sub?.rid;
+	if (!rid) {
+		throw new Error('The server did not return the created room');
+	}
+	return { ...sub, rid };
 };
 
 const handleRequest = function* handleRequest({ data }: ReturnType<typeof createChannelRequest>) {
@@ -66,11 +70,7 @@ const handleRequest = function* handleRequest({ data }: ReturnType<typeof create
 			yield take(LOGIN.SUCCESS);
 		}
 
-		const sub = yield* requestRoom(data);
-		if (!sub?.rid) {
-			throw new Error('The server did not return the created room');
-		}
-		const room = { ...sub, rid: sub.rid };
+		const room = yield* requestRoom(data);
 		try {
 			const db = database.active;
 			const subCollection = db.get('subscriptions');
