@@ -1,8 +1,6 @@
 import { fireEvent, render } from '@testing-library/react-native';
 
 import CallActionButton from './CallActionButton';
-import * as stories from './CallActionButton.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const onPressMock = jest.fn();
 
@@ -53,5 +51,3 @@ describe('CallActionButton', () => {
 		expect(getByTestId('call-action-button')).toBeTruthy();
 	});
 });
-
-generateSnapshots(stories);

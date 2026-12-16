@@ -16,7 +16,7 @@ import { type IGetRoomRoles } from '~/definitions/IRole';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { type TUserModel } from '~/definitions/IUser';
 import I18n from '~/i18n';
-import { stackedSearchBarOptions, nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { stackedSearchBarOptions, nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
@@ -264,7 +264,6 @@ const RoomMembersView = (): ReactElement => {
 		navigation.setOptions({
 			title: I18n.t('Members'),
 			...(hasNativeHeaderBar && {
-				...translucentHeader,
 				headerSearchBarOptions: { ...stackedSearchBarOptions({ onChangeText: debounceFilterChange }), hideNavigationBar: false }
 			}),
 			...headerRightActions([

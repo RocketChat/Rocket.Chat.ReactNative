@@ -14,6 +14,21 @@ export const initialState: IInquiry = {
 	error: {}
 };
 
+function upsertInquiry(queue: IOmnichannelRoom[], inquiry: IOmnichannelRoom) {
+	const queued = queue.slice();
+	let found = false;
+	for (let index = 0; index < queued.length; index += 1) {
+		if (queued[index]._id === inquiry._id) {
+			queued[index] = inquiry;
+			found = true;
+		}
+	}
+	if (!found) {
+		queued.push(inquiry);
+	}
+	return queued;
+}
+
 export default function inquiry(state = initialState, action: TApplicationActions): IInquiry {
 	switch (action.type) {
 		case INQUIRY.SUCCESS:
@@ -31,20 +46,10 @@ export default function inquiry(state = initialState, action: TApplicationAction
 				...state,
 				enabled: action.enabled
 			};
-		case INQUIRY.QUEUE_ADD:
+		case INQUIRY.QUEUE_UPSERT:
 			return {
 				...state,
-				queued: [...state.queued, action.inquiry]
-			};
-		case INQUIRY.QUEUE_UPDATE:
-			return {
-				...state,
-				queued: state.queued.map(item => {
-					if (item._id === action.inquiry._id) {
-						return action.inquiry;
-					}
-					return item;
-				})
+				queued: upsertInquiry(state.queued, action.inquiry)
 			};
 		case INQUIRY.QUEUE_REMOVE:
 			return {

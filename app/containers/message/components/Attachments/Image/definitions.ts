@@ -12,6 +12,7 @@ export interface IImageContainer {
 }
 
 export interface IMessageImage {
+	dimensions?: IAttachment['image_dimensions'];
 	uri: string;
 	status: TDownloadState;
 	encrypted: boolean;

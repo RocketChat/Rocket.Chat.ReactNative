@@ -2,11 +2,16 @@ import { parse, type Options, type Root } from '@rocket.chat/message-parser';
 import { createWorkletRuntime, runOnRuntimeAsync, type WorkletRuntime } from 'react-native-worklets';
 
 import log from '~/lib/methods/helpers/log';
+import { installUrlGlobal } from './installUrlGlobal';
 
 let parserRuntime: WorkletRuntime | undefined;
 
 const getParserRuntime = (): WorkletRuntime => {
-	parserRuntime ??= createWorkletRuntime({ name: 'message-parser', enableNetworking: false });
+	parserRuntime ??= createWorkletRuntime({
+		name: 'message-parser',
+		enableNetworking: false,
+		initializer: installUrlGlobal
+	});
 	return parserRuntime;
 };
 

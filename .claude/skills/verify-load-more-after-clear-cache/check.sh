@@ -29,11 +29,13 @@ echo "Tool output: $WORK"
 
 ANCHORS=(
 	"app/lib/methods/updateMessages.ts|return db.write(async () => {"
-	"app/lib/methods/updateMessages.ts|.query(Q.where('rid', rid), Q.or(Q.where('id', Q.oneOf(messagesIds)), Q.where('t', Q.oneOf(MESSAGE_TYPE_ANY_LOAD))))"
+	"app/lib/methods/updateMessages.ts|const replacedLoaderIds = new Set(update.map(message => generateLoadMoreId(message._id)));"
+	"app/lib/methods/updateMessages.ts|requestedIds.push(loaderItem.id);"
+	"app/lib/methods/updateMessages.ts|.query(Q.where('rid', rid), Q.where('id', Q.oneOf(requestedIds)))"
 	"app/lib/methods/updateMessages.ts|const isLoaderGone = loaderItem && !allMessagesRecords.some(record => record.id === loaderItem.id);"
 	"app/lib/methods/updateMessages.ts|if (isLoaderGone) {"
-	"app/lib/methods/updateMessages.ts|update.find(i2 => i1.id === generateLoadMoreId(i2._id as string))"
-	"app/lib/methods/updateMessages.ts|msgsToDelete = allMessagesRecords.filter(i1 => remove.find(i2 => i1.id === i2._id));"
+	"app/lib/methods/updateMessages.ts|allMessagesRecords.filter(record => replacedLoaderIds.has(record.id))"
+	"app/lib/methods/updateMessages.ts|msgsToDelete = allMessagesRecords.filter(record => removedIds.has(record.id));"
 	"app/lib/methods/updateMessages.ts|loadersToDelete.push(loaderItem.prepareDestroyPermanently());"
 	"app/lib/methods/updateMessages.ts|await db.batch(allRecords);"
 	"app/lib/methods/loadMessagesForRoom.ts|if (!args.loaderItem && batchesFetched === 1) {"
@@ -63,7 +65,7 @@ for anchor in "${ANCHORS[@]}"; do
 	fi
 done
 
-if ! grep -A3 -F ".query(Q.where('rid', rid), Q.or(" "$REPO_ROOT/app/lib/methods/updateMessages.ts" | grep -qF "const isLoaderGone = loaderItem"; then
+if ! grep -A7 -F ".query(Q.where('rid', rid), Q.where('id', Q.oneOf(requestedIds)))" "$REPO_ROOT/app/lib/methods/updateMessages.ts" | grep -qF "const isLoaderGone = loaderItem"; then
 	echo "DRIFT app/lib/methods/updateMessages.ts: the isLoaderGone check no longer follows the allMessagesRecords query inside db.write"
 	STATUS=1
 fi

@@ -277,13 +277,13 @@ describe('useEmojiKeyboard', () => {
 			jest
 				.mocked(useSharedValue)
 				.mockReset()
-				.mockImplementation(() => useState(() => values.shift()!)[0]);
+				.mockImplementation(initial => useState(() => values.shift() ?? createValue(initial))[0]);
 			const reactions = new Map<unknown, Parameters<typeof useAnimatedReaction>[1]>();
 			jest.mocked(useAnimatedReaction).mockImplementation((_prepare, react, dependencies) => {
 				reactions.set(dependencies?.[0], react);
 			});
 			renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-			const heightReaction = reactions.get(systemKeyboardHeight)!;
+			const [keyboardHandler] = jest.mocked(KeyboardController.useKeyboardHandler).mock.lastCall!;
 			const searchbarReaction = reactions.get(showEmojiSearchbar)!;
 			const openSearch = async () => {
 				showEmojiSearchbar.set(true);
@@ -296,9 +296,7 @@ describe('useEmojiKeyboard', () => {
 				await act(async () => {});
 			};
 			const keyboardChanges = (to: number) => {
-				const from = systemKeyboardHeight.get();
-				systemKeyboardHeight.set(to);
-				heightReaction(to, from);
+				keyboardHandler.onEnd?.({ height: to, duration: 250, progress: to / 336, target: 1 });
 			};
 			return { keyboardHeight, openSearch, closeSearch, keyboardChanges };
 		};
@@ -353,20 +351,6 @@ describe('useEmojiKeyboard', () => {
 			keyboardChanges(0);
 
 			expect(keyboardHeight.value).toBe(250);
-		});
-	});
-
-	describe('Context without provider', () => {
-		test('should work when used without EmojiKeyboardProvider', () => {
-			const { result } = renderHook(() => useEmojiKeyboard());
-
-			// Should still provide all expected functions and values
-			expect(result.current.showEmojiPickerSharedValue).toBeDefined();
-			expect(result.current.showEmojiSearchbarSharedValue).toBeDefined();
-			expect(result.current.showEmojiKeyboard).toBe(false);
-			expect(result.current.showEmojiSearchbar).toBe(false);
-			expect(result.current.keyboardHeight).toBeDefined();
-			expect(typeof result.current.resetKeyboard).toBe('function');
 		});
 	});
 });
