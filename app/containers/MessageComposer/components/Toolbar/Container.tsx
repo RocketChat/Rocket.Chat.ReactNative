@@ -6,6 +6,7 @@ export const Container = ({ children }: { children: (ReactElement | null)[] }): 
 		<View
 			style={{
 				flexDirection: 'row',
+				alignItems: 'center',
 				paddingVertical: 12
 			}}>
 			{children}
