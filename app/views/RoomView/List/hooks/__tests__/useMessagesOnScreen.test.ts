@@ -16,7 +16,7 @@ const viewToken = (id: string, isViewable = true) =>
 	}) as TViewToken;
 
 const reportViewableMessages = (pair: TMessagesOnScreenPair, viewableItems: TViewToken[]) =>
-	act(() => pair.onViewableItemsChanged?.({ viewableItems, changed: [] }));
+	act(() => pair.onViewableItemsChanged?.({ viewableItems, changed: [], start: 0, end: 0, startBuffered: 0, endBuffered: 0 }));
 
 describe('useMessagesOnScreen', () => {
 	it('reports the messages the list shows as on screen, and only those', () => {

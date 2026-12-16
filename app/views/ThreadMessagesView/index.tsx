@@ -11,12 +11,14 @@ import { Component, createRef } from 'react';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import I18n from '~/i18n';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
-import { nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
 import database from '~/lib/database';
 import { sanitizeLikeString } from '~/lib/database/utils';
 import buildMessage from '~/lib/methods/helpers/buildMessage';
 import log from '~/lib/methods/helpers/log';
+import planMessageWrites from '~/lib/methods/helpers/planMessageWrites';
 import protectedFunction from '~/lib/methods/helpers/protectedFunction';
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import { themes, colors } from '~/lib/constants/colors';
@@ -129,7 +131,6 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 			testIDPrefix: 'thread-messages-view',
 			options: {
 				headerTitle: I18n.t('Threads'),
-				...translucentHeader,
 				...(isMasterDetail ? headerLeftCloseModal(navigation) : { headerLeft: undefined })
 			},
 			rightActions: [
@@ -256,45 +257,38 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 		try {
 			const db = database.active;
 			const threadsCollection = db.get('threads');
-			const allThreadsRecords = await subscription.threads.fetch();
-			let threadsToCreate: TThreadModel[] = [];
-			let threadsToUpdate: (TThreadModel | null | undefined)[] = [];
-			let threadsToDelete: TThreadModel[] = [];
-
-			if (remove && remove.length) {
-				threadsToDelete = allThreadsRecords.filter((i1: { id: string }) => remove.find(i2 => i1.id === i2._id));
-				threadsToDelete = threadsToDelete.map(t => t.prepareDestroyPermanently());
-			}
-
-			if (update && update.length) {
-				update = update.map(m => buildMessage(m)) as IMessage[];
-				// filter threads
-				threadsToCreate = update.filter(
-					i1 => !allThreadsRecords.find((i2: { id: string }) => i1._id === i2.id)
-				) as TThreadModel[];
-				threadsToUpdate = allThreadsRecords.filter((i1: { id: string }) => update.find(i2 => i1.id === i2._id));
-				threadsToCreate = threadsToCreate.map(thread =>
-					threadsCollection.prepareCreate(
-						protectedFunction((t: any) => {
-							t._raw = sanitizedRaw({ id: thread._id }, threadsCollection.schema);
-							t.subscription.set(subscription);
-							Object.assign(t, thread);
+			const removedIds = new Set(remove?.map(thread => thread._id));
+			const changedIds = [...new Set([...(update?.map(thread => thread._id) ?? []), ...removedIds])];
+			const storedThreads = changedIds.length
+				? await threadsCollection.query(Q.where('rid', subscription.id), Q.where('id', Q.oneOf(changedIds))).fetch()
+				: [];
+			const threadsToDelete = storedThreads
+				.filter(thread => removedIds.has(thread.id))
+				.map(thread => thread.prepareDestroyPermanently());
+			const incoming = (update ?? []).map(thread => buildMessage(thread)) as IMessage[];
+			const writes = planMessageWrites(incoming, storedThreads);
+			const threadsToCreate = writes.create.map(thread =>
+				threadsCollection.prepareCreate(
+					protectedFunction((t: TThreadModel) => {
+						t._raw = sanitizedRaw({ id: thread._id }, threadsCollection.schema);
+						if (t.subscription) {
+							t.subscription.id = subscription.id;
+						}
+						Object.assign(t, thread);
+					})
+				)
+			);
+			const threadsToUpdate = writes.update.map(({ record, message }) => {
+				try {
+					return record.prepareUpdate(
+						protectedFunction((t: TThreadModel) => {
+							Object.assign(t, message);
 						})
-					)
-				);
-				threadsToUpdate = threadsToUpdate.map(thread => {
-					const newThread = update.find(t => t._id === thread?.id);
-					try {
-						return thread?.prepareUpdate(
-							protectedFunction((t: TThreadModel) => {
-								Object.assign(t, newThread);
-							})
-						);
-					} catch {
-						return null;
-					}
-				});
-			}
+					);
+				} catch {
+					return null;
+				}
+			});
 
 			await db.write(async () => {
 				await db.batch(
@@ -473,7 +467,7 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 				data={displayingThreads}
 				extraData={this.state}
 				renderItem={this.renderItem}
-				style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
+				style={[styles.list, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
 				contentContainerStyle={[styles.contentContainer, { paddingBottom: hasNativeHeaderBar ? 0 : insets.bottom }]}
 				onEndReached={this.load}
 				onEndReachedThreshold={0.5}

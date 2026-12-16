@@ -494,6 +494,26 @@ describe('saving thread messages', () => {
 		expect(local.msg).toBe('edited');
 	});
 
+	it('writes a full legacy response and uses the first payload when a newer duplicate qualifies it', async () => {
+		const parent = buildParent(NEW, []);
+		const attachments = [{ image_url: '/file/cached.png', title_link: 'file://cached.png' }];
+		const stored = makeLocalThreadMessage({ id: 'R1', updatedAt: OLD, attachments });
+		const messages = Array.from({ length: 55 }, (_, index) => reply(`R${index + 1}`, NEW));
+		messages[0] = reply('R1', OLD, { msg: 'first payload' });
+		mockedGetState.mockReturnValueOnce({ server: { version: '8.7.0' } });
+		setThreadMessageRecords([stored]);
+		mockThread([parent, ...messages, reply('R1', NEW, { msg: 'newer duplicate' })]);
+
+		await loadThreadMessages({ tmid: TMID, rid: RID });
+		await loadOlderThreadMessages({ tmid: TMID, rid: RID });
+
+		expect(mockedGetThreadMessages).toHaveBeenCalledTimes(1);
+		expect(stored.msg).toBe('first payload');
+		expect(stored.attachments).toBe(attachments);
+		expect(batched.map(record => record._id)).toEqual([TMID, ...messages.slice(1).map(message => message._id), 'R1']);
+		expect(areOlderThreadMessagesMissing(TMID)).toBe(false);
+	});
+
 	it('does not update records when local _updatedAt >= incoming _updatedAt', async () => {
 		const newer = makeLocalThreadMessage({ id: 'R1', updatedAt: NEW });
 		newer.msg = 'stored-newer';

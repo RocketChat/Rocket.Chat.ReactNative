@@ -204,10 +204,6 @@ export const ComposerInput = memo(
 			setFocused(true);
 		};
 
-		const onTouchStart: TextInputProps['onTouchStart'] = () => {
-			setFocused(true);
-		};
-
 		const onBlur: TextInputProps['onBlur'] = () => {
 			if (!iOSBackSwipe.current && !isExternalKeyboardConnected()) {
 				setFocused(false);
@@ -400,7 +396,6 @@ export const ComposerInput = memo(
 				}}
 				blurOnSubmit={false}
 				onChangeText={onChangeText}
-				onTouchStart={onTouchStart}
 				onSelectionChange={onSelectionChange}
 				onFocus={onFocus}
 				onBlur={onBlur}

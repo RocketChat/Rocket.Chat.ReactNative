@@ -89,6 +89,15 @@ describe('useRoomInit', () => {
 		jest.clearAllMocks();
 	});
 
+	it('shows the saved unread boundary on the first render while history loads', () => {
+		const { roomStore } = makeDeferredRoomStore();
+		const ls = new Date('2026-01-01T00:00:00.000Z');
+		roomStore.setState({ room: { id: 'sub', rid: 'rid-1', t: 'c', unread: 2, ls } as RoomState['room'] });
+		const { result } = renderRoomInit({}, roomStore);
+		expect(result.current.lastSeen).toBe(ls);
+		expect(renderRoomInit({ tmid: 'thread' }, roomStore).result.current.lastSeen).toBeNull();
+	});
+
 	it('initializes the room store on mount when rid and isAuthenticated are set', async () => {
 		const roomStore = makeRoomStore();
 		renderRoomInit({}, roomStore);

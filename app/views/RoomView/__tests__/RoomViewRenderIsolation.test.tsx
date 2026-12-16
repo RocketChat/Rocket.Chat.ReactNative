@@ -7,6 +7,11 @@ import RoomView from '../index';
 import { type IRoomViewProps, type RoomState } from '../definitions';
 import { useE2EEStatus } from '../hooks/useE2EEStatus';
 
+jest.mock('~/lib/database', () => ({
+	__esModule: true,
+	default: { active: { get: () => ({ _cache: new Map() }) } }
+}));
+
 const mockSetOptions = jest.fn();
 jest.mock('@react-navigation/native', () => ({
 	useNavigation: () => ({ setOptions: mockSetOptions })
