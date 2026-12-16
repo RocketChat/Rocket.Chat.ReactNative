@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import parse from 'url-parse';
 import { useNavigation, useRoute } from '@react-navigation/native';
-
+import { tsToMs } from '~/lib/dayjs';
 import { sendLoadingEvent } from '~/containers/Loading';
 import I18n from '~/i18n';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
@@ -134,15 +134,14 @@ export function useJumpToMessage({
 		if (!tmid || !rid || inWindow) {
 			return true;
 		}
-		const reachable = await loadThreadMessagesUntil(
-			{ tmid, rid },
-			message,
-			() => mountedRef.current && isCurrentJump(generation)
-		);
-		if (!reachable && isCurrentJump(generation)) {
-			cancelJumpToMessage();
+		const isCurrent = () => mountedRef.current && isCurrentJump(generation);
+		const reachable = await loadThreadMessagesUntil({ tmid, rid }, message, isCurrent);
+		if (!reachable) {
+			if (isCurrentJump(generation)) cancelJumpToMessage();
+			return false;
 		}
-		return reachable;
+		await listContainerRef.current?.growThreadWindowToTs(tsToMs(message.ts), isCurrent);
+		return isCurrentJump(generation);
 	};
 
 	const executeJump = async (message: TGetMessageInfoResult, generation: number): Promise<boolean> => {

@@ -34,6 +34,12 @@ interface IObservedWindow {
 
 const EMPTY_WINDOW: IObservedWindow = { rows: [], threadParent: null };
 
+const threadWindowClauses = (targetRid: string, hideSystemMessages: string[]): Q.Clause[] => {
+	// hideSystemMessages applied here so Q.take() and fetchCount() count only visible rows
+	const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
+	return [Q.where('rid', targetRid), ...(visibleSystemClause ? [visibleSystemClause] : [])];
+};
+
 export const useMessages = ({
 	rid,
 	tmid,
@@ -64,6 +70,7 @@ export const useMessages = ({
 	const thread = useRef<TAnyMessageModel | null>(null);
 	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
+	const observation = useRef(0);
 	const messagesIds = useRef<string[]>([]);
 	const lastDispatchedLoaderId = useRef<string | null>(null);
 	const autoLoadCount = useRef(0);
@@ -160,8 +167,6 @@ export const useMessages = ({
 		count.current += QUERY_SIZE;
 
 		const db = database.active;
-		// hideSystemMessages applied here so Q.take() counts only visible rows
-		const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
 
 		if (tmid) {
 			// Prefer threads table; fall back to messages while thread record isn't available yet
@@ -175,8 +180,7 @@ export const useMessages = ({
 
 		const windowSize = count.current;
 		const clauses: Q.Clause[] = [
-			Q.where('rid', tmid ?? rid),
-			...(visibleSystemClause ? [visibleSystemClause] : []),
+			...threadWindowClauses(tmid ?? rid, hideSystemMessages),
 			// Anchored Window upper bound (ts-only ordering: equal-ts rows can straddle the bound).
 			...(highTs != null ? [Q.where('ts', Q.lte(highTs))] : []),
 			...(!tmid && !showMessageInMainThread ? [Q.or(Q.where('tmid', null), Q.where('tshow', Q.eq(true)))] : []),
@@ -221,9 +225,34 @@ export const useMessages = ({
 		setHighTsState(next);
 	}, []);
 
+	const growWindowToTs = useCallback(
+		async (targetTsMs: number, isCurrent: () => boolean) => {
+			if (!tmid || !rid) {
+				return;
+			}
+			const currentObservation = observation.current;
+			const clauses: Q.Clause[] = [...threadWindowClauses(tmid, hideSystemMessages), Q.where('ts', Q.gte(targetTsMs))];
+			const rowsToTarget = await database.active
+				.get('thread_messages')
+				.query(...clauses)
+				.fetchCount();
+			if (!isCurrent() || observation.current !== currentObservation) {
+				return;
+			}
+			if (rowsToTarget + QUERY_SIZE > count.current) {
+				count.current = rowsToTarget;
+				await fetchMessages();
+			}
+		},
+		[tmid, rid, hideSystemMessages, fetchMessages]
+	);
+
 	useLayoutEffect(() => {
 		fetchMessages();
-		return unsubscribe;
+		return () => {
+			observation.current += 1;
+			unsubscribe();
+		};
 	}, [fetchMessages, unsubscribe]);
 
 	useEffect(() => {
@@ -284,5 +313,5 @@ export const useMessages = ({
 		}
 	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages }] as const;
+	return [messages, messagesIds, fetchMessages, { highTs, setHighTs, loadOlderMessages, growWindowToTs }] as const;
 };

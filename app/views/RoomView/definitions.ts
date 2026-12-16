@@ -73,6 +73,7 @@ export interface IListContainerRef {
 	jumpToMessage: (messageId: string, highTsMs?: number | null) => Promise<void>;
 	cancelJumpToMessage: () => void;
 	isMessageInWindow: (messageId: string) => boolean;
+	growThreadWindowToTs: (targetTsMs: number, isCurrent: () => boolean) => Promise<void>;
 }
 
 export interface IListContainerProps {
