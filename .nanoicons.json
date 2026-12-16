@@ -3,14 +3,14 @@
 		{
 			"inputDir": "./assets/icons/custom",
 			"outputDir": "./app/containers/CustomIcon/nanoicons",
-			"fontFamily": "custom"
+			"fontFamily": "icons"
 		}
 	],
 	"symbolSets": [
 		{
 			"inputDir": "./assets/icons/custom",
-			"outputDir": "./app/containers/CustomIcon/nanoicons",
-			"name": "custom"
+			"outputDir": "./node_modules/.cache/nanoicons",
+			"name": "icons"
 		}
 	]
 }

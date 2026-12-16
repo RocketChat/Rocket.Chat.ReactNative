@@ -15,7 +15,7 @@
 		"log-android": "react-native log-android",
 		"snyk-protect": "snyk protect",
 		"postinstall": "patch-package",
-		"build-icon-set": "react-native-nano-icons",
+		"build-icon-set": "node scripts/build-icon-set.js",
 		"generate-emoji-data": "node scripts/generate-emoji-data.js",
 		"organize-translations": "node scripts/organize-translations.js",
 		"e2e:start": "RUNNING_E2E_TESTS=true react-native start --reset-cache",

@@ -1580,7 +1580,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "NANOICONS_DIR=\"${PROJECT_DIR}/nanoicons-fonts\"\nDESTINATION=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\ncp \"$NANOICONS_DIR/custom.ttf\" \"$DESTINATION/\" || { echo \"error: nano-icons could not copy $NANOICONS_DIR/custom.ttf to $DESTINATION\" >&2; exit 1; }\n";
+			shellScript = "NANOICONS_DIR=\"${PROJECT_DIR}/nanoicons-fonts\"\nDESTINATION=\"${BUILT_PRODUCTS_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\ncp \"$NANOICONS_DIR/icons.ttf\" \"$DESTINATION/\" || { echo \"error: nano-icons could not copy $NANOICONS_DIR/icons.ttf to $DESTINATION\" >&2; exit 1; }\n";
 		};
 		F8FA5EB1C05179679A1B0213 /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
