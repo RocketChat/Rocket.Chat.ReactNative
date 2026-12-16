@@ -18,7 +18,7 @@ import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
 import { isRead } from '~/lib/methods/helpers/isRead';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
-import { goRoom } from '~/lib/methods/helpers/goRoom';
+import { navigateToRoom } from '~/lib/methods/helpers/goRoom';
 import { getUserSelector } from '~/selectors/login';
 import { useTheme } from '~/theme';
 import NewMessageButton from '~/views/RoomsListView/components/NewMessageButton';
@@ -50,7 +50,7 @@ const CategoryView = ({ route }: StaticScreenProps<CategoryViewParams>) => {
 		if (item.rid === subscribedRoom) {
 			return;
 		}
-		goRoom({ item, isMasterDetail });
+		navigateToRoom({ item, isMasterDetail });
 	};
 
 	const renderItem = ({ item }: { item: IRoomItem }) => (

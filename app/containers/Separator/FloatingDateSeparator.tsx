@@ -2,6 +2,7 @@ import { memo, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
+import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
 import { DateSeparatorLabel } from './DateSeparator';
 
 const TOP_MARGIN = 8;
@@ -19,13 +20,18 @@ const FloatingDateSeparator = memo(
 	({
 		ts,
 		opacity,
+		firstDateVisible,
 		topOffset = 0
 	}: {
 		ts?: Date | string | null;
 		opacity: SharedValue<number>;
+		firstDateVisible: SharedValue<boolean>;
 		topOffset?: number;
 	}): ReactElement | null => {
-		const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+		const style = useAnimatedStyle(() => ({
+			display: firstDateVisible.get() ? 'none' : 'flex',
+			opacity: opacity.get()
+		}));
 
 		if (!ts) {
 			return null;
@@ -37,7 +43,9 @@ const FloatingDateSeparator = memo(
 				accessibilityElementsHidden
 				importantForAccessibility='no-hide-descendants'
 				style={[styles.container, { top: TOP_MARGIN + topOffset }, style]}>
-				<DateSeparatorLabel ts={ts} />
+				<GlassSurface shape='date'>
+					<DateSeparatorLabel ts={ts} transparent={hasLiquidGlass} />
+				</GlassSurface>
 			</Animated.View>
 		);
 	}
