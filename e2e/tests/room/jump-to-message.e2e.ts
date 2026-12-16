@@ -85,7 +85,7 @@ const boundsWhenSettled = async (target: Locator) => {
 	return previous;
 };
 
-const tapCenterUntilVisible = async ({ screen }: Fixtures, target: Locator, expectedTestId: string, direction: 'up' | 'down') => {
+const tapLoadButton = async ({ screen }: Fixtures, target: Locator, expectedTestId: string, direction: 'up' | 'down') => {
 	const expected = screen.getByTestId(expectedTestId);
 	for (let attempt = 1; attempt <= LOAD_TAP_ATTEMPTS; attempt += 1) {
 		await screen.getByTestId('room-view-messages').swipe({ direction });
@@ -96,11 +96,12 @@ const tapCenterUntilVisible = async ({ screen }: Fixtures, target: Locator, expe
 		if (box) {
 			await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 		}
-		if (await succeeds(expect(expected).toBeVisible({ timeout: LOAD_RESPONSE_TIMEOUT }))) {
+		if (attempt === LOAD_TAP_ATTEMPTS) {
+			await expect(target).toBeHidden({ timeout: LOAD_RESPONSE_TIMEOUT });
+		} else if (await succeeds(expect(target).toBeHidden({ timeout: LOAD_RESPONSE_TIMEOUT }))) {
 			return;
 		}
 	}
-	await expect(expected).toBeVisible({ timeout: LONG_TIMEOUT });
 };
 
 const scrollUntilLoaded = ({ screen }: Fixtures, target: Locator, direction: 'up' | 'down') =>
@@ -131,13 +132,15 @@ test('jumps to messages', { tags: ['test-3'], retries: 0, timeout: 900_000 }, as
 	const loadOlder = screen.getByText('Load older', { visible: true });
 	await scrollUntilLoaded(fixtures, loadOlder, 'up');
 	await expectVisible(fixtures, 'message-content-5');
-	await tapCenterUntilVisible(fixtures, loadOlder, 'message-content-4', 'up');
+	await tapLoadButton(fixtures, loadOlder, 'message-content-4', 'up');
+	await expectVisible(fixtures, 'message-content-4');
 	await scrollUntilLoaded(fixtures, screen.getByTestId('message-content-1'), 'up');
 	await scrollUntilLoaded(fixtures, screen.getByTestId('message-content-50'), 'down');
 	const loadNewer = screen.getByText('Load newer', { visible: true });
 	for (const lastLoaded of [104, 154, 202]) {
 		await scrollUntilLoaded(fixtures, loadNewer, 'down');
-		await tapCenterUntilVisible(fixtures, loadNewer, `message-content-${lastLoaded}`, 'down');
+		await tapLoadButton(fixtures, loadNewer, `message-content-${lastLoaded}`, 'down');
+		await scrollUntilLoaded(fixtures, screen.getByTestId(`message-content-${lastLoaded}`), 'down');
 	}
 	await backToRoomsList(fixtures);
 

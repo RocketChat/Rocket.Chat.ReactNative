@@ -22,6 +22,7 @@ import { LISTENER } from '~/containers/Toast';
 import { reportUser } from '~/lib/services/restApi';
 import KeyboardView from '~/containers/KeyboardView';
 import Navigation from '~/lib/navigation/appNavigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 type TReportUserViewNavigationProp = CompositeNavigationProp<
 	NativeStackNavigationProp<ChatsStackParamList, 'ReportUserView'>,
@@ -86,7 +87,10 @@ const ReportUserView = () => {
 	return (
 		<KeyboardView>
 			<SafeAreaView style={styles.containerView} testID='report-user-view'>
-				<ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps='always'>
+				<ScrollView
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+					contentContainerStyle={styles.scroll}
+					keyboardShouldPersistTaps='always'>
 					<UserInfo username={username} name={name} />
 					<ControlledFormTextInput
 						name='description'

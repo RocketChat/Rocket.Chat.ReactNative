@@ -18,6 +18,8 @@ import { postMessage } from '~/lib/services/restApi';
 import MessagePreview from '~/containers/message/components/Preview';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { LISTENER } from '~/containers/Toast';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const ForwardMessageView = () => {
 	const [rooms, setRooms] = useState<string[]>([]);
@@ -71,9 +73,9 @@ const ForwardMessageView = () => {
 	};
 
 	return (
-		<KeyboardView backgroundColor={colors.surfaceHover}>
+		<KeyboardView backgroundColor={screenBackgroundColor(colors, 'surfaceHover')}>
 			<SafeAreaView testID='forward-message-view' style={styles.container}>
-				<ScrollView {...scrollPersistTaps}>
+				<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps}>
 					<SelectPersonOrChannel
 						server={server}
 						userId={user.id}

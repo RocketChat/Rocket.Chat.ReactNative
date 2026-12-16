@@ -60,8 +60,8 @@ describe('applyCategoryFilter', () => {
 
 describe('applyAuthFilter', () => {
 	const auth = {
-		userRoles: ['user', 'leader'],
-		roomRoles: ['owner'],
+		userRoles: new Set(['user', 'leader']),
+		roomRoles: new Set(['owner']),
 		permissions: new Map([
 			['pin-message', ['leader']],
 			['delete-p', ['admin']],
@@ -105,7 +105,11 @@ describe('applyAuthFilter', () => {
 	});
 
 	test('a custom role referenced by name matches the random id the user holds', () => {
-		const custom = { ...auth, userRoles: ['user', 'custom-id'], roleIdsByName: new Map([['ManagerAssistant', ['custom-id']]]) };
+		const custom = {
+			...auth,
+			userRoles: new Set(['user', 'custom-id']),
+			roleIdsByName: new Map([['ManagerAssistant', ['custom-id']]])
+		};
 		expect(applyAuthFilter(button({ when: { hasOneRole: ['ManagerAssistant'] } }), custom)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasAllRoles: ['user', 'ManagerAssistant'] } }), custom)).toBe(true);
 		expect(applyAuthFilter(button({ when: { hasOneRole: ['custom-id'] } }), custom)).toBe(true);
@@ -131,8 +135,8 @@ describe('indexRoleIdsByName', () => {
 		expect(roleIdsByName).toEqual(new Map([['ManagerAssistant', ['stale-id', 'current-id']]]));
 		expect(
 			applyAuthFilter(button({ when: { hasOneRole: ['ManagerAssistant'] } }), {
-				userRoles: ['user', 'current-id'],
-				roomRoles: [],
+				userRoles: new Set(['user', 'current-id']),
+				roomRoles: new Set(),
 				permissions: new Map(),
 				roleIdsByName
 			})
