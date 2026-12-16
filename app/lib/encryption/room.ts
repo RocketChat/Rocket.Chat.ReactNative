@@ -772,6 +772,7 @@ export default class EncryptionRoom {
 			decryptedMessage = {
 				...message,
 				...content,
+				e2e: E2E_STATUS.DONE,
 				attachments: content.attachments?.map((att: IAttachment) => ({
 					...att,
 					e2e: 'pending'
@@ -781,7 +782,7 @@ export default class EncryptionRoom {
 				decryptedMessage.msg = content.text;
 			}
 
-			const messageWithQuote = await this.decryptQuoteAttachment({ ...decryptedMessage, e2e: E2E_STATUS.DONE });
+			const messageWithQuote = await this.decryptQuoteAttachment(decryptedMessage);
 			return this.isSessionActive() ? messageWithQuote : message;
 		} catch {
 			return this.isSessionActive() ? decryptedMessage : message;
@@ -790,7 +791,7 @@ export default class EncryptionRoom {
 
 	async decryptQuoteAttachment(message: IMessage) {
 		const urls = message?.msg?.match(getMessageUrlRegex()) || [];
-		const quoteAttachments = await Promise.all(urls.map(url => this.getQuoteAttachment(url)));
+		const quoteAttachments = await Promise.all(urls.map(url => this.getQuoteAttachment(url).catch(() => null)));
 		message.attachments = [
 			...(message.attachments || []),
 			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment !== null)

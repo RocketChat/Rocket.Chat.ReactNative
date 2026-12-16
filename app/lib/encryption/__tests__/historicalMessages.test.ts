@@ -368,3 +368,42 @@ it('keeps the link and retries only the unavailable quote when its historical ke
 		'Plain quote'
 	]);
 });
+
+it.each([
+	{ scenario: 'with a deleted nested quote', hasSibling: false },
+	{ scenario: 'with a deleted nested quote and a readable sibling', hasSibling: true }
+])('preserves a readable quote card $scenario', async ({ hasSibling }) => {
+	const room = createRoom();
+	const quoteLink = 'https://open.rocket.chat/channel/general?msg=quote';
+	const deletedLink = 'https://open.rocket.chat/channel/general?msg=deleted';
+	const siblingLink = 'https://open.rocket.chat/channel/general?msg=sibling';
+	const quoteText = ['Readable quote', deletedLink, ...(hasSibling ? [siblingLink] : [])].join(' ');
+	const storedQuote: IMessage = {
+		...historicalMessage(room, 'quote'),
+		u: { _id: 'test-user', username: 'tester' },
+		ts: new Date(100),
+		_updatedAt: new Date(100)
+	};
+	jest.mocked(getMessageById).mockResolvedValue(null);
+	jest.mocked(getSingleMessage).mockImplementation(async id => {
+		if (id === 'quote') return storedQuote;
+		if (id === 'sibling') return { ...storedQuote, _id: id, t: 'uj', msg: 'Readable sibling' };
+		throw new Error('Message was deleted');
+	});
+	jest.mocked(aesGcmDecrypt).mockImplementation(async ciphertext => {
+		const text = ciphertext === 'parent' ? `Parent Message ${quoteLink}` : quoteText;
+		return Buffer.from(EJSON.stringify({ text })).toString('base64');
+	});
+
+	const decrypted = await room.decrypt(historicalMessage(room, 'parent'));
+
+	expect(getSingleMessage).toHaveBeenCalledWith('deleted');
+	expect(decrypted.e2e).toBe(E2E_STATUS.DONE);
+	expect(decrypted.attachments).toEqual([
+		expect.objectContaining({
+			message_link: quoteLink,
+			text: quoteText,
+			attachments: hasSibling ? [expect.objectContaining({ message_link: siblingLink, text: 'Readable sibling' })] : []
+		})
+	]);
+});
