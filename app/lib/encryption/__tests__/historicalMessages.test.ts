@@ -1,9 +1,17 @@
 import EJSON from 'ejson';
 import { aesGcmDecrypt, rsaDecrypt } from '@rocket.chat/mobile-crypto';
+import { Database } from '@nozbe/watermelondb';
+import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 
-import { type IMessage } from '~/definitions/IMessage';
+import { isQuoteAttachment } from '~/containers/message/components/Attachments/utils';
+import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../../constants/keys';
+import database from '../../database';
+import Message from '../../database/model/Message';
+import Thread from '../../database/model/Thread';
+import ThreadMessage from '../../database/model/ThreadMessage';
+import appSchema from '../../database/schema/app';
 import { getMessageById } from '../../database/services/Message';
 import getSingleMessage from '../../methods/getSingleMessage';
 import encryption from '../encryption';
@@ -13,12 +21,15 @@ import { bufferToB64, bufferToB64URI, bufferToHex } from '../utils';
 jest.unmock('../encryption');
 jest.mock('@rocket.chat/mobile-crypto', () => ({ aesGcmDecrypt: jest.fn(), rsaDecrypt: jest.fn() }));
 jest.mock('expo-file-system/legacy', () => ({}));
-jest.mock('../../database', () => ({}));
+jest.mock('../../database', () => ({ active: null }));
 jest.mock('../../database/services/Subscription', () => ({}));
 jest.mock('../../database/services/Message', () => ({ getMessageById: jest.fn() }));
 jest.mock('../../methods/getSingleMessage', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../methods/userPreferences', () => ({}));
 jest.mock('../../services/restApi', () => ({}));
+jest.mock('../../store/auxStore', () => ({
+	store: { getState: () => ({ server: { server: 'https://open.rocket.chat', version: '8.4.0' } }) }
+}));
 
 const historicalKeyId = 'historical';
 const wrappedKey = (byte: number) => bufferToB64(new Uint8Array(256).fill(byte).buffer);
@@ -37,13 +48,13 @@ const createRoom = (roomId = 'room-one', byte = 1) => {
 	return room;
 };
 
-const historicalMessage = (room: EncryptionRoom, id: string) =>
+const historicalMessage = (room: EncryptionRoom, id: string, kid = historicalKeyId) =>
 	({
 		_id: id,
 		t: E2E_MESSAGE_TYPE,
 		rid: room.roomId,
 		msg: '',
-		content: { kid: historicalKeyId, algorithm: 'rc.v2.aes-sha2', ciphertext: id, iv: 'AAAAAAAAAAAAAAAA' }
+		content: { kid, algorithm: 'rc.v2.aes-sha2', ciphertext: id, iv: 'AAAAAAAAAAAAAAAA' }
 	}) as IMessage;
 
 const delayKeyImport = () => {
@@ -55,6 +66,31 @@ const delayKeyImport = () => {
 			})
 	);
 	return (byte: number) => finishImport(exportedKey(byte));
+};
+
+const storePendingMessage = async (room: EncryptionRoom, message: IMessage) => {
+	const adapter = new LokiJSAdapter({ schema: appSchema, useWebWorker: false, useIncrementalIndexedDB: false });
+	const db = new Database({ adapter, modelClasses: [Message, Thread, ThreadMessage] });
+	Object.assign(database, { active: db });
+	room.sessionKeyExportedString = exportedKey(3);
+	room.algorithm = 'A256GCM';
+	room.roomKey = keyBytes(3);
+	const record = await db.write(() =>
+		db.get<TMessageModel>('messages').create(row => {
+			row.subscription!.id = room.roomId;
+			row.t = message.t;
+			row.msg = message.msg;
+			row.content = message.content;
+			row.e2e = E2E_STATUS.PENDING;
+			row._updatedAt = new Date(100);
+		})
+	);
+	return { db, record };
+};
+
+const waitForKeyImport = async () => {
+	await new Promise(resolve => setImmediate(resolve));
+	expect(rsaDecrypt).toHaveBeenCalledTimes(1);
 };
 
 beforeEach(() => {
@@ -246,3 +282,89 @@ it.each(['resolves', 'rejects'])(
 		expect(await pending).toBe(message);
 	}
 );
+
+it('keeps plaintext saved by a newer sweep when an older key import is discarded', async () => {
+	const room = createRoom();
+	const { record } = await storePendingMessage(room, historicalMessage(room, 'message'));
+	const finishImport = delayKeyImport();
+	const olderSweep = encryption.decryptPendingMessages(room.roomId);
+	await waitForKeyImport();
+
+	room.subscription!.oldRoomKeys = retainedKeys(2);
+	jest.mocked(rsaDecrypt).mockResolvedValueOnce(exportedKey(2));
+	await encryption.decryptPendingMessages(room.roomId);
+	expect(record.msg).toBe('Decrypted message with key 02');
+
+	finishImport(1);
+	await olderSweep;
+	expect(record.msg).toBe('Decrypted message with key 02');
+	expect(record.e2e).toBe(E2E_STATUS.DONE);
+});
+
+it.each(['encrypted payload', 'revision'])('discards successful decryption if the stored %s changed', async change => {
+	const room = createRoom();
+	const { db, record } = await storePendingMessage(room, historicalMessage(room, 'original'));
+	const finishImport = delayKeyImport();
+	const sweep = encryption.decryptPendingMessages(room.roomId);
+	await waitForKeyImport();
+
+	await db.write(() =>
+		record.update(row => {
+			if (change === 'encrypted payload') {
+				row.content = historicalMessage(room, 'edited').content;
+			} else {
+				row._updatedAt = new Date(200);
+			}
+		})
+	);
+	finishImport(1);
+	await sweep;
+	expect(record.e2e).toBe(E2E_STATUS.PENDING);
+	expect(record.content).toEqual(historicalMessage(room, change === 'encrypted payload' ? 'edited' : 'original').content);
+});
+
+it('keeps the link and retries only the unavailable quote when its historical key changes', async () => {
+	const room = createRoom();
+	const parent = historicalMessage(room, 'parent', room.keyID);
+	const { record } = await storePendingMessage(room, parent);
+	const quoteLink = 'https://open.rocket.chat/channel/general?msg=historical-quote';
+	const plainLink = 'https://open.rocket.chat/channel/general?msg=plain-quote';
+	const parentText = `See ${quoteLink} and ${plainLink}`;
+	const quoteAuthor = { _id: 'test-user', username: 'tester' };
+	const historicalQuote = {
+		...historicalMessage(room, 'historical-quote'),
+		msg: 'encrypted quote payload',
+		u: quoteAuthor,
+		ts: new Date(0),
+		_updatedAt: new Date(0)
+	};
+	const plainQuote: IMessage = { ...historicalQuote, _id: 'plain-quote', t: 'uj', msg: 'Plain quote' };
+	jest.mocked(getMessageById).mockResolvedValue(null);
+	jest.mocked(getSingleMessage).mockImplementation(async id => (id === 'historical-quote' ? historicalQuote : plainQuote));
+	jest.mocked(aesGcmDecrypt).mockResolvedValueOnce(Buffer.from(EJSON.stringify({ text: parentText })).toString('base64'));
+	const finishImport = delayKeyImport();
+	const sweep = encryption.decryptPendingMessages(room.roomId);
+	await waitForKeyImport();
+	room.subscription!.oldRoomKeys = retainedKeys(2);
+	finishImport(1);
+	await sweep;
+
+	expect(record.e2e).toBe(E2E_STATUS.DONE);
+	expect(record.msg).toBe(parentText);
+	expect(record.attachments?.map(({ message_link }) => message_link)).toEqual([quoteLink, plainLink]);
+	expect(record.attachments?.filter(isQuoteAttachment).map(attachment => attachment.text)).toEqual(['Plain quote']);
+
+	jest.mocked(getSingleMessage).mockClear();
+	jest.mocked(aesGcmDecrypt).mockClear();
+	jest.mocked(rsaDecrypt).mockResolvedValueOnce(exportedKey(2));
+	await encryption.decryptPendingMessages(room.roomId);
+	expect(getSingleMessage).toHaveBeenCalledTimes(1);
+	expect(getSingleMessage).toHaveBeenCalledWith('historical-quote');
+	expect(aesGcmDecrypt).toHaveBeenCalledTimes(1);
+	expect(record.msg).toBe(parentText);
+	expect(record.e2e).toBe(E2E_STATUS.DONE);
+	expect(record.attachments?.filter(isQuoteAttachment).map(attachment => attachment.text)).toEqual([
+		'Decrypted historical-quote with key 02',
+		'Plain quote'
+	]);
+});

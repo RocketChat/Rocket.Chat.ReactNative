@@ -43,7 +43,7 @@ import {
 	provideUsersSuggestedGroupKeys
 } from '../services/restApi';
 import { store } from '../store/auxStore';
-import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE } from './constants';
+import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE, PENDING_QUOTE_ATTACHMENT } from './constants';
 import type { IDecryptionFileQueue, TDecryptFile } from './definitions';
 import Deferred from './helpers/deferred';
 import EncryptionRoom from './room';
@@ -337,13 +337,21 @@ class Encryption {
 	// after initialize the encryption client
 	decryptPendingMessages = async (roomId?: string) => {
 		const db = database.active;
+		const sessionGeneration = this.sessionGeneration;
+		const isCurrentSession = () => this.sessionGeneration === sessionGeneration && database.active === db;
 
 		const messagesCollection = db.get('messages');
 		const threadsCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
 
-		// e2e status is null or 'pending' and message type is 'e2e'
-		const whereClause = [Q.where('t', E2E_MESSAGE_TYPE), Q.or(Q.where('e2e', null), Q.where('e2e', E2E_STATUS.PENDING))];
+		const whereClause = [
+			Q.where('t', E2E_MESSAGE_TYPE),
+			Q.or(
+				Q.where('e2e', null),
+				Q.where('e2e', E2E_STATUS.PENDING),
+				Q.and(Q.where('e2e', E2E_STATUS.DONE), Q.where('attachments', Q.like(`%"type":"${PENDING_QUOTE_ATTACHMENT}"%`)))
+			)
+		];
 
 		// decrypt messages of a room
 		if (roomId) {
@@ -365,35 +373,58 @@ class Encryption {
 
 			const decrypted = await Promise.all(
 				toDecrypt.map(async message => {
-					const { t, msg, tmsg, attachments, content } = message;
-					let newMessage: Partial<TMessageModel> = {};
 					const rid = message.subscription?.id;
-					if (rid) {
-						// WM Object -> Plain Object
-						newMessage = await this.decryptMessage({
-							t,
-							rid,
-							msg: msg as string,
-							tmsg,
-							attachments,
-							content
-						} as IMessage);
+					if (!rid || !isCurrentSession()) {
+						return null;
 					}
 
-					return { message, newMessage };
+					const lifetime = this.getRoomLifetime(rid);
+					const { t, msg, tmsg, attachments, content, e2e } = message;
+					const revision = message._updatedAt?.valueOf();
+					const isCurrentMessage = () =>
+						lifetime.active &&
+						message.subscription?.id === rid &&
+						message.e2e === e2e &&
+						message.t === t &&
+						message.msg === msg &&
+						message.tmsg === tmsg &&
+						message.content === content &&
+						message.attachments === attachments &&
+						message._updatedAt?.valueOf() === revision;
+
+					if (e2e === E2E_STATUS.DONE) {
+						const room = await this.getRoomInstance(rid);
+						if (!attachments?.length || !room?.hasSessionKey() || !isCurrentSession() || !lifetime.active) {
+							return null;
+						}
+						const updatedAttachments = await room.retryPendingQuotes(attachments);
+						return updatedAttachments === attachments
+							? null
+							: { message, isCurrentMessage, changes: { attachments: updatedAttachments } };
+					}
+
+					const newMessage = await this.decryptMessage({ t, rid, msg, tmsg, attachments, content, e2e } as IMessage);
+					return newMessage.e2e === E2E_STATUS.DONE ? { message, isCurrentMessage, changes: newMessage } : null;
 				})
 			);
 
-			if (!decrypted.length) {
+			const updates = decrypted.filter(update => update !== null);
+			if (!updates.length || !isCurrentSession()) {
 				return;
 			}
 
 			await db.write(async () => {
-				const prepared = decrypted.map(({ message, newMessage }) => {
+				if (!isCurrentSession()) {
+					return;
+				}
+				const prepared = updates.map(({ message, isCurrentMessage, changes }) => {
+					if (!isCurrentMessage()) {
+						return null;
+					}
 					try {
 						return message.prepareUpdate(
 							protectedFunction((m: TMessageModel) => {
-								Object.assign(m, newMessage);
+								Object.assign(m, changes);
 							})
 						);
 					} catch (e) {

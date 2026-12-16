@@ -351,7 +351,7 @@ describe('Encryption.decryptPendingMessages', () => {
 			await concurrentGate.promise;
 			await db.batch([
 				record.prepareUpdate((m: any) => {
-					m.msg = 'written by another writer';
+					m.starred = true;
 				})
 			]);
 		});
@@ -370,6 +370,7 @@ describe('Encryption.decryptPendingMessages', () => {
 		expect(committed).toBe(true);
 		expect(record.msg).toBe('plain');
 		expect(record.e2e).toBe('done');
+		expect(record.starred).toBe(true);
 		expect(record._preparedState).toBeNull();
 	});
 

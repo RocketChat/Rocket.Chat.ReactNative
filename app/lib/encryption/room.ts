@@ -59,6 +59,7 @@ import { createQuoteAttachment } from './helpers/createQuoteAttachment';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { getMessageById } from '../database/services/Message';
 import { type IEncryption, type TEncryptFileResult, type TGetContent } from './definitions';
+import { PENDING_QUOTE_ATTACHMENT } from './constants';
 import { store } from '../store/auxStore';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
@@ -789,35 +790,58 @@ export default class EncryptionRoom {
 
 	async decryptQuoteAttachment(message: IMessage) {
 		const urls = message?.msg?.match(getMessageUrlRegex()) || [];
-		const quoteAttachments = await Promise.all(
-			urls.map(async (url: string): Promise<IAttachment | null> => {
-				const parsedUrl = parse(url, true);
-				const messageId = parsedUrl.query?.msg;
-				if (!messageId) {
-					return null;
-				}
-
-				// From local db
-				const messageFromDB = await getMessageById(messageId);
-				if (messageFromDB && messageFromDB.e2e === 'done') {
-					const decryptedQuoteMessage = mapMessageFromDB(messageFromDB);
-					return createQuoteAttachment(decryptedQuoteMessage, url);
-				}
-
-				// From API
-				const quotedMessageObject = await getSingleMessage(messageId);
-				if (!quotedMessageObject) {
-					return null;
-				}
-				const decryptedQuoteMessage = await this.decrypt(mapMessageFromAPI(quotedMessageObject));
-				return createQuoteAttachment(decryptedQuoteMessage as IMessage, url);
-			})
-		);
+		const quoteAttachments = await Promise.all(urls.map(url => this.getQuoteAttachment(url)));
 		message.attachments = [
 			...(message.attachments || []),
 			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment !== null)
 		];
 		return message;
+	}
+
+	private async getQuoteAttachment(url: string): Promise<IAttachment | null> {
+		const messageId = parse(url, true).query?.msg;
+		if (!messageId) {
+			return null;
+		}
+
+		const messageFromDB = await getMessageById(messageId);
+		if (messageFromDB && messageFromDB.e2e === E2E_STATUS.DONE) {
+			return createQuoteAttachment(mapMessageFromDB(messageFromDB), url);
+		}
+
+		const quotedMessage = await getSingleMessage(messageId);
+		if (!quotedMessage) {
+			return null;
+		}
+		const decryptedQuote = await this.decrypt(mapMessageFromAPI(quotedMessage));
+		if (decryptedQuote.t === E2E_MESSAGE_TYPE && decryptedQuote.e2e !== E2E_STATUS.DONE) {
+			return { type: PENDING_QUOTE_ATTACHMENT, message_link: url };
+		}
+		return createQuoteAttachment(decryptedQuote, url);
+	}
+
+	async retryPendingQuotes(attachments: IAttachment[]): Promise<IAttachment[]> {
+		if (!this.isSessionActive()) {
+			return attachments;
+		}
+		const updated = await Promise.all(
+			attachments.map(async attachment => {
+				if (attachment.type === PENDING_QUOTE_ATTACHMENT && attachment.message_link) {
+					const quote = await this.getQuoteAttachment(attachment.message_link).catch(() => null);
+					return quote && quote.type !== PENDING_QUOTE_ATTACHMENT ? quote : attachment;
+				}
+				if (attachment.attachments?.length) {
+					const nested = await this.retryPendingQuotes(attachment.attachments);
+					if (nested !== attachment.attachments) {
+						return { ...attachment, attachments: nested };
+					}
+				}
+				return attachment;
+			})
+		);
+		return this.isSessionActive() && updated.some((attachment, index) => attachment !== attachments[index])
+			? updated
+			: attachments;
 	}
 
 	decryptSubscription = async (subscription: Partial<ISubscription>) => {
