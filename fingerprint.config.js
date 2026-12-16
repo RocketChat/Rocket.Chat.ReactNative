@@ -15,10 +15,6 @@ const androidResourceAssetFiles = () =>
 		.sort()
 		.map(filePath => `app/${filePath}`);
 
-const GIT_HOSTED_TARBALL_PATTERN = /codeload\.github\.com\/[\w.-]+\/[\w.-]+\/tar\.gz\/[0-9a-f]{40}/g;
-const gitHostedDependencyTarballs = () =>
-	[...new Set(fs.readFileSync('pnpm-lock.yaml', 'utf8').match(GIT_HOSTED_TARBALL_PATTERN) ?? [])].sort();
-
 /** @type {import('@expo/fingerprint').Config} */
 module.exports = {
 	sourceSkips: SourceSkips.ExpoConfigVersions | SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
@@ -38,12 +34,6 @@ module.exports = {
 			filePath,
 			reasons: ['androidResourceAsset']
 		})),
-		{
-			type: 'contents',
-			id: 'gitHostedDependencies',
-			contents: JSON.stringify(gitHostedDependencyTarballs()),
-			reasons: ['gitHostedDependencies']
-		},
 		{
 			type: 'contents',
 			id: 'expoModulesAutolinkingVersion',
