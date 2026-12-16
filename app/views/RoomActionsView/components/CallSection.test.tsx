@@ -4,8 +4,6 @@ import { type ReactNode } from 'react';
 
 import CallSection from './CallSection';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './CallSection.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import type { ISubscription, TSubscriptionModel } from '~/definitions/ISubscription';
 import { SubscriptionType } from '~/definitions/ISubscription';
 import i18n from '~/i18n';
@@ -274,5 +272,3 @@ describe('CallSection', () => {
 		expect(toJSON()).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

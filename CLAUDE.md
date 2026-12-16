@@ -21,7 +21,7 @@ Everything else is a standard `package.json` script.
 ## Workflow
 
 - **Before committing**: Run `pnpm format-lint` (repo-wide; takes no file list) and `pnpm test <paths>` for modified files. Nothing enforces this locally — CI is the only gate.
-- **Reviewing**: apply `CODING_STANDARDS.md`.
+- **Writing or reviewing code and tests**: apply `CODING_STANDARDS.md`.
 
 ## Gotchas
 

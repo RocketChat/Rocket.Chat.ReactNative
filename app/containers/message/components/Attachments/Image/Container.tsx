@@ -8,7 +8,6 @@ import { MessageImage } from './Image';
 import AltTextLabel from '~/containers/AltTextLabel';
 import { type IImageContainer } from './definitions';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
-import { WidthAwareView } from '~/containers/message/components/WidthAwareView';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
 import I18n from '~/i18n';
 

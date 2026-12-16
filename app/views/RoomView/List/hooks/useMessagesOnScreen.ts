@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { type FlatListProps } from 'react-native';
+import { type ViewabilityConfigCallbackPair } from '@legendapp/list/react-native';
 
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { trackMessagesOnScreen } from '~/lib/methods/messagesOnScreen';
 
-type TViewabilityConfigCallbackPair = NonNullable<FlatListProps<TAnyMessageModel>['viewabilityConfigCallbackPairs']>[number];
+type TViewabilityConfigCallbackPair = ViewabilityConfigCallbackPair<TAnyMessageModel>;
 
 export const useMessagesOnScreen = (): TViewabilityConfigCallbackPair => {
 	const [onScreenMessageIds] = useState(() => new Set<string>());
@@ -12,7 +12,7 @@ export const useMessagesOnScreen = (): TViewabilityConfigCallbackPair => {
 	useEffect(() => trackMessagesOnScreen(onScreenMessageIds), [onScreenMessageIds]);
 
 	const [viewabilityConfigCallbackPair] = useState<TViewabilityConfigCallbackPair>(() => ({
-		viewabilityConfig: { itemVisiblePercentThreshold: 0 },
+		viewabilityConfig: { id: 'messages-on-screen', itemVisiblePercentThreshold: 0 },
 		onViewableItemsChanged: ({ viewableItems }) => {
 			onScreenMessageIds.clear();
 			viewableItems.forEach(({ isViewable, item }) => {
