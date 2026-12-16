@@ -3,7 +3,6 @@ import { aesGcmDecrypt, rsaDecrypt } from '@rocket.chat/mobile-crypto';
 import { Database } from '@nozbe/watermelondb';
 import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 
-import { isQuoteAttachment } from '~/containers/message/components/Attachments/utils';
 import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../../constants/keys';
@@ -323,50 +322,71 @@ it.each(['encrypted payload', 'revision'])('discards successful decryption if th
 	expect(record.content).toEqual(historicalMessage(room, change === 'encrypted payload' ? 'edited' : 'original').content);
 });
 
-it('keeps the link and retries only the unavailable quote when its historical key changes', async () => {
+it('keeps the parent pending after a network failure and decrypts the whole Message on the next sweep', async () => {
 	const room = createRoom();
 	const parent = historicalMessage(room, 'parent', room.keyID);
 	const { record } = await storePendingMessage(room, parent);
-	const quoteLink = 'https://open.rocket.chat/channel/general?msg=historical-quote';
+	const quoteLink = 'https://open.rocket.chat/channel/general?msg=quote';
 	const plainLink = 'https://open.rocket.chat/channel/general?msg=plain-quote';
 	const parentText = `See ${quoteLink} and ${plainLink}`;
-	const quoteAuthor = { _id: 'test-user', username: 'tester' };
-	const historicalQuote = {
-		...historicalMessage(room, 'historical-quote'),
-		msg: 'encrypted quote payload',
-		u: quoteAuthor,
+	const quote: IMessage = {
+		...historicalMessage(room, 'quote', room.keyID),
+		u: { _id: 'test-user', username: 'tester' },
 		ts: new Date(0),
 		_updatedAt: new Date(0)
 	};
-	const plainQuote: IMessage = { ...historicalQuote, _id: 'plain-quote', t: 'uj', msg: 'Plain quote' };
+	const plainQuote: IMessage = { ...quote, _id: 'plain-quote', t: 'uj', msg: 'Plain quote' };
+	const encode = (text: string) => Buffer.from(EJSON.stringify({ text })).toString('base64');
+	let networkAvailable = false;
 	jest.mocked(getMessageById).mockResolvedValue(null);
-	jest.mocked(getSingleMessage).mockImplementation(async id => (id === 'historical-quote' ? historicalQuote : plainQuote));
-	jest.mocked(aesGcmDecrypt).mockResolvedValueOnce(Buffer.from(EJSON.stringify({ text: parentText })).toString('base64'));
-	const finishImport = delayKeyImport();
-	const sweep = encryption.decryptPendingMessages(room.roomId);
-	await waitForKeyImport();
-	room.subscription!.oldRoomKeys = retainedKeys(2);
-	finishImport(1);
-	await sweep;
+	jest.mocked(getSingleMessage).mockImplementation(async id => {
+		if (id === 'plain-quote') return plainQuote;
+		if (!networkAvailable) throw new Error('Network unavailable');
+		return quote;
+	});
+	jest
+		.mocked(aesGcmDecrypt)
+		.mockImplementation(async ciphertext => encode(ciphertext === 'parent' ? parentText : 'Readable quote'));
 
-	expect(record.e2e).toBe(E2E_STATUS.DONE);
-	expect(record.msg).toBe(parentText);
-	expect(record.attachments?.map(({ message_link }) => message_link)).toEqual([quoteLink, plainLink]);
-	expect(record.attachments?.filter(isQuoteAttachment).map(attachment => attachment.text)).toEqual(['Plain quote']);
-
-	jest.mocked(getSingleMessage).mockClear();
-	jest.mocked(aesGcmDecrypt).mockClear();
-	jest.mocked(rsaDecrypt).mockResolvedValueOnce(exportedKey(2));
+	const partial = await room.decrypt(parent);
+	expect(partial.msg).toBe(parentText);
+	expect(partial.e2e).not.toBe(E2E_STATUS.DONE);
+	expect(partial.attachments).toEqual([expect.objectContaining({ message_link: plainLink, text: 'Plain quote' })]);
 	await encryption.decryptPendingMessages(room.roomId);
-	expect(getSingleMessage).toHaveBeenCalledTimes(1);
-	expect(getSingleMessage).toHaveBeenCalledWith('historical-quote');
-	expect(aesGcmDecrypt).toHaveBeenCalledTimes(1);
+	expect(record.e2e).toBe(E2E_STATUS.PENDING);
+	expect(record.content).toEqual(parent.content);
+
+	networkAvailable = true;
+	jest.mocked(aesGcmDecrypt).mockClear();
+	await encryption.decryptPendingMessages(room.roomId);
+	expect(jest.mocked(aesGcmDecrypt).mock.calls.map(([ciphertext]) => ciphertext)).toEqual(['parent', 'quote']);
 	expect(record.msg).toBe(parentText);
 	expect(record.e2e).toBe(E2E_STATUS.DONE);
-	expect(record.attachments?.filter(isQuoteAttachment).map(attachment => attachment.text)).toEqual([
-		'Decrypted historical-quote with key 02',
-		'Plain quote'
+	expect(record.attachments).toEqual([
+		expect.objectContaining({ message_link: quoteLink, text: 'Readable quote' }),
+		expect.objectContaining({ message_link: plainLink, text: 'Plain quote' })
 	]);
+});
+
+it('keeps the parent pending without creating an attachment from a still-encrypted quote', async () => {
+	const room = createRoom();
+	const quoteLink = 'https://open.rocket.chat/channel/general?msg=quote';
+	const parentText = `Parent Message ${quoteLink}`;
+	jest.mocked(aesGcmDecrypt).mockResolvedValueOnce(Buffer.from(EJSON.stringify({ text: parentText })).toString('base64'));
+	jest.mocked(getMessageById).mockResolvedValue(null);
+	jest.mocked(getSingleMessage).mockResolvedValue({
+		...historicalMessage(room, 'quote', 'missing-key'),
+		msg: 'encrypted quote payload',
+		u: { _id: 'test-user', username: 'tester' },
+		ts: new Date(100),
+		_updatedAt: new Date(100)
+	});
+
+	const decrypted = await room.decrypt(historicalMessage(room, 'parent'));
+
+	expect(decrypted.msg).toBe(parentText);
+	expect(decrypted.e2e).not.toBe(E2E_STATUS.DONE);
+	expect(decrypted.attachments).toEqual([]);
 });
 
 it.each([

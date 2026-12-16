@@ -43,7 +43,7 @@ import {
 	provideUsersSuggestedGroupKeys
 } from '../services/restApi';
 import { store } from '../store/auxStore';
-import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE, PENDING_QUOTE_ATTACHMENT } from './constants';
+import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE } from './constants';
 import type { IDecryptionFileQueue, TDecryptFile } from './definitions';
 import Deferred from './helpers/deferred';
 import EncryptionRoom from './room';
@@ -344,14 +344,7 @@ class Encryption {
 		const threadsCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
 
-		const whereClause = [
-			Q.where('t', E2E_MESSAGE_TYPE),
-			Q.or(
-				Q.where('e2e', null),
-				Q.where('e2e', E2E_STATUS.PENDING),
-				Q.and(Q.where('e2e', E2E_STATUS.DONE), Q.where('attachments', Q.like(`%"type":"${PENDING_QUOTE_ATTACHMENT}"%`)))
-			)
-		];
+		const whereClause = [Q.where('t', E2E_MESSAGE_TYPE), Q.or(Q.where('e2e', null), Q.where('e2e', E2E_STATUS.PENDING))];
 
 		// decrypt messages of a room
 		if (roomId) {
@@ -374,7 +367,7 @@ class Encryption {
 			const decrypted = await Promise.all(
 				toDecrypt.map(async message => {
 					const rid = message.subscription?.id;
-					if (!rid || !isCurrentSession()) {
+					if (!rid || message.e2e === E2E_STATUS.DONE || !isCurrentSession()) {
 						return null;
 					}
 
@@ -391,17 +384,6 @@ class Encryption {
 						message.content === content &&
 						message.attachments === attachments &&
 						message._updatedAt?.valueOf() === revision;
-
-					if (e2e === E2E_STATUS.DONE) {
-						const room = await this.getRoomInstance(rid);
-						if (!attachments?.length || !room?.hasSessionKey() || !isCurrentSession() || !lifetime.active) {
-							return null;
-						}
-						const updatedAttachments = await room.retryPendingQuotes(attachments);
-						return updatedAttachments === attachments
-							? null
-							: { message, isCurrentMessage, changes: { attachments: updatedAttachments } };
-					}
 
 					const newMessage = await this.decryptMessage({ t, rid, msg, tmsg, attachments, content, e2e } as IMessage);
 					return newMessage.e2e === E2E_STATUS.DONE ? { message, isCurrentMessage, changes: newMessage } : null;

@@ -59,7 +59,6 @@ import { createQuoteAttachment } from './helpers/createQuoteAttachment';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { getMessageById } from '../database/services/Message';
 import { type IEncryption, type TEncryptFileResult, type TGetContent } from './definitions';
-import { PENDING_QUOTE_ATTACHMENT } from './constants';
 import { store } from '../store/auxStore';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
@@ -772,7 +771,7 @@ export default class EncryptionRoom {
 			decryptedMessage = {
 				...message,
 				...content,
-				e2e: E2E_STATUS.DONE,
+				e2e: message.e2e,
 				attachments: content.attachments?.map((att: IAttachment) => ({
 					...att,
 					e2e: 'pending'
@@ -783,6 +782,9 @@ export default class EncryptionRoom {
 			}
 
 			const messageWithQuote = await this.decryptQuoteAttachment(decryptedMessage);
+			if (messageWithQuote.e2e !== E2E_STATUS.DONE && !message.content && message.msg) {
+				messageWithQuote.content = { algorithm: 'rc.v1.aes-sha2', ciphertext: message.msg };
+			}
 			return this.isSessionActive() ? messageWithQuote : message;
 		} catch {
 			return this.isSessionActive() ? decryptedMessage : message;
@@ -794,15 +796,18 @@ export default class EncryptionRoom {
 		const quoteAttachments = await Promise.all(urls.map(url => this.getQuoteAttachment(url).catch(() => null)));
 		message.attachments = [
 			...(message.attachments || []),
-			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment !== null)
+			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment != null)
 		];
+		if (message.t === E2E_MESSAGE_TYPE && !quoteAttachments.includes(null)) {
+			message.e2e = E2E_STATUS.DONE;
+		}
 		return message;
 	}
 
-	private async getQuoteAttachment(url: string): Promise<IAttachment | null> {
+	private async getQuoteAttachment(url: string): Promise<IAttachment | null | undefined> {
 		const messageId = parse(url, true).query?.msg;
 		if (!messageId) {
-			return null;
+			return undefined;
 		}
 
 		const messageFromDB = await getMessageById(messageId);
@@ -814,35 +819,12 @@ export default class EncryptionRoom {
 		if (!quotedMessage) {
 			return null;
 		}
-		const decryptedQuote = await this.decrypt(mapMessageFromAPI(quotedMessage));
-		if (decryptedQuote.t === E2E_MESSAGE_TYPE && decryptedQuote.e2e !== E2E_STATUS.DONE) {
-			return { type: PENDING_QUOTE_ATTACHMENT, message_link: url };
+		const quote = mapMessageFromAPI(quotedMessage);
+		const decryptedQuote = await this.decrypt(quote);
+		if (decryptedQuote === quote && quote.t === E2E_MESSAGE_TYPE && quote.e2e !== E2E_STATUS.DONE) {
+			return null;
 		}
 		return createQuoteAttachment(decryptedQuote, url);
-	}
-
-	async retryPendingQuotes(attachments: IAttachment[]): Promise<IAttachment[]> {
-		if (!this.isSessionActive()) {
-			return attachments;
-		}
-		const updated = await Promise.all(
-			attachments.map(async attachment => {
-				if (attachment.type === PENDING_QUOTE_ATTACHMENT && attachment.message_link) {
-					const quote = await this.getQuoteAttachment(attachment.message_link).catch(() => null);
-					return quote && quote.type !== PENDING_QUOTE_ATTACHMENT ? quote : attachment;
-				}
-				if (attachment.attachments?.length) {
-					const nested = await this.retryPendingQuotes(attachment.attachments);
-					if (nested !== attachment.attachments) {
-						return { ...attachment, attachments: nested };
-					}
-				}
-				return attachment;
-			})
-		);
-		return this.isSessionActive() && updated.some((attachment, index) => attachment !== attachments[index])
-			? updated
-			: attachments;
 	}
 
 	decryptSubscription = async (subscription: Partial<ISubscription>) => {

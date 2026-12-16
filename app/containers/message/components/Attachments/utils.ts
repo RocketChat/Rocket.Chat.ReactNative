@@ -1,5 +1,4 @@
 import { type IAttachment } from '~/definitions/IAttachment';
-import { PENDING_QUOTE_ATTACHMENT } from '~/lib/encryption/constants';
 
 // Prefer a stable server-provided link as the React key; fall back to a prefixed index.
 export const getAttachmentKey = (file: IAttachment, prefix: string, index: number): string =>
@@ -11,7 +10,7 @@ const hasOwnMedia = (file: IAttachment): boolean => !!(file.image_url || file.au
 // Quote renders attachments as a quote-style block (colored border + author/title/text):
 // message quotes, forwarded messages without nested attachments, file attachments and webhook embeds.
 export const isQuoteAttachment = (file?: IAttachment): boolean => {
-	if (!file || file.type === PENDING_QUOTE_ATTACHMENT) return false;
+	if (!file) return false;
 
 	if (file.collapsed) return false;
 
