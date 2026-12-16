@@ -25,6 +25,6 @@ pnpm build-icon-set
 `scripts/build-icon-set.js` runs the nano-icons build and link steps from `.nanoicons.json`:
 
 - **Icon font** (`icons.ttf`): every `CustomIcon` on both platforms.
-- **iOS symbols** (`ios/NanoIconsSymbols.xcassets/nano.<icon-name>.symbolset`): icons in iOS 26 native header bars, which can't render a React component. `headerIcon('<icon-name>')` refers to them.
+- **iOS symbols** (`ios/NanoIconsSymbols.xcassets/icon.<icon-name>.symbolset`): icons in iOS 26 native header bars, which can't render a React component. `headerIcon('<icon-name>')` refers to them.
 
 Intermediate symbol output goes to `node_modules/.cache/nanoicons/` and is not committed. Android has no native-symbol consumer, so the script doesn't generate Android drawables.

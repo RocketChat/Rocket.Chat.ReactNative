@@ -10,7 +10,8 @@
 		{
 			"inputDir": "./assets/icons/custom",
 			"outputDir": "./node_modules/.cache/nanoicons",
-			"name": "icons"
+			"name": "icons",
+			"prefix": "icon"
 		}
 	]
 }

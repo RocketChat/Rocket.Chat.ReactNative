@@ -12,7 +12,7 @@ export type TIconsName = keyof typeof glyphMap.i;
 
 export const hasIcon = (name: string): name is TIconsName => Object.hasOwn(glyphMap.i, name);
 
-export const iconAssetName = (name: TIconsName) => `nano.${name}`;
+export const iconAssetName = (name: TIconsName) => `icon.${name}`;
 
 export interface ICustomIcon {
 	name: TIconsName;

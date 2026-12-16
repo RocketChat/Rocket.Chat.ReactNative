@@ -12,7 +12,7 @@ let mockState: any;
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => mockNavigation }));
 jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: (select: (state: any) => unknown) => select(mockState) }));
 jest.mock('~/containers/CustomIcon', () => ({
-	iconAssetName: (name: string) => `nano.${name}`,
+	iconAssetName: (name: string) => `icon.${name}`,
 	hasIcon: () => true
 }));
 jest.mock('~/lib/hooks/usePreviewFormatText', () => ({ __esModule: true, default: (text: string) => text.replaceAll('*', '') }));
@@ -51,13 +51,13 @@ it('sets the title together with the room icon', () => {
 	expect(mockSetOptions.mock.calls[0][0]).toMatchObject({
 		headerTitle: 'Shown',
 		headerSubtitle: 'Topic',
-		headerTitleIcon: { type: 'xcasset', name: 'nano.channel-private', tintColor: 'title' }
+		headerTitleIcon: { type: 'xcasset', name: 'icon.channel-private', tintColor: 'title' }
 	});
 });
 
 it('shows plain topic text and the room icon', () => {
 	renderHook(() => useNativeRoomHeader(fields, undefined, undefined, jest.fn()));
-	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'nano.channel-public', tintColor: 'title' });
+	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'icon.channel-public', tintColor: 'title' });
 	expect(latestOptions()).toMatchObject({ headerTitle: 'Room', headerSubtitle: 'Topic', headerSubtitleIcon: undefined });
 });
 
@@ -66,18 +66,18 @@ it('keeps the parent subtitle and moves its icon below the Thread title while us
 	renderHook(() =>
 		useNativeRoomHeader({ ...fields, title: '*Thread*', parentTitle: '*Parent*' }, 'thread', undefined, jest.fn())
 	);
-	expect(latestOptions().headerSubtitleIcon).toEqual({ type: 'xcasset', name: 'nano.channel-public', tintColor: 'title' });
+	expect(latestOptions().headerSubtitleIcon).toEqual({ type: 'xcasset', name: 'icon.channel-public', tintColor: 'title' });
 	expect(latestOptions()).toMatchObject({ headerTitle: 'Thread', headerSubtitle: '*Parent*', headerTitleIcon: undefined });
 });
 
 it('clears the expiry clock during typing and updates the colored presence image', () => {
 	mockState.activeUsers.user = { status: 'online', statusText: 'Working', statusExpiresAt: 'future' };
 	const { rerender } = renderHook(() => useNativeRoomHeader({ ...fields, type: 'd' }, undefined, 'user', jest.fn()));
-	expect(latestOptions().headerSubtitleIcon).toEqual({ type: 'xcasset', name: 'nano.clock', tintColor: 'subtitle' });
-	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'nano.status-online', tintColor: 'online' });
+	expect(latestOptions().headerSubtitleIcon).toEqual({ type: 'xcasset', name: 'icon.clock', tintColor: 'subtitle' });
+	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'icon.status-online', tintColor: 'online' });
 	mockState = { ...mockState, usersTyping: ['Alice', 'Bob'], activeUsers: { user: { status: 'busy' } } };
 	rerender({});
-	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'nano.status-busy', tintColor: 'busy' });
+	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'icon.status-busy', tintColor: 'busy' });
 	expect(latestOptions().headerSubtitle).toBe('Alice and Bob are_typing...');
 	expect(latestOptions().headerSubtitleIcon).toBeUndefined();
 });
@@ -105,7 +105,7 @@ it('uses supported Omnichannel app images and falls back to the glyph for SVG ic
 	sourceType = { ...sourceType, sidebarIcon: 'icon.svg' } as IHeaderFields['sourceType'];
 	rerender({});
 	await waitFor(() =>
-		expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'nano.omnichannel', tintColor: 'offline' })
+		expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'icon.omnichannel', tintColor: 'offline' })
 	);
 	expect(getSize).not.toHaveBeenCalled();
 	getSize.mockRestore();
@@ -120,7 +120,7 @@ it('opens room actions when the title is pressed', () => {
 
 it('does not make the title pressable for invite subscriptions', () => {
 	renderHook(() => useNativeRoomHeader({ ...fields, disabled: true }, undefined, undefined, jest.fn()));
-	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'nano.channel-public', tintColor: 'title' });
+	expect(latestOptions().headerTitleIcon).toEqual({ type: 'xcasset', name: 'icon.channel-public', tintColor: 'title' });
 	expect(latestOptions().onHeaderTitlePress).toBeUndefined();
 });
 
