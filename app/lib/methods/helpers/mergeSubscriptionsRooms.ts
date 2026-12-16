@@ -141,18 +141,18 @@ export default async function mergeSubscriptionsRooms(
 	const subscriptions = serverSubscriptions.update;
 	const rooms = serverRooms.update;
 
-	// Find missing rooms/subscriptions on local database
-	const findData = await findSubscriptionsRooms(subscriptions, rooms);
-	// Merge each subscription into a room
-	const mergedSubscriptions = findData.map(subscription => {
-		const index = rooms.findIndex(({ _id }) => _id === subscription.rid);
-		// Room not found
-		if (index < 0) {
-			return merge(subscription);
+	const allSubscriptions = await findSubscriptionsRooms(subscriptions, rooms);
+	const roomsById = new Map<string, typeof rooms>();
+	for (let index = rooms.length - 1; index >= 0; index--) {
+		const room = rooms[index];
+		const matches = roomsById.get(room._id);
+		if (matches) {
+			matches.push(room);
+		} else {
+			roomsById.set(room._id, [room]);
 		}
-		const [room] = rooms.splice(index, 1);
-		return merge(subscription, room);
-	});
+	}
+	const mergedSubscriptions = allSubscriptions.map(subscription => merge(subscription, roomsById.get(subscription.rid)?.pop()));
 	// Decrypt all subscriptions missing decryption
 	const decryptedSubscriptions = (await Encryption.decryptSubscriptions(mergedSubscriptions)) as ISubscription[];
 

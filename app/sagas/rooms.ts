@@ -18,6 +18,16 @@ import { FULL_ROOMS_SYNC_KEY } from '../lib/database/utils';
 import { getRooms } from '../lib/methods/getRooms';
 import { subscribeRooms } from '../lib/methods/subscribeRooms';
 
+const indexByServerId = <T extends { _id: string }>(records: T[]) => {
+	const byId = new Map<string, T>();
+	for (const record of records) {
+		if (!byId.has(record._id)) {
+			byId.set(record._id, record);
+		}
+	}
+	return byId;
+};
+
 const updateRooms = function* updateRooms({ server, newRoomsUpdatedAt }: { server: string; newRoomsUpdatedAt: Date }) {
 	const serversDB = database.servers;
 	const serversCollection = serversDB.get('servers');
@@ -64,9 +74,11 @@ const handleRoomsRequest = function* handleRoomsRequest({ params }: IRoomsReques
 		if (subsIds.length) {
 			const subscriptionsQuery = subCollection.query(Q.where('_id', Q.oneOf(subsIds)));
 			const existingSubs = yield* call([subscriptionsQuery, subscriptionsQuery.fetch]);
-			const subsToUpdate = existingSubs.filter(i1 => subscriptions.find(i2 => i1._id === i2._id));
-			const subsToCreate = subscriptions.filter(i1 => !existingSubs.find(i2 => i1._id === i2._id));
-			const subsToDelete = existingSubs.filter(i1 => !subscriptions.find(i2 => i1._id === i2._id));
+			const subscriptionsById = indexByServerId(subscriptions);
+			const existingSubscriptionIds = new Set(existingSubs.map(subscription => subscription._id));
+			const subsToUpdate = existingSubs.filter(subscription => subscriptionsById.has(subscription._id));
+			const subsToCreate = subscriptions.filter(subscription => !existingSubscriptionIds.has(subscription._id));
+			const subsToDelete = existingSubs.filter(subscription => !subscriptionsById.has(subscription._id));
 
 			const subscribedRoom = yield* appSelector(state => state.room.subscribedRoom);
 			const lastMessages = subscriptions
@@ -82,8 +94,10 @@ const handleRoomsRequest = function* handleRoomsRequest({ params }: IRoomsReques
 			const lastMessagesIds = lastMessages.map(lm => lm._id).filter(lm => lm);
 			const messagesQuery = messagesCollection.query(Q.where('id', Q.oneOf(lastMessagesIds)));
 			const existingMessages = yield* call([messagesQuery, messagesQuery.fetch]);
-			const messagesToUpdate = existingMessages.filter(i1 => lastMessages.find(i2 => i1.id === i2._id));
-			const messagesToCreate = lastMessages.filter(i1 => !existingMessages.find(i2 => i1._id === i2.id));
+			const lastMessagesById = indexByServerId(lastMessages);
+			const existingMessageIds = new Set(existingMessages.map(message => message.id));
+			const messagesToUpdate = existingMessages.filter(message => lastMessagesById.has(message.id));
+			const messagesToCreate = lastMessages.filter(message => !existingMessageIds.has(message._id));
 
 			const allRecords = [
 				...subsToCreate.map(subscription =>
@@ -94,7 +108,7 @@ const handleRoomsRequest = function* handleRoomsRequest({ params }: IRoomsReques
 				),
 				...subsToUpdate.map(subscription => {
 					try {
-						const newSub = subscriptions.find(s => s._id === subscription._id);
+						const newSub = subscriptionsById.get(subscription._id);
 						if (!newSub) {
 							return null;
 						}
@@ -127,7 +141,7 @@ const handleRoomsRequest = function* handleRoomsRequest({ params }: IRoomsReques
 					})
 				),
 				...messagesToUpdate.map(message => {
-					const newMessage = lastMessages.find(m => m._id === message.id);
+					const newMessage = lastMessagesById.get(message.id);
 					return message.prepareUpdate(() => {
 						try {
 							return Object.assign(message, newMessage);

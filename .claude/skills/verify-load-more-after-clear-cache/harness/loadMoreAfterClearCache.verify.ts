@@ -1,5 +1,7 @@
 import fs from 'fs';
 import path from 'path';
+import { buildQueryDescription } from '@nozbe/watermelondb/QueryDescription';
+import encodeMatcher from '@nozbe/watermelondb/observation/encodeMatcher';
 
 import updateMessages from '../../../../app/lib/methods/updateMessages';
 import { generateLoadMoreId } from '../../../../app/lib/methods/helpers/generateLoadMoreId';
@@ -112,7 +114,12 @@ const createWorld = () => {
 
 	const messagesCollection = {
 		schema: {},
-		query: () => ({ fetch: () => Promise.resolve([...messages.values()]) }),
+		query: (...clauses: Parameters<typeof buildQueryDescription>[0]) => {
+			const matches = encodeMatcher(buildQueryDescription(clauses));
+			return {
+				fetch: () => Promise.resolve([...messages.values()].filter(message => matches({ ...message, rid })))
+			};
+		},
 		prepareCreate: (build: (draft: Record<string, unknown>) => void): PreparedChange => {
 			const draft: Record<string, unknown> = { subscription: {} };
 			build(draft);

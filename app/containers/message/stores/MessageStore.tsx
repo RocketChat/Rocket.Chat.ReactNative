@@ -1,4 +1,14 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useSyncLayout } from '@legendapp/list/react-native';
+import {
+	createContext,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactElement,
+	type ReactNode
+} from 'react';
 import { createStore, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { Keyboard } from 'react-native';
@@ -28,7 +38,6 @@ type MessageStoreState = {
 	tick: number;
 	item: TAnyMessageModel;
 	previousItem?: TAnyMessageModel;
-	lastSeen: Date | null;
 	isIgnored: boolean;
 	manualUnignored: boolean;
 	reveal: () => void;
@@ -38,10 +47,7 @@ type MessageStoreState = {
 };
 
 const createMessageStore = (
-	initial: Pick<
-		MessageStoreState,
-		'item' | 'previousItem' | 'lastSeen' | 'isIgnored' | 'onPress' | 'onLongPress' | 'threadBadgeColor'
-	>
+	initial: Pick<MessageStoreState, 'item' | 'previousItem' | 'isIgnored' | 'onPress' | 'onLongPress' | 'threadBadgeColor'>
 ) =>
 	createStore<MessageStoreState>(set => ({
 		tick: 0,
@@ -112,15 +118,17 @@ export const useMessageField: <T>(selector: (item: TAnyMessageModel) => T) => T 
 	: useMessageFieldProd;
 
 // Plain REST objects (no experimentalSubscribe) never emit again after the initial render.
-const subscribeModel = (m: TAnyMessageModel, store: MessageStore) => {
+const subscribeModel = (m: TAnyMessageModel, store: MessageStore, syncLayout: () => void) => {
 	if (typeof m.experimentalSubscribe !== 'function') return undefined;
-	return m.experimentalSubscribe(() => store.setState(s => ({ tick: s.tick + 1 })));
+	return m.experimentalSubscribe(() => {
+		store.setState(s => ({ tick: s.tick + 1 }));
+		syncLayout();
+	});
 };
 
 export const MessageProvider = ({
 	item,
 	previousItem,
-	lastSeen = null,
 	onPress,
 	onLongPress,
 	threadBadgeColor,
@@ -129,42 +137,48 @@ export const MessageProvider = ({
 }: {
 	item: TAnyMessageModel;
 	previousItem?: TAnyMessageModel;
-	lastSeen?: Date | null;
 	onPress?: () => void;
 	onLongPress?: (item: TAnyMessageModel) => void;
 	threadBadgeColor?: string;
 	isIgnored?: boolean;
 	children: ReactNode;
 }): ReactElement => {
+	const syncLayout = useSyncLayout();
 	const [store] = useState(() =>
-		createMessageStore({ item, previousItem, lastSeen, isIgnored: isIgnored ?? false, onPress, onLongPress, threadBadgeColor })
+		createMessageStore({ item, previousItem, isIgnored: isIgnored ?? false, onPress, onLongPress, threadBadgeColor })
 	);
 
-	// Push item/previousItem into the store and (re)subscribe both records to the same tick.
-	// Resubscribing on either change is a single sync commit, so there's no observable churn.
+	useLayoutEffect(() => {
+		const current = store.getState();
+		const ignored = isIgnored ?? false;
+		if (
+			current.item !== item ||
+			current.previousItem !== previousItem ||
+			current.onPress !== onPress ||
+			current.onLongPress !== onLongPress ||
+			current.threadBadgeColor !== threadBadgeColor ||
+			current.isIgnored !== ignored
+		) {
+			store.setState({
+				item,
+				previousItem,
+				onPress,
+				onLongPress,
+				threadBadgeColor,
+				isIgnored: ignored,
+				manualUnignored: current.isIgnored === ignored && current.manualUnignored
+			});
+		}
+	}, [store, item, previousItem, onPress, onLongPress, threadBadgeColor, isIgnored]);
+
 	useEffect(() => {
-		store.setState({ item, previousItem });
-		const unsubscribeItem = subscribeModel(item, store);
-		const unsubscribePrevious = previousItem ? subscribeModel(previousItem, store) : undefined;
+		const unsubscribeItem = subscribeModel(item, store, syncLayout);
+		const unsubscribePrevious = previousItem ? subscribeModel(previousItem, store, syncLayout) : undefined;
 		return () => {
 			unsubscribeItem?.();
 			unsubscribePrevious?.();
 		};
-	}, [item, previousItem, store]);
-
-	useEffect(() => {
-		store.setState({ lastSeen });
-	}, [lastSeen, store]);
-
-	// Mirror per-message row handlers so field-level selectors subscribe without churning the context value.
-	useEffect(() => {
-		store.setState({ onPress, onLongPress, threadBadgeColor });
-	}, [onPress, onLongPress, threadBadgeColor, store]);
-
-	// Reset the manual reveal only when the ignore state actually transitions.
-	useEffect(() => {
-		store.setState({ isIgnored: isIgnored ?? false, manualUnignored: false });
-	}, [isIgnored, store]);
+	}, [item, previousItem, store, syncLayout]);
 
 	return <MessageStoreContext.Provider value={store}>{children}</MessageStoreContext.Provider>;
 };
@@ -219,8 +233,15 @@ export const useAttachments = (): TAnyMessageModel['attachments'] => useMessageF
 export const useMessageHeaderMeta = (): Pick<TAnyMessageModel, 'ts' | 'unread' | 'pinned' | 't'> =>
 	useMessageStore(useShallow(s => ({ ts: s.item.ts, unread: s.item.unread, pinned: s.item.pinned, t: s.item.t })));
 
-export const useMessageSeparators = (): TMessageSeparators =>
-	useMessageStore(useShallow(s => getMessageSeparators(s.previousItem, s.item, s.lastSeen)));
+export const useMessageSeparators = ({
+	item,
+	previousItem,
+	lastSeen = null
+}: {
+	item: TAnyMessageModel;
+	previousItem?: TAnyMessageModel;
+	lastSeen?: Date | null;
+}): TMessageSeparators => useMessageStore(useShallow(() => getMessageSeparators(previousItem, item, lastSeen)));
 
 const computeIsHeader = (
 	prev: TAnyMessageModel | undefined,
@@ -286,13 +307,10 @@ export const useMessageStatus = (): { hasError: boolean; isTemp: boolean } =>
 
 export const useIsEncrypted = (): boolean => useMessageField(item => item.t === E2E_MESSAGE_TYPE && item.e2e !== E2E_STATUS.DONE);
 
-export const useIsInfoMessage = (): boolean =>
-	useMessageField(item => {
-		if (['e2e', 'discussion-created', 'jitsi_call_started', 'videoconf'].includes(item.t as string)) {
-			return false;
-		}
-		return !!item.t;
-	});
+const isInfoMessage = (item: TAnyMessageModel) =>
+	!!item.t && !['e2e', 'discussion-created', 'jitsi_call_started', 'videoconf'].includes(item.t as string);
+
+export const useIsInfoMessage = (): boolean => useMessageField(isInfoMessage);
 
 export const useIsEdited = (): boolean => useMessageField(item => (item.editedBy && !!item.editedBy.username) ?? false);
 
@@ -341,18 +359,19 @@ export const useRevealIgnored = (): (() => void) => useMessageStore(s => s.revea
 // press guard. longPressable drops encrypted messages (tap can still open a thread; the action
 // sheet is suppressed); revealsIgnored is tappable ∧ isIgnored (a tap reveals instead of pressing).
 export const useMessageTouchable = (): { tappable: boolean; longPressable: boolean; revealsIgnored: boolean } => {
-	const isInfo = useIsInfoMessage();
-	const { hasError, isTemp } = useMessageStatus();
-	const isEncrypted = useIsEncrypted();
 	const archived = useIsArchived();
-	const isIgnored = useMessageIgnored();
-	const type = useMessageField(item => item.t);
-
-	const tappable = !(isInfo || hasError || archived || isTemp || type === 'jitsi_call_started');
-	const longPressable = tappable && !isEncrypted;
-	const revealsIgnored = tappable && isIgnored;
-
-	return { tappable, longPressable, revealsIgnored };
+	return useMessageStore(
+		useShallow(({ item, isIgnored, manualUnignored }) => {
+			const tappable =
+				!archived &&
+				!isInfoMessage(item) &&
+				item.status !== messagesStatus.ERROR &&
+				item.status !== messagesStatus.TEMP &&
+				item.t !== 'jitsi_call_started';
+			const encrypted = item.t === E2E_MESSAGE_TYPE && item.e2e !== E2E_STATUS.DONE;
+			return { tappable, longPressable: tappable && !encrypted, revealsIgnored: tappable && isIgnored && !manualUnignored };
+		})
+	);
 };
 
 export const useMessageLongPress = (): (() => void) => {

@@ -1,8 +1,7 @@
 import {
 	inquiryFailure,
-	inquiryQueueAdd,
 	inquiryQueueRemove,
-	inquiryQueueUpdate,
+	inquiryQueueUpsert,
 	inquiryReset,
 	inquirySetEnabled,
 	inquirySuccess
@@ -60,15 +59,15 @@ describe('test inquiry reduce', () => {
 		expect(inquiry).toEqual(initialState);
 	});
 
-	it('should return correct inquiry state after dispatch inquiryQueueAdd action', () => {
-		mockedStore.dispatch(inquiryQueueAdd(queued));
+	it('appends an Inquiry that is missing from the queue', () => {
+		mockedStore.dispatch(inquiryQueueUpsert(queued));
 		const { inquiry } = mockedStore.getState();
 		expect(inquiry).toEqual({ ...initialState, queued: [queued] });
 	});
 
-	it('should update correct inquiry state after dispatch inquiryQueueUpdate action', () => {
-		const modifiedQueued: IOmnichannelRoom = { ...queued, message: 'inquiryQueueUpdate' };
-		mockedStore.dispatch(inquiryQueueUpdate(modifiedQueued));
+	it('replaces an Inquiry that is already queued', () => {
+		const modifiedQueued: IOmnichannelRoom = { ...queued, message: 'inquiryQueueUpsert' };
+		mockedStore.dispatch(inquiryQueueUpsert(modifiedQueued));
 		const { inquiry } = mockedStore.getState();
 		expect(inquiry).toEqual({ ...initialState, queued: [modifiedQueued] });
 	});
