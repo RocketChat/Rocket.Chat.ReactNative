@@ -1,6 +1,5 @@
-import { type Ref, type RefObject } from 'react';
-import { type FlatListProps } from 'react-native';
-import { type FlatList } from 'react-native-gesture-handler';
+import { type ReactNode, type Ref, type RefObject } from 'react';
+import { type LegendListRef, type LegendListRenderItemProps } from '@legendapp/list/react-native';
 import { type StoreApi } from 'zustand';
 
 import { type ChatsStackParamList } from '~/stacks/types';
@@ -55,18 +54,20 @@ export interface IUseE2EEStatusResult {
 	hasE2EEWarning: boolean;
 }
 
-export type TListRef = RefObject<FlatList<TAnyMessageModel> | null>;
+export type TListRef = RefObject<LegendListRef | null>;
 
-export type TMessagesIdsRef = RefObject<string[]>;
-
-export interface IListProps extends Omit<
-	FlatListProps<TAnyMessageModel>,
-	'onScroll' | 'viewabilityConfigCallbackPairs' | 'onViewableItemsChanged' | 'viewabilityConfig'
-> {
-	flatListRef: TListRef;
+export interface IListProps {
+	listRef: TListRef;
+	data: TAnyMessageModel[];
+	dataKey: number;
+	initialMessageId?: string;
+	extraData: { messages: TAnyMessageModel[]; highlightedMessageId: string | null } | null;
+	renderItem: (props: LegendListRenderItemProps<TAnyMessageModel>) => ReactNode;
+	onStartReached: () => void;
 	jumpToBottom: () => void;
 	onDragStart: () => void;
-	isAnchored?: boolean;
+	isAnchored: boolean;
+	isJumpScrolling: () => boolean;
 }
 
 export interface IListContainerRef {
@@ -80,7 +81,7 @@ export interface IListContainerProps {
 	rid: string;
 	t: RoomType;
 	tmid?: string;
-	flatListRef: TListRef;
+	listRef: TListRef;
 	hideSystemMessages: string[];
 	showMessageInMainThread: boolean;
 	serverVersion: string | null;
@@ -94,6 +95,7 @@ export type IRoomMessageHandlersInput = {
 };
 
 export interface IRoomScreenContextValue {
+	ready: boolean;
 	loading: boolean;
 	lastSeen: Date | null;
 	clearLastSeen: () => void;
@@ -213,7 +215,7 @@ export interface IRoomMessageListProps
 		Pick<IRoomMessageHandlersInput, 'onThreadPress' | 'onReactionPress' | 'sendMessage'> {
 	tmid?: string;
 	listContainerRef: RefObject<IListContainerRef | null>;
-	flatListRef: TListRef;
+	listRef: TListRef;
 	onLongPress: IListContainerProps['onLongPress'];
 }
 

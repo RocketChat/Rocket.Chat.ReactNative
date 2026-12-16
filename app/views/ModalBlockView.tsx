@@ -1,6 +1,5 @@
 import { Component, Fragment, type ReactElement } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type RouteProp } from '@react-navigation/native';
@@ -21,6 +20,8 @@ import KeyboardView from '../containers/KeyboardView';
 import { MessageRoomProvider } from '../containers/message/stores/MessageRoomStore';
 import { A11yGateProvider } from '../containers/message/stores/A11yGate';
 import { MessageProvider } from '../containers/message/stores/MessageStore';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 
 const styles = StyleSheet.create({
 	content: {
@@ -88,10 +89,11 @@ const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 
 const InsetScrollView = ({ children }: { children: ReactElement }) => {
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const isKeyboardVisible = useKeyboardState(state => state.isVisible);
 	return (
 		<ScrollView
+			contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 			contentContainerStyle={[styles.content, { paddingBottom: styles.content.padding + (isKeyboardVisible ? 0 : bottom) }]}>
 			{children}
 		</ScrollView>

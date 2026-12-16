@@ -18,11 +18,11 @@ const styles = StyleSheet.create({
 	}
 });
 
-export const DateSeparatorLabel = ({ ts }: { ts: Date | string }): ReactElement => {
+export const DateSeparatorLabel = ({ ts, transparent }: { ts: Date | string; transparent?: boolean }): ReactElement => {
 	const { colors } = useTheme();
 
 	return (
-		<View style={[styles.label, { backgroundColor: colors.buttonBackgroundSecondaryDefault }]}>
+		<View style={[styles.label, !transparent && { backgroundColor: colors.buttonBackgroundSecondaryDefault }]}>
 			<Text style={[styles.text, { color: colors.buttonFontSecondary }]}>{formatLongDate(ts)}</Text>
 		</View>
 	);

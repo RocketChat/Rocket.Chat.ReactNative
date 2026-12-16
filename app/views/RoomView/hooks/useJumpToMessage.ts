@@ -24,6 +24,14 @@ import { openThread, type TOpenThreadTarget } from '../services/openThread';
 import { resolveJumpAnchor } from '../services/resolveJumpAnchor';
 
 const FABRIC_COMMIT_DELAY = 100;
+let jumpOverlayOwner: symbol | null = null;
+
+const dismissJumpOverlay = (generation: symbol | null) => {
+	if (generation && jumpOverlayOwner === generation) {
+		jumpOverlayOwner = null;
+		sendLoadingEvent({ visible: false });
+	}
+};
 
 const waitForFabricCommit = (): Promise<void> =>
 	new Promise(resolve => {
@@ -105,7 +113,7 @@ export function useJumpToMessage({
 }: IUseJumpToMessageParams): IUseJumpToMessageResult {
 	const navigation = useNavigation<IRoomViewProps['navigation']>();
 	const route = useRoute<IRoomViewProps['route']>();
-	const jumpGenerationRef = useRef(0);
+	const jumpGenerationRef = useRef<symbol | null>(null);
 	const mountedRef = useRef(true);
 
 	useEffect(() => {
@@ -115,12 +123,13 @@ export function useJumpToMessage({
 		};
 	}, []);
 
-	const isCurrentJump = (generation: number): boolean => jumpGenerationRef.current === generation;
+	const isCurrentJump = (generation: symbol): boolean => jumpGenerationRef.current === generation;
 
 	const cancelJumpToMessage = (): void => {
-		jumpGenerationRef.current += 1;
+		const generation = jumpGenerationRef.current;
+		jumpGenerationRef.current = null;
 		listContainerRef.current?.cancelJumpToMessage();
-		sendLoadingEvent({ visible: false });
+		dismissJumpOverlay(generation);
 	};
 
 	const openThreadFromHere = (message: TOpenThreadTarget) =>
@@ -129,7 +138,7 @@ export function useJumpToMessage({
 	const ensureThreadTargetLoaded = async (
 		message: TGetMessageInfoResult,
 		inWindow: boolean,
-		generation: number
+		generation: symbol
 	): Promise<boolean> => {
 		if (!tmid || !rid || inWindow) {
 			return true;
@@ -145,7 +154,7 @@ export function useJumpToMessage({
 		return reachable;
 	};
 
-	const executeJump = async (message: TGetMessageInfoResult, generation: number): Promise<boolean> => {
+	const executeJump = async (message: TGetMessageInfoResult, generation: symbol): Promise<boolean> => {
 		const inThisThread = !!message.tmid && message.tmid === tmid;
 		const inThisRoom = !message.tmid && message.rid === rid;
 		if (!inThisThread && !inThisRoom) {
@@ -173,8 +182,9 @@ export function useJumpToMessage({
 	};
 
 	const jumpToMessage = async (messageId: string, isFromReply?: boolean): Promise<void> => {
-		jumpGenerationRef.current += 1;
-		const generation = jumpGenerationRef.current;
+		const generation = Symbol();
+		jumpGenerationRef.current = generation;
+		jumpOverlayOwner = generation;
 		try {
 			sendLoadingEvent({ visible: true, onCancel: cancelJumpToMessage });
 			const message = await getMessageInfo(messageId);
@@ -186,7 +196,7 @@ export function useJumpToMessage({
 
 			const settledLocally = await executeJump(message, generation);
 			if (settledLocally) {
-				sendLoadingEvent({ visible: false });
+				dismissJumpOverlay(generation);
 			}
 		} catch (error: any) {
 			if (!isCurrentJump(generation)) return;

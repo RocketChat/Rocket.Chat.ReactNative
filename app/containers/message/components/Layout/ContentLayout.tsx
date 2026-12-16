@@ -1,16 +1,14 @@
-import Content from '../Content';
+import { ContentByVariant } from '../Content';
 import Attachments from '../Attachments';
 import Urls from '../Urls';
-import { useAttachments } from '~/containers/message/stores/MessageStore';
+import type { useContentLayout } from './useContentLayout';
 
-export const ContentLayout = () => {
-	const attachments = useAttachments();
-
+export const ContentLayout = ({ attachments, variant }: Pick<ReturnType<typeof useContentLayout>, 'attachments' | 'variant'>) => {
 	return (
 		<>
-			<Attachments attachments={attachments} variant='quote' />
-			<Content />
-			<Attachments attachments={attachments} />
+			{attachments?.length ? <Attachments attachments={attachments} variant='quote' /> : null}
+			<ContentByVariant variant={variant} />
+			{attachments?.length ? <Attachments attachments={attachments} /> : null}
 			<Urls />
 		</>
 	);

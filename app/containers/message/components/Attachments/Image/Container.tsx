@@ -8,7 +8,6 @@ import { MessageImage } from './Image';
 import AltTextLabel from '~/containers/AltTextLabel';
 import { type IImageContainer } from './definitions';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
-import { WidthAwareView } from '~/containers/message/components/WidthAwareView';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
 import I18n from '~/i18n';
 
@@ -22,9 +21,14 @@ const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, image
 
 	const image = (
 		<Button accessibilityLabel={accessibilityLabel} onPress={onPress}>
-			<WidthAwareView>
-				<MessageImage uri={url} status={status} encrypted={isEncrypted} imagePreview={imagePreview} imageType={imageType} />
-			</WidthAwareView>
+			<MessageImage
+				dimensions={file.image_dimensions}
+				uri={url}
+				status={status}
+				encrypted={isEncrypted}
+				imagePreview={imagePreview}
+				imageType={imageType}
+			/>
 		</Button>
 	);
 

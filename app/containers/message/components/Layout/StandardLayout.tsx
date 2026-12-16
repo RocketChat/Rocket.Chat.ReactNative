@@ -6,7 +6,8 @@ import Reactions from '../Reactions';
 import Broadcast from '../Broadcast';
 import MessageTime from '../Time';
 import { ContentLayout } from './ContentLayout';
-import { useStartsWithAttachment } from './useStartsWithAttachment';
+import { useContentLayout } from './useContentLayout';
+import { useBroadcast } from '~/containers/message/stores/MessageRoomStore';
 
 const styles = StyleSheet.create({
 	body: {
@@ -18,18 +19,18 @@ const styles = StyleSheet.create({
 	}
 });
 
-const StandardLayout = ({ showTimeLarge }: { showTimeLarge: boolean }) => {
-	const startsWithAttachment = useStartsWithAttachment();
-
+const StandardLayout = ({ showTimeLarge, isHeader }: { showTimeLarge: boolean; isHeader: boolean }) => {
+	const broadcast = useBroadcast();
+	const { attachments, variant, startsWithAttachment } = useContentLayout(isHeader);
 	return (
 		<>
-			<User />
+			{isHeader ? <User /> : null}
 			{showTimeLarge ? <MessageTime /> : null}
 			<View style={startsWithAttachment ? styles.bodyStartsWithAttachment : styles.body}>
-				<ContentLayout />
+				<ContentLayout attachments={attachments} variant={variant} />
 				<Thread />
 				<Reactions />
-				<Broadcast />
+				{broadcast ? <Broadcast /> : null}
 			</View>
 		</>
 	);
