@@ -60,7 +60,7 @@ const MessageTouchable = (props: TMessageProps) => {
 					onLongPress={handleLongPress}
 					onPress={onPressAction}
 					disabled={!tappable}
-					style={{ backgroundColor }}
+					backgroundColor={backgroundColor}
 					testID={isBeingEdited ? `message-editing-${id}` : undefined}
 					accessible
 					accessibilityRole='button'

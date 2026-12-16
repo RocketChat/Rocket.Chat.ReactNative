@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { act, renderHook } from '@testing-library/react-native';
 
+import { searchRemote } from '~/lib/methods/search';
 import { selectServerRequest } from '~/actions/server';
 import { createMockedStore } from '~/reducers/mockedStore';
 import { useSearch } from '../useSearch';
@@ -41,6 +42,34 @@ describe('RoomsListView useSearch', () => {
 
 		expect(cancelSearch).not.toHaveBeenCalled();
 		expect(result.current.searchEnabled).toBe(false);
+	});
+
+	it('ignores remote results that arrive after search closes and reopens', async () => {
+		const { result } = renderSearch();
+		jest
+			.mocked(searchRemote)
+			.mockResolvedValueOnce([{ rid: 'old', name: 'old', t: 'c', fname: 'Old', avatarETag: '', encrypted: false }]);
+
+		act(() => result.current.startSearch());
+		await act(async () => {
+			const pending = result.current.search.flush();
+			await Promise.resolve();
+			expect(searchRemote).toHaveBeenCalledTimes(1);
+			result.current.stopSearch();
+			result.current.startSearch();
+			await pending;
+		});
+
+		expect(result.current.searchResults).toEqual([]);
+		expect(result.current.searching).toBe(true);
+	});
+
+	it('cancels a queued search when the native search bar resets', () => {
+		const { result } = renderSearch();
+		act(() => result.current.startSearch());
+		expect(result.current.search.isPending()).toBe(true);
+		act(() => result.current.resetSearch());
+		expect(result.current.search.isPending()).toBe(false);
 	});
 
 	it('stops searching when the server changes', () => {
