@@ -83,6 +83,12 @@ describe('getFilePath', () => {
 		expect(encoded).toBe(raw);
 	});
 
+	it('keeps an encoded & inside a value apart from a real separator', () => {
+		const encoded = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?x=a%26b' });
+		const separate = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?x=a&b' });
+		expect(encoded).not.toBe(separate);
+	});
+
 	it('keeps the extension last when the query adds a hash', () => {
 		expect(getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1' })).toMatch(
 			/\/chart-[0-9a-f]{12}\.png$/

@@ -137,11 +137,11 @@ export const getFilePath = ({
 const AUTH_QUERY_PARAMS = ['rc_token', 'rc_uid'];
 
 // The same query can arrive form-encoded (URLSearchParams) or raw, so hash its decoded form.
-const decodeQueryParam = (param: string) => {
+const decodeQueryPart = (part: string) => {
 	try {
-		return decodeURIComponent(param.replace(/\+/g, ' '));
+		return decodeURIComponent(part.replace(/\+/g, ' '));
 	} catch {
-		return param;
+		return part;
 	}
 };
 
@@ -150,12 +150,16 @@ const getQueryHash = (url: string): string => {
 	const query = url.split('#')[0].split('?').slice(1).join('?');
 	const params = query
 		.split('&')
-		.map(decodeQueryParam)
-		.filter(param => param && !AUTH_QUERY_PARAMS.includes(param.split('=')[0]));
+		.filter(Boolean)
+		.map(param => {
+			const [key, ...value] = param.split('=');
+			return [decodeQueryPart(key), decodeQueryPart(value.join('='))];
+		})
+		.filter(([key]) => !AUTH_QUERY_PARAMS.includes(key));
 	if (!params.length) {
 		return '';
 	}
-	return sha256(params.join('&')).substring(0, 12);
+	return sha256(JSON.stringify(params)).substring(0, 12);
 };
 
 const getFolderPath = (fileUrl: string) => {
