@@ -17,6 +17,13 @@ import { type TMethods } from '../lib/methods/helpers/fetch';
 import { fetchForWorkspace } from '../lib/methods/serverBasicAuth';
 import { parseSamlOrCasRedirect } from '../lib/methods/helpers/parseSamlOrCasRedirect';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { compareServerVersion } from '../lib/methods/helpers/compareServerVersion';
+import {
+	casCallbackScript,
+	getCasCredentialToken,
+	isCallbackForAttempt,
+	parseCasCallbackMessage
+} from '../lib/methods/helpers/casLogin';
 
 // iframe uses a postMessage to send the token to the client
 // We'll handle this sending the token to the hash of the window.location
@@ -70,11 +77,14 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		redirectHandledRef.current = false;
 	}, [url, authType, ssoToken]);
 
-	const { Accounts_Iframe_api_method, Accounts_Iframe_api_url, server } = useAppSelector(state => ({
+	const { Accounts_Iframe_api_method, Accounts_Iframe_api_url, server, serverVersion } = useAppSelector(state => ({
 		server: state.server.server,
+		serverVersion: state.server.version,
 		Accounts_Iframe_api_url: state.settings.Accounts_Iframe_api_url as string,
 		Accounts_Iframe_api_method: state.settings.Accounts_Iframe_api_method as string
 	}));
+
+	const casTokenFromPage = authType === 'cas' && compareServerVersion(serverVersion, 'greaterThan', '8.5.6');
 
 	const oauthRedirectRegex = new RegExp(`(?=.*(${server}))(?=.*(credentialToken))(?=.*(credentialSecret))`, 'g');
 	const iframeRedirectRegex = new RegExp(`(?=.*(${server}))(?=.*(event|loginToken|token))`, 'g');
@@ -123,11 +133,26 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		return true;
 	};
 
+	const onCasMessage = ({ url: pageUrl, data }: WebViewMessage) => {
+		const message = parseCasCallbackMessage(data);
+		if (!ssoToken || redirectHandledRef.current || !message || !isCallbackForAttempt(message, ssoToken)) return;
+		redirectHandledRef.current = true;
+		const credentialToken = getCasCredentialToken({ pageUrl, message, server, ssoToken });
+		if (!credentialToken) {
+			navigation.pop();
+			return;
+		}
+		login({ cas: { credentialToken } });
+	};
+
 	const onNavigationStateChange = (webViewState: WebViewNavigation | WebViewMessage) => {
 		const url = decodeURIComponent(webViewState.url);
 
 		if (SSO_AUTH_TYPES.includes(authType)) {
 			setHeaderTitle(getHostOrUrl(url));
+		}
+		if (casTokenFromPage) {
+			return;
 		}
 		if (authType === 'saml' || authType === 'cas') {
 			handleSamlOrCasRedirect(url);
@@ -160,7 +185,11 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 		}
 	};
 
-	const isIframe = authType === 'iframe';
+	const getInjectedJavaScript = () => {
+		if (authType === 'iframe') return injectedJavaScript;
+		if (casTokenFromPage) return casCallbackScript;
+		return undefined;
+	};
 
 	useLayoutEffect(() => {
 		const urlTitle = headerTitle || parse(url, true).host;
@@ -180,7 +209,7 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 				source={{ uri: url }}
 				userAgent={userAgent}
 				// https://github.com/react-native-community/react-native-webview/issues/24#issuecomment-540130141
-				onMessage={({ nativeEvent }) => onNavigationStateChange(nativeEvent)}
+				onMessage={({ nativeEvent }) => (casTokenFromPage ? onCasMessage(nativeEvent) : onNavigationStateChange(nativeEvent))}
 				onNavigationStateChange={onNavigationStateChange}
 				onShouldStartLoadWithRequest={req => {
 					if (authType === 'saml') {
@@ -188,7 +217,7 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 					}
 					return true;
 				}}
-				injectedJavaScript={isIframe ? injectedJavaScript : undefined}
+				injectedJavaScript={getInjectedJavaScript()}
 				onLoadStart={() => setLoading(true)}
 				onLoadEnd={() => setLoading(false)}
 				incognito
