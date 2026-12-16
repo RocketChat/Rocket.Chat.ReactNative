@@ -194,8 +194,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			const { errors }: any = data;
 			this.setState({ errors });
 		} else {
-			this.setState({ data });
-			this.setHeader();
+			this.setState({ data }, this.setHeader);
 		}
 	};
 
