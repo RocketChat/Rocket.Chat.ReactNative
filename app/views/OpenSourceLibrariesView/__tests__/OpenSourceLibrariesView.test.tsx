@@ -24,6 +24,24 @@ describe('OpenSourceLibrariesView', () => {
 		expect(screen.getByText(`${reduxSaga.license} · ${reduxSaga.version}`)).toBeOnTheScreen();
 	});
 
+	it('ignores surrounding spaces in the search', () => {
+		render(<OpenSourceLibrariesView />);
+
+		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), '  redux-saga  ');
+
+		expect(screen.getByTestId('open-source-libraries-view-item-redux-saga')).toBeOnTheScreen();
+	});
+
+	it('matches libraries by license', () => {
+		const blueOakLibrary = openSourceLibraries.find(library => library.license === 'BlueOak-1.0.0')!;
+		render(<OpenSourceLibrariesView />);
+
+		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), 'blueoak');
+
+		expect(screen.getByTestId(`open-source-libraries-view-item-${blueOakLibrary.name}`)).toBeOnTheScreen();
+		expect(screen.queryByTestId('open-source-libraries-view-item-redux-saga')).not.toBeOnTheScreen();
+	});
+
 	it('shows an empty state when nothing matches', () => {
 		render(<OpenSourceLibrariesView />);
 

@@ -1899,7 +1899,7 @@
 		"name": "ajv",
 		"version": "6.15.0, 8.20.0",
 		"license": "MIT",
-		"url": "https://github.com/ajv-validator/ajv"
+		"url": "https://ajv.js.org"
 	},
 	{
 		"name": "anser",
@@ -2451,7 +2451,7 @@
 		"name": "cosmiconfig",
 		"version": "7.1.0, 9.0.0",
 		"license": "MIT",
-		"url": "https://github.com/davidtheclark/cosmiconfig#readme"
+		"url": "https://github.com/cosmiconfig/cosmiconfig#readme"
 	},
 	{
 		"name": "cross-spawn",
@@ -4815,7 +4815,7 @@
 		"name": "react-is",
 		"version": "16.13.1, 18.3.1, 19.3.1",
 		"license": "MIT",
-		"url": "https://reactjs.org/"
+		"url": "https://react.dev/"
 	},
 	{
 		"name": "react-native",
@@ -6147,7 +6147,7 @@
 		"name": "yaml",
 		"version": "1.10.2, 2.8.2",
 		"license": "ISC",
-		"url": "https://eemeli.org/yaml/v1/"
+		"url": "https://eemeli.org/yaml/"
 	},
 	{
 		"name": "yargs",

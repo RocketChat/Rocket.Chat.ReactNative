@@ -8,13 +8,16 @@ const isCheck = process.argv.includes('--check');
 
 const readManifest = packageDirectory => JSON.parse(fs.readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
 
-const isInsideRepository = directory => !path.relative(rootDirectory, directory).startsWith('..');
+const isInsideRepository = directory => {
+	const relativePath = path.relative(rootDirectory, directory);
+	return !relativePath.startsWith('..') && !path.isAbsolute(relativePath);
+};
 
 const resolvePackageDirectory = (name, fromDirectory) => {
 	for (let directory = fromDirectory; isInsideRepository(directory); directory = path.dirname(directory)) {
 		const candidate = path.join(directory, 'node_modules', name);
 		if (fs.existsSync(path.join(candidate, 'package.json'))) {
-			return fs.realpathSync(candidate);
+			return candidate;
 		}
 	}
 	return null;
@@ -71,17 +74,25 @@ const collectRuntimePackages = () => {
 	while (pending.length) {
 		const { name, fromDirectory } = pending.pop();
 		const packageDirectory = resolvePackageDirectory(name, fromDirectory);
-		if (!packageDirectory || visitedDirectories.has(packageDirectory)) {
+		if (!packageDirectory) {
 			continue;
 		}
-		visitedDirectories.add(packageDirectory);
+		const realPackageDirectory = fs.realpathSync(packageDirectory);
+		if (visitedDirectories.has(realPackageDirectory)) {
+			continue;
+		}
+		visitedDirectories.add(realPackageDirectory);
 		const manifest = readManifest(packageDirectory);
 		if (isPlatformSpecific(manifest)) {
 			continue;
 		}
 
-		const library = packagesByName.get(manifest.name) ?? { versions: new Set(), licenses: new Set(), url: projectUrlOf(manifest) };
+		const library = packagesByName.get(manifest.name) ?? { versions: new Set(), licenses: new Set(), newestVersion: null, url: null };
 		library.versions.add(manifest.version);
+		if (!library.newestVersion || semver.gt(manifest.version, library.newestVersion)) {
+			library.newestVersion = manifest.version;
+			library.url = projectUrlOf(manifest);
+		}
 		library.licenses.add(licenseOf(manifest));
 		packagesByName.set(manifest.name, library);
 
