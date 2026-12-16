@@ -21,6 +21,8 @@ export const VIDEO_PICKER_CONFIG: Options = {
 	mediaType: 'video'
 };
 
+export const TOOLBAR_BUTTON_SIZE = 24;
+export const TOOLBAR_PADDING = 12;
 export const MIN_HEIGHT = 48;
 export const MAX_HEIGHT = 200;
 

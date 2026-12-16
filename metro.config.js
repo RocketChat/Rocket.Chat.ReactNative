@@ -7,6 +7,9 @@ const { getBundleModeMetroConfig } = require('react-native-worklets/bundleMode')
 
 const defaultConfig = getDefaultConfig(__dirname);
 
+// https://github.com/expo/expo/blob/main/packages/%40expo/cli/src/start/server/metro/withMetroMultiPlatform.ts
+const expoFetchStreamsPolyfill = require.resolve('expo/virtual/streams.js');
+
 const sourceExts = [...defaultConfig.resolver.sourceExts, 'mjs'];
 
 const config = {
@@ -16,10 +19,13 @@ const config = {
 	resolver: {
 		// When running E2E tests, prioritize .mock.ts files for app code
 		sourceExts: process.env.RUNNING_E2E_TESTS === 'true' ? ['mock.ts', ...sourceExts] : sourceExts
+	},
+	serializer: {
+		getPolyfills: options => [...defaultConfig.serializer.getPolyfills(options), expoFetchStreamsPolyfill]
 	}
 };
 
-const finalConfig = getBundleModeMetroConfig(wrapWithReanimatedMetroConfig(mergeConfig(getDefaultConfig(__dirname), config)));
+const finalConfig = getBundleModeMetroConfig(wrapWithReanimatedMetroConfig(mergeConfig(defaultConfig, config)));
 
 const storybookOptions = {
 	// set to false to disable storybook specific settings

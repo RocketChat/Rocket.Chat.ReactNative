@@ -180,3 +180,163 @@ index e7f0dea..5bfad1f 100644
  
  @implementation RNCEKVTextInputFocusWrapperManager
  
+diff --git a/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.android.ts b/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.android.ts
+--- a/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.android.ts
++++ b/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.android.ts
+@@ -1,4 +1,4 @@
+-import { useCallback, useMemo, useRef } from 'react';
++import { useCallback, useEffect, useMemo, useRef } from 'react';
+ import type { GestureResponderEvent } from 'react-native';
+ import type { UseKeyboardPressProps } from './useKeyboardPress.types';
+ import type { OnKeyPress, OnKeyPressFn } from '../../types/BaseKeyboardView';
+@@ -13,26 +13,13 @@
+   ANDROID_ENTER_CODE,
+ ];
+
+-const useDebouncedCallback = <T extends (...args: any[]) => void>(
+-  callback: T,
+-  delay: number
+-) => {
+-  const timeoutRef = useRef<ReturnType<typeof setTimeout>>(null);
+-  return useCallback(
+-    (...args: Parameters<T>) => {
+-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+-      timeoutRef.current = setTimeout(() => {
+-        callback(...args);
+-      }, delay);
+-    },
+-    [callback, delay]
+-  );
+-};
++const KEYBOARD_CLICK_DELAY_MS = 40;
+
+ export const useKeyboardPress = <
+   T extends (event?: any) => void,
+   K extends (event?: any) => void
+ >({
++  onBlur,
+   onKeyUpPress,
+   onKeyDownPress,
+   onPressIn,
+@@ -43,16 +30,51 @@
+ }: UseKeyboardPressProps<T, K>) => {
+   const isLongPressRef = useRef(false);
+
+-  const debouncedOnPress = useDebouncedCallback(
++  const keyboardTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
++  const touchUntil = useRef(0);
++
++  const cancelPress = useCallback(() => {
++    if (keyboardTimer.current !== null) clearTimeout(keyboardTimer.current);
++    keyboardTimer.current = null;
++    isLongPressRef.current = false;
++    touchUntil.current = 0;
++  }, []);
++
++  useEffect(() => cancelPress, [cancelPress]);
++
++  const touchHandlers = useMemo(() => ({
++    onTouchStartCapture: () => {
++      touchUntil.current = Infinity;
++    },
++    onTouchEndCapture: () => {
++      if (touchUntil.current) {
++        touchUntil.current = performance.now() + KEYBOARD_CLICK_DELAY_MS;
++      }
++    },
++    onTouchCancelCapture: () => {
++      touchUntil.current = 0;
++    },
++    onBlur: () => {
++      cancelPress();
++      onBlur?.();
++    },
++  }), [cancelPress, onBlur]);
++
++  const debouncedOnPress = useCallback(
+     (event?: GestureResponderEvent) => {
+-      if (isLongPressRef.current) {
+-        onLongPress?.();
+-      } else {
+-        onPress?.(event);
+-      }
+-      isLongPressRef.current = false;
++      if (keyboardTimer.current !== null) clearTimeout(keyboardTimer.current);
++      keyboardTimer.current = setTimeout(() => {
++        keyboardTimer.current = null;
++        const longPress = isLongPressRef.current;
++        isLongPressRef.current = false;
++        if (longPress) {
++          onLongPress?.();
++        } else {
++          onPress?.(event);
++        }
++      }, KEYBOARD_CLICK_DELAY_MS);
+     },
+-    40
++    [onLongPress, onPress]
+   );
+
+   const onKeyUpPressHandler = useCallback<OnKeyPressFn>(
+@@ -61,6 +83,7 @@
+         nativeEvent: { keyCode, isLongPress },
+       } = e;
+
++      touchUntil.current = 0;
+       onPressOut?.(e as unknown as GestureResponderEvent);
+       onKeyUpPress?.(e);
+
+@@ -86,13 +109,19 @@
+
+   const onPressHandler = useCallback(
+     (event: GestureResponderEvent) => {
++      if (performance.now() < touchUntil.current) {
++        touchUntil.current = 0;
++        onPress?.(event);
++        return;
++      }
+       debouncedOnPress(event);
+     },
+-    [debouncedOnPress]
++    [debouncedOnPress, onPress]
+   );
+
+   const hasHandler = onPressOut || onKeyUpPress || onLongPress || onPress;
+   return {
++    ...touchHandlers,
+     onKeyUpPressHandler: hasHandler ? onKeyUpPressHandler : undefined,
+     onKeyDownPressHandler,
+     onPressHandler: onPress ? onPressHandler : undefined,
+diff --git a/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.types.ts b/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.types.ts
+--- a/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.types.ts
++++ b/node_modules/react-native-external-keyboard/src/utils/useKeyboardPress/useKeyboardPress.types.ts
+@@ -2,6 +2,7 @@
+
+ export type UseKeyboardPressProps<T, K> = {
+   triggerCodes?: number[];
++  onBlur?: () => void;
+   onKeyUpPress?: OnKeyPressFn;
+   onKeyDownPress?: OnKeyPressFn;
+   onLongPress?: T;
+diff --git a/node_modules/react-native-external-keyboard/src/utils/withKeyboardFocus.tsx b/node_modules/react-native-external-keyboard/src/utils/withKeyboardFocus.tsx
+--- a/node_modules/react-native-external-keyboard/src/utils/withKeyboardFocus.tsx
++++ b/node_modules/react-native-external-keyboard/src/utils/withKeyboardFocus.tsx
+@@ -98,8 +98,9 @@
+
+       const withHaloEffect = tintType === 'default' && haloEffect;
+
+-      const { onKeyUpPressHandler, onKeyDownPressHandler, onPressHandler } =
++      const { onKeyUpPressHandler, onKeyDownPressHandler, onPressHandler, ...touchHandlers } =
+         useKeyboardPress({
++          onBlur: onBlur as FocusViewProps['onBlur'],
+           onKeyUpPress,
+           onKeyDownPress,
+           onPress: onPress as (e?: OnKeyPress) => void,
+@@ -167,6 +168,7 @@
+             onKeyDownPress={onKeyDownPressHandler}
+             onFocus={onFocus as FocusViewProps['onFocus']}
+             onBlur={onBlur as FocusViewProps['onBlur']}
++            {...touchHandlers}
+             onFocusChange={onFocusChangeHandler}
+             onContextMenuPress={onContextMenuHandler}
+             enableContextMenu={Boolean(onLongPress)}

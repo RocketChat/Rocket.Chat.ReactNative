@@ -9,7 +9,7 @@ import { MessageRoomProvider } from '~/containers/message/stores/MessageRoomStor
 import { MessageProvider } from '~/containers/message/stores/MessageStore';
 import { ContentLayout } from '../ContentLayout';
 
-jest.mock('../../Content', () => ({ __esModule: true, default: () => null }));
+jest.mock('../../Content', () => ({ __esModule: true, ContentByVariant: () => null }));
 jest.mock('../../Attachments', () => ({ __esModule: true, default: () => null }));
 jest.mock('../../Urls', () => ({ __esModule: true, default: () => null }));
 
@@ -28,7 +28,7 @@ const renderLayout = (extra: Record<string, unknown>) => {
 		<Provider store={store}>
 			<MessageRoomProvider>
 				<MessageProvider item={item}>
-					<ContentLayout />
+					<ContentLayout attachments={undefined} variant='markdown' />
 				</MessageProvider>
 			</MessageRoomProvider>
 		</Provider>

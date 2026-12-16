@@ -11,7 +11,7 @@ import { ContentLayout } from '../ContentLayout';
 
 jest.mock('../../Content', () => ({
 	__esModule: true,
-	default: () => require('react').createElement(require('react-native').Text, { testID: 'stub-content' }, 'content-stub')
+	ContentByVariant: () => require('react').createElement(require('react-native').Text, { testID: 'stub-content' }, 'content-stub')
 }));
 jest.mock('../../Attachments', () => ({
 	__esModule: true,
@@ -38,13 +38,14 @@ const renderLayout = (extra: Record<string, unknown>) => {
 		id: 'msg-id',
 		msg: 'hello',
 		u: { _id: 'author-id', username: 'rocket.cat' },
+		attachments: [{ title: 'file' }],
 		...extra
 	} as unknown as TAnyMessageModel;
 	return render(
 		<Provider store={store}>
 			<MessageRoomProvider>
 				<MessageProvider item={item}>
-					<ContentLayout />
+					<ContentLayout attachments={item.attachments} variant='markdown' />
 				</MessageProvider>
 			</MessageRoomProvider>
 		</Provider>
