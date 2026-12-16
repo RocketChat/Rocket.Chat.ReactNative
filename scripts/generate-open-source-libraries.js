@@ -1,52 +1,115 @@
-const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
+const semver = require('semver');
 
-const outputPath = path.join(__dirname, '..', 'app', 'views', 'OpenSourceLibrariesView', 'openSourceLibraries.json');
+const rootDirectory = path.join(__dirname, '..');
+const outputPath = path.join(rootDirectory, 'app', 'views', 'OpenSourceLibrariesView', 'openSourceLibraries.json');
 const isCheck = process.argv.includes('--check');
 
-const readLicensesByType = () => {
-	const output = execFileSync('pnpm', ['licenses', 'list', '--prod', '--json'], {
-		encoding: 'utf8',
-		maxBuffer: 64 * 1024 * 1024
-	});
-	return JSON.parse(output);
-};
+const readManifest = packageDirectory => JSON.parse(fs.readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
 
-const projectUrl = (name, homepage) => {
-	if (typeof homepage === 'string' && /^https?:\/\//.test(homepage)) {
-		return homepage;
+const resolvePackageDirectory = (name, fromDirectory) => {
+	let directory = fromDirectory;
+	while (true) {
+		const candidate = path.join(directory, 'node_modules', name);
+		if (fs.existsSync(path.join(candidate, 'package.json'))) {
+			return fs.realpathSync(candidate);
+		}
+		const parentDirectory = path.dirname(directory);
+		if (parentDirectory === directory) {
+			return null;
+		}
+		directory = parentDirectory;
 	}
-	return `https://www.npmjs.com/package/${name}`;
 };
 
-const readPlatformSpecificPackageNames = () => {
-	const lockfile = fs.readFileSync(path.join(__dirname, '..', 'pnpm-lock.yaml'), 'utf8');
-	const packagesSection = lockfile.split(/^packages:$/m)[1].split(/^snapshots:$/m)[0];
-	const platformSpecificNames = new Set();
-	for (const entry of packagesSection.split(/\n(?=  \S)/)) {
-		if (/^    (os|cpu):/m.test(entry)) {
-			platformSpecificNames.add(entry.trim().match(/^'?(@?[^@\s']+)@/)[1]);
+const licenseOf = manifest => {
+	if (typeof manifest.license === 'string') {
+		return manifest.license;
+	}
+	if (manifest.license?.type) {
+		return manifest.license.type;
+	}
+	if (Array.isArray(manifest.licenses) && manifest.licenses.length) {
+		return manifest.licenses.map(license => license.type ?? license).join(' OR ');
+	}
+	return 'Unknown';
+};
+
+const toHttpsUrl = url => {
+	const normalized = url
+		.replace(/^git\+/, '')
+		.replace(/^git:\/\//, 'https://')
+		.replace(/^git@github\.com:/, 'https://github.com/')
+		.replace(/^github:/, 'https://github.com/')
+		.replace(/\.git(#.*)?$/, '');
+	if (/^https?:\/\//.test(normalized)) {
+		return normalized;
+	}
+	if (/^[\w.-]+\/[\w.-]+$/.test(normalized)) {
+		return `https://github.com/${normalized}`;
+	}
+	return null;
+};
+
+const projectUrlOf = manifest => {
+	const repositoryUrl = typeof manifest.repository === 'string' ? manifest.repository : manifest.repository?.url;
+	for (const candidate of [manifest.homepage, repositoryUrl]) {
+		const url = typeof candidate === 'string' ? toHttpsUrl(candidate) : null;
+		if (url) {
+			return url;
 		}
 	}
-	return platformSpecificNames;
+	return `https://www.npmjs.com/package/${manifest.name}`;
 };
 
-const buildLibraries = (licensesByType, platformSpecificNames) =>
-	Object.entries(licensesByType)
-		.flatMap(([license, packages]) =>
-			packages
-				.filter(({ name }) => !platformSpecificNames.has(name))
-				.map(({ name, versions, homepage }) => ({
-					name,
-					version: [...versions].sort().join(', '),
-					license,
-					url: projectUrl(name, homepage)
-				}))
-		)
-		.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+const isPlatformSpecific = manifest => Boolean(manifest.os || manifest.cpu);
 
-const serialized = `${JSON.stringify(buildLibraries(readLicensesByType(), readPlatformSpecificPackageNames()), null, '\t')}\n`;
+const collectRuntimePackages = () => {
+	const packagesByName = new Map();
+	const visitedDirectories = new Set();
+	const pending = Object.keys(readManifest(rootDirectory).dependencies).map(name => ({ name, fromDirectory: rootDirectory }));
+
+	while (pending.length) {
+		const { name, fromDirectory } = pending.pop();
+		const packageDirectory = resolvePackageDirectory(name, fromDirectory);
+		if (!packageDirectory || visitedDirectories.has(packageDirectory)) {
+			continue;
+		}
+		visitedDirectories.add(packageDirectory);
+		const manifest = readManifest(packageDirectory);
+		if (isPlatformSpecific(manifest)) {
+			continue;
+		}
+
+		const library = packagesByName.get(manifest.name) ?? { versions: new Set(), licenses: new Set(), url: projectUrlOf(manifest) };
+		library.versions.add(manifest.version);
+		library.licenses.add(licenseOf(manifest));
+		packagesByName.set(manifest.name, library);
+
+		const dependencyNames = [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies].flatMap(dependencies =>
+			Object.keys(dependencies ?? {})
+		);
+		for (const dependencyName of dependencyNames) {
+			pending.push({ name: dependencyName, fromDirectory: packageDirectory });
+		}
+	}
+	return packagesByName;
+};
+
+const compareStrings = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+const buildLibraries = packagesByName =>
+	[...packagesByName.entries()]
+		.sort(([a], [b]) => compareStrings(a, b))
+		.map(([name, { versions, licenses, url }]) => ({
+			name,
+			version: [...versions].sort(semver.compare).join(', '),
+			license: [...licenses].sort(compareStrings).join(', '),
+			url
+		}));
+
+const serialized = `${JSON.stringify(buildLibraries(collectRuntimePackages()), null, '\t')}\n`;
 
 if (isCheck) {
 	const committed = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf8') : '';

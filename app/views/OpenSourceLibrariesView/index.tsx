@@ -1,4 +1,4 @@
-import { type ReactElement, useLayoutEffect, useState } from 'react';
+import { type ReactElement, useLayoutEffect } from 'react';
 import { FlatList, StyleSheet, Text } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -30,8 +30,7 @@ const OpenSourceLibrariesView = (): ReactElement => {
 	const { colors } = useTheme();
 	const listBackgroundColor = useListBackgroundColor(colors.surfaceHover);
 	const { bottom } = useSafeAreaInsets();
-	const [searchText, setSearchText] = useState('');
-	const libraries = useOpenSourceLibraries(searchText);
+	const { libraries, setSearchText } = useOpenSourceLibraries();
 
 	useLayoutEffect(() => {
 		navigation.setOptions({ title: I18n.t('Open_source_libraries') });

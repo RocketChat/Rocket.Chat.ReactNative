@@ -12,6 +12,7 @@ const LibraryItem = ({ library }: { library: TOpenSourceLibrary }) => {
 			subtitle={`${library.version} · ${library.license}`}
 			translateTitle={false}
 			translateSubtitle={false}
+			numberOfLines={1}
 			accessibilityRole='link'
 			onPress={() => openLink(library.url, theme)}
 			right={() => <NewWindowIcon />}
