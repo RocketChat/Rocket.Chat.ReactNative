@@ -185,4 +185,21 @@ describe('useDirectorySearch', () => {
 
 		expect(result.current.data).toEqual([]);
 	});
+
+	it('shows previously seen Room IDs in a fresh search without indexing a stale page', async () => {
+		respondWith(rooms('a'), 3);
+		const { result } = renderHook(() => useDirectorySearch('channels'));
+		await waitFor(() => expect(roomIds(result.current.data)).toEqual(['a']));
+
+		const respondToLoadMore = respondLater();
+		await runDebounced(result.current.loadMore);
+		const respondToSearch = respondLater();
+		act(() => result.current.onSearchChangeText('a'));
+		await act(async () => jest.runOnlyPendingTimersAsync());
+		await act(async () => respondToLoadMore(rooms('b'), 3));
+		await act(async () => respondToSearch(rooms('a', 'b'), 2));
+
+		expect(mockGetDirectory).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'a', offset: 0 }));
+		expect(roomIds(result.current.data)).toEqual(['a', 'b']);
+	});
 });

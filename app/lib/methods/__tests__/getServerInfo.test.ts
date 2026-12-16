@@ -1,11 +1,14 @@
 import { settings as RocketChatSettings } from '@rocket.chat/sdk';
+import { rsaVerifyJwt } from '@rocket.chat/mobile-crypto';
 
+import { SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY } from '~/lib/constants/supportedVersions';
 import { getServerInfo } from '../getServerInfo';
 import fetch from '~/lib/methods/helpers/fetch';
 import log from '~/lib/methods/helpers/log';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { store } from '~/lib/store/auxStore';
 import { getSupportedVersionsCloud } from '~/lib/services/restApi';
+import { getServerById } from '~/lib/database/services/Server';
 import { getBasicAuthKey, getServerUserIdKey, getUserTokenKey } from '~/lib/constants/keys';
 import { mockGlobalFetch } from '~/lib/testUtils/mockGlobalFetch';
 
@@ -199,5 +202,110 @@ describe('getServerInfo cloud lookup', () => {
 			`${attackerServer}/api/info`,
 			`${attackerServer}/api/v1/settings.public?_id=uniqueID`
 		]);
+	});
+});
+
+describe('getServerInfo supported versions', () => {
+	const supportedVersionsPayload = {
+		timestamp: '2026-11-01T00:00:00.000Z',
+		enforcementStartDate: '2027-01-01T00:00:00.000Z',
+		versions: []
+	};
+
+	const mockServerInfo = (serverInfo: object) =>
+		mockedFetch.mockResolvedValue({ json: () => Promise.resolve({ success: true, version: '7.0.0', ...serverInfo }) } as any);
+
+	const mockCloudFallback = () => {
+		jest.mocked(getSupportedVersionsCloud).mockResolvedValue({ json: () => Promise.resolve({ signed: 'cloud-token' }) } as any);
+		mockedFetch.mockResolvedValueOnce({
+			json: () => Promise.resolve({ success: true, version: '7.0.0', supportedVersions: { signed: 'forged-token' } })
+		} as any);
+		mockedFetch.mockResolvedValueOnce({ json: () => Promise.resolve({ settings: [{ value: 'unique-id' }] }) } as any);
+	};
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		jest.mocked(store.getState).mockReturnValue({ login: { user: undefined }, server: { version: '7.0.0' } } as any);
+		getString.mockReturnValue(null as any);
+		jest.mocked(rsaVerifyJwt).mockResolvedValue(JSON.stringify(supportedVersionsPayload));
+		jest.mocked(getServerById).mockResolvedValue(null);
+	});
+
+	it('returns the payload of a server token that verifies against the supported versions key', async () => {
+		mockServerInfo({ supportedVersions: { signed: 'server-token' } });
+
+		const serverInfo = await getServerInfo(currentServer);
+
+		expect(rsaVerifyJwt).toHaveBeenCalledWith(SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY, 'server-token');
+		expect(serverInfo).toMatchObject({ success: true, supportedVersions: supportedVersionsPayload });
+		expect(getSupportedVersionsCloud).not.toHaveBeenCalled();
+	});
+
+	it('falls back to the cloud token when the server token fails verification', async () => {
+		jest.mocked(rsaVerifyJwt).mockRejectedValueOnce(new Error('JWT signature verification failed'));
+		mockCloudFallback();
+
+		const serverInfo = await getServerInfo(currentServer);
+
+		expect(rsaVerifyJwt).toHaveBeenLastCalledWith(SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY, 'cloud-token');
+		expect(serverInfo).toMatchObject({ success: true, supportedVersions: supportedVersionsPayload });
+	});
+
+	it('returns no supported versions when the cloud token also fails verification', async () => {
+		jest.mocked(rsaVerifyJwt).mockRejectedValue(new Error('JWT signature verification failed'));
+		mockCloudFallback();
+
+		const serverInfo = await getServerInfo(currentServer);
+
+		expect(serverInfo).toMatchObject({ success: true, supportedVersions: null });
+	});
+
+	it('skips verification when the server sends no token', async () => {
+		mockServerInfo({});
+		jest.mocked(getServerById).mockResolvedValue({ supportedVersionsUpdatedAt: new Date() } as any);
+
+		await getServerInfo(currentServer);
+
+		expect(rsaVerifyJwt).not.toHaveBeenCalled();
+	});
+
+	it('drops an unverified server token when the cloud was asked recently', async () => {
+		jest.mocked(rsaVerifyJwt).mockRejectedValue(new Error('JWT signature verification failed'));
+		mockServerInfo({ supportedVersions: { signed: 'forged-token' } });
+		jest.mocked(getServerById).mockResolvedValue({ supportedVersionsUpdatedAt: new Date() } as any);
+
+		const serverInfo = await getServerInfo(currentServer);
+
+		expect(serverInfo).toMatchObject({ success: true, supportedVersions: null });
+		expect(getSupportedVersionsCloud).not.toHaveBeenCalled();
+	});
+
+	it('drops an invalid workspace token when the cloud is unreachable', async () => {
+		mockCloudFallback();
+		jest.mocked(rsaVerifyJwt).mockRejectedValueOnce(new Error('Invalid signature'));
+		jest.mocked(getSupportedVersionsCloud).mockRejectedValueOnce(new Error('Offline'));
+
+		await expect(getServerInfo(currentServer)).resolves.toMatchObject({ success: true, supportedVersions: null });
+		expect(getSupportedVersionsCloud).toHaveBeenCalledWith('unique-id', currentServer, undefined);
+	});
+
+	it('keeps the workspace available when the cloud response is unreadable', async () => {
+		mockCloudFallback();
+		jest.mocked(rsaVerifyJwt).mockResolvedValueOnce('invalid JSON');
+		jest.mocked(getSupportedVersionsCloud).mockResolvedValueOnce(new Response('invalid JSON'));
+
+		await expect(getServerInfo(currentServer)).resolves.toMatchObject({ success: true, supportedVersions: null });
+	});
+
+	it('verifies the next workspace token after a verification failure', async () => {
+		mockServerInfo({ supportedVersions: { signed: 'server-token' } });
+		jest.mocked(getServerById).mockResolvedValue({ supportedVersionsUpdatedAt: new Date() } as any);
+		jest.mocked(rsaVerifyJwt).mockRejectedValueOnce(new Error('Verification failed'));
+
+		await expect(getServerInfo(currentServer)).resolves.toMatchObject({ success: true, supportedVersions: null });
+		await expect(getServerInfo(currentServer)).resolves.toMatchObject({
+			success: true,
+			supportedVersions: supportedVersionsPayload
+		});
 	});
 });
