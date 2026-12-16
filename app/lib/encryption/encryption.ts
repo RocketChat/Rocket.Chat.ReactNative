@@ -6,10 +6,6 @@ import {
 	aesEncrypt,
 	aesDecrypt,
 	randomBytes,
-	rsaGenerateKeys,
-	rsaImportKey,
-	rsaExportKey,
-	type JWK,
 	calculateFileChecksum,
 	aesGcmDecrypt,
 	aesGcmEncrypt
@@ -35,6 +31,7 @@ import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import log from '../methods/helpers/log';
 import protectedFunction from '../methods/helpers/protectedFunction';
 import UserPreferences from '../methods/userPreferences';
+import { fetchEncryptionKeySuite } from '../methods/getSettings';
 import { compareServerVersion } from '../methods/helpers/compareServerVersion';
 import {
 	e2eSetUserPublicAndPrivateKeys,
@@ -47,6 +44,7 @@ import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE } from './constants';
 import type { IDecryptionFileQueue, TDecryptFile } from './definitions';
 import Deferred from './helpers/deferred';
 import EncryptionRoom from './room';
+import { generateAccountKeys, importAccountKey, type RoomWrapKey } from './roomKeyWrap';
 import {
 	decryptAESCTR,
 	joinVectorData,
@@ -63,7 +61,7 @@ const ROOM_KEY_EXCHANGE_SIZE = 10;
 
 class Encryption {
 	ready: boolean;
-	privateKey: string | null;
+	privateKey: RoomWrapKey | null;
 	publicKey: string | null;
 	readyPromise: Deferred;
 	userId: string | null;
@@ -168,9 +166,8 @@ class Encryption {
 	};
 
 	// Persist keys on UserPreferences
-	persistKeys = async (server: string, publicKey: JWK, privateKey: string) => {
-		const privateJWK = JSON.parse(privateKey);
-		this.privateKey = await rsaImportKey(privateJWK);
+	persistKeys = async (server: string, publicKey: unknown, privateKey: string) => {
+		this.privateKey = await importAccountKey(JSON.parse(privateKey), false);
 		this.publicKey = EJSON.stringify(publicKey);
 		UserPreferences.setString(`${server}-${E2E_PUBLIC_KEY}`, this.publicKey);
 		UserPreferences.setString(`${server}-${E2E_PRIVATE_KEY}`, privateKey);
@@ -178,24 +175,14 @@ class Encryption {
 
 	// Could not obtain public-private keypair from server.
 	createKeys = async (userId: string, server: string) => {
-		// Generate new keys
-		const key = await rsaGenerateKeys(2048);
-
-		// Cast these keys to the properly server format
-		const publicKey = await rsaExportKey(key.public);
-		const privateKey = await rsaExportKey(key.private);
-
-		// Persist these new keys
-		this.persistKeys(server, publicKey, EJSON.stringify(privateKey));
-
-		// Create a password to encode the private key
+		const suite = await fetchEncryptionKeySuite(server);
+		const { publicKey, privateKey } = await generateAccountKeys(suite);
+		const serializedPrivateKey = EJSON.stringify(privateKey);
 		const password = await this.createRandomPassword(server);
+		const encodedPrivateKey = await this.encodePrivateKey(serializedPrivateKey, password, userId);
 
-		// Encode the private key
-		const encodedPrivateKey = await this.encodePrivateKey(EJSON.stringify(privateKey), password, userId);
-
-		// Send the new keys to the server
 		await e2eSetUserPublicAndPrivateKeys(EJSON.stringify(publicKey), encodedPrivateKey);
+		await this.persistKeys(server, publicKey, serializedPrivateKey);
 
 		// Request e2e keys of all encrypted rooms
 		await e2eRequestSubscriptionKeys();
@@ -262,18 +249,14 @@ class Encryption {
 	};
 
 	changePassword = async (server: string, password: string) => {
-		// Cast key to the format server is expecting
-		const privateKey = await rsaExportKey(this.privateKey as string);
-
-		// Encode the private key
-		const encodedPrivateKey = await this.encodePrivateKey(EJSON.stringify(privateKey), password, this.userId as string);
-
-		// This public key is already encoded using EJSON.stringify in the `persistKeys` method
 		const publicKey = UserPreferences.getString(`${server}-${E2E_PUBLIC_KEY}`);
+		const privateKey = UserPreferences.getString(`${server}-${E2E_PRIVATE_KEY}`);
 
-		if (!publicKey) {
-			throw new Error('Public key not found in local storage, password not changed');
+		if (!this.privateKey || !publicKey || !privateKey) {
+			throw new Error('E2EE account keys not found in local storage, password not changed');
 		}
+
+		const encodedPrivateKey = await this.encodePrivateKey(privateKey, password, this.userId as string);
 
 		// Only send force param for newer worspace versions
 		const { version } = store.getState().server;
@@ -446,7 +429,6 @@ class Encryption {
 	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<string, { _id: string; public_key: string }[]>) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
 		return Object.fromEntries(
-			// @ts-ignore
 			(
 				await Promise.all(
 					roomIds.map(async room => {
@@ -456,14 +438,14 @@ class Encryption {
 						}
 						const usersWithKeys = await roomE2E.encryptGroupKeyForParticipantsWaitingForTheKeys(usersWaitingForE2EKeys[room]);
 
-						if (!usersWithKeys) {
+						if (!usersWithKeys?.length) {
 							return;
 						}
 
-						return [room, usersWithKeys];
+						return [room, usersWithKeys] as const;
 					})
 				)
-			).filter(Boolean)
+			).filter(pair => pair !== undefined)
 		);
 	}
 

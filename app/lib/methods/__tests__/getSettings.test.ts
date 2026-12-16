@@ -1,6 +1,6 @@
 import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
-import { getLoginSettings, getSettings } from '../getSettings';
+import { fetchEncryptionKeySuite, getLoginSettings, getSettings } from '../getSettings';
 import { headers } from '~/lib/methods/helpers/fetch';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { getBasicAuthKey } from '~/lib/constants/keys';
@@ -124,5 +124,30 @@ describe('getSettings — per-page basic auth', () => {
 		sentToNetwork.mock.calls.forEach(([, options]) => {
 			expect(options.headers).not.toHaveProperty('Authorization');
 		});
+	});
+});
+
+describe('fetchEncryptionKeySuite', () => {
+	const sentToNetwork = mockGlobalFetch(() =>
+		Promise.resolve({ ok: true, json: async () => ({ success: true, settings: [] }) } as Response)
+	);
+
+	it('uses the setting returned by the workspace for new E2EE account keys', async () => {
+		sentToNetwork.mockResolvedValueOnce({
+			ok: true,
+			json: async () => ({ success: true, settings: [{ _id: 'E2E_New_Account_Key_Suite', value: 'hpke-xwing' }] })
+		} as Response);
+
+		await expect(fetchEncryptionKeySuite(SERVER)).resolves.toBe('hpke-xwing');
+	});
+
+	it('allows the legacy default when an older workspace omits the setting', async () => {
+		await expect(fetchEncryptionKeySuite(SERVER)).resolves.toBeUndefined();
+	});
+
+	it('rejects a failed settings request before account keys are generated', async () => {
+		sentToNetwork.mockResolvedValueOnce({ ok: false, json: async () => ({ success: false }) } as Response);
+
+		await expect(fetchEncryptionKeySuite(SERVER)).rejects.toThrow('Failed to fetch the E2EE account key suite');
 	});
 });

@@ -3,10 +3,7 @@ import { Base64 } from 'js-base64';
 import parse from 'url-parse';
 import { sha256 } from 'js-sha256';
 import {
-	rsaDecrypt,
 	randomBytes,
-	rsaImportKey,
-	rsaEncrypt,
 	aesEncrypt,
 	calculateFileChecksum,
 	aesDecrypt,
@@ -24,6 +21,7 @@ import Deferred from './helpers/deferred';
 import { compareServerVersion } from '../methods/helpers/compareServerVersion';
 import { debounce } from '../methods/helpers/debounce';
 import log from '../methods/helpers/log';
+import UserPreferences from '../methods/userPreferences';
 import {
 	b64ToBuffer,
 	bufferToB64,
@@ -36,11 +34,8 @@ import {
 	getFileExtension,
 	joinVectorData,
 	splitVectorData,
-	toString,
 	utf8ToBuffer,
-	bufferToHex,
-	decodePrefixedBase64,
-	encodePrefixedBase64
+	bufferToHex
 } from './utils';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import {
@@ -60,8 +55,12 @@ import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { getMessageById } from '../database/services/Message';
 import { type IEncryption, type TEncryptFileResult, type TGetContent } from './definitions';
 import { store } from '../store/auxStore';
+import { importAccountKey, unwrapRoomKey, wrapRoomKey, type RoomWrapKey } from './roomKeyWrap';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
+type PendingCreatorKey = { keyId: string; wrapped: string; published: boolean };
+
+type OldRoomKey = Omit<NonNullable<ISubscription['oldRoomKeys']>[number], 'E2EKey'> & { E2EKey?: string };
 
 export default class EncryptionRoom {
 	ready: boolean;
@@ -76,11 +75,15 @@ export default class EncryptionRoom {
 	subscription: TSubscriptionModel | null;
 	encryption: IEncryption;
 
+	private readonly pendingRoomKeyStorageId: string;
+	private pendingRoomKey?: PendingCreatorKey;
+
 	constructor(roomId: string, userId: string, encryption: IEncryption) {
 		this.ready = false;
 		this.roomId = roomId;
 		this.userId = userId;
 		this.encryption = encryption;
+		this.pendingRoomKeyStorageId = `e2e-pending-room-key:${JSON.stringify([store.getState().server.server, userId, roomId])}`;
 		this.establishing = false;
 		this.keyID = '';
 		this.algorithm = '';
@@ -141,12 +144,14 @@ export default class EncryptionRoom {
 		}
 
 		const { E2EKey, e2eKeyId, E2ESuggestedKey } = this.subscription;
+		this.loadPendingRoomKey(e2eKeyId);
 		this.establishing = true;
 		if (E2ESuggestedKey) {
 			try {
 				const { keyID, roomKey, sessionKeyExportedString, algorithm } = await this.importRoomKey(
 					E2ESuggestedKey,
-					this.encryption.privateKey
+					this.encryption.privateKey,
+					e2eKeyId
 				);
 				this.keyID = keyID;
 				this.roomKey = roomKey;
@@ -154,6 +159,7 @@ export default class EncryptionRoom {
 				this.algorithm = algorithm;
 				try {
 					await e2eAcceptSuggestedGroupKey(this.roomId);
+					this.clearPendingRoomKey();
 					this.readyPromise.resolve();
 					this.encryption.deleteRoomInstance(this.roomId);
 					return;
@@ -170,12 +176,14 @@ export default class EncryptionRoom {
 			try {
 				const { keyID, roomKey, sessionKeyExportedString, algorithm } = await this.importRoomKey(
 					E2EKey,
-					this.encryption.privateKey
+					this.encryption.privateKey,
+					e2eKeyId
 				);
 				this.keyID = keyID;
 				this.roomKey = roomKey;
 				this.sessionKeyExportedString = sessionKeyExportedString;
 				this.algorithm = algorithm;
+				this.clearPendingRoomKey();
 				this.readyPromise.resolve();
 				return;
 			} catch (error) {
@@ -184,52 +192,46 @@ export default class EncryptionRoom {
 			}
 		}
 
-		// If it doesn't have a e2eKeyId, we need to create keys to the room
-		if (!e2eKeyId) {
-			try {
-				await this.createRoomKey();
-				this.readyPromise.resolve();
-				this.encryption.deleteRoomInstance(this.roomId);
-				return;
-			} catch (error) {
-				log(error);
-				// Cannot create room key, room will remain not ready
-			}
+		if (await this.tryCreateRoomKey(e2eKeyId)) {
+			return;
 		}
 
-		// Request a E2EKey for this room to other users
-		// Room will remain not ready until the key is received via subscription update
-		// When E2EKey arrives, next handshake() call will succeed
-		this.requestRoomKey(e2eKeyId);
+		if (!this.pendingRoomKey) {
+			this.requestRoomKey(e2eKeyId);
+		}
 		this.failHandshake();
 	};
 
-	// Import roomKey as an AES Decrypt key
+	private async tryCreateRoomKey(currentKeyId: string | undefined): Promise<boolean> {
+		if (currentKeyId && !this.pendingRoomKey) {
+			return false;
+		}
+
+		try {
+			await this.createRoomKey();
+		} catch (error) {
+			log(error);
+			return false;
+		}
+
+		this.readyPromise.resolve();
+		this.encryption.deleteRoomInstance(this.roomId);
+		return true;
+	}
+
 	importRoomKey = async (
 		E2EKey: string,
-		privateKey: string
+		privateKey: RoomWrapKey,
+		expectedKeyId?: string
 	): Promise<{ sessionKeyExportedString: string; roomKey: ArrayBuffer; keyID: string; algorithm: TAlgorithm }> => {
-		try {
-			// Parse the encrypted key using prefixed base64
-			const [kid, encryptedData] = decodePrefixedBase64(E2EKey);
-
-			// Decrypt the session key
-			const decryptedKey = await rsaDecrypt(bufferToB64(encryptedData), privateKey);
-			const sessionKeyExportedString = toString(decryptedKey);
-
-			const keyID = kid;
-			const parsedKey = EJSON.parse(sessionKeyExportedString);
-			const roomKey: ArrayBuffer = b64ToBuffer(parsedKey.k);
-
-			return {
-				sessionKeyExportedString,
-				roomKey,
-				keyID,
-				algorithm: parsedKey.alg
-			};
-		} catch (e: any) {
-			throw new Error(e);
-		}
+		const [keyID, sessionKeyExportedString] = await unwrapRoomKey(privateKey, this.roomId, E2EKey, expectedKeyId);
+		const parsedKey = EJSON.parse(sessionKeyExportedString);
+		return {
+			sessionKeyExportedString,
+			roomKey: b64ToBuffer(parsedKey.k),
+			keyID,
+			algorithm: parsedKey.alg
+		};
 	};
 
 	hasSessionKey = () => !!this.sessionKeyExportedString;
@@ -282,9 +284,81 @@ export default class EncryptionRoom {
 		}
 	};
 
+	private loadPendingRoomKey(currentKeyId: string | undefined) {
+		const stored = this.pendingRoomKey ?? UserPreferences.getMap(this.pendingRoomKeyStorageId);
+		if (
+			!stored ||
+			typeof stored !== 'object' ||
+			!('keyId' in stored) ||
+			typeof stored.keyId !== 'string' ||
+			!('wrapped' in stored) ||
+			typeof stored.wrapped !== 'string' ||
+			!('published' in stored) ||
+			typeof stored.published !== 'boolean'
+		) {
+			return;
+		}
+
+		if (currentKeyId && currentKeyId !== stored.keyId) {
+			this.clearPendingRoomKey();
+			this.keyID = '';
+			this.sessionKeyExportedString = '';
+			this.roomKey = new ArrayBuffer(0);
+			this.algorithm = '';
+			return;
+		}
+
+		this.pendingRoomKey = { keyId: stored.keyId, wrapped: stored.wrapped, published: stored.published };
+	}
+
+	private savePendingRoomKey(pending: PendingCreatorKey) {
+		UserPreferences.setMap(this.pendingRoomKeyStorageId, pending);
+		this.pendingRoomKey = pending;
+		return pending;
+	}
+
+	private clearPendingRoomKey() {
+		if (this.pendingRoomKey) {
+			UserPreferences.removeItem(this.pendingRoomKeyStorageId);
+			this.pendingRoomKey = undefined;
+		}
+	}
+
 	createRoomKey = async () => {
-		await this.createNewRoomKey();
-		await e2eSetRoomKeyID(this.roomId, this.keyID);
+		let pending = this.pendingRoomKey;
+		if (!pending) {
+			await this.createNewRoomKey();
+			const { publicKey } = this.encryption;
+			const myKey = publicKey && (await this.encryptRoomKeyForUser(publicKey));
+			if (!myKey) {
+				throw new Error('Failed to wrap the room key for its creator');
+			}
+			pending = this.savePendingRoomKey({ keyId: this.keyID, wrapped: myKey, published: false });
+		}
+
+		if (this.keyID !== pending.keyId) {
+			if (!this.encryption.privateKey) {
+				throw new Error('Private key not found');
+			}
+			const { roomKey, sessionKeyExportedString, keyID, algorithm } = await this.importRoomKey(
+				pending.wrapped,
+				this.encryption.privateKey,
+				pending.keyId
+			);
+			this.roomKey = roomKey;
+			this.sessionKeyExportedString = sessionKeyExportedString;
+			this.keyID = keyID;
+			this.algorithm = algorithm;
+		}
+
+		if (!pending.published) {
+			if (this.subscription?.e2eKeyId !== pending.keyId) {
+				await e2eSetRoomKeyID(this.roomId, pending.keyId);
+			}
+			this.savePendingRoomKey({ ...pending, published: true });
+		}
+		await e2eUpdateGroupKey(this.userId, this.roomId, pending.wrapped);
+		this.clearPendingRoomKey();
 		await this.encryptKeyForOtherParticipants();
 	};
 
@@ -295,8 +369,11 @@ export default class EncryptionRoom {
 		}
 		try {
 			await this.createNewRoomKey();
-			const e2eNewKeys = { e2eKeyId: this.keyID, e2eKey: await this.encryptRoomKeyForUser(this.encryption.publicKey) };
-			return e2eNewKeys;
+			const e2eKey = await this.encryptRoomKeyForUser(this.encryption.publicKey);
+			if (!e2eKey) {
+				throw new Error('Failed to wrap the new room key');
+			}
+			return { e2eKeyId: this.keyID, e2eKey };
 		} catch (error) {
 			console.error('Error resetting group key: ', error);
 			throw error;
@@ -337,14 +414,20 @@ export default class EncryptionRoom {
 				if (compareServerVersion(version, 'greaterThanOrEqualTo', '7.0.0')) {
 					const suggestedKeys = await Promise.all(
 						users.map(async user => {
+							if (!user.e2e?.public_key) {
+								return;
+							}
 							const [key, oldKeys] = await Promise.all([
-								this.encryptRoomKeyForUser(user.e2e!.public_key),
+								this.encryptRoomKeyForUser(user.e2e.public_key),
 								this.encryptOldKeysForParticipant(user.e2e?.public_key, decryptedOldGroupKeys)
 							]);
-							return { _id: user._id, key, ...(oldKeys && { oldKeys }) };
+							return key ? { _id: user._id, key, ...(oldKeys && { oldKeys }) } : undefined;
 						})
 					);
-					await provideUsersSuggestedGroupKeys({ [this.roomId]: suggestedKeys });
+					const wrappedKeys = suggestedKeys.filter(key => key !== undefined);
+					if (wrappedKeys.length) {
+						await provideUsersSuggestedGroupKeys({ [this.roomId]: wrappedKeys });
+					}
 				} else {
 					await Promise.all(
 						users.map(async user => {
@@ -365,11 +448,10 @@ export default class EncryptionRoom {
 
 	// Encrypt the room key to each user in
 	encryptRoomKeyForUser = async (publicKey: string) => {
+		const { keyID, sessionKeyExportedString } = this;
 		try {
-			const userKey = await rsaImportKey(EJSON.parse(publicKey));
-			const encryptedUserKey = await rsaEncrypt(this.sessionKeyExportedString as string, userKey);
-			const encryptedBuffer = b64ToBuffer(encryptedUserKey as string);
-			return encodePrefixedBase64(this.keyID, encryptedBuffer);
+			const recipient = await importAccountKey(EJSON.parse(publicKey), true);
+			return await wrapRoomKey(recipient, this.roomId, keyID, sessionKeyExportedString);
 		} catch (e) {
 			log(e);
 		}
@@ -386,29 +468,19 @@ export default class EncryptionRoom {
 		await this.encryptKeyForOtherParticipants();
 	};
 
-	async encryptOldKeysForParticipant(publicKey: any, oldRoomKeys: any) {
-		if (!oldRoomKeys || oldRoomKeys.length === 0) {
-			return;
-		}
-
-		let userKey;
-
-		try {
-			userKey = await rsaImportKey(EJSON.parse(publicKey));
-		} catch (e) {
-			log(e);
+	async encryptOldKeysForParticipant(publicKey: string | undefined, oldRoomKeys: OldRoomKey[] | undefined) {
+		if (!publicKey || !oldRoomKeys?.length) {
 			return;
 		}
 
 		try {
+			const recipient = await importAccountKey(EJSON.parse(publicKey), true);
 			const keys = [];
-			for await (const oldRoomKey of oldRoomKeys) {
-				if (!oldRoomKey.E2EKey) {
-					continue;
+			for (const oldRoomKey of oldRoomKeys) {
+				if (oldRoomKey.E2EKey) {
+					const E2EKey = await wrapRoomKey(recipient, this.roomId, oldRoomKey.e2eKeyId, oldRoomKey.E2EKey);
+					keys.push({ ...oldRoomKey, E2EKey });
 				}
-				const encryptedKey = await rsaEncrypt(oldRoomKey.E2EKey, userKey);
-				const encryptedUserKey = oldRoomKey.e2eKeyId + encryptedKey;
-				keys.push({ ...oldRoomKey, E2EKey: encryptedUserKey });
 			}
 			return keys;
 		} catch (e) {
@@ -416,7 +488,7 @@ export default class EncryptionRoom {
 		}
 	}
 
-	async exportOldRoomKeys(oldKeys: any) {
+	async exportOldRoomKeys(oldKeys: OldRoomKey[] | undefined) {
 		if (!oldKeys || oldKeys.length === 0) {
 			return [];
 		}
@@ -428,7 +500,7 @@ export default class EncryptionRoom {
 					continue;
 				}
 
-				const { sessionKeyExportedString } = await this.importRoomKey(key.E2EKey, this.encryption.privateKey);
+				const { sessionKeyExportedString } = await this.importRoomKey(key.E2EKey, this.encryption.privateKey, key.e2eKeyId);
 				keys.push({
 					...key,
 					E2EKey: sessionKeyExportedString
@@ -451,12 +523,15 @@ export default class EncryptionRoom {
 			users.map(async user => {
 				const { _id, public_key } = user;
 				const key = await this.encryptRoomKeyForUser(public_key);
+				if (!key) {
+					return;
+				}
 				const oldKeys = await this.encryptOldKeysForParticipant(public_key, decryptedOldGroupKeys);
 				return { _id, key, ...(oldKeys && { oldKeys }) };
 			})
 		);
 
-		return usersWithKeys;
+		return usersWithKeys.filter(key => key !== undefined);
 	}
 
 	// Encrypt text - returns structured object with algorithm
@@ -676,7 +751,7 @@ export default class EncryptionRoom {
 			if (kid !== this.keyID) {
 				const oldRoomKey = this.subscription?.oldRoomKeys?.find((key: any) => key.e2eKeyId === kid);
 				if (oldRoomKey?.E2EKey && this.encryption.privateKey) {
-					const { roomKey, algorithm } = await this.importRoomKey(oldRoomKey.E2EKey, this.encryption.privateKey);
+					const { roomKey, algorithm } = await this.importRoomKey(oldRoomKey.E2EKey, this.encryption.privateKey, kid);
 					return this.doDecrypt(ciphertext, roomKey, iv, algorithm);
 				}
 				return null;

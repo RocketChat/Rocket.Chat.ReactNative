@@ -166,6 +166,20 @@ interface ISettingsPage {
 	total: number;
 }
 
+export async function fetchEncryptionKeySuite(server: string): Promise<unknown> {
+	const id = 'E2E_New_Account_Key_Suite';
+	const { version } = reduxStore.getState().server;
+	const filter = compareServerVersion(version, 'greaterThanOrEqualTo', '7.0.0')
+		? `_id=${id}`
+		: `query=${encodeURIComponent(JSON.stringify({ _id: id }))}`;
+	const response = await fetchForWorkspace(server, `${server}/api/v1/settings.public?${filter}`);
+	const result: { success?: boolean; settings?: { _id: string; value: unknown }[] } = await response.json();
+	if (!response.ok || !result.success || !Array.isArray(result.settings)) {
+		throw new Error('Failed to fetch the E2EE account key suite');
+	}
+	return result.settings.find(setting => setting._id === id)?.value;
+}
+
 export async function getSettings(server: string): Promise<void> {
 	try {
 		const db = database.active;

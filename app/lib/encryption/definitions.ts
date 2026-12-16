@@ -1,6 +1,8 @@
 import { type TAttachmentEncryption } from '~/definitions/IAttachment';
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 
+import { type RoomWrapKey } from './roomKeyWrap';
+
 export type TGetContentResult = {
 	algorithm: 'rc.v1.aes-sha2' | 'rc.v2.aes-sha2';
 	ciphertext: string;
@@ -30,7 +32,7 @@ export interface IDecryptionFileQueue {
 }
 
 export interface IEncryption {
-	privateKey: string | null;
+	privateKey: RoomWrapKey | null;
 	publicKey: string | null;
 	deleteRoomInstance: (rid: string) => void;
 }
