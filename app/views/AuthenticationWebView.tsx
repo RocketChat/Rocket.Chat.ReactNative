@@ -16,6 +16,7 @@ import { type OutsideModalParamList } from '../stacks/types';
 import { type TMethods } from '../lib/methods/helpers/fetch';
 import { fetchForWorkspace } from '../lib/methods/serverBasicAuth';
 import { parseSamlOrCasRedirect } from '../lib/methods/helpers/parseSamlOrCasRedirect';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { compareServerVersion } from '../lib/methods/helpers/compareServerVersion';
 import {
 	casCallbackScript,
@@ -204,6 +205,7 @@ const AuthenticationWebView = ({ route }: AuthenticationWebViewProps) => {
 	return (
 		<>
 			<WebView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				source={{ uri: url }}
 				userAgent={userAgent}
 				// https://github.com/react-native-community/react-native-webview/issues/24#issuecomment-540130141

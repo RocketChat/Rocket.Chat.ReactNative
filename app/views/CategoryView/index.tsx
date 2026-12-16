@@ -8,6 +8,7 @@ import { FLOATING_ACTION_BUTTON_CLEARANCE } from '~/containers/FloatingActionBut
 import RoomItem from '~/containers/RoomItem';
 import { type IRoomItem } from '~/containers/RoomItem/interfaces';
 import SafeAreaView from '~/containers/SafeAreaView';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
 import { MAX_SIDEBAR_WIDTH } from '~/lib/constants/tablet';
 import { IOS_BACK_SWIPE_EDGE_WIDTH } from '~/lib/constants/gestures';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
@@ -78,6 +79,7 @@ const CategoryView = ({ route }: StaticScreenProps<CategoryViewParams>) => {
 
 	return (
 		<SafeAreaView testID='category-view' style={{ backgroundColor: colors.surfaceTint }}>
+			<NativeHeaderSpacer />
 			<SectionPills sections={sections} selectedHeader={header} onSelect={selectSection} />
 			<FlatList
 				data={rooms as IRoomItem[]}
