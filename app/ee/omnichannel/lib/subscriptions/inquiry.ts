@@ -1,6 +1,6 @@
 import log from '~/lib/methods/helpers/log';
 import { store } from '~/lib/store/auxStore';
-import { inquiryQueueAdd, inquiryQueueRemove, inquiryQueueUpdate, inquiryRequest } from '~/ee/omnichannel/actions/inquiry';
+import { inquiryQueueRemove, inquiryQueueUpsert, inquiryRequest } from '~/ee/omnichannel/actions/inquiry';
 import sdk from '~/lib/services/sdk';
 import { type IOmnichannelRoom } from '~/definitions/IRoom';
 import { hasRole } from '~/lib/methods/helpers/hasRole';
@@ -49,16 +49,7 @@ export default function subscribeInquiry() {
 			return;
 		}
 
-		const { queued } = store.getState().inquiry;
-		// check if this sub is on the current queue
-		const idx = queued.findIndex(item => item._id === sub._id);
-		if (idx >= 0) {
-			// if it is on the queue let's update
-			store.dispatch(inquiryQueueUpdate(sub));
-		} else {
-			// if it is not on the queue let's add
-			store.dispatch(inquiryQueueAdd(sub));
-		}
+		store.dispatch(inquiryQueueUpsert(sub));
 	};
 
 	const stop = () => {
