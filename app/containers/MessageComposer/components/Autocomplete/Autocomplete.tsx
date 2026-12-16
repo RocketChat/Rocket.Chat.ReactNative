@@ -1,7 +1,6 @@
 import { type ReactElement } from 'react';
 import { FlatList, type ViewStyle } from 'react-native';
-import Animated, { type AnimatedStyle } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type AnimatedStyle } from 'react-native-reanimated';
 
 import { useAutocompleteParams } from '~/containers/MessageComposer/context';
 import { AutocompleteItem } from './AutocompleteItem';
@@ -11,6 +10,7 @@ import { AutocompletePreview } from './AutocompletePreview';
 import { useComposerRid, useUpdateAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import { useAutocompleteA11yAnnounce } from './useAutocompleteA11yAnnounce';
 import { useStyle } from './styles';
+import { AutocompleteSurface } from './AutocompleteSurface';
 
 export const Autocomplete = ({
 	onPress,
@@ -35,13 +35,6 @@ export const Autocomplete = ({
 		commandParams: params
 	});
 	const [styles, colors] = useStyle();
-	let { left, right } = useSafeAreaInsets();
-	if (left === 0) {
-		left = 8;
-	}
-	if (right === 0) {
-		right = 8;
-	}
 
 	if (items.length === 0 || !type) {
 		return null;
@@ -49,7 +42,7 @@ export const Autocomplete = ({
 
 	if (type !== '/preview') {
 		return (
-			<Animated.View style={[styles.root, { right, left }, style]}>
+			<AutocompleteSurface positionStyle={style}>
 				<FlatList
 					contentContainerStyle={styles.listContentContainer}
 					data={items}
@@ -57,13 +50,13 @@ export const Autocomplete = ({
 					keyboardShouldPersistTaps='always'
 					testID='autocomplete'
 				/>
-			</Animated.View>
+			</AutocompleteSurface>
 		);
 	}
 
 	if (type === '/preview') {
 		return (
-			<Animated.View style={[styles.root, { backgroundColor: colors.surfaceLight, right, left }, style]}>
+			<AutocompleteSurface positionStyle={style} backgroundColor={colors.surfaceLight}>
 				<FlatList
 					contentContainerStyle={styles.listContentContainer}
 					style={styles.list}
@@ -73,7 +66,7 @@ export const Autocomplete = ({
 					keyboardShouldPersistTaps='always'
 					testID='autocomplete'
 				/>
-			</Animated.View>
+			</AutocompleteSurface>
 		);
 	}
 
