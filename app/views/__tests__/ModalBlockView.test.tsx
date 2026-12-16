@@ -10,7 +10,7 @@ import type { ButtonElement, PlainText } from '@rocket.chat/ui-kit';
 import { type IEmitUserInteraction, ModalActions } from '~/containers/UIKit/interfaces';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { mockedStore } from '~/reducers/mockedStore';
-import { triggerBlockAction, triggerSubmitView } from '~/lib/apps/actions';
+import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
 
 jest.mock(
 	'~/containers/KeyboardView',
@@ -296,6 +296,66 @@ describe('ModalBlockView', () => {
 			emitUpdate({ title: 'Title', submit: 'Submit' });
 
 			expect(lastHeader(navigation).headerLeft).toBeUndefined();
+		});
+
+		it('shows the last view when two modal.update events are emitted in one act', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			act(() => {
+				EventEmitter.emit('view-id', updateEvent({ title: 'Title B', close: 'Close B', submit: 'Submit B' }));
+				EventEmitter.emit('view-id', updateEvent({ title: 'Title C', close: 'Close C', submit: 'Submit C' }));
+			});
+			renderLastHeader(navigation);
+
+			expect(lastHeader(navigation).title).toBe('Title C');
+			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Close C');
+			expect(screen.getByTestId('submit-modal-uikit').props.title).toBe('Submit C');
+		});
+
+		it('keeps the header unchanged when only errors are emitted', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+			const callsBefore = navigation.setOptions.mock.calls.length;
+
+			act(() =>
+				EventEmitter.emit('view-id', {
+					type: ModalActions.ERRORS,
+					appId: 'app-id',
+					triggerId: 'trigger-2',
+					viewId: 'view-id',
+					errors: [{ a: 'bad' }]
+				})
+			);
+
+			expect(navigation.setOptions).toHaveBeenCalledTimes(callsBefore);
+		});
+
+		it('submits to the app of the updated view after modal.update', async () => {
+			jest.mocked(triggerSubmitView).mockClear();
+			jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+			const event = updateEvent({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
+			event.appId = 'app-b';
+
+			act(() => EventEmitter.emit('view-id', event));
+			renderLastHeader(navigation);
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(jest.mocked(triggerSubmitView).mock.calls[0][0]).toMatchObject({ viewId: 'view-id', appId: 'app-b' });
+		});
+
+		it('cancels with the updated view after modal.update', async () => {
+			jest.mocked(triggerCancel).mockClear();
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
+			renderLastHeader(navigation);
+			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+
+			expect(jest.mocked(triggerCancel).mock.calls[0][0].view.title).toEqual({ type: 'plain_text', text: 'Title B' });
 		});
 
 		it('shows the last view after two consecutive modal.update events', () => {
