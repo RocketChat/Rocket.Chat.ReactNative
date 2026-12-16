@@ -6,7 +6,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { shallowEqual } from 'react-redux';
 
 import { useTheme } from '~/theme';
-import { BaseButton } from '../Buttons/BaseButton';
+import { BaseButton, sendButtonColors } from '../Buttons/BaseButton';
 import { CustomIcon } from '~/containers/CustomIcon';
 import sharedStyles from '~/views/Styles';
 import { ReviewButton } from './ReviewButton';
@@ -129,7 +129,7 @@ export const RecordAudio = (): ReactElement | null => {
 						testID='message-composer-send'
 						accessibilityLabel='Send_audio_message'
 						icon='send-filled'
-						color={colors.buttonBackgroundPrimaryDefault}
+						{...sendButtonColors(colors, colors.buttonBackgroundPrimaryDefault)}
 					/>
 				</View>
 			</ComposerSurface>

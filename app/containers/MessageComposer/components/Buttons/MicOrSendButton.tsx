@@ -15,8 +15,7 @@ import {
 	useMicOrSend
 } from '~/containers/MessageComposer/context';
 import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploadFile';
-import { BaseButton } from './BaseButton';
-import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
+import { BaseButton, sendButtonColors } from './BaseButton';
 
 export const MicOrSendButton = (): ReactElement | null => {
 	const rid = useComposerRid();
@@ -75,8 +74,7 @@ export const MicOrSendButton = (): ReactElement | null => {
 				testID='message-composer-send'
 				accessibilityLabel='Send_message'
 				icon='send-filled'
-				color={hasLiquidGlass ? colors.fontWhite : colors.strokeHighlight}
-				backgroundColor={hasLiquidGlass ? colors.buttonBackgroundPrimaryDefault : undefined}
+				{...sendButtonColors(colors, colors.strokeHighlight)}
 			/>
 		);
 	}

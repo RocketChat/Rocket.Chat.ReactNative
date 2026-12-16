@@ -4,6 +4,8 @@ import { BorderlessButton } from '~/containers/GestureButtons';
 import I18n from '~/i18n';
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
 import { useMessageComposerApi } from '~/containers/MessageComposer/context';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
+import { type TColors } from '~/theme';
 
 export interface IBaseButton {
 	testID: string;
@@ -21,14 +23,17 @@ export const hitSlop = {
 	left: 10
 };
 
-const ICON_SIZE = 24;
-const FILLED_ICON_SIZE = 18;
-const FILLED_SIZE = 32;
+const BARE_SIZES = { box: 24, icon: 24 };
+const FILLED_SIZES = { box: 32, icon: 18 };
+
+export const sendButtonColors = (colors: TColors, bareColor: string) =>
+	hasLiquidGlass ? { color: colors.fontWhite, backgroundColor: colors.buttonBackgroundPrimaryDefault } : { color: bareColor };
 
 export const BaseButton = ({ accessibilityLabel, icon, color, backgroundColor, testID, onPress }: IBaseButton) => {
 	const { setFocused } = useMessageComposerApi();
 	const { fontScale } = useWindowDimensions();
-	const size = (backgroundColor ? FILLED_SIZE : ICON_SIZE) * fontScale;
+	const sizes = backgroundColor ? FILLED_SIZES : BARE_SIZES;
+	const size = sizes.box * fontScale;
 	const fill = backgroundColor
 		? [styles.button, { width: size, height: size, borderRadius: size / 2, backgroundColor }]
 		: undefined;
@@ -43,7 +48,7 @@ export const BaseButton = ({ accessibilityLabel, icon, color, backgroundColor, t
 				testID={testID}
 				style={fill}
 				onFocus={() => setFocused(true)}>
-				<CustomIcon name={icon} size={backgroundColor ? FILLED_ICON_SIZE : ICON_SIZE} color={color} />
+				<CustomIcon name={icon} size={sizes.icon} color={color} />
 			</View>
 		</BorderlessButton>
 	);
