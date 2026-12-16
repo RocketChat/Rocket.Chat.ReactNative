@@ -9,7 +9,7 @@ const LibraryItem = ({ library }: { library: TOpenSourceLibrary }) => {
 	return (
 		<List.Item
 			title={library.name}
-			subtitle={`${library.version} · ${library.license}`}
+			subtitle={`${library.license} · ${library.version}`}
 			translateTitle={false}
 			translateSubtitle={false}
 			numberOfLines={1}

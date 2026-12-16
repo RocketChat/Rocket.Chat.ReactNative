@@ -21,7 +21,7 @@ describe('OpenSourceLibrariesView', () => {
 
 		expect(screen.getByTestId('open-source-libraries-view-item-redux-saga')).toBeOnTheScreen();
 		expect(screen.queryByTestId('open-source-libraries-view-item-react-redux')).not.toBeOnTheScreen();
-		expect(screen.getByText(`${reduxSaga.version} · ${reduxSaga.license}`)).toBeOnTheScreen();
+		expect(screen.getByText(`${reduxSaga.license} · ${reduxSaga.version}`)).toBeOnTheScreen();
 	});
 
 	it('shows an empty state when nothing matches', () => {

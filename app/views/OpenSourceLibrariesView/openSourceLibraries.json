@@ -1515,7 +1515,7 @@
 		"name": "@react-native/metro-babel-transformer",
 		"version": "0.88.2",
 		"license": "MIT",
-		"url": "https://www.npmjs.com/package/@react-native/metro-babel-transformer"
+		"url": "https://github.com/react/react-native"
 	},
 	{
 		"name": "@react-native/metro-config",
@@ -3459,7 +3459,7 @@
 		"name": "hermes-compiler",
 		"version": "260318099.0.5",
 		"license": "MIT",
-		"url": "https://www.npmjs.com/package/hermes-compiler"
+		"url": "https://github.com/facebook/hermes"
 	},
 	{
 		"name": "hermes-estree",
@@ -5169,7 +5169,7 @@
 		"name": "resolve",
 		"version": "1.22.11, 2.0.0-next.7",
 		"license": "MIT",
-		"url": "https://www.npmjs.com/package/resolve"
+		"url": "https://github.com/browserify/resolve"
 	},
 	{
 		"name": "resolve-from",

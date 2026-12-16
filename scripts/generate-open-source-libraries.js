@@ -8,19 +8,16 @@ const isCheck = process.argv.includes('--check');
 
 const readManifest = packageDirectory => JSON.parse(fs.readFileSync(path.join(packageDirectory, 'package.json'), 'utf8'));
 
+const isInsideRepository = directory => !path.relative(rootDirectory, directory).startsWith('..');
+
 const resolvePackageDirectory = (name, fromDirectory) => {
-	let directory = fromDirectory;
-	while (true) {
+	for (let directory = fromDirectory; isInsideRepository(directory); directory = path.dirname(directory)) {
 		const candidate = path.join(directory, 'node_modules', name);
 		if (fs.existsSync(path.join(candidate, 'package.json'))) {
 			return fs.realpathSync(candidate);
 		}
-		const parentDirectory = path.dirname(directory);
-		if (parentDirectory === directory) {
-			return null;
-		}
-		directory = parentDirectory;
 	}
+	return null;
 };
 
 const licenseOf = manifest => {
@@ -40,7 +37,8 @@ const toHttpsUrl = url => {
 	const normalized = url
 		.replace(/^git\+/, '')
 		.replace(/^git:\/\//, 'https://')
-		.replace(/^git@github\.com:/, 'https://github.com/')
+		.replace(/^(ssh:\/\/)?git@github\.com[:/]/, 'https://github.com/')
+		.replace(/^ssh:\/\/github\.com\//, 'https://github.com/')
 		.replace(/^github:/, 'https://github.com/')
 		.replace(/\.git(#.*)?$/, '');
 	if (/^https?:\/\//.test(normalized)) {
