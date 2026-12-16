@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIsScreenReaderEnabled } from '~/lib/hooks/useIsScreenReaderEnabled';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
@@ -35,6 +36,8 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const floatingComposerHeight = useFloatingComposerHeight();
+	const { bottom: bottomInset } = useSafeAreaInsets();
+	const composerCoveredHeight = floatingComposerHeight ? floatingComposerHeight + bottomInset : 0;
 	const wasScrolledPastLimit = useSharedValue(false);
 	const {
 		ts,
@@ -78,7 +81,7 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				ref={flatListRef}
 				keyExtractor={item => item.id}
 				contentContainerStyle={
-					floatingComposerHeight ? { paddingTop: CONTENT_EDGE_PADDING + floatingComposerHeight } : styles.contentContainer
+					composerCoveredHeight ? { paddingTop: CONTENT_EDGE_PADDING + composerCoveredHeight } : styles.contentContainer
 				}
 				style={styles.list}
 				inverted
@@ -99,7 +102,7 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
 			/>
 			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} />
-			<NavBottomFAB visible={visible} onPress={jumpToBottom} bottomInset={floatingComposerHeight} />
+			<NavBottomFAB visible={visible} onPress={jumpToBottom} bottomInset={composerCoveredHeight} />
 		</View>
 	);
 };
