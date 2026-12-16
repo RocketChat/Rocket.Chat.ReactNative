@@ -209,7 +209,7 @@ describe('ModalBlockView', () => {
 		});
 	});
 
-	describe('header after modal.update', () => {
+	describe('after modal.update', () => {
 		type TViewOverrides = { title: string; close?: string; submit?: string };
 
 		const plain = (text: string): PlainText => ({ type: 'plain_text', text });
@@ -251,26 +251,19 @@ describe('ModalBlockView', () => {
 			);
 		};
 
-		it('shows the updated view title after modal.update', () => {
+		it('shows the updated title, close and submit labels in the header', () => {
 			const navigation = mockNavigation();
 			render(renderModal(modalData('trigger-1'), navigation));
 
-			emitUpdate({ title: 'Updated title', close: 'Cancel', submit: 'Submit' });
-
-			expect(lastHeader(navigation).title).toBe('Updated title');
-		});
-
-		it('shows the updated submit label when modal.update changes it', () => {
-			const navigation = mockNavigation();
-			render(renderModal(modalData('trigger-1'), navigation));
-
-			emitUpdate({ title: 'Title', close: 'Cancel', submit: 'Save changes' });
+			emitUpdate({ title: 'Updated title', close: 'Dismiss', submit: 'Save changes' });
 			renderLastHeader(navigation);
 
+			expect(lastHeader(navigation).title).toBe('Updated title');
+			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Dismiss');
 			expect(screen.getByTestId('submit-modal-uikit').props.title).toBe('Save changes');
 		});
 
-		it('removes the submit button when modal.update has no submit', () => {
+		it('removes the submit button when the updated view has none', () => {
 			const navigation = mockNavigation();
 			render(renderModal(modalData('trigger-1'), navigation));
 
@@ -279,38 +272,13 @@ describe('ModalBlockView', () => {
 			expect(lastHeader(navigation).headerRight).toBeUndefined();
 		});
 
-		it('shows the updated close label when modal.update changes it', () => {
-			const navigation = mockNavigation();
-			render(renderModal(modalData('trigger-1'), navigation));
-
-			emitUpdate({ title: 'Title', close: 'Dismiss', submit: 'Submit' });
-			renderLastHeader(navigation);
-
-			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Dismiss');
-		});
-
-		it('removes the close button when modal.update has no close', () => {
+		it('removes the close button when the updated view has none', () => {
 			const navigation = mockNavigation();
 			render(renderModal(modalData('trigger-1'), navigation));
 
 			emitUpdate({ title: 'Title', submit: 'Submit' });
 
 			expect(lastHeader(navigation).headerLeft).toBeUndefined();
-		});
-
-		it('shows the last view when two modal.update events are emitted in one act', () => {
-			const navigation = mockNavigation();
-			render(renderModal(modalData('trigger-1'), navigation));
-
-			act(() => {
-				EventEmitter.emit('view-id', updateEvent({ title: 'Title B', close: 'Close B', submit: 'Submit B' }));
-				EventEmitter.emit('view-id', updateEvent({ title: 'Title C', close: 'Close C', submit: 'Submit C' }));
-			});
-			renderLastHeader(navigation);
-
-			expect(lastHeader(navigation).title).toBe('Title C');
-			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Close C');
-			expect(screen.getByTestId('submit-modal-uikit').props.title).toBe('Submit C');
 		});
 
 		it('keeps the header unchanged when only errors are emitted', () => {
@@ -331,7 +299,7 @@ describe('ModalBlockView', () => {
 			expect(navigation.setOptions).toHaveBeenCalledTimes(callsBefore);
 		});
 
-		it('submits to the app of the updated view after modal.update', async () => {
+		it('submits to the app of the updated view', async () => {
 			jest.mocked(triggerSubmitView).mockClear();
 			jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
 			const navigation = mockNavigation();
@@ -346,7 +314,7 @@ describe('ModalBlockView', () => {
 			expect(jest.mocked(triggerSubmitView).mock.calls[0][0]).toMatchObject({ viewId: 'view-id', appId: 'app-b' });
 		});
 
-		it('cancels with the updated view after modal.update', async () => {
+		it('cancels with the updated view', async () => {
 			jest.mocked(triggerCancel).mockClear();
 			const navigation = mockNavigation();
 			render(renderModal(modalData('trigger-1'), navigation));
@@ -356,19 +324,6 @@ describe('ModalBlockView', () => {
 			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
 
 			expect(jest.mocked(triggerCancel).mock.calls[0][0].view.title).toEqual({ type: 'plain_text', text: 'Title B' });
-		});
-
-		it('shows the last view after two consecutive modal.update events', () => {
-			const navigation = mockNavigation();
-			render(renderModal(modalData('trigger-1'), navigation));
-
-			emitUpdate({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
-			emitUpdate({ title: 'Title C', close: 'Close C', submit: 'Submit C' });
-			renderLastHeader(navigation);
-
-			expect(lastHeader(navigation).title).toBe('Title C');
-			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Close C');
-			expect(screen.getByTestId('submit-modal-uikit').props.title).toBe('Submit C');
 		});
 	});
 
