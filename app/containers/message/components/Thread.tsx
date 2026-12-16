@@ -9,23 +9,24 @@ import { useMessageItem, useMessageText, useReplies, useThreadBadgeColor, useThr
 import { useIsThreadRoom, useMessageUser, useOnThreadPress, useToggleFollowThread } from '../stores/MessageRoomStore';
 
 const Thread = () => {
+	const isThreadRoom = useIsThreadRoom();
+	const { tcount, tlm, id } = useThreadData();
+	if (!tlm || isThreadRoom || tcount === null) return null;
+	return <ThreadButton tcount={tcount} id={id} />;
+};
+
+const ThreadButton = ({ tcount, id }: Pick<ReturnType<typeof useThreadData>, 'tcount' | 'id'>) => {
 	const { theme, colors } = useTheme();
 	const item = useMessageItem();
-	const isThreadRoom = useIsThreadRoom();
 	const threadBadgeColor = useThreadBadgeColor();
 	const onThreadPress = useOnThreadPress();
 	const toggleFollowThread = useToggleFollowThread();
 	const user = useMessageUser();
 	const replies = useReplies();
-	const { tcount, tlm, id } = useThreadData();
 	const { messageText } = useMessageText();
 
 	const backgroundColor = threadBadgeColor ? colors.badgeBackgroundLevel2 : colors.buttonBackgroundSecondaryDefault;
 	const textColor = threadBadgeColor || theme !== 'light' ? colors.fontWhite : colors.fontPureBlack;
-
-	if (!tlm || isThreadRoom || tcount === null) {
-		return null;
-	}
 
 	return (
 		<View style={styles.buttonContainer}>

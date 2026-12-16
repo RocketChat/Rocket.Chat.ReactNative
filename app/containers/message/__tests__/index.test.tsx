@@ -121,3 +121,52 @@ describe('edit highlight reacts to MessageActionStore', () => {
 		expect(queryByTestId('message-editing-msg-1')).toBeNull();
 	});
 });
+
+it('updates indicators when the same message is pinned, edited and unpinned', () => {
+	let notify: () => void;
+	const message = createMockMessage({
+		experimentalSubscribe: (listener: () => void) => {
+			notify = listener;
+			return jest.fn();
+		}
+	});
+	const { queryByTestId } = renderWithMessageProviders(<MessageContainer item={message} />, { room });
+	const update = (fields: Partial<TAnyMessageModel>) =>
+		act(() => {
+			Object.assign(message, fields);
+			notify();
+		});
+	expect(queryByTestId('Hello World-pinned')).toBeNull();
+	update({ pinned: true });
+	expect(queryByTestId('Hello World-pinned')).toBeTruthy();
+	update({ pinned: false, editedBy: { _id: 'user-1', username: 'testuser' } });
+	expect(queryByTestId('Hello World-pinned')).toBeNull();
+	expect(queryByTestId('Hello World-edited')).toBeTruthy();
+	update({ editedBy: undefined });
+	expect(queryByTestId('Hello World-edited')).toBeNull();
+});
+
+it('switches from plain text to rich content when a message gains a reaction or a thread', () => {
+	let notify: () => void;
+	const message = createMockMessage({
+		md: [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'Hello World' }] }],
+		experimentalSubscribe: (listener: () => void) => {
+			notify = listener;
+			return jest.fn();
+		}
+	});
+	const { getByText, getByTestId, queryByTestId } = renderWithMessageProviders(<MessageContainer item={message} />, { room });
+	expect(getByText('Hello World')).toBeTruthy();
+	expect(queryByTestId('message-add-reaction')).toBeNull();
+	act(() => {
+		Object.assign(message, { reactions: [{ emoji: ':smile:', usernames: ['testuser'] }] });
+		notify();
+	});
+	expect(getByTestId('message-add-reaction')).toBeTruthy();
+	act(() => {
+		Object.assign(message, { reactions: [], tlm: new Date(), tcount: 1 });
+		notify();
+	});
+	expect(queryByTestId('message-add-reaction')).toBeNull();
+	expect(getByTestId('message-thread-button-Hello World')).toBeTruthy();
+});
