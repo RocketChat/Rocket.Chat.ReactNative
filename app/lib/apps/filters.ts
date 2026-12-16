@@ -30,8 +30,8 @@ export const applyCategoryFilter = (button: IAppActionButton, category: TAppActi
 	(button.category ?? 'default') === category;
 
 export interface IAppActionButtonAuth {
-	userRoles: string[];
-	roomRoles: string[];
+	userRoles: ReadonlySet<string>;
+	roomRoles: ReadonlySet<string>;
 	permissions: Map<string, string[]>;
 	roleIdsByName: Map<string, string[]>;
 }
@@ -42,10 +42,10 @@ export const applyAuthFilter = (
 ): boolean => {
 	const { hasAllPermissions, hasOnePermission, hasAllRoles, hasOneRole } = button.when || {};
 
-	const grants = (permission: string): boolean => (permissions.get(permission) ?? []).some(role => userRoles.includes(role));
+	const grants = (permission: string): boolean => (permissions.get(permission) ?? []).some(role => userRoles.has(role));
 	const holds = (role: string): boolean => {
 		const roleIds = roleIdsByName.get(role) ?? [role];
-		return roleIds.some(roleId => userRoles.includes(roleId) || roomRoles.includes(roleId));
+		return roleIds.some(roleId => userRoles.has(roleId) || roomRoles.has(roleId));
 	};
 
 	return (
