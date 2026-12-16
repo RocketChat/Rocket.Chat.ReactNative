@@ -659,6 +659,14 @@ class Encryption {
 		return decryptedFile;
 	};
 
+	fileMatchesChecksum = async (path: string, checksum: string) => {
+		try {
+			return (await calculateFileChecksum(path)) === checksum;
+		} catch {
+			return false;
+		}
+	};
+
 	addFileToDecryptFileQueue: TDecryptFile = (messageId, path, encryption, originalChecksum) =>
 		new Promise((resolve, reject) => {
 			this.decryptionFileQueue.push({

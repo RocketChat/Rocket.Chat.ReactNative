@@ -229,6 +229,22 @@ describe('Encryption.encryptFile', () => {
 	});
 });
 
+describe('Encryption.fileMatchesChecksum', () => {
+	const { calculateFileChecksum } = jest.requireMock('@rocket.chat/mobile-crypto');
+
+	it('is true only when the file checksum matches', async () => {
+		calculateFileChecksum.mockResolvedValue('sha');
+		await expect(encryption.fileMatchesChecksum('file://cache', 'sha')).resolves.toBe(true);
+		await expect(encryption.fileMatchesChecksum('file://cache', 'other')).resolves.toBe(false);
+		expect(calculateFileChecksum).toHaveBeenCalledWith('file://cache');
+	});
+
+	it('is false when the checksum cannot be computed', async () => {
+		calculateFileChecksum.mockRejectedValue(new Error('unreadable'));
+		await expect(encryption.fileMatchesChecksum('file://cache', 'sha')).resolves.toBe(false);
+	});
+});
+
 describe('Encryption.canSendToRoom', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
