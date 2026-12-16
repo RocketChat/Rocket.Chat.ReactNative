@@ -40,6 +40,10 @@ const styles = StyleSheet.create({
 	rightContainer: {
 		paddingLeft: PADDING_HORIZONTAL
 	},
+	rightContainerWithIndicator: {
+		flexDirection: 'row',
+		alignItems: 'center'
+	},
 	disabled: {
 		opacity: 0.3
 	},
@@ -182,7 +186,12 @@ const Content = memo(
 					</View>
 				) : null}
 				{right || showActionIndicator ? (
-					<View style={[styles.rightContainer, rightContainerStyle]}>
+					<View
+						style={[
+							styles.rightContainer,
+							right && showActionIndicator ? styles.rightContainerWithIndicator : null,
+							rightContainerStyle
+						]}>
 						{right ? right() : null}
 						{showActionIndicator ? <Icon name='chevron-right' style={styles.actionIndicator} /> : null}
 					</View>
