@@ -1,24 +1,38 @@
 import { type ReactElement } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { StyleSheet, useWindowDimensions } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
-import { FILLED_SIZES } from '../Buttons/BaseButton';
+import { TOOLBAR_PADDING, toolbarRowHeight } from '~/containers/MessageComposer/constants';
+import { type useToolbarExpansion } from '~/containers/MessageComposer/hooks/useToolbarExpansion';
 
-const VERTICAL_PADDING = 12;
-
-export const Container = ({ children }: { children: (ReactElement | null)[] }): ReactElement => {
+export const Container = ({
+	children,
+	hidden = false,
+	expansion
+}: {
+	children: (ReactElement | null)[];
+	hidden?: boolean;
+	expansion?: ReturnType<typeof useToolbarExpansion>;
+}): ReactElement => {
 	const { fontScale } = useWindowDimensions();
-	const minHeight = hasLiquidGlass ? FILLED_SIZES.box * fontScale + VERTICAL_PADDING * 2 : undefined;
 
 	return (
-		<View
-			style={{
-				flexDirection: 'row',
-				alignItems: 'center',
-				paddingVertical: VERTICAL_PADDING,
-				minHeight
-			}}>
+		<Animated.View
+			pointerEvents={hidden ? 'none' : 'auto'}
+			accessibilityElementsHidden={hidden}
+			importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+			style={[styles.row, expansion ?? [styles.picker, { minHeight: toolbarRowHeight(fontScale) }]]}>
 			{children}
-		</View>
+		</Animated.View>
 	);
 };
+
+const styles = StyleSheet.create({
+	row: {
+		flexDirection: 'row',
+		alignItems: 'center'
+	},
+	picker: {
+		paddingVertical: TOOLBAR_PADDING
+	}
+});

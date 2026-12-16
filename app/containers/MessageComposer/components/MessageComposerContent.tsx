@@ -13,7 +13,6 @@ import { EmojiSearchbar } from './EmojiSearchbar';
 import { Toolbar } from './Toolbar/Toolbar';
 import { Quotes } from './Quotes/Quotes';
 import { ComposerInput } from './ComposerInput';
-import { MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID } from '~/lib/constants/accessibility';
 import { ComposerSurface } from './ComposerSurface';
 
 interface MessageComposerContentProps {
@@ -35,11 +34,7 @@ export const MessageComposerContent = memo<MessageComposerContentProps>(
 		}
 
 		return (
-			<ComposerSurface
-				nativeID={MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID}
-				contentStyle={styles.container}
-				highlightColor={highlightColor}
-				testID='message-composer'>
+			<ComposerSurface contentStyle={styles.container} highlightColor={highlightColor} testID='message-composer'>
 				<View style={styles.input}>
 					<Left />
 					<ComposerInput ref={composerInputComponentRef} inputRef={composerInputRef} />

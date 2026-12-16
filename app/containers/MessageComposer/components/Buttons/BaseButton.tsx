@@ -3,6 +3,7 @@ import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { BorderlessButton } from '~/containers/GestureButtons';
 import I18n from '~/i18n';
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
+import { SEND_CIRCLE_SIZE, TOOLBAR_BUTTON_SIZE } from '~/containers/MessageComposer/constants';
 import { useMessageComposerApi } from '~/containers/MessageComposer/context';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { type TColors } from '~/theme';
@@ -23,8 +24,8 @@ export const hitSlop = {
 	left: 10
 };
 
-const BARE_SIZES = { box: 24, icon: 24 };
-export const FILLED_SIZES = { box: 32, icon: 18 };
+const BARE_SIZES = { box: TOOLBAR_BUTTON_SIZE, icon: TOOLBAR_BUTTON_SIZE };
+const FILLED_SIZES = { box: SEND_CIRCLE_SIZE, icon: 18 };
 
 export const sendButtonColors = (colors: TColors, bareColor: string) =>
 	hasLiquidGlass ? { color: colors.fontWhite, backgroundColor: colors.buttonBackgroundPrimaryDefault } : { color: bareColor };

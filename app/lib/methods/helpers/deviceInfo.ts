@@ -22,4 +22,4 @@ export const isIOS26OrLater = isIOS && parseInt(DeviceInfo.getSystemVersion(), 1
 
 export const hasNativeHeaderBar = isIOS26OrLater;
 
-export const hasLiquidGlass = isLiquidGlassAvailable();
+export const hasLiquidGlass = isIOS && isLiquidGlassAvailable();

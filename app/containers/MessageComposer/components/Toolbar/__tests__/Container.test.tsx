@@ -20,9 +20,9 @@ describe('Toolbar Container', () => {
 		expect(screen.toJSON()).toHaveStyle({ minHeight: 56 });
 	});
 
-	it('sizes the solid toolbar row by its buttons', () => {
+	it('keeps the solid toolbar row as tall as its bare buttons', () => {
 		mockHasLiquidGlass = false;
 		renderRow();
-		expect(screen.toJSON()).not.toHaveStyle({ minHeight: 56 });
+		expect(screen.toJSON()).toHaveStyle({ minHeight: 48 });
 	});
 });

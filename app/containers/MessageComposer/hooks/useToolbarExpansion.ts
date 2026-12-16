@@ -1,0 +1,64 @@
+import { useWindowDimensions } from 'react-native';
+import { useKeyboardContext } from 'react-native-keyboard-controller';
+import {
+	cancelAnimation,
+	ReduceMotion,
+	type SharedValue,
+	withDelay,
+	useAnimatedReaction,
+	useAnimatedStyle,
+	useSharedValue,
+	withTiming
+} from 'react-native-reanimated';
+
+import { useIsScreenReaderEnabled } from '~/lib/hooks/useIsScreenReaderEnabled';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { toolbarRowHeight } from '../constants';
+
+const HARDWARE_KEYBOARD_DELAY = 120;
+
+export const useToolbarExpansion = (focused: boolean, showingPicker: boolean, progress: SharedValue<number>) => {
+	const { fontScale } = useWindowDimensions();
+	const { enabled } = useKeyboardContext();
+	const screenReaderEnabled = useIsScreenReaderEnabled();
+	const hardwareKeyboard = isExternalKeyboardConnected();
+	const expandImmediately = screenReaderEnabled || showingPicker || !enabled || (!isIOS && hardwareKeyboard);
+	const waitForKeyboardMotion = isIOS && hardwareKeyboard;
+	const retainedExpansion = useSharedValue(0);
+	const height = toolbarRowHeight(fontScale);
+
+	useAnimatedReaction(
+		() => {
+			if (!focused) {
+				return null;
+			}
+			return expandImmediately ? 1 : Math.min(1, Math.max(0, progress.get()));
+		},
+		(current, previous) => {
+			if (current === null) {
+				retainedExpansion.set(0);
+			} else if (current === 1) {
+				retainedExpansion.set(current);
+			} else if (waitForKeyboardMotion && current === 0 && previous === null) {
+				retainedExpansion.set(withDelay(HARDWARE_KEYBOARD_DELAY, withTiming(1, { duration: 120 }), ReduceMotion.Never));
+			} else if (waitForKeyboardMotion && current > 0 && previous === 0) {
+				cancelAnimation(retainedExpansion);
+			} else if (current === 0 && previous && retainedExpansion.get() < 1) {
+				retainedExpansion.set(previous);
+				retainedExpansion.set(withTiming(1));
+			}
+		},
+		[expandImmediately, focused, progress, waitForKeyboardMotion]
+	);
+
+	return useAnimatedStyle(() => {
+		const movement = focused ? Math.min(1, progress.get()) : 0;
+		const expansion = Math.max(retainedExpansion.get(), movement);
+		return {
+			height: height * expansion,
+			opacity: expansion,
+			overflow: expansion < 1 ? 'hidden' : 'visible'
+		};
+	});
+};

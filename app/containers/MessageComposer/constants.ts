@@ -1,6 +1,7 @@
 import { type Options } from 'react-native-image-crop-picker';
 
 import { type TMarkdownStyle } from './interfaces';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 
 export const IMAGE_PICKER_CONFIG = {
 	cropping: true,
@@ -21,6 +22,12 @@ export const VIDEO_PICKER_CONFIG: Options = {
 	mediaType: 'video'
 };
 
+export const TOOLBAR_BUTTON_SIZE = 24;
+export const SEND_CIRCLE_SIZE = 32;
+export const TOOLBAR_PADDING = 12;
+
+export const toolbarRowHeight = (fontScale: number) =>
+	(hasLiquidGlass ? SEND_CIRCLE_SIZE : TOOLBAR_BUTTON_SIZE) * fontScale + TOOLBAR_PADDING * 2;
 export const MIN_HEIGHT = 48;
 export const MAX_HEIGHT = 200;
 
