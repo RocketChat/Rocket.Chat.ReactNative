@@ -69,6 +69,7 @@ class Encryption {
 	readyPromise: Deferred;
 	userId: string | null;
 	roomInstances: Record<string, EncryptionRoom>;
+	private readonly roomLifetimes = new Map<string, { active: boolean }>();
 	decryptionFileQueue: IDecryptionFileQueue[];
 	decryptionFileQueueActiveCount: number;
 	keyDistributionInterval: ReturnType<typeof setInterval> | null;
@@ -97,6 +98,7 @@ class Encryption {
 		this.sessionGeneration += 1;
 		this.userId = userId;
 		this.roomInstances = {};
+		this.roomLifetimes.clear();
 
 		// Don't await these promises
 		// so they can run parallelized
@@ -127,6 +129,7 @@ class Encryption {
 		this.privateKey = null;
 		this.publicKey = null;
 		this.roomInstances = {};
+		this.roomLifetimes.clear();
 		if (this.keyDistributionInterval) {
 			clearInterval(this.keyDistributionInterval);
 		}
@@ -146,9 +149,22 @@ class Encryption {
 	};
 
 	stopRoom = (rid: string) => {
-		this.roomInstances[rid]?.stopHistoricalKeyImports();
+		const lifetime = this.roomLifetimes.get(rid);
+		if (lifetime) {
+			lifetime.active = false;
+			this.roomLifetimes.delete(rid);
+		}
 		delete this.roomInstances[rid];
 	};
+
+	getRoomLifetime(rid: string): Readonly<{ active: boolean }> {
+		let lifetime = this.roomLifetimes.get(rid);
+		if (!lifetime) {
+			lifetime = { active: true };
+			this.roomLifetimes.set(rid, lifetime);
+		}
+		return lifetime;
+	}
 
 	// When a new participant join and request a new room encryption key
 	provideRoomKeyToUser = async (keyId: string, rid: string) => {

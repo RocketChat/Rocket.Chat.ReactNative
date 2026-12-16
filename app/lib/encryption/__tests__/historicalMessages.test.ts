@@ -3,7 +3,9 @@ import { aesGcmDecrypt, rsaDecrypt } from '@rocket.chat/mobile-crypto';
 
 import { type IMessage } from '~/definitions/IMessage';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
-import { E2E_MESSAGE_TYPE } from '../../constants/keys';
+import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../../constants/keys';
+import { getMessageById } from '../../database/services/Message';
+import getSingleMessage from '../../methods/getSingleMessage';
 import encryption from '../encryption';
 import EncryptionRoom from '../room';
 import { bufferToB64, bufferToB64URI, bufferToHex } from '../utils';
@@ -13,8 +15,8 @@ jest.mock('@rocket.chat/mobile-crypto', () => ({ aesGcmDecrypt: jest.fn(), rsaDe
 jest.mock('expo-file-system/legacy', () => ({}));
 jest.mock('../../database', () => ({}));
 jest.mock('../../database/services/Subscription', () => ({}));
-jest.mock('../../database/services/Message', () => ({}));
-jest.mock('../../methods/getSingleMessage', () => ({}));
+jest.mock('../../database/services/Message', () => ({ getMessageById: jest.fn() }));
+jest.mock('../../methods/getSingleMessage', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../methods/userPreferences', () => ({}));
 jest.mock('../../services/restApi', () => ({}));
 
@@ -190,3 +192,57 @@ it('drops an outstanding historical key import when losing access to its Room', 
 	expect(await pending).toBe(message);
 	expect(await room.decrypt(message)).toBe(message);
 });
+
+it('cancels historical imports on Room instances removed from the handshake cache', async () => {
+	const room = createRoom();
+	const message = historicalMessage(room, 'first');
+	encryption.deleteRoomInstance(room.roomId);
+	expect((await room.decrypt(message)).msg).toBe('Decrypted first with key 01');
+
+	const completeImport = delayKeyImport();
+	const pending = room.decrypt(message);
+	const replacement = createRoom();
+	encryption.stopRoom(room.roomId);
+	const reopenedRoom = createRoom();
+	completeImport(1);
+
+	expect(await pending).toBe(message);
+	expect(await replacement.decrypt(message)).toBe(message);
+	expect((await reopenedRoom.decrypt(message)).msg).toBe('Decrypted first with key 01');
+});
+
+it.each(['resolves', 'rejects'])(
+	'keeps the Message encrypted when the quote lookup %s after Room access stops',
+	async outcome => {
+		const room = createRoom();
+		const message = historicalMessage(room, 'with-quote');
+		const plaintext = 'See https://open.rocket.chat/channel/general?msg=quoted-message';
+		const quotedMessage: IMessage = {
+			...historicalMessage(room, 'quoted-message'),
+			e2e: E2E_STATUS.DONE,
+			msg: 'Quoted text',
+			u: { _id: 'test-user', username: 'tester' },
+			ts: new Date(0),
+			_updatedAt: new Date(0)
+		};
+		jest.mocked(aesGcmDecrypt).mockResolvedValueOnce(Buffer.from(EJSON.stringify({ text: plaintext })).toString('base64'));
+		jest.mocked(getMessageById).mockResolvedValueOnce(null);
+		let finishLookup!: (error?: Error) => void;
+		const lookupStarted = new Promise<void>(started => {
+			jest.mocked(getSingleMessage).mockImplementationOnce(
+				() =>
+					new Promise((resolve, reject) => {
+						finishLookup = error => (error ? reject(error) : resolve(quotedMessage));
+						started();
+					})
+			);
+		});
+		const pending = room.decrypt(message);
+
+		await lookupStarted;
+		encryption.stopRoom(room.roomId);
+		finishLookup(outcome === 'rejects' ? new Error('Quote lookup failed') : undefined);
+
+		expect(await pending).toBe(message);
+	}
+);

@@ -117,6 +117,7 @@ const createEncryption = (overrides: Partial<IEncryption> = {}): IEncryption => 
 	privateKey: 'private-key',
 	publicKey: 'public-key',
 	sessionGeneration: 0,
+	getRoomLifetime: () => ({ active: true }),
 	deleteRoomInstance: jest.fn(),
 	...overrides
 });

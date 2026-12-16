@@ -83,14 +83,16 @@ export default class EncryptionRoom {
 	subscription: TSubscriptionModel | null;
 	encryption: IEncryption;
 	private historicalKeyImports?: Map<string, IHistoricalKeyImport>;
-	private historicalKeySession: number | null;
+	private readonly sessionGeneration: number;
+	private readonly roomLifetime: ReturnType<IEncryption['getRoomLifetime']>;
 
 	constructor(roomId: string, userId: string, encryption: IEncryption) {
 		this.ready = false;
 		this.roomId = roomId;
 		this.userId = userId;
 		this.encryption = encryption;
-		this.historicalKeySession = encryption.sessionGeneration;
+		this.sessionGeneration = encryption.sessionGeneration;
+		this.roomLifetime = encryption.getRoomLifetime(roomId);
 		this.establishing = false;
 		this.keyID = '';
 		this.algorithm = '';
@@ -675,10 +677,9 @@ export default class EncryptionRoom {
 		return EJSON.parse(bufferToUtf8(b64ToBuffer(decrypted)));
 	};
 
-	stopHistoricalKeyImports = () => {
-		this.historicalKeySession = null;
-		this.historicalKeyImports?.clear();
-	};
+	private isSessionActive() {
+		return this.roomLifetime.active && this.sessionGeneration === this.encryption.sessionGeneration;
+	}
 
 	private getHistoricalKeyImport(kid: string, wrappedKey: string, privateKey: string) {
 		const imports = (this.historicalKeyImports ??= new Map<string, IHistoricalKeyImport>());
@@ -698,8 +699,8 @@ export default class EncryptionRoom {
 	}
 
 	private decryptWithHistoricalKey({ kid, iv, ciphertext }: ReturnType<EncryptionRoom['parse']>) {
-		const { privateKey, sessionGeneration } = this.encryption;
-		if (!privateKey || this.historicalKeySession !== sessionGeneration) {
+		const { privateKey } = this.encryption;
+		if (!privateKey || !this.isSessionActive()) {
 			return Promise.resolve(null);
 		}
 
@@ -713,7 +714,7 @@ export default class EncryptionRoom {
 		const canUseKey = () => {
 			const latestHistoricalKeys = this.subscription?.oldRoomKeys;
 			return (
-				this.historicalKeySession === this.encryption.sessionGeneration &&
+				this.isSessionActive() &&
 				this.encryption.privateKey === privateKey &&
 				this.keyID === currentKeyId &&
 				(latestHistoricalKeys === historicalKeys ||
@@ -757,41 +758,33 @@ export default class EncryptionRoom {
 
 	// Decrypt messages
 	decrypt = async (message: IMessage) => {
-		if (!this.ready) {
+		if (!this.ready || !this.isSessionActive() || message.t !== E2E_MESSAGE_TYPE || message.e2e === E2E_STATUS.DONE) {
 			return message;
 		}
 
+		let decryptedMessage = message;
 		try {
-			const { t, e2e } = message;
-
-			// If message type is e2e and it's encrypted still
-			if (t === E2E_MESSAGE_TYPE && e2e !== E2E_STATUS.DONE) {
-				const content = await this.decryptContent(message.content || message.msg);
-				message = {
-					...message,
-					...content,
-					attachments: content.attachments?.map((att: IAttachment) => ({
-						...att,
-						e2e: 'pending'
-					}))
-				};
-				if (content.text) {
-					message.msg = content.text;
-				}
-
-				const decryptedMessage = {
-					...message,
-					e2e: 'done'
-				};
-
-				const decryptedMessageWithQuote = await this.decryptQuoteAttachment(decryptedMessage as IMessage);
-				return decryptedMessageWithQuote;
+			const content = await this.decryptContent(message.content || message.msg);
+			if (!content || !this.isSessionActive()) {
+				return message;
 			}
-		} catch {
-			// Do nothing
-		}
+			decryptedMessage = {
+				...message,
+				...content,
+				attachments: content.attachments?.map((att: IAttachment) => ({
+					...att,
+					e2e: 'pending'
+				}))
+			};
+			if (content.text) {
+				decryptedMessage.msg = content.text;
+			}
 
-		return message;
+			const messageWithQuote = await this.decryptQuoteAttachment({ ...decryptedMessage, e2e: E2E_STATUS.DONE });
+			return this.isSessionActive() ? messageWithQuote : message;
+		} catch {
+			return this.isSessionActive() ? decryptedMessage : message;
+		}
 	};
 
 	async decryptQuoteAttachment(message: IMessage) {
