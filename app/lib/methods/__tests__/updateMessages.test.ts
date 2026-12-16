@@ -1,14 +1,14 @@
-import updateMessages from './updateMessages';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
-import { makeFakeRecord } from '../database/__tests__/mockedWatermelonDB';
-import { Encryption } from '../encryption';
-import { generateLoadMoreId } from './helpers/generateLoadMoreId';
+import updateMessages from '../updateMessages';
+import { getSubscriptionByRoomId } from '../../database/services/Subscription';
+import { makeFakeRecord } from '../../database/__tests__/mockedWatermelonDB';
+import { Encryption } from '../../encryption';
+import { generateLoadMoreId } from '../helpers/generateLoadMoreId';
 
-jest.mock('../database/services/Subscription', () => ({
+jest.mock('../../database/services/Subscription', () => ({
 	getSubscriptionByRoomId: jest.fn()
 }));
 
-jest.mock('../encryption', () => ({
+jest.mock('../../encryption', () => ({
 	Encryption: {
 		decryptMessages: jest.fn((messages: unknown[]) => Promise.resolve(messages))
 	}
@@ -18,12 +18,12 @@ jest.mock('@nozbe/watermelondb/RawRecord', () => ({
 	sanitizedRaw: (raw: unknown) => raw
 }));
 
-jest.mock('./helpers/buildMessage', () => ({
+jest.mock('../helpers/buildMessage', () => ({
 	__esModule: true,
 	default: (message: unknown) => message
 }));
 
-jest.mock('./helpers/protectedFunction', () => ({
+jest.mock('../helpers/protectedFunction', () => ({
 	__esModule: true,
 	default:
 		(fn: (...args: unknown[]) => unknown) =>
@@ -57,7 +57,7 @@ class FakeCollection {
 const mockDbBatch = jest.fn().mockResolvedValue(undefined);
 let collections: Record<string, FakeCollection>;
 
-jest.mock('../database', () => ({
+jest.mock('../../database', () => ({
 	__esModule: true,
 	default: {
 		active: {
@@ -79,7 +79,6 @@ describe('updateMessages', () => {
 			});
 			return Promise.resolve(undefined);
 		});
-		(getSubscriptionByRoomId as jest.Mock).mockResolvedValue({ id: rid });
 		collections = {
 			messages: new FakeCollection([]),
 			threads: new FakeCollection([]),
@@ -145,15 +144,16 @@ describe('updateMessages', () => {
 			expect(mockDbBatch).not.toHaveBeenCalled();
 		});
 
-		it('falls back to the room id and warns when the room has no subscription', async () => {
-			(getSubscriptionByRoomId as jest.Mock).mockResolvedValue(null);
-			const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+		it('stores an ordinary Message under the Room ID without reading the Subscription or either Thread table', async () => {
+			const threads = jest.spyOn(collections.threads, 'query');
+			const threadMessages = jest.spyOn(collections.thread_messages, 'query');
 
 			await updateMessages({ rid, update: [{ _id: 'm1', rid, msg: 'hi' } as any] });
 
-			expect(consoleLog).toHaveBeenCalledWith('updateMessages: subscription not found');
 			expect(collections.messages.created[0].subscription.id).toBe(rid);
-			consoleLog.mockRestore();
+			expect(getSubscriptionByRoomId).not.toHaveBeenCalled();
+			expect(threads).not.toHaveBeenCalled();
+			expect(threadMessages).not.toHaveBeenCalled();
 		});
 
 		it('decrypts the incoming payload before diffing it', async () => {

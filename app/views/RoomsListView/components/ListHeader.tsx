@@ -4,17 +4,18 @@ import { memo, useContext } from 'react';
 import * as List from '~/containers/List';
 import OmnichannelStatus from '~/ee/omnichannel/containers/OmnichannelHeader';
 import { E2E_BANNER_TYPE } from '~/lib/constants/keys';
-import { themes } from '~/lib/constants/colors';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { events, logEvent } from '~/lib/methods/helpers/log';
+import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
 import { useTheme } from '~/theme';
 import { RoomsSearchContext } from '../contexts/RoomsSearchProvider';
 
 export type TEncryptionBanner = 'REQUEST_PASSWORD' | 'SAVE_PASSWORD';
 
 const ListHeader = () => {
-	const { theme } = useTheme();
+	const { colors } = useTheme();
+	const bannerBackground = hasLiquidGlass ? 'transparent' : colors.strokeHighlight;
 	const { searchEnabled } = useContext(RoomsSearchContext);
 	const encryptionBanner = useAppSelector(state => state.encryption.banner);
 	const isMasterDetail = useMasterDetail();
@@ -40,18 +41,20 @@ const ListHeader = () => {
 		<>
 			{encryptionBanner ? (
 				<>
-					<List.Item
-						title={
-							encryptionBanner === E2E_BANNER_TYPE.REQUEST_PASSWORD ? 'Enter_E2EE_Password' : 'Save_Your_Encryption_Password'
-						}
-						left={() => <List.Icon name='encrypted' color={themes[theme].fontWhite} />}
-						underlayColor={themes[theme].strokeHighlight}
-						backgroundColor={themes[theme].strokeHighlight}
-						color={themes[theme].fontWhite}
-						onPress={goEncryption}
-						testID='listheader-encryption'
-					/>
-					<List.Separator />
+					<GlassSurface shape='banner'>
+						<List.Item
+							title={
+								encryptionBanner === E2E_BANNER_TYPE.REQUEST_PASSWORD ? 'Enter_E2EE_Password' : 'Save_Your_Encryption_Password'
+							}
+							left={() => <List.Icon name='encrypted' color={hasLiquidGlass ? colors.strokeHighlight : colors.fontWhite} />}
+							underlayColor={bannerBackground}
+							backgroundColor={bannerBackground}
+							color={hasLiquidGlass ? colors.fontDefault : colors.fontWhite}
+							onPress={goEncryption}
+							testID='listheader-encryption'
+						/>
+					</GlassSurface>
+					{!hasLiquidGlass ? <List.Separator /> : null}
 				</>
 			) : null}
 			<OmnichannelStatus />

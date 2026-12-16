@@ -24,7 +24,7 @@ import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
 import { isRead } from '~/lib/methods/helpers/isRead';
 import { hasNativeHeaderBar, isIOS, isTablet } from '~/lib/methods/helpers/deviceInfo';
-import { goRoom } from '~/lib/methods/helpers/goRoom';
+import { goRoom, navigateToRoom } from '~/lib/methods/helpers/goRoom';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { getUserSelector } from '~/selectors/login';
 import { type ChatsStackParamList } from '~/stacks/types';
@@ -95,8 +95,12 @@ const RoomsListView = memo(function RoomsListView() {
 		}
 
 		logEvent(events.RL_GO_ROOM);
-		stopSearch();
-		goRoom({ item, isMasterDetail });
+		if (searchEnabled) {
+			stopSearch();
+			goRoom({ item, isMasterDetail });
+			return;
+		}
+		navigateToRoom({ item, isMasterDetail });
 	};
 
 	const onOpenSection = (header: string, title: string) => {

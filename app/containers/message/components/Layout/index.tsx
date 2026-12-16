@@ -1,3 +1,7 @@
+import { PlainMessageBody, getPlainMessageText } from '../Message/PlainMessageBody';
+import { useBroadcast } from '~/containers/message/stores/MessageRoomStore';
+import User from '../User';
+import MessageTime from '../Time';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import BlocksLayout from './BlocksLayout';
 import JitsiLayout from './JitsiLayout';
@@ -12,6 +16,17 @@ export const Layout = ({ isPreview, isHeader }: { isPreview?: boolean; isHeader:
 	const { blocks } = useBlocks();
 	const showTimeLarge = isLargeFontScale && isHeader;
 
+	const plainText = useMessageField(getPlainMessageText);
+	const broadcast = useBroadcast();
+	if (plainText && !isPreview && !broadcast) {
+		return (
+			<>
+				{isHeader ? <User /> : null}
+				{showTimeLarge ? <MessageTime /> : null}
+				<PlainMessageBody text={plainText} />
+			</>
+		);
+	}
 	if (blocks && blocks.length) {
 		return <BlocksLayout showTimeLarge={showTimeLarge} />;
 	}
@@ -24,5 +39,5 @@ export const Layout = ({ isPreview, isHeader }: { isPreview?: boolean; isHeader:
 	if (isPreview) {
 		return <PreviewLayout showTimeLarge={showTimeLarge} />;
 	}
-	return <StandardLayout showTimeLarge={showTimeLarge} />;
+	return <StandardLayout isHeader={isHeader} showTimeLarge={showTimeLarge} />;
 };
