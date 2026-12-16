@@ -78,15 +78,17 @@ describe('ModalBlockView', () => {
 		expect(navigation.replace).toHaveBeenCalledWith('ModalBlockView', { data: reopened });
 	});
 
-	const renderHeader = (navigation: TNavigation, data = modalData('trigger-1')) => {
-		render(renderModal(data, navigation));
-		const { headerLeft, headerRight } = navigation.setOptions.mock.calls[0][0];
+	const renderHeaderActions = ({ headerLeft, headerRight }: { headerLeft?: () => ReactNode; headerRight?: () => ReactNode }) =>
 		render(
 			<>
-				{headerLeft()}
-				{headerRight()}
+				{headerLeft?.()}
+				{headerRight?.()}
 			</>
 		);
+
+	const renderHeader = (navigation: TNavigation, data = modalData('trigger-1')) => {
+		render(renderModal(data, navigation));
+		renderHeaderActions(navigation.setOptions.mock.calls[0][0]);
 	};
 
 	it('submits the initialOption of radio_button and static_select fields untouched by the user', async () => {
@@ -241,22 +243,12 @@ describe('ModalBlockView', () => {
 
 		const lastHeader = (navigation: TNavigation) => navigation.setOptions.mock.calls.at(-1)[0];
 
-		const renderLastHeader = (navigation: TNavigation) => {
-			const { headerLeft, headerRight } = lastHeader(navigation);
-			render(
-				<>
-					{headerLeft?.()}
-					{headerRight?.()}
-				</>
-			);
-		};
-
 		it('shows the updated title, close and submit labels in the header', () => {
 			const navigation = mockNavigation();
 			render(renderModal(modalData('trigger-1'), navigation));
 
 			emitUpdate({ title: 'Updated title', close: 'Dismiss', submit: 'Save changes' });
-			renderLastHeader(navigation);
+			renderHeaderActions(lastHeader(navigation));
 
 			expect(lastHeader(navigation).title).toBe('Updated title');
 			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Dismiss');
@@ -308,7 +300,7 @@ describe('ModalBlockView', () => {
 			event.appId = 'app-b';
 
 			act(() => EventEmitter.emit('view-id', event));
-			renderLastHeader(navigation);
+			renderHeaderActions(lastHeader(navigation));
 			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
 			expect(jest.mocked(triggerSubmitView).mock.calls[0][0]).toMatchObject({ viewId: 'view-id', appId: 'app-b' });
@@ -320,7 +312,7 @@ describe('ModalBlockView', () => {
 			render(renderModal(modalData('trigger-1'), navigation));
 
 			emitUpdate({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
-			renderLastHeader(navigation);
+			renderHeaderActions(lastHeader(navigation));
 			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
 
 			expect(jest.mocked(triggerCancel).mock.calls[0][0].view.title).toEqual({ type: 'plain_text', text: 'Title B' });
