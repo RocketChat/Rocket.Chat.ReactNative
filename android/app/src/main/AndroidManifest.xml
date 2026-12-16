@@ -180,6 +180,12 @@
         <service
             android:name="com.oney.WebRTCModule.MediaProjectionService"
             tools:node="remove" />
+        <service
+            android:name="expo.modules.location.services.LocationTaskService"
+            tools:node="remove" />
+        <service
+            android:name="expo.modules.location.next.locationForegroundService.LocationForegroundService"
+            tools:node="remove" />
     </application>
 
     <queries>

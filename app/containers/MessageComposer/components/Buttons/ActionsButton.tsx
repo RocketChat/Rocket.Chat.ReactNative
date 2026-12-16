@@ -12,6 +12,7 @@ import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploa
 import { useChooseMedia } from '~/containers/MessageComposer/hooks/useChooseMedia';
 import { useComposerRid, useComposerTmid, useComposerType } from '~/containers/MessageComposer/ComposerStore';
 import { useComposerAppActionOptions } from '~/containers/MessageComposer/hooks/useComposerAppActionOptions';
+import { useShareLocation } from '~/containers/MessageComposer/hooks/useShareLocation';
 
 export const ActionsButton = () => {
 	const rid = useComposerRid();
@@ -28,6 +29,7 @@ export const ActionsButton = () => {
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const isMasterDetail = useMasterDetail();
 	const appOptions = useComposerAppActionOptions();
+	const { canShareLocation, shareLocation } = useShareLocation();
 
 	const createDiscussion = async () => {
 		if (!rid) return;
@@ -90,6 +92,19 @@ export const ActionsButton = () => {
 					onPress: () => chooseFile()
 				}
 			);
+		}
+
+		if (canShareLocation) {
+			options.push({
+				title: I18n.t('Location'),
+				icon: 'pin-map',
+				onPress: () => {
+					hideActionSheet();
+					setTimeout(() => {
+						shareLocation();
+					}, 550);
+				}
+			});
 		}
 
 		options.push({
