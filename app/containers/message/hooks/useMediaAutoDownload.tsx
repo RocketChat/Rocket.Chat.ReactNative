@@ -83,10 +83,11 @@ export const useMediaAutoDownload = ({
 	const user = useMessageUser();
 	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, 'to-download');
 	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(null);
-	const [downloadedFrom, setDownloadedFrom] = useState<string | null>(null);
+	const [localFile, setLocalFile] = useState<{ from: string | null; uri: string } | null>(null);
 	const originalUrl = getOriginalURL(file);
-	const localTitleLink = downloadedFrom === originalUrl ? fileOverrides?.title_link : undefined;
-	const currentFile = fileOverrides ? { ...file, ...fileOverrides, title_link: localTitleLink ?? file.title_link } : file;
+	const localTitleLink = localFile && localFile.from === originalUrl ? localFile.uri : undefined;
+	const currentFile =
+		fileOverrides || localTitleLink ? { ...file, ...fileOverrides, title_link: localTitleLink ?? file.title_link } : file;
 	const storedUrl = isLocalFile(file.title_link) ? undefined : file.title_link;
 	const url = formatAttachmentUrl(
 		storedUrl || getFileProperty(currentFile, fileType, 'url'),
@@ -131,8 +132,7 @@ export const useMediaAutoDownload = ({
 	};
 
 	const updateCurrentFile = (uri: string) => {
-		setFileOverrides(prev => ({ ...prev, title_link: uri }));
-		setDownloadedFrom(originalUrl);
+		setLocalFile({ from: originalUrl, uri });
 		dispatchDownloadEvent('download_succeeded');
 	};
 

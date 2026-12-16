@@ -27,8 +27,7 @@ const MessageAudio = ({ file, author, msg }: IMessageAudioProps) => {
 	const user = useMessageUser();
 	const id = useMessageId();
 	const rid = useRid();
-	const { status, onPress, url, currentFile } = useMediaAutoDownload({ file, author });
-	const fileUri = status === 'downloaded' ? (currentFile.title_link ?? url) : url;
+	const { status, onPress, fileUri } = useMediaAutoDownload({ file, author });
 
 	return (
 		<View style={styles.container}>
