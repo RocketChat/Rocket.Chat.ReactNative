@@ -10,6 +10,7 @@ export interface IBaseButton {
 	accessibilityLabel: string;
 	icon: TIconsName;
 	color?: string;
+	backgroundColor?: string;
 	onPress(): void;
 }
 
@@ -20,10 +21,17 @@ export const hitSlop = {
 	left: 10
 };
 
-export const BaseButton = ({ accessibilityLabel, icon, color, testID, onPress }: IBaseButton) => {
+const ICON_SIZE = 24;
+const FILLED_ICON_SIZE = 18;
+const FILLED_SIZE = 32;
+
+export const BaseButton = ({ accessibilityLabel, icon, color, backgroundColor, testID, onPress }: IBaseButton) => {
 	const { setFocused } = useMessageComposerApi();
 	const { fontScale } = useWindowDimensions();
-	const size = 24 * fontScale;
+	const size = (backgroundColor ? FILLED_SIZE : ICON_SIZE) * fontScale;
+	const fill = backgroundColor
+		? [styles.button, { width: size, height: size, borderRadius: size / 2, backgroundColor }]
+		: undefined;
 
 	return (
 		<BorderlessButton style={[styles.button, { width: size, height: size }]} onPress={() => onPress()} hitSlop={hitSlop}>
@@ -33,8 +41,9 @@ export const BaseButton = ({ accessibilityLabel, icon, color, testID, onPress }:
 				accessibilityRole='button'
 				collapsable={false}
 				testID={testID}
+				style={fill}
 				onFocus={() => setFocused(true)}>
-				<CustomIcon name={icon} size={24} color={color} />
+				<CustomIcon name={icon} size={backgroundColor ? FILLED_ICON_SIZE : ICON_SIZE} color={color} />
 			</View>
 		</BorderlessButton>
 	);

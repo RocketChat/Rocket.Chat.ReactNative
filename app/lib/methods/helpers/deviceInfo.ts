@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import DeviceInfo from 'react-native-device-info';
+import { isLiquidGlassAvailable } from 'expo-glass-effect';
 
 export const hasNotch = DeviceInfo.hasNotch();
 export const isIOS = Platform.OS === 'ios';
@@ -20,3 +21,5 @@ export const isTablet = DeviceInfo.isTablet();
 export const isIOS26OrLater = isIOS && parseInt(DeviceInfo.getSystemVersion(), 10) >= 26;
 
 export const hasNativeHeaderBar = isIOS26OrLater;
+
+export const hasLiquidGlass = isLiquidGlassAvailable();

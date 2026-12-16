@@ -19,7 +19,19 @@ import { openAppSettings } from '~/lib/methods/helpers/openAppSettings';
 import { type IShareAttachment } from '~/definitions/IAttachment';
 import { type TMicOrSend } from '../../../interfaces';
 
-jest.mock('~/theme', () => ({ useTheme: () => ({ theme: 'light', colors: { strokeHighlight: '#054' } }) }));
+let mockHasLiquidGlass = false;
+jest.mock('~/lib/methods/helpers/deviceInfo', () =>
+	Object.defineProperties(
+		{ ...jest.requireActual('~/lib/methods/helpers/deviceInfo') },
+		{ hasLiquidGlass: { get: () => mockHasLiquidGlass, configurable: true } }
+	)
+);
+jest.mock('~/theme', () => ({
+	useTheme: () => ({
+		theme: 'light',
+		colors: { strokeHighlight: '#054', buttonBackgroundPrimaryDefault: '#156FF5', fontWhite: '#FFFFFF' }
+	})
+}));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (k: string) => k } }));
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('~/lib/methods/helpers/openAppSettings', () => ({ openAppSettings: jest.fn() }));
@@ -97,6 +109,7 @@ const attachment = {
 const granted = { status: PermissionStatus.GRANTED, granted: true, canAskAgain: true, expires: 'never' } as const;
 
 beforeEach(() => {
+	mockHasLiquidGlass = false;
 	jest.clearAllMocks();
 	sendMessage.mockClear();
 	mockedStore.dispatch(addSettings({ Message_AudioRecorderEnabled: true }));
@@ -115,6 +128,20 @@ test('renders SEND when micOrSend is send', async () => {
 	expect(await screen.findByTestId('message-composer-send')).toBeOnTheScreen();
 	expect(screen.queryByTestId('message-composer-send-audio')).toBeNull();
 	fireEvent.press(screen.getByTestId('message-composer-send'));
+	expect(sendMessage).toHaveBeenCalledTimes(1);
+});
+
+test('renders SEND as a bare icon without Liquid Glass', async () => {
+	renderButton({ micOrSend: 'send' });
+	expect(await screen.findByTestId('message-composer-send')).not.toHaveStyle({ backgroundColor: '#156FF5' });
+});
+
+test('renders SEND on a filled accent circle with Liquid Glass', async () => {
+	mockHasLiquidGlass = true;
+	renderButton({ micOrSend: 'send' });
+	const send = await screen.findByTestId('message-composer-send');
+	expect(send).toHaveStyle({ backgroundColor: '#156FF5' });
+	fireEvent.press(send);
 	expect(sendMessage).toHaveBeenCalledTimes(1);
 });
 

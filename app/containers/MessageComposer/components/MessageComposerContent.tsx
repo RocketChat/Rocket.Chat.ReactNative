@@ -14,6 +14,7 @@ import { Toolbar } from './Toolbar/Toolbar';
 import { Quotes } from './Quotes/Quotes';
 import { ComposerInput } from './ComposerInput';
 import { MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID } from '~/lib/constants/accessibility';
+import { ComposerSurface } from './ComposerSurface';
 
 interface MessageComposerContentProps {
 	recordingAudio: boolean;
@@ -28,16 +29,17 @@ interface MessageComposerContentProps {
 export const MessageComposerContent = memo<MessageComposerContentProps>(
 	({ recordingAudio, action, showEmojiSearchbar, composerInputComponentRef, composerInputRef, children, onLayout }) => {
 		const { colors } = useTheme();
-		const backgroundColor = action === 'edit' ? colors.statusBackgroundWarning2 : colors.surfaceLight;
+		const highlightColor = action === 'edit' ? colors.statusBackgroundWarning2 : undefined;
 
 		if (recordingAudio) {
 			return <RecordAudio />;
 		}
 
 		return (
-			<View
+			<ComposerSurface
 				nativeID={MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID}
-				style={[styles.container, { backgroundColor, borderTopColor: colors.strokeLight }]}
+				contentStyle={styles.container}
+				highlightColor={highlightColor}
 				testID='message-composer'
 				onLayout={onLayout}>
 				<View style={styles.input}>
@@ -50,14 +52,13 @@ export const MessageComposerContent = memo<MessageComposerContentProps>(
 				{showEmojiSearchbar ? <EmojiSearchbar /> : null}
 				<SendThreadToChannel />
 				{children}
-			</View>
+			</ComposerSurface>
 		);
 	}
 );
 
 const styles = StyleSheet.create({
 	container: {
-		borderTopWidth: 1,
 		paddingHorizontal: 16,
 		minHeight: MIN_HEIGHT
 	},

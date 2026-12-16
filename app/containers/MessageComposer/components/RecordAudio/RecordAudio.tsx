@@ -21,6 +21,7 @@ import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploa
 import { Duration } from './Duration';
 import AudioPlayer from '~/containers/AudioPlayer';
 import { CancelButton } from './CancelButton';
+import { ComposerSurface } from '../ComposerSurface';
 import i18n from '~/i18n';
 
 const getRecordingUpload = async (recordingUri: string): Promise<IUpload> => {
@@ -116,7 +117,7 @@ export const RecordAudio = (): ReactElement | null => {
 
 	if (status === 'reviewing') {
 		return (
-			<View style={styles.review}>
+			<ComposerSurface contentStyle={styles.review}>
 				<View style={styles.audioPlayer}>
 					<AudioPlayer fileUri={audioRecorder.uri ?? ''} rid={rid} downloadState='downloaded' />
 				</View>
@@ -131,12 +132,12 @@ export const RecordAudio = (): ReactElement | null => {
 						color={colors.buttonBackgroundPrimaryDefault}
 					/>
 				</View>
-			</View>
+			</ComposerSurface>
 		);
 	}
 
 	return (
-		<View style={styles.recording}>
+		<ComposerSurface contentStyle={styles.recording}>
 			<View style={styles.duration}>
 				<CustomIcon name='mic' size={24} color={colors.fontDanger} />
 				<Duration audioRecorder={audioRecorder} />
@@ -148,7 +149,7 @@ export const RecordAudio = (): ReactElement | null => {
 				</View>
 				<ReviewButton onPress={goReview} />
 			</View>
-		</View>
+		</ComposerSurface>
 	);
 };
 
@@ -156,18 +157,12 @@ function useStyle() {
 	const { colors } = useTheme();
 	const style = {
 		review: {
-			borderTopWidth: 1,
 			paddingHorizontal: 16,
-			paddingBottom: 12,
-			backgroundColor: colors.surfaceLight,
-			borderTopColor: colors.strokeLight
+			paddingBottom: 12
 		},
 		recording: {
-			borderTopWidth: 1,
 			paddingHorizontal: 16,
-			paddingBottom: 8,
-			backgroundColor: colors.surfaceLight,
-			borderTopColor: colors.strokeLight
+			paddingBottom: 8
 		},
 		duration: {
 			flexDirection: 'row',

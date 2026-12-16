@@ -3,7 +3,7 @@ import { AccessibilityInfo, findNodeHandle, type LayoutChangeEvent } from 'react
 import { useBackHandler } from '@react-native-community/hooks';
 import { useIsFocused } from '@react-navigation/native';
 import { Q } from '@nozbe/watermelondb';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { useComposerRid, useComposerSharing, useComposerStoreApi, useComposerTmid } from './ComposerStore';
 import { useMessageActionKind, useMessageActionStoreApi } from '../message/stores/MessageActionStore';
@@ -32,7 +32,7 @@ import { useCloseKeyboardWhenOrientationChanges } from './hooks/useCloseKeyboard
 import { useEmojiKeyboard } from './hooks/useEmojiKeyboard';
 import EmojiPicker from '../EmojiPicker';
 import { MessageComposerContent } from './components/MessageComposerContent';
-import { useTheme } from '~/theme';
+import { KeyboardSpacer } from './components/KeyboardSpacer';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { getUserSelector } from '~/selectors/login';
 import { sendAttachments } from '~/lib/methods/sendFileMessage/sendAttachments';
@@ -67,7 +67,6 @@ export const MessageComposer = ({
 	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments } = useMessageComposerApi();
 	const recordingAudio = useRecordingAudio();
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
-	const { colors } = useTheme();
 	const user = useAppSelector(state => getUserSelector(state));
 	const server = useAppSelector(state => state.server.server);
 	const altTextSupported = useAltTextSupported();
@@ -237,6 +236,8 @@ export const MessageComposer = ({
 		}
 	};
 
+	const showEmojiPicker = showEmojiKeyboard && !showEmojiSearchbar;
+
 	const emojiKeyboardStyle = useAnimatedStyle(() => ({
 		height: keyboardHeight.value
 	}));
@@ -264,9 +265,9 @@ export const MessageComposer = ({
 				onLayout={handleLayout}>
 				{children}
 			</MessageComposerContent>
-			<Animated.View style={[emojiKeyboardStyle, { backgroundColor: colors.surfaceLight }]}>
-				{showEmojiKeyboard && !showEmojiSearchbar ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
-			</Animated.View>
+			<KeyboardSpacer heightStyle={emojiKeyboardStyle} filled={showEmojiPicker}>
+				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
+			</KeyboardSpacer>
 			<Autocomplete
 				onPress={item => composerInputComponentRef.current.onAutocompleteItemSelected(item)}
 				style={autocompleteStyle}
