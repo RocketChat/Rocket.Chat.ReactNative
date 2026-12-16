@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { render, screen } from '@testing-library/react-native';
 
 import { Container } from '../Container';
+import { FONT_SCALE_LIMIT, useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 
 let mockHasLiquidGlass = false;
 jest.mock('~/lib/methods/helpers/deviceInfo', () =>
@@ -24,5 +25,17 @@ describe('Toolbar Container', () => {
 		mockHasLiquidGlass = false;
 		renderRow();
 		expect(screen.toJSON()).toHaveStyle({ minHeight: 48 });
+	});
+
+	it('stops growing the row once the text scale passes the icon scale limit', () => {
+		mockHasLiquidGlass = true;
+		const largestAccessibilityTextScale = 3.1;
+		jest.mocked(useResponsiveLayout).mockReturnValueOnce({
+			...jest.mocked(useResponsiveLayout)(),
+			fontScale: largestAccessibilityTextScale,
+			fontScaleLimited: FONT_SCALE_LIMIT
+		});
+		renderRow();
+		expect(screen.toJSON()).toHaveStyle({ minHeight: 24 * FONT_SCALE_LIMIT + 8 + 24 });
 	});
 });

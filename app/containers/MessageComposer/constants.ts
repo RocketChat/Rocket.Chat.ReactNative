@@ -26,10 +26,10 @@ export const TOOLBAR_BUTTON_SIZE = 24;
 const SEND_CIRCLE_PADDING = 4;
 export const TOOLBAR_PADDING = 12;
 
-export const sendCircleSize = (fontScale: number) => TOOLBAR_BUTTON_SIZE * fontScale + SEND_CIRCLE_PADDING * 2;
+export const sendCircleSize = (iconScale: number) => TOOLBAR_BUTTON_SIZE * iconScale + SEND_CIRCLE_PADDING * 2;
 
-export const toolbarRowHeight = (fontScale: number) =>
-	(hasLiquidGlass ? sendCircleSize(fontScale) : TOOLBAR_BUTTON_SIZE * fontScale) + TOOLBAR_PADDING * 2;
+export const toolbarRowHeight = (iconScale: number) =>
+	(hasLiquidGlass ? sendCircleSize(iconScale) : TOOLBAR_BUTTON_SIZE * iconScale) + TOOLBAR_PADDING * 2;
 export const MIN_HEIGHT = 48;
 export const MAX_HEIGHT = 200;
 

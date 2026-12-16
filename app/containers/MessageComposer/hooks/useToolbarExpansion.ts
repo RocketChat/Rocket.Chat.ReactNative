@@ -1,4 +1,3 @@
-import { useWindowDimensions } from 'react-native';
 import { useKeyboardContext } from 'react-native-keyboard-controller';
 import {
 	cancelAnimation,
@@ -14,19 +13,20 @@ import {
 import { useIsScreenReaderEnabled } from '~/lib/hooks/useIsScreenReaderEnabled';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { toolbarRowHeight } from '../constants';
 
 const HARDWARE_KEYBOARD_DELAY = 120;
 
 export const useToolbarExpansion = (focused: boolean, showingPicker: boolean, progress: SharedValue<number>) => {
-	const { fontScale } = useWindowDimensions();
+	const { fontScaleLimited } = useResponsiveLayout();
 	const { enabled } = useKeyboardContext();
 	const screenReaderEnabled = useIsScreenReaderEnabled();
 	const hardwareKeyboard = isExternalKeyboardConnected();
 	const expandImmediately = screenReaderEnabled || showingPicker || !enabled || (!isIOS && hardwareKeyboard);
 	const waitForKeyboardMotion = isIOS && hardwareKeyboard;
 	const retainedExpansion = useSharedValue(0);
-	const height = toolbarRowHeight(fontScale);
+	const height = toolbarRowHeight(fontScaleLimited);
 
 	useAnimatedReaction(
 		() => {
