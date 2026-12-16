@@ -18,7 +18,6 @@ import { type ILivechatTag } from '~/definitions/ILivechatTag';
 import { type ISpotlight } from '~/definitions/ISpotlight';
 import { TEAM_TYPE } from '~/definitions/ITeam';
 import { type ResultFor } from '~/definitions/rest/helpers';
-import { type TInvite } from '~/reducers/inviteLinks';
 import { type RoomTypes, roomTypeToApiType } from '../methods/roomTypeToApiType';
 import { uploadUserAvatarMultipart } from '../methods/uploadAvatar/uploadAvatar';
 import { compareServerVersion } from '../methods/helpers/compareServerVersion';
@@ -239,10 +238,8 @@ export const removeTeamRoom = ({ roomId, teamId }: { roomId: string; teamId: str
 	// RC 3.13.0
 	sdk.post('teams.removeRoom', { roomId, teamId });
 
-export const leaveTeam = ({ teamId, rooms }: { teamId: string; rooms?: string[] }): Promise<{ success?: boolean }> =>
+export const leaveTeam = ({ teamId, rooms }: { teamId: string; rooms?: string[] }) =>
 	// RC 3.13.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('teams.leave', {
 		teamId,
 		// RC 4.2.0
@@ -262,16 +259,8 @@ export const updateTeamRoom = ({ roomId, isDefault }: { roomId: string; isDefaul
 	// RC 3.13.0
 	sdk.post('teams.updateRoom', { roomId, isDefault });
 
-export const deleteTeam = ({
-	teamId,
-	roomsToRemove
-}: {
-	teamId: string;
-	roomsToRemove?: string[];
-}): Promise<{ success?: boolean }> =>
+export const deleteTeam = ({ teamId, roomsToRemove }: { teamId: string; roomsToRemove?: string[] }) =>
 	// RC 3.13.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('teams.delete', { teamId, roomsToRemove });
 
 export const teamListRoomsOfUser = ({ teamId, userId }: { teamId: string; userId: string }) =>
@@ -1084,32 +1073,16 @@ export const getSupportedLanguagesAutoTranslate = async (): Promise<{ language: 
 export const translateMessage = (messageId: string, targetLanguage: string) =>
 	sdk.post('autotranslate.translateMessage', { messageId, targetLanguage });
 
-export const findOrCreateInvite = ({
-	rid,
-	days,
-	maxUses
-}: {
-	rid: string;
-	days: number;
-	maxUses: number;
-}): Promise<({ success: true } & TInvite) | { success: false }> =>
+export const findOrCreateInvite = ({ rid, days, maxUses }: { rid: string; days: number; maxUses: number }) =>
 	// RC 2.4.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('findOrCreateInvite', { rid, days, maxUses });
 
-export const validateInviteToken = (token: string): Promise<{ valid?: boolean }> =>
+export const validateInviteToken = (token: string) =>
 	// RC 2.4.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('validateInviteToken', { token });
 
-export const inviteToken = (
-	token: string
-): Promise<{ success: boolean; room?: Pick<IServerRoom, 't' | 'name' | 'fname'> & { rid?: string } }> =>
+export const inviteToken = (token: string) =>
 	// RC 2.4.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('useInviteToken', { token });
 
 export const readThreads = (tmid: string) => {
@@ -1145,16 +1118,16 @@ export const addUsersToRoom = (rid: string, t: 'c' | 'p') => {
 	return sdk.methodCallWrapper('addUsersToRoom', { rid, users });
 };
 
-export const emitTyping = (room: string, typing = true, args: { tmid?: string } = {}) => {
+export const emitTyping = (rid: string, typing = true, args: { tmid?: string } = {}) => {
 	const { login, settings, server } = reduxStore.getState();
 	const { UI_Use_Real_Name } = settings;
 	const { version: serverVersion } = server;
 	const { user } = login;
 	const name = UI_Use_Real_Name ? user.name : user.username;
 	if (compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '4.0.0')) {
-		return sdk.methodCall('stream-notify-room', `${room}/user-activity`, name, typing ? ['user-typing'] : [], args);
+		return sdk.methodCall('stream-notify-room', `${rid}/user-activity`, name, typing ? ['user-typing'] : [], args);
 	}
-	return sdk.methodCall('stream-notify-room', `${room}/typing`, name, typing);
+	return sdk.methodCall('stream-notify-room', `${rid}/typing`, name, typing);
 };
 
 export function e2eResetOwnKey(): Promise<{ success?: boolean }> {

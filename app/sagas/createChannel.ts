@@ -3,7 +3,6 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { call } from 'typed-redux-saga';
 
-import { type ITeam } from '../definitions/ITeam';
 import { type RoomType } from '../definitions/IRoom';
 import { appSelector } from '../lib/hooks/useAppSelector';
 import { CREATE_CHANNEL, LOGIN } from '../actions/actionsTypes';
@@ -18,6 +17,48 @@ import { createTeam, createGroupChat, createChannel } from '../lib/services/rest
 import { assignRoomToCategory } from '../lib/methods/assignRoomToCategory';
 import { Encryption } from '../lib/encryption';
 
+type TCreatedRoom = { rid?: string; t?: RoomType; name?: string };
+
+const requestRoom = function* requestRoom(data: ReturnType<typeof createChannelRequest>['data']) {
+	let sub: TCreatedRoom | undefined;
+	if (data.isTeam) {
+		const { type, readOnly, broadcast, encrypted } = data;
+		logEvent(events.CT_CREATE, {
+			type: `${type}`,
+			readOnly: `${readOnly}`,
+			broadcast: `${broadcast}`,
+			encrypted: `${encrypted}`
+		});
+		const result = yield* call(createTeam, data);
+		if (result.success) {
+			const { team } = result;
+			sub = {
+				rid: team.roomId,
+				...team,
+				t: team.type ? 'p' : 'c'
+			};
+		}
+	} else if (data.group) {
+		logEvent(events.SELECTED_USERS_CREATE_GROUP);
+		const result = yield* call(createGroupChat);
+		if (result.success) {
+			sub = Object.assign({ rid: result.room?._id }, result.room);
+		}
+	} else {
+		const { type, readOnly, broadcast, encrypted } = data;
+		logEvent(events.CR_CREATE, {
+			type: type ? 'private' : 'public',
+			readOnly,
+			broadcast,
+			encrypted
+		});
+		const result = yield* call(createChannel, data);
+		const { channel, group } = result ?? {};
+		sub = { rid: channel?._id || group?._id, ...channel, ...group };
+	}
+	return sub;
+};
+
 const handleRequest = function* handleRequest({ data }: ReturnType<typeof createChannelRequest>) {
 	try {
 		const auth = yield* appSelector(state => state.login.isAuthenticated);
@@ -25,57 +66,29 @@ const handleRequest = function* handleRequest({ data }: ReturnType<typeof create
 			yield take(LOGIN.SUCCESS);
 		}
 
-		let sub: { rid?: string; t?: RoomType; name?: string } | undefined;
-		if (data.isTeam) {
-			const { type, readOnly, broadcast, encrypted } = data;
-			logEvent(events.CT_CREATE, {
-				type: `${type}`,
-				readOnly: `${readOnly}`,
-				broadcast: `${broadcast}`,
-				encrypted: `${encrypted}`
-			});
-			const { team } = (yield* call(createTeam, data)) as { team: ITeam };
-			sub = {
-				rid: team?.roomId,
-				...team,
-				t: team.type ? 'p' : 'c'
-			};
-		} else if (data.group) {
-			logEvent(events.SELECTED_USERS_CREATE_GROUP);
-			const result = yield* call(createGroupChat);
-			if (result.success) {
-				sub = Object.assign({ rid: result.room?._id }, result.room);
-			}
-		} else {
-			const { type, readOnly, broadcast, encrypted } = data;
-			logEvent(events.CR_CREATE, {
-				type: type ? 'private' : 'public',
-				readOnly,
-				broadcast,
-				encrypted
-			});
-			const result = yield* call(createChannel, data);
-			const { channel, group } = result ?? {};
-			sub = { rid: channel?._id || group?._id, ...channel, ...group };
+		const sub = yield* requestRoom(data);
+		if (!sub?.rid) {
+			throw new Error('The server did not return the created room');
 		}
+		const room = { ...sub, rid: sub.rid };
 		try {
 			const db = database.active;
 			const subCollection = db.get('subscriptions');
 			yield db.write(async () => {
 				await subCollection.create(s => {
-					s._raw = sanitizedRaw({ id: sub!.rid }, subCollection.schema);
-					Object.assign(s, sub);
+					s._raw = sanitizedRaw({ id: room.rid }, subCollection.schema);
+					Object.assign(s, room);
 				});
 			});
 
 			if (data.encrypted) {
-				Encryption.encryptSubscription(sub!.rid as string);
+				Encryption.encryptSubscription(room.rid);
 			}
 		} catch {
 			// do nothing
 		}
-		yield spawnSaga(assignRoomToCategory, sub!.rid as string, data.category);
-		yield put(createChannelSuccess(sub!));
+		yield spawnSaga(assignRoomToCategory, room.rid, data.category);
+		yield put(createChannelSuccess(room));
 	} catch (err) {
 		logEvent(events[data.group ? 'SELECTED_USERS_CREATE_GROUP_F' : 'CR_CREATE_F']);
 		yield put(createChannelFailure(err, data.isTeam));

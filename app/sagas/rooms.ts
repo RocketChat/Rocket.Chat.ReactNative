@@ -1,8 +1,8 @@
-import { cancel, delay, put, race, take } from 'redux-saga/effects';
+import { cancel, put } from 'redux-saga/effects';
 import { Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
-import { call, fork, take as takeTyped } from 'typed-redux-saga';
+import { call, delay, fork, race, take } from 'typed-redux-saga';
 
 import { type IMessage } from '../definitions/IMessage';
 import { type IThreadResult } from '../definitions/IThread';
@@ -171,11 +171,11 @@ const handleRoomsRequest = function* handleRoomsRequest({ params }: IRoomsReques
 
 const root = function* root() {
 	while (true) {
-		const params = yield* takeTyped<IRoomsRequest>(types.ROOMS.REQUEST);
+		const params = yield* take<IRoomsRequest>(types.ROOMS.REQUEST);
 		const isAuthenticated = yield* appSelector(state => state.login.isAuthenticated);
 		if (isAuthenticated) {
 			const roomsRequestTask = yield* fork(handleRoomsRequest, params);
-			yield race({
+			yield* race({
 				roomsSuccess: take(types.ROOMS.SUCCESS),
 				roomsFailure: take(types.ROOMS.FAILURE),
 				serverReq: take(types.SERVER.SELECT_REQUEST),

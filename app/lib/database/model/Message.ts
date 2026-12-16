@@ -26,7 +26,7 @@ export default class Message extends Model {
 
 	@relation('subscriptions', 'rid') declare subscription: Relation<Subscription>;
 
-	@field('alias') declare alias: string;
+	@field('alias') declare alias: string | null;
 
 	@json('parse_urls', sanitizer, { memo: true }) declare parseUrls: IMessage['parseUrls'];
 

@@ -1,7 +1,7 @@
 import { type TActionInviteLinks } from '../actions/inviteLinks';
 import { INVITE_LINKS } from '../actions/actionsTypes';
 
-export type TInvite = { url: string; expires: string; maxUses: number; uses: number; [x: string]: any };
+export type TInvite = { url: string; expires: string | null; maxUses: number; uses: number; [x: string]: any };
 
 export interface IInviteLinks {
 	token: string;

@@ -34,9 +34,7 @@ const appHasComeBackToForeground = function* appHasComeBackToForeground() {
 		recoverSocket().catch(e => log(e));
 
 		// Check for pending notification when app comes to foreground (Android - notification tap while in background)
-		checkPendingNotification().catch(() => {
-			log('[state.ts] Error checking pending notification:');
-		});
+		checkPendingNotification().catch(e => log(e));
 		return yield* call(setUserPresenceOnline);
 	} catch (e) {
 		log(e);

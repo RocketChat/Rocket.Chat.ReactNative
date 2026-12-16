@@ -22,7 +22,7 @@ import { findOrCreateInvite, validateInviteToken, inviteToken } from '../lib/ser
 const handleRequest = function* handleRequest({ token }: ReturnType<typeof inviteLinksRequest>) {
 	try {
 		const validateResult = yield* call(validateInviteToken, token);
-		if (!validateResult.valid) {
+		if (!validateResult.success || !validateResult.valid) {
 			yield put(inviteLinksFailure());
 			return;
 		}
