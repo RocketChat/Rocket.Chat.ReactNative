@@ -50,7 +50,7 @@ const INITIAL_NUM_TO_RENDER = isTablet ? 20 : 12;
 const RoomsListView = memo(function RoomsListView() {
 	useHeader();
 	useWarmUpMessageBlocks();
-	const { searching, searchEnabled, searchResults, stopSearch } = useContext(RoomsSearchContext);
+	const { searching, searchEnabled, searchResults, stopSearch, listRef } = useContext(RoomsSearchContext);
 	const { colors } = useTheme();
 	const username = useAppSelector(state => getUserSelector(state).username);
 	const requirePasswordChange = useAppSelector(state => getUserSelector(state).requirePasswordChange);
@@ -166,7 +166,7 @@ const RoomsListView = memo(function RoomsListView() {
 		return <ChangePasswordRequired navigation={navigation} />;
 	}
 
-	if (searchEnabled && searchResults.length === 0) {
+	if (searchEnabled && searchResults?.length === 0) {
 		if (searching) {
 			return <ActivityIndicator />;
 		}
@@ -176,6 +176,7 @@ const RoomsListView = memo(function RoomsListView() {
 	return (
 		<>
 			<Animated.FlatList
+				ref={listRef}
 				data={searchEnabled ? searchResults : subscriptions}
 				keyExtractor={item => `${item.rid}-${searchEnabled}`}
 				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
