@@ -26,7 +26,13 @@ import { type SettingsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
 import SidebarSections from '../SidebarView/SidebarSections';
 
-type TLogScreenName = 'SE_GO_LANGUAGE' | 'SE_GO_DEFAULTBROWSER' | 'SE_GO_THEME' | 'SE_GO_PROFILE' | 'SE_GO_SECURITYPRIVACY';
+type TLogScreenName =
+	| 'SE_GO_LANGUAGE'
+	| 'SE_GO_DEFAULTBROWSER'
+	| 'SE_GO_THEME'
+	| 'SE_GO_PROFILE'
+	| 'SE_GO_SECURITYPRIVACY'
+	| 'SE_GO_OPENSOURCELIBRARIES';
 
 const SettingsView = (): ReactElement => {
 	const { colors, theme } = useTheme();
@@ -229,6 +235,14 @@ const SettingsView = (): ReactElement => {
 						testID='settings-view-license'
 						left={() => <List.Icon name='file-document' />}
 						right={() => <NewWindowIcon />}
+					/>
+					<List.Separator />
+					<List.Item
+						title='Open_source_libraries'
+						showActionIndicator
+						onPress={() => navigateToScreen('OpenSourceLibrariesView')}
+						testID='settings-view-open-source-libraries'
+						left={() => <List.Icon name='code-block' />}
 					/>
 					<List.Separator />
 					<List.Item

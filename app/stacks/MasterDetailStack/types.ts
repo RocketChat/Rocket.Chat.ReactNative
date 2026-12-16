@@ -215,6 +215,7 @@ export type ModalStackParamList = {
 	E2EEncryptionSecurityView: undefined;
 	PushTroubleshootView: undefined;
 	LegalView: undefined;
+	OpenSourceLibrariesView: undefined;
 	SupportedVersionsWarning: {
 		showCloseButton?: boolean;
 	};
