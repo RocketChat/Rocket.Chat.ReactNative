@@ -98,6 +98,26 @@ index d8a5396..f6930ef 100644
      }
      return OrderedListSpan.measureExtraWidth(listStyle, factory.context, wideNumbers)
    }
+diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/segments/TableContainerView.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/segments/TableContainerView.kt
+index 3139c3d..67ca8c6 100644
+--- a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/segments/TableContainerView.kt
++++ b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/segments/TableContainerView.kt
+@@ -283,6 +283,7 @@ class TableContainerView(
+         text = data.attributedText
+         textSize = tableStyle.fontSize / resources.displayMetrics.scaledDensity
+         typeface = if (data.isHeader) styleConfig.tableHeaderTypeface else styleConfig.tableTypeface
++        fontFeatureSettings = "'tnum'"
+         setTextColor(if (data.isHeader) tableStyle.headerTextColor else tableStyle.color)
+         gravity =
+           when (data.alignment) {
+@@ -463,6 +464,7 @@ class TableContainerView(
+         TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+           textSize = style.fontSize
+           typeface = config.tableTypeface
++          fontFeatureSettings = "'tnum'"
+         }
+ 
+       val columnWidths = FloatArray(texts.maxOfOrNull { it.size } ?: 0)
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt b/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt
 index 9aea981..23de543 100644
 --- a/node_modules/react-native-enriched-markdown/android/src/main/java/com/swmansion/enriched/markdown/spans/ImageSpan.kt
@@ -2102,6 +2122,54 @@ index 7a49023..17d59e5 100644
  
    ENRMTableIOSItemHit *hit = [[ENRMTableIOSItemHit alloc] init];
    hit.kind = linkURL ? ENRMTableIOSItemKindLink : ENRMTableIOSItemKindImage;
+diff --git a/node_modules/react-native-enriched-markdown/ios/segments/TableContainerView.m b/node_modules/react-native-enriched-markdown/ios/segments/TableContainerView.m
+index 1499704..7d65b16 100644
+--- a/node_modules/react-native-enriched-markdown/ios/segments/TableContainerView.m
++++ b/node_modules/react-native-enriched-markdown/ios/segments/TableContainerView.m
+@@ -1,4 +1,5 @@
+ #import "TableContainerView.h"
++#import <CoreText/CoreText.h>
+ #import "AttributedRenderer.h"
+ #import "ENRMAccessibilityLabels.h"
+ #import "ENRMHorizontalScrollView.h"
+@@ -74,6 +75,29 @@ static StyleConfig *ENRMTableCellConfig(StyleConfig *config, BOOL isHeader)
+   return cellConfig;
+ }
+ 
++static void ENRMTableApplyTabularNumbers(NSMutableAttributedString *attributedText)
++{
++#if !TARGET_OS_OSX
++  NSDictionary *monospacedNumbers = @{
++    (__bridge NSString *)kCTFontFeatureTypeIdentifierKey : @(kNumberSpacingType),
++    (__bridge NSString *)kCTFontFeatureSelectorIdentifierKey : @(kMonospacedNumbersSelector),
++  };
++  [attributedText enumerateAttribute:NSFontAttributeName
++                             inRange:NSMakeRange(0, attributedText.length)
++                             options:0
++                          usingBlock:^(UIFont *font, NSRange range, BOOL *stop) {
++                            if (!font)
++                              return;
++                            UIFontDescriptor *descriptor = [font.fontDescriptor fontDescriptorByAddingAttributes:@{
++                              UIFontDescriptorFeatureSettingsAttribute : @[ monospacedNumbers ]
++                            }];
++                            [attributedText addAttribute:NSFontAttributeName
++                                                   value:[UIFont fontWithDescriptor:descriptor size:font.pointSize]
++                                                   range:range];
++                          }];
++#endif
++}
++
+ static NSMutableAttributedString *ENRMTableRenderCellNode(MarkdownASTNode *cellNode, StyleConfig *cellConfig,
+                                                           NSTextAlignment alignment, BOOL allowFontScaling,
+                                                           CGFloat maxFontSizeMultiplier,
+@@ -90,6 +114,7 @@ static NSMutableAttributedString *ENRMTableRenderCellNode(MarkdownASTNode *cellN
+   [context applyLinkAttributesToString:attributedText];
+   [context applyImageAttributesToString:attributedText];
+ 
++  ENRMTableApplyTabularNumbers(attributedText);
+   ENRMPinLineMetricsToStyledFonts(attributedText, NSMakeRange(0, attributedText.length));
+   ENRMApplyWritingDirectionMode(attributedText, writingDirectionMode, resolvedLayoutDirection);
+ 
 diff --git a/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m b/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m
 index 3ef8cd6..36c178e 100644
 --- a/node_modules/react-native-enriched-markdown/ios/utils/ENRMImageDownloader.m

@@ -1,6 +1,5 @@
 import { Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
-import orderBy from 'lodash/orderBy';
 
 import { setPermissions as setPermissionsAction } from '~/actions/permissions';
 import { type IPermission, type TPermissionModel } from '~/definitions/IPermission';
@@ -10,6 +9,7 @@ import database from '../database';
 import sdk from '../services/sdk';
 import protectedFunction from './helpers/protectedFunction';
 import { compareServerVersion } from './helpers/compareServerVersion';
+import { partitionCatalogUpdates } from './helpers/partitionCatalogUpdates';
 
 export const SUPPORTED_PERMISSIONS = [
 	'add-user-to-any-c-room',
@@ -85,20 +85,13 @@ export async function setPermissions(): Promise<void> {
 }
 
 const getUpdatedSince = (allRecords: TPermissionModel[]) => {
-	try {
-		if (!allRecords.length) {
-			return null;
+	let latest = -Infinity;
+	for (const { _updatedAt } of allRecords) {
+		if (_updatedAt) {
+			latest = Math.max(latest, _updatedAt.getTime());
 		}
-		const ordered = orderBy(
-			allRecords.filter(item => item._updatedAt !== null),
-			['_updatedAt'],
-			['desc']
-		);
-		return new Date(ordered[0]._updatedAt).toISOString();
-	} catch (e) {
-		log(e);
 	}
-	return null;
+	return Number.isFinite(latest) ? new Date(latest).toISOString() : null;
 };
 
 const updatePermissions = async ({
@@ -120,16 +113,16 @@ const updatePermissions = async ({
 
 	// Delete
 	if (remove?.length) {
-		const filteredPermissionsToDelete = allRecords.filter(i1 => remove.find(i2 => i1.id === i2._id));
+		const removedIds = new Set(remove.map(permission => permission._id));
+		const filteredPermissionsToDelete = allRecords.filter(permission => removedIds.has(permission.id));
 		const permissionsToDelete = filteredPermissionsToDelete.map(permission => permission.prepareDestroyPermanently());
 		batch.push(...permissionsToDelete);
 	}
 
 	// Create or update
 	if (update?.length) {
-		const filteredPermissionsToCreate = update.filter(i1 => !allRecords.find(i2 => i1._id === i2.id));
-		const filteredPermissionsToUpdate = allRecords.filter(i1 => update.find(i2 => i1.id === i2._id));
-		const permissionsToCreate = filteredPermissionsToCreate.map(permission =>
+		const { toCreate, toUpdate } = partitionCatalogUpdates(allRecords, update);
+		const permissionsToCreate = toCreate.map(permission =>
 			permissionsCollection.prepareCreate(
 				protectedFunction((p: TPermissionModel) => {
 					p._raw = sanitizedRaw({ id: permission._id }, permissionsCollection.schema);
@@ -137,14 +130,13 @@ const updatePermissions = async ({
 				})
 			)
 		);
-		const permissionsToUpdate = filteredPermissionsToUpdate.map(permission => {
-			const newPermission = update.find(p => p._id === permission.id);
-			return permission.prepareUpdate(
+		const permissionsToUpdate = toUpdate.map(({ record, changes }) =>
+			record.prepareUpdate(
 				protectedFunction((p: TPermissionModel) => {
-					Object.assign(p, newPermission);
+					Object.assign(p, changes);
 				})
-			);
-		});
+			)
+		);
 
 		batch.push(...permissionsToCreate, ...permissionsToUpdate);
 	}
