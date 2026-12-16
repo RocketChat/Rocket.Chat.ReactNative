@@ -334,4 +334,88 @@ describe('useMediaAutoDownload', () => {
 			expect(url).not.toContain('rc_uid');
 		});
 	});
+
+	describe('NATIVE-2000 url and fileUri', () => {
+		const LOCAL = 'file:///documents/server/message/file.png';
+
+		it('AC3: url ignores a stored file:// title_link and falls back to the media url', () => {
+			const { result } = renderMediaHook({ file: { image_url: URL, title_link: LOCAL } });
+			expect(result.current.url).toBe(URL);
+			expect(result.current.url).not.toMatch(/^file:\/\//);
+		});
+
+		it('AC3: a legacy file:// title_link is looked up in the cache by the remote url', async () => {
+			renderMediaHook({ file: { video_url: URL, title_link: LOCAL } });
+			await flushMount();
+			expect(mockGetMediaCache).toHaveBeenCalledWith(expect.objectContaining({ urlToCache: URL }));
+		});
+
+		it('AC3: a legacy file:// title_link downloads from the remote url', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			renderMediaHook({ file: { video_url: URL, title_link: LOCAL } });
+			await waitFor(() => expect(mockDownloadMediaFile).toHaveBeenCalled());
+			expect(mockDownloadMediaFile).toHaveBeenCalledWith(expect.objectContaining({ downloadUrl: URL }));
+		});
+
+		it('P3: fileUri equals url before anything is downloaded', async () => {
+			const { result } = renderMediaHook({ file: { image_url: URL } });
+			await flushMount();
+			expect(result.current.fileUri).toBe(URL);
+		});
+
+		it('AC4: fileUri is the local file after a cache hit while url stays remote', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe('file://cache');
+			expect(result.current.url).toBe(URL);
+		});
+
+		it('AC4: fileUri is the local file after a download', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: URL } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe('file://downloaded');
+			expect(result.current.url).toBe(URL);
+		});
+
+		it('AC4: a base64 image keeps fileUri equal to url', async () => {
+			mockIsImageBase64.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe(result.current.url);
+		});
+
+		it('P3: fileUri falls back to url when the download fails', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockDownloadMediaFile.mockRejectedValue(new Error('boom'));
+			const { result } = renderMediaHook({ file: { image_url: URL } });
+			await waitFor(() => expect(mockDownloadMediaFile).toHaveBeenCalled());
+			await waitFor(() => expect(result.current.status).toBe('to-download'));
+			expect(result.current.fileUri).toBe(result.current.url);
+		});
+
+		it('AC4: an encrypted image downloaded and decrypted exposes the decrypted local file, not the remote ciphertext', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockDownloadMediaFile.mockResolvedValue('file://decrypted');
+			const { result } = renderMediaHook({
+				file: {
+					image_url: URL,
+					e2e: 'pending',
+					encryption: { key: {}, iv: 'iv' } as any
+				}
+			});
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe('file://decrypted');
+			expect(result.current.fileUri).not.toBe(result.current.url);
+			expect(result.current.isEncrypted).toBe(false);
+		});
+
+		it('AC5: currentFile.title_link is the local path after a download', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { video_url: URL, title_link: '/file-upload/x/v.mp4' } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.currentFile.title_link).toBe('file://downloaded');
+		});
+	});
 });

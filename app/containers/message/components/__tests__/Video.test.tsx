@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Image as ExpoImage } from 'expo-image';
 
 import Video from '../Attachments/Video';
@@ -6,6 +6,20 @@ import { type IAttachment } from '~/definitions/IAttachment';
 import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { loadVideoThumbnail } from '~/lib/methods/videoThumbnail';
+import { fileDownload } from '~/lib/methods/helpers/fileDownload';
+import EventEmitter from '~/lib/methods/helpers/events';
+import { LISTENER } from '~/containers/Toast';
+import I18n from '~/i18n';
+import MessageActionTouchable from '../Touchable/MessageActionTouchable';
+
+jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
+	...jest.requireActual('~/lib/methods/helpers/deviceInfo'),
+	isIOS: false
+}));
+
+jest.mock('~/lib/methods/helpers/fileDownload', () => ({
+	fileDownload: jest.fn()
+}));
 
 jest.mock('~/lib/methods/handleMediaDownload', () => ({
 	LOCAL_DOCUMENT_DIRECTORY: 'file:///documents/'
@@ -86,5 +100,25 @@ describe('Video attachment thumbnail', () => {
 
 		expect(mockLoadVideoThumbnail).not.toHaveBeenCalled();
 		expect(UNSAFE_queryByType(ExpoImage)).toBeNull();
+	});
+});
+
+describe('AC1: Android unsupported video save', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	it('AC1: pressing a downloaded .webm saves from the remote url and shows the saved-to-gallery toast', async () => {
+		(fileDownload as jest.Mock).mockResolvedValue(true);
+		const emit = jest.spyOn(EventEmitter, 'emit');
+		const { UNSAFE_getByType } = renderVideo({ file: { video_type: 'video/webm' } });
+
+		await act(async () => {
+			fireEvent.press(UNSAFE_getByType(MessageActionTouchable));
+		});
+
+		expect(fileDownload).toHaveBeenCalledWith(REMOTE_VIDEO, expect.anything());
+		expect(emit).toHaveBeenCalledWith(LISTENER, { message: I18n.t('saved_to_gallery') });
+		expect(emit).not.toHaveBeenCalledWith(LISTENER, { message: I18n.t('error-save-video') });
 	});
 });

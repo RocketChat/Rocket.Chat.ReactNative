@@ -29,7 +29,7 @@ export const Thumb = ({ element, size = 88 }: IThumb) => (
 export const Media = ({ element }: IImage) => {
 	const showAttachment = (attachment: IAttachment) => Navigation.navigate('AttachmentView', { attachment });
 	const imageUrl = element?.imageUrl ?? '';
-	return <ImageContainer file={{ image_url: imageUrl }} showAttachment={showAttachment} />;
+	return <ImageContainer key={imageUrl} file={{ image_url: imageUrl }} showAttachment={showAttachment} />;
 };
 
 const genericImage = ({ element, context }: IImage) => {

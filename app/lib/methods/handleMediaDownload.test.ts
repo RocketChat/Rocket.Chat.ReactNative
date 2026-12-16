@@ -1,4 +1,4 @@
-import { getFilePath, getFilename, matchDownloadUrl, persistMessage } from './handleMediaDownload';
+import { getFilePath, getFilename, persistMessage } from './handleMediaDownload';
 import database from '../database';
 import { getMessageById } from '../database/services/Message';
 import { getThreadById } from '../database/services/Thread';
@@ -47,50 +47,52 @@ describe('getFilePath', () => {
 			})
 		).toContain('/Screen_Recording.mov');
 	});
-});
 
-describe('matchDownloadUrl', () => {
-	it('matches when downloadUrl contains image_url', () => {
-		expect(
-			matchDownloadUrl({ image_url: '/file-upload/abc/photo.jpg' }, 'https://server.com/file-upload/abc/photo.jpg')
-		).toBeTruthy();
+	it('gives urls that differ only in the query their own cache file', () => {
+		const first = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?c=1' });
+		const second = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?c=2' });
+		expect(first).not.toBe(second);
 	});
 
-	it('matches when downloadUrl contains audio_url', () => {
-		expect(
-			matchDownloadUrl({ audio_url: '/file-upload/abc/audio.mp3' }, 'https://server.com/file-upload/abc/audio.mp3')
-		).toBeTruthy();
+	it('keeps the cache file when only the auth params change', () => {
+		const url = 'https://server.com/file-upload/abc/photo.jpg';
+		const withoutAuth = getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: url });
+		const withAuth = getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: `${url}?rc_token=t1&rc_uid=u1` });
+		const withOtherAuth = getFilePath({
+			type: 'image',
+			mimeType: 'image/jpeg',
+			urlToCache: `${url}?rc_uid=u2&rc_token=t2`
+		});
+		expect(withAuth).toBe(withoutAuth);
+		expect(withOtherAuth).toBe(withoutAuth);
+		expect(withoutAuth).toMatch(/\/abc\/photo\.jpg$/);
 	});
 
-	it('matches when downloadUrl contains video_url', () => {
-		expect(
-			matchDownloadUrl({ video_url: '/file-upload/abc/video.mp4' }, 'https://server.com/file-upload/abc/video.mp4')
-		).toBeTruthy();
+	it('ignores the url fragment when hashing the query', () => {
+		expect(getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1#section' })).toBe(
+			getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1' })
+		);
 	});
 
-	it('returns falsy when none of the attachment URLs match', () => {
-		expect(
-			matchDownloadUrl({ audio_url: '/file-upload/abc/other.mp3' }, 'https://server.com/file-upload/xyz/audio.mp3')
-		).toBeFalsy();
+	it('gives the same cache file to a query whether it is form-encoded or raw', () => {
+		const raw = getFilePath({ type: 'audio', urlToCache: 'https://server.com/file-upload/id/a.m4a?x=a b&y=1:2/3&rc_uid=u' });
+		const encoded = getFilePath({
+			type: 'audio',
+			urlToCache: 'https://server.com/file-upload/id/a.m4a?x=a+b&y=1%3A2%2F3&rc_token=t'
+		});
+		expect(encoded).toBe(raw);
 	});
 
-	it('returns falsy when the attachment has no URL fields', () => {
-		expect(matchDownloadUrl({}, 'https://server.com/file-upload/abc/audio.mp3')).toBeFalsy();
+	it('keeps an encoded & inside a value apart from a real separator', () => {
+		const encoded = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?x=a%26b' });
+		const separate = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?x=a&b' });
+		expect(encoded).not.toBe(separate);
 	});
 
-	it('does not match image_url against an unrelated audio download', () => {
-		expect(
-			matchDownloadUrl({ image_url: '/file-upload/abc/photo.jpg' }, 'https://server.com/file-upload/abc/audio.mp3')
-		).toBeFalsy();
-	});
-
-	it('matches an attachment url with a space against the download url', () => {
-		expect(
-			matchDownloadUrl(
-				{ video_url: '/file-upload/abc/Screen Recording.mov' },
-				'https://server.com/file-upload/abc/Screen Recording.mov'
-			)
-		).toBeTruthy();
+	it('keeps the extension last when the query adds a hash', () => {
+		expect(getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1' })).toMatch(
+			/\/chart-[0-9a-f]{12}\.png$/
+		);
 	});
 });
 
@@ -164,9 +166,6 @@ describe('Test the getFilename', () => {
 
 describe('persistMessage', () => {
 	const messageId = 'KXse45i7gGYE8j4Xb';
-	const downloadUrl = 'https://server.com/file-upload/abc/photo.jpg';
-	const uri = 'file:///local/photo.jpg';
-
 	const makeRecord = (debugName: string) =>
 		makeFakeRecord(debugName, { attachments: [{ image_url: '/file-upload/abc/photo.jpg' }] });
 
@@ -196,7 +195,7 @@ describe('persistMessage', () => {
 			]);
 		});
 
-		const persisting = persistMessage(messageId, uri, false, downloadUrl);
+		const persisting = persistMessage(messageId, false);
 
 		// Give an unlocked implementation the chance to prepare now — before the concurrent
 		// writer runs — and hold the records pending until its own batch.
@@ -205,12 +204,51 @@ describe('persistMessage', () => {
 
 		await expect(Promise.all([concurrentWrite, persisting])).resolves.toBeDefined();
 
-		// All three records committed in one batch, with the downloaded file attached.
+		// All three records committed in one batch, without a local path written into title_link.
 		const batched = mockDbBatch.mock.calls.map(call => call.flat()).find(items => items.includes(threadRecord));
 		expect(batched).toEqual([messageRecord, threadRecord, threadMessageRecord]);
 		[messageRecord, threadRecord, threadMessageRecord].forEach(record => {
-			expect(record.attachments[0].title_link).toBe(uri);
+			expect(record.attachments[0].title_link).toBeUndefined();
 			expect(record._preparedState).toBeNull();
+		});
+	});
+
+	describe('attachment fields', () => {
+		const run = async (attachments: any[], encryption: boolean) => {
+			const records = ['messages', 'threads', 'thread_messages'].map(table =>
+				makeFakeRecord(`${table}#${messageId}`, { attachments: attachments.map(a => ({ ...a })) })
+			);
+			(getMessageById as jest.Mock).mockResolvedValue(records[0]);
+			(getThreadById as jest.Mock).mockResolvedValue(records[1]);
+			(getThreadMessageById as jest.Mock).mockResolvedValue(records[2]);
+			await persistMessage(messageId, encryption);
+			return records;
+		};
+
+		it('clears e2e and leaves every title_link untouched on unencrypted downloads', async () => {
+			const records = await run(
+				[
+					{ image_url: '/file-upload/abc/photo.jpg', title_link: '/file-upload/abc/photo.jpg', e2e: 'done' },
+					{ image_url: '/file-upload/other/other.jpg', title_link: '/file-upload/other/other.jpg' }
+				],
+				false
+			);
+			records.forEach(record => {
+				expect(record.attachments[0].e2e).toBeUndefined();
+				expect(record.attachments[0].title_link).toBe('/file-upload/abc/photo.jpg');
+				expect(record.attachments[1].title_link).toBe('/file-upload/other/other.jpg');
+			});
+		});
+
+		it('sets e2e to done and leaves title_link untouched on encrypted downloads', async () => {
+			const records = await run(
+				[{ image_url: '/file-upload/abc/photo.jpg', title_link: '/file-upload/abc/photo.jpg', e2e: 'pending' }],
+				true
+			);
+			records.forEach(record => {
+				expect(record.attachments[0].e2e).toBe('done');
+				expect(record.attachments[0].title_link).toBe('/file-upload/abc/photo.jpg');
+			});
 		});
 	});
 
@@ -219,7 +257,7 @@ describe('persistMessage', () => {
 		(getThreadById as jest.Mock).mockResolvedValue(null);
 		(getThreadMessageById as jest.Mock).mockResolvedValue(null);
 
-		await persistMessage(messageId, uri, false, downloadUrl);
+		await persistMessage(messageId, false);
 
 		expect(mockDbBatch).not.toHaveBeenCalled();
 	});
