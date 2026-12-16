@@ -6,7 +6,8 @@ import { type IKeyboardState, useKeyboardState } from 'react-native-keyboard-con
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ModalBlockView from '../ModalBlockView';
-import { ModalActions } from '~/containers/UIKit/interfaces';
+import type { ButtonElement, PlainText } from '@rocket.chat/ui-kit';
+import { type IEmitUserInteraction, ModalActions } from '~/containers/UIKit/interfaces';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { mockedStore } from '~/reducers/mockedStore';
 import { triggerBlockAction, triggerSubmitView } from '~/lib/apps/actions';
@@ -29,7 +30,8 @@ jest.mock('~/containers/Header/components/HeaderButton', () => {
 	const ReactActual = jest.requireActual('react');
 	return {
 		Container: ({ children }: { children: ReactNode }) => children,
-		Item: ({ onPress, testID }: { onPress: () => void; testID: string }) => ReactActual.createElement('Item', { onPress, testID })
+		Item: ({ onPress, testID, title }: { onPress: () => void; testID: string; title?: string }) =>
+			ReactActual.createElement('Item', { onPress, testID, title })
 	};
 });
 jest.mock('~/lib/apps/actions', () => ({
@@ -45,8 +47,8 @@ const modalData = (triggerId: string, blocks: object[] = []) => ({
 	view: {
 		id: 'view-id',
 		title: { type: 'plain_text', text: 'Title' },
-		close: { type: 'plain_text', text: 'Cancel' },
-		submit: { type: 'plain_text', text: 'Submit' },
+		close: { type: 'button', text: { type: 'plain_text', text: 'Cancel' } },
+		submit: { type: 'button', text: { type: 'plain_text', text: 'Submit' } },
 		blocks
 	}
 });
@@ -204,6 +206,109 @@ describe('ModalBlockView', () => {
 			await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('header after modal.update', () => {
+		type TViewOverrides = { title: string; close?: string; submit?: string };
+
+		const plain = (text: string): PlainText => ({ type: 'plain_text', text });
+		const button = (text: string): ButtonElement => ({
+			type: 'button',
+			text: plain(text),
+			appId: 'app-id',
+			blockId: 'header',
+			actionId: text
+		});
+
+		const updateEvent = ({ title, close, submit }: TViewOverrides) =>
+			({
+				type: ModalActions.UPDATE,
+				appId: 'app-id',
+				viewId: 'view-id',
+				triggerId: 'trigger-1',
+				view: {
+					id: 'view-id',
+					appId: 'app-id',
+					title: plain(title),
+					...(close === undefined ? {} : { close: button(close) }),
+					...(submit === undefined ? {} : { submit: button(submit) }),
+					blocks: []
+				}
+			}) as IEmitUserInteraction;
+
+		const emitUpdate = (overrides: TViewOverrides) => act(() => EventEmitter.emit('view-id', updateEvent(overrides)));
+
+		const lastHeader = (navigation: TNavigation) => navigation.setOptions.mock.calls.at(-1)[0];
+
+		const renderLastHeader = (navigation: TNavigation) => {
+			const { headerLeft, headerRight } = lastHeader(navigation);
+			render(
+				<>
+					{headerLeft?.()}
+					{headerRight?.()}
+				</>
+			);
+		};
+
+		it('shows the updated view title after modal.update', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Updated title', close: 'Cancel', submit: 'Submit' });
+
+			expect(lastHeader(navigation).title).toBe('Updated title');
+		});
+
+		it('shows the updated submit label when modal.update changes it', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Title', close: 'Cancel', submit: 'Save changes' });
+			renderLastHeader(navigation);
+
+			expect(screen.getByTestId('submit-modal-uikit').props.title).toBe('Save changes');
+		});
+
+		it('removes the submit button when modal.update has no submit', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Title', close: 'Cancel' });
+
+			expect(lastHeader(navigation).headerRight).toBeUndefined();
+		});
+
+		it('shows the updated close label when modal.update changes it', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Title', close: 'Dismiss', submit: 'Submit' });
+			renderLastHeader(navigation);
+
+			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Dismiss');
+		});
+
+		it('removes the close button when modal.update has no close', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Title', submit: 'Submit' });
+
+			expect(lastHeader(navigation).headerLeft).toBeUndefined();
+		});
+
+		it('shows the last view after two consecutive modal.update events', () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1'), navigation));
+
+			emitUpdate({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
+			emitUpdate({ title: 'Title C', close: 'Close C', submit: 'Submit C' });
+			renderLastHeader(navigation);
+
+			expect(lastHeader(navigation).title).toBe('Title C');
+			expect(screen.getByTestId('close-modal-uikit').props.title).toBe('Close C');
+			expect(screen.getByTestId('submit-modal-uikit').props.title).toBe('Submit C');
 		});
 	});
 
