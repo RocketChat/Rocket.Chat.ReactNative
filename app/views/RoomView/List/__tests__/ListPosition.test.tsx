@@ -6,7 +6,10 @@ import { RoomTopInsetContext } from '../../stores/RoomTopInsetContext';
 import List from '../components/List';
 
 jest.mock('@legendapp/list/reanimated', () => ({ AnimatedLegendList: require('react-native').View }));
-jest.mock('~/containers/MessageComposer/ComposerStore', () => ({ useIsAutocompleteVisible: () => false }));
+jest.mock('~/containers/MessageComposer/ComposerStore', () => ({
+	useIsAutocompleteVisible: () => false,
+	useFloatingComposerHeight: () => 0
+}));
 jest.mock('~/containers/Separator/FloatingDateSeparator', () => () => null);
 jest.mock('../components/NavBottomFAB', () => () => null);
 
