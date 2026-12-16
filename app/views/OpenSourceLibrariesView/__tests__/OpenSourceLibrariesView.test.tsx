@@ -13,39 +13,43 @@ jest.mock('~/lib/methods/helpers/openLink', () => jest.fn());
 
 const reduxSaga = openSourceLibraries.find(library => library.name === 'redux-saga')!;
 
+const search = (text: string) => fireEvent.changeText(screen.getByPlaceholderText('Search'), text);
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const libraryLink = (name: string) => screen.queryByRole('link', { name: new RegExp(`^${escapeRegExp(name)} `) });
+
 describe('OpenSourceLibrariesView', () => {
 	it('narrows the list to libraries matching the search', () => {
 		render(<OpenSourceLibrariesView />);
 
-		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), 'redux-saga');
+		search('redux-saga');
 
-		expect(screen.getByTestId('open-source-libraries-view-item-redux-saga')).toBeOnTheScreen();
-		expect(screen.queryByTestId('open-source-libraries-view-item-react-redux')).not.toBeOnTheScreen();
+		expect(libraryLink('redux-saga')).toBeOnTheScreen();
+		expect(libraryLink('react-redux')).not.toBeOnTheScreen();
 		expect(screen.getByText(`${reduxSaga.license} · ${reduxSaga.version}`)).toBeOnTheScreen();
 	});
 
 	it('ignores surrounding spaces in the search', () => {
 		render(<OpenSourceLibrariesView />);
 
-		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), '  redux-saga  ');
+		search('  redux-saga  ');
 
-		expect(screen.getByTestId('open-source-libraries-view-item-redux-saga')).toBeOnTheScreen();
+		expect(libraryLink('redux-saga')).toBeOnTheScreen();
 	});
 
 	it('matches libraries by license', () => {
 		const blueOakLibrary = openSourceLibraries.find(library => library.license === 'BlueOak-1.0.0')!;
 		render(<OpenSourceLibrariesView />);
 
-		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), 'blueoak');
+		search('blueoak');
 
-		expect(screen.getByTestId(`open-source-libraries-view-item-${blueOakLibrary.name}`)).toBeOnTheScreen();
-		expect(screen.queryByTestId('open-source-libraries-view-item-redux-saga')).not.toBeOnTheScreen();
+		expect(libraryLink(blueOakLibrary.name)).toBeOnTheScreen();
+		expect(libraryLink('redux-saga')).not.toBeOnTheScreen();
 	});
 
 	it('shows an empty state when nothing matches', () => {
 		render(<OpenSourceLibrariesView />);
 
-		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), 'no-library-has-this-name');
+		search('no-library-has-this-name');
 
 		expect(screen.getByText('No results found')).toBeOnTheScreen();
 	});
@@ -53,8 +57,8 @@ describe('OpenSourceLibrariesView', () => {
 	it('opens the library project page on press', () => {
 		render(<OpenSourceLibrariesView />);
 
-		fireEvent.changeText(screen.getByTestId('open-source-libraries-view-search'), 'redux-saga');
-		fireEvent.press(screen.getByTestId('open-source-libraries-view-item-redux-saga'));
+		search('redux-saga');
+		fireEvent.press(libraryLink('redux-saga')!);
 
 		expect(openLink).toHaveBeenCalledWith(reduxSaga.url, expect.any(String));
 	});

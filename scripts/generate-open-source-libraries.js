@@ -39,13 +39,14 @@ const licenseOf = manifest => {
 const toHttpsUrl = url => {
 	const normalized = url
 		.replace(/^git\+/, '')
+		.replace(/^(git|ssh):\/\/(git@)?github\.com:/, 'https://github.com/')
 		.replace(/^git:\/\//, 'https://')
 		.replace(/^(ssh:\/\/)?git@github\.com[:/]/, 'https://github.com/')
 		.replace(/^ssh:\/\/github\.com\//, 'https://github.com/')
 		.replace(/^github:/, 'https://github.com/')
 		.replace(/\.git(#.*)?$/, '');
 	if (/^https?:\/\//.test(normalized)) {
-		return normalized;
+		return URL.canParse(normalized) ? normalized : null;
 	}
 	if (/^[\w.-]+\/[\w.-]+$/.test(normalized)) {
 		return `https://github.com/${normalized}`;
