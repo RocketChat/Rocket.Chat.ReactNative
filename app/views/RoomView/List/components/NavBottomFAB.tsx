@@ -2,6 +2,7 @@ import { type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CustomIcon } from '~/containers/CustomIcon';
+import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
 import { useTheme } from '~/theme';
 import Touch from '~/containers/Touch';
 import { EDGE_DISTANCE } from '../constants';
@@ -20,7 +21,6 @@ const styles = StyleSheet.create({
 		width: 50,
 		height: 50,
 		borderRadius: 25,
-		borderWidth: 1,
 		alignItems: 'center',
 		justifyContent: 'center'
 	}
@@ -35,16 +35,19 @@ const NavBottomFAB = ({ visible, onPress }: { visible: boolean; onPress: () => v
 
 	return (
 		<View style={styles.container}>
-			<Touch
-				accessible
-				accessibilityLabel={i18n.t('Jump_to_last_message')}
-				onPress={() => onPress()}
-				style={[styles.button, { backgroundColor: colors.surfaceRoom }]}
-				testID='nav-jump-to-bottom'>
-				<View style={[styles.content, { borderColor: colors.strokeLight }]}>
-					<CustomIcon name='chevron-down' size={36} />
-				</View>
-			</Touch>
+			<GlassSurface shape='button'>
+				<Touch
+					underlayColor={hasLiquidGlass ? 'transparent' : undefined}
+					accessible
+					accessibilityLabel={i18n.t('Jump_to_last_message')}
+					onPress={onPress}
+					style={[styles.button, !hasLiquidGlass && { backgroundColor: colors.surfaceRoom }]}
+					testID='nav-jump-to-bottom'>
+					<View style={[styles.content, !hasLiquidGlass && { borderWidth: 1, borderColor: colors.strokeLight }]}>
+						<CustomIcon name='chevron-down' size={36} />
+					</View>
+				</Touch>
+			</GlassSurface>
 		</View>
 	);
 };

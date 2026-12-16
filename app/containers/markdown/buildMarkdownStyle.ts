@@ -74,7 +74,6 @@ export const buildMarkdownStyle = (colors: TColors, isBigEmojiOnly: boolean, fon
 	},
 	table: {
 		...bodyTextStyle(colors),
-		headerFontFamily: 'Inter',
 		headerTextColor: colors.fontTitlesLabels,
 		headerBackgroundColor: colors.surfaceNeutral,
 		rowEvenBackgroundColor: colors.surfaceLight,

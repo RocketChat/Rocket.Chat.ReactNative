@@ -31,6 +31,7 @@ import handleSubmitEvent from './utils/handleSubmitEvent';
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import SelectedUsers from '~/containers/SelectedUsers';
 import { type ISelectedUser } from '~/reducers/selectedUsers';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const CreateDiscussionView = ({ route, navigation }: ICreateChannelViewProps) => {
 	const schema = yup.object().shape({
@@ -145,7 +146,7 @@ const CreateDiscussionView = ({ route, navigation }: ICreateChannelViewProps) =>
 	return (
 		<KeyboardView style={styles.container} backgroundColor={colors.surfaceTint}>
 			<SafeAreaView testID='create-discussion-view' style={{ backgroundColor: colors.surfaceTint }}>
-				<ScrollView {...scrollPersistTaps}>
+				<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps}>
 					<Text style={[styles.description, { color: colors.fontDefault }]}>{I18n.t('Discussion_Desc')}</Text>
 					<View style={styles.form}>
 						<SelectChannel

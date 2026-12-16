@@ -7,16 +7,16 @@ import { BUTTON_HIT_SLOP } from '../utils';
 import I18n from '~/i18n';
 import { useTheme } from '~/theme';
 import { useIsOwnMessage, useMessageItem } from '../stores/MessageStore';
-import { useBroadcast, useReplyBroadcast } from '../stores/MessageRoomStore';
+import { useReplyBroadcast } from '../stores/MessageRoomStore';
 
 const Broadcast = () => {
 	const item = useMessageItem();
 	const replyBroadcast = useReplyBroadcast();
-	const broadcast = useBroadcast();
+
 	const { colors } = useTheme();
 	const isOwn = useIsOwnMessage();
 
-	if (broadcast && !isOwn) {
+	if (!isOwn) {
 		return (
 			<View style={styles.buttonContainer}>
 				<MessageActionTouchable

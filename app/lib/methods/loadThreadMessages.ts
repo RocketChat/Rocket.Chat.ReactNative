@@ -15,6 +15,7 @@ import { tsToMs } from '../dayjs';
 import { getSingleMessage, getThreadMessages } from '../services/restApi';
 import { store as reduxStore } from '../store/auxStore';
 import { compareServerVersion } from './helpers/compareServerVersion';
+import planMessageWrites from './helpers/planMessageWrites';
 
 interface IThreadLocation {
 	tmid: string;
@@ -125,14 +126,13 @@ async function saveThreadMessages({
 	const db = database.active;
 	const threadMessagesCollection = db.get('thread_messages');
 	const allThreadMessagesRecords = await threadMessagesCollection.query(Q.where('id', Q.oneOf(data.map(m => m._id)))).fetch();
-	const filterThreadMessagesToCreate = data.filter(
-		(i1: TThreadMessageModel) => !allThreadMessagesRecords.find(i2 => i1._id === i2.id)
-	);
-	const filterThreadMessagesToUpdate = allThreadMessagesRecords.filter(i1 =>
-		data.find((i2: TThreadMessageModel) => i1.id === i2._id && tsToMs(i1._updatedAt) < tsToMs(i2._updatedAt))
+	const writes = planMessageWrites(
+		data,
+		allThreadMessagesRecords,
+		(record, message) => tsToMs(record._updatedAt) < tsToMs(message._updatedAt)
 	);
 
-	const threadMessagesToCreate = filterThreadMessagesToCreate.map((threadMessage: TThreadMessageModel) =>
+	const threadMessagesToCreate = writes.create.map(threadMessage =>
 		threadMessagesCollection.prepareCreate(
 			protectedFunction((tm: TThreadMessageModel) => {
 				tm._raw = sanitizedRaw({ id: threadMessage._id }, threadMessagesCollection.schema);
@@ -148,8 +148,7 @@ async function saveThreadMessages({
 		)
 	);
 
-	const threadMessagesToUpdate = filterThreadMessagesToUpdate.map(threadMessage => {
-		const newThreadMessage = data.find((t: TThreadMessageModel) => t._id === threadMessage.id);
+	const threadMessagesToUpdate = writes.update.map(({ record: threadMessage, message: newThreadMessage }) => {
 		return threadMessage.prepareUpdate(
 			protectedFunction((tm: TThreadMessageModel) => {
 				const { attachments } = tm;

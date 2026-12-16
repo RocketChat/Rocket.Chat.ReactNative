@@ -10,7 +10,8 @@ export default async function findSubscriptionsRooms(subscriptions: IServerSubsc
 		const db = database.active;
 		const subCollection = db.get('subscriptions');
 
-		const roomIds = rooms.filter(r => !subscriptions.find(s => s.rid === r._id)).map(r => r._id);
+		const subscribedRoomIds = new Set(subscriptions.map(subscription => subscription.rid));
+		const roomIds = rooms.map(room => room._id).filter(id => !subscribedRoomIds.has(id));
 		const existingSubs = await subCollection.query(Q.where('rid', Q.oneOf(roomIds))).fetch();
 		const mappedExistingSubs = existingSubs.map(s => ({
 			_id: s._id,

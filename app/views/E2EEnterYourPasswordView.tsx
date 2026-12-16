@@ -22,6 +22,8 @@ import { showToast } from '../lib/methods/helpers/showToast';
 import { showErrorAlert } from '../lib/methods/helpers/info';
 import { useDebounce } from '../lib/methods/helpers/debounce';
 import { Separator } from '../containers/List';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	info: {
@@ -124,10 +126,13 @@ const E2EEnterYourPasswordView = ({ navigation }: IE2EEnterYourPasswordView): Re
 	return (
 		<KeyboardView>
 			<ScrollView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				{...scrollPersistTaps}
 				style={sharedStyles.container}
 				contentContainerStyle={{ ...sharedStyles.containerScrollView }}>
-				<SafeAreaView style={{ ...styles.content, backgroundColor: colors.surfaceRoom }} testID='e2e-enter-your-password-view'>
+				<SafeAreaView
+					style={{ ...styles.content, backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }}
+					testID='e2e-enter-your-password-view'>
 					<Text style={[styles.info, { color: colors.fontDefault }]}>{I18n.t('Enter_E2EE_Password_description')}</Text>
 
 					<ControlledFormTextInput
