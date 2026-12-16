@@ -30,6 +30,9 @@ export default StyleSheet.create({
 		...sharedStyles.textSemibold,
 		fontSize: 16
 	},
+	thumbs: {
+		backgroundColor: 'transparent'
+	},
 	thumbsContent: {
 		paddingHorizontal: 8,
 		paddingTop: 8

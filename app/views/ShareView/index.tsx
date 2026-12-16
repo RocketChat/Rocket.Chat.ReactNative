@@ -412,7 +412,7 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 								theme={theme}
 							/>
 							<MessageComposerContainer ref={this.messageComposerRef}>
-								<Thumbs attachments={attachments} onPress={this.selectFile} onRemove={this.removeFile} />
+								<Thumbs attachments={attachments} onPress={this.selectFile} onRemove={this.removeFile} style={styles.thumbs} />
 							</MessageComposerContainer>
 						</View>
 					</ComposerProvider>
