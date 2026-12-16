@@ -22,7 +22,11 @@ export const Container = ({
 			pointerEvents={hidden ? 'none' : 'auto'}
 			accessibilityElementsHidden={hidden}
 			importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
-			style={[styles.row, expansion ?? [styles.picker, { minHeight: toolbarRowHeight(fontScaleLimited) }]]}>
+			style={[
+				styles.row,
+				expansion ?? [styles.picker, { minHeight: toolbarRowHeight(fontScaleLimited) }],
+				hidden && styles.collapsed
+			]}>
 			{children}
 		</Animated.View>
 	);
@@ -35,5 +39,8 @@ const styles = StyleSheet.create({
 	},
 	picker: {
 		paddingVertical: TOOLBAR_PADDING
+	},
+	collapsed: {
+		display: 'none'
 	}
 });

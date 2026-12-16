@@ -27,6 +27,12 @@ describe('Toolbar Container', () => {
 		expect(screen.toJSON()).toHaveStyle({ minHeight: 48 });
 	});
 
+	it('takes the collapsed row out of layout so its buttons are not exposed beside the unfocused ones', () => {
+		mockHasLiquidGlass = true;
+		render(<Container hidden>{[<View key='mic' testID='mic' style={{ height: 24 }} />]}</Container>);
+		expect(screen.toJSON()).toHaveStyle({ display: 'none' });
+	});
+
 	it('stops growing the row once the text scale passes the icon scale limit', () => {
 		mockHasLiquidGlass = true;
 		const largestAccessibilityTextScale = 3.1;
