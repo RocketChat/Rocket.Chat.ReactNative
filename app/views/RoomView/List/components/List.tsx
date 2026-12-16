@@ -13,10 +13,12 @@ import NavBottomFAB from './NavBottomFAB';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { type IListProps } from '~/views/RoomView/definitions';
 import { SCROLL_LIMIT } from '../constants';
-import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
+import { useFloatingComposerHeight, useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
+
+const CONTENT_EDGE_PADDING = 10;
 
 const AnimatedFlatList = Animated.createAnimatedComponent(FlatList<TAnyMessageModel>);
 
@@ -25,13 +27,14 @@ const styles = StyleSheet.create({
 		flex: 1
 	},
 	contentContainer: {
-		paddingTop: 10
+		paddingTop: CONTENT_EDGE_PADDING
 	}
 });
 
 const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: IListProps) => {
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
+	const floatingComposerHeight = useFloatingComposerHeight();
 	const wasScrolledPastLimit = useSharedValue(false);
 	const {
 		ts,
@@ -74,7 +77,9 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				testID='room-view-messages'
 				ref={flatListRef}
 				keyExtractor={item => item.id}
-				contentContainerStyle={styles.contentContainer}
+				contentContainerStyle={
+					floatingComposerHeight ? { paddingTop: CONTENT_EDGE_PADDING + floatingComposerHeight } : styles.contentContainer
+				}
 				style={styles.list}
 				inverted
 				renderScrollComponent={
@@ -94,7 +99,7 @@ const List = ({ flatListRef, jumpToBottom, onDragStart, isAnchored, ...props }: 
 				viewabilityConfigCallbackPairs={viewabilityConfigCallbackPairs}
 			/>
 			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} />
-			<NavBottomFAB visible={visible} onPress={jumpToBottom} />
+			<NavBottomFAB visible={visible} onPress={jumpToBottom} bottomInset={floatingComposerHeight} />
 		</View>
 	);
 };

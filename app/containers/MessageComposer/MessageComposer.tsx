@@ -1,5 +1,5 @@
 import { type ReactElement, type Ref, useRef, useImperativeHandle } from 'react';
-import { AccessibilityInfo, findNodeHandle, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, findNodeHandle } from 'react-native';
 import { useBackHandler } from '@react-native-community/hooks';
 import { useIsFocused } from '@react-navigation/native';
 import { Q } from '@nozbe/watermelondb';
@@ -33,10 +33,14 @@ import { useEmojiKeyboard } from './hooks/useEmojiKeyboard';
 import EmojiPicker from '../EmojiPicker';
 import { MessageComposerContent } from './components/MessageComposerContent';
 import { KeyboardSpacer } from './components/KeyboardSpacer';
+import { ComposerSlot } from './components/ComposerSlot';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { getUserSelector } from '~/selectors/login';
 import { sendAttachments } from '~/lib/methods/sendFileMessage/sendAttachments';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
+
+const AUTOCOMPLETE_OVERLAP = hasLiquidGlass ? 0 : 4;
 
 export const MessageComposer = ({
 	forwardedRef,
@@ -93,11 +97,6 @@ export const MessageComposer = ({
 		setInput: (...args: Parameters<IMessageComposerRef['setInput']>) => composerInputComponentRef.current.setInput(...args),
 		focus: () => composerInputComponentRef.current.focus()
 	}));
-
-	const handleLayout = (event: LayoutChangeEvent) => {
-		const { height } = event.nativeEvent.layout;
-		contentHeight.set(height);
-	};
 
 	const handleSendMessage = async () => {
 		if (!rid) return;
@@ -243,7 +242,7 @@ export const MessageComposer = ({
 	}));
 
 	const autocompleteStyle = useAnimatedStyle(() => ({
-		bottom: keyboardHeight.value + contentHeight.value - 4
+		bottom: keyboardHeight.value + contentHeight.value - AUTOCOMPLETE_OVERLAP
 	}));
 
 	return (
@@ -256,15 +255,16 @@ export const MessageComposer = ({
 				closeEmojiKeyboardAndAction,
 				focus: focusComposerInput
 			}}>
-			<MessageComposerContent
-				recordingAudio={recordingAudio}
-				action={actionKind}
-				showEmojiSearchbar={showEmojiSearchbar}
-				composerInputComponentRef={composerInputComponentRef}
-				composerInputRef={composerInputRef}
-				onLayout={handleLayout}>
-				{children}
-			</MessageComposerContent>
+			<ComposerSlot composerHeight={contentHeight} keyboardHeight={keyboardHeight}>
+				<MessageComposerContent
+					recordingAudio={recordingAudio}
+					action={actionKind}
+					showEmojiSearchbar={showEmojiSearchbar}
+					composerInputComponentRef={composerInputComponentRef}
+					composerInputRef={composerInputRef}>
+					{children}
+				</MessageComposerContent>
+			</ComposerSlot>
 			<KeyboardSpacer heightStyle={emojiKeyboardStyle} filled={showEmojiPicker}>
 				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
 			</KeyboardSpacer>

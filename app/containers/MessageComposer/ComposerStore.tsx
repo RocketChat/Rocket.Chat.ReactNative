@@ -12,21 +12,28 @@ export type ComposerState = {
 	tmid?: string;
 	sharing?: boolean;
 	isAutocompleteVisible: boolean;
+	floatingComposerHeight: number;
 	editCancel?: () => void;
 	editRequest?: (message: Pick<IMessage, 'id' | 'msg' | 'rid'> & { attachments?: IMessageEditAttachment[] }) => Promise<void>;
 	onRemoveQuoteMessage?: (messageId: string) => void;
 	onSendMessage?: (message?: string, tshow?: boolean) => void;
 	updateAutocompleteVisible: (updatedAutocompleteVisible: boolean) => void;
+	updateFloatingComposerHeight: (floatingComposerHeight: number) => void;
 };
 
-export type TComposerExternalState = Omit<ComposerState, 'isAutocompleteVisible' | 'updateAutocompleteVisible'>;
+export type TComposerExternalState = Omit<
+	ComposerState,
+	'isAutocompleteVisible' | 'updateAutocompleteVisible' | 'floatingComposerHeight' | 'updateFloatingComposerHeight'
+>;
 export type ComposerStore = StoreApi<ComposerState>;
 
 export const createComposerStore = (initial: TComposerExternalState) =>
 	createStore<ComposerState>()(set => ({
 		...initial,
 		isAutocompleteVisible: false,
-		updateAutocompleteVisible: (isAutocompleteVisible: boolean) => set({ isAutocompleteVisible })
+		updateAutocompleteVisible: (isAutocompleteVisible: boolean) => set({ isAutocompleteVisible }),
+		floatingComposerHeight: 0,
+		updateFloatingComposerHeight: (floatingComposerHeight: number) => set({ floatingComposerHeight })
 	}));
 
 export const ComposerStoreContext = createContext<ComposerStore | null>(null);
@@ -64,9 +71,13 @@ export const useComposerRoomTitle = (): ComposerState['roomTitle'] => useCompose
 export const useComposerSharing = (): ComposerState['sharing'] => useComposerStore(s => s.sharing);
 export const useIsAutocompleteVisible = (): ComposerState['isAutocompleteVisible'] =>
 	useComposerStore(s => s.isAutocompleteVisible);
+export const useFloatingComposerHeight = (): ComposerState['floatingComposerHeight'] =>
+	useComposerStore(s => s.floatingComposerHeight);
 export const useEditCancel = (): ComposerState['editCancel'] => useComposerStore(s => s.editCancel);
 export const useEditRequest = (): ComposerState['editRequest'] => useComposerStore(s => s.editRequest);
 export const useOnRemoveQuoteMessage = (): ComposerState['onRemoveQuoteMessage'] => useComposerStore(s => s.onRemoveQuoteMessage);
 export const useOnSendMessage = (): ComposerState['onSendMessage'] => useComposerStore(s => s.onSendMessage);
+export const useUpdateFloatingComposerHeight = (): ComposerState['updateFloatingComposerHeight'] =>
+	useComposerStore(s => s.updateFloatingComposerHeight);
 export const useUpdateAutocompleteVisible = (): ComposerState['updateAutocompleteVisible'] =>
 	useComposerStore(s => s.updateAutocompleteVisible);

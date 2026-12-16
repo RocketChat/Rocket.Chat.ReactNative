@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react';
-import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { GlassView } from 'expo-glass-effect';
 
 import { useTheme } from '~/theme';
@@ -14,22 +14,14 @@ interface IComposerSurfaceProps {
 	highlightColor?: string;
 	nativeID?: string;
 	testID?: string;
-	onLayout?: (event: LayoutChangeEvent) => void;
 }
 
-export const ComposerSurface = ({
-	children,
-	contentStyle,
-	highlightColor,
-	nativeID,
-	testID,
-	onLayout
-}: IComposerSurfaceProps) => {
+export const ComposerSurface = ({ children, contentStyle, highlightColor, nativeID, testID }: IComposerSurfaceProps) => {
 	const { colors, theme } = useTheme();
 
 	if (hasLiquidGlass) {
 		return (
-			<View nativeID={nativeID} testID={testID} onLayout={onLayout} style={styles.floating}>
+			<View nativeID={nativeID} testID={testID} style={styles.floating}>
 				<GlassView
 					glassEffectStyle='regular'
 					colorScheme={theme === 'light' ? 'light' : 'dark'}
@@ -45,7 +37,6 @@ export const ComposerSurface = ({
 		<View
 			nativeID={nativeID}
 			testID={testID}
-			onLayout={onLayout}
 			style={[
 				styles.bar,
 				{ backgroundColor: highlightColor ?? colors.surfaceLight, borderTopColor: colors.strokeLight },

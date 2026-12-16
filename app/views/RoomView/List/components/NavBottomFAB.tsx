@@ -10,8 +10,7 @@ import i18n from '~/i18n';
 const styles = StyleSheet.create({
 	container: {
 		position: 'absolute',
-		right: EDGE_DISTANCE,
-		bottom: EDGE_DISTANCE
+		right: EDGE_DISTANCE
 	},
 	button: {
 		borderRadius: 25
@@ -26,7 +25,15 @@ const styles = StyleSheet.create({
 	}
 });
 
-const NavBottomFAB = ({ visible, onPress }: { visible: boolean; onPress: () => void }): ReactElement | null => {
+const NavBottomFAB = ({
+	visible,
+	onPress,
+	bottomInset = 0
+}: {
+	visible: boolean;
+	onPress: () => void;
+	bottomInset?: number;
+}): ReactElement | null => {
 	const { colors } = useTheme();
 
 	if (!visible) {
@@ -34,7 +41,7 @@ const NavBottomFAB = ({ visible, onPress }: { visible: boolean; onPress: () => v
 	}
 
 	return (
-		<View style={styles.container}>
+		<View style={[styles.container, { bottom: EDGE_DISTANCE + bottomInset }]}>
 			<Touch
 				accessible
 				accessibilityLabel={i18n.t('Jump_to_last_message')}
