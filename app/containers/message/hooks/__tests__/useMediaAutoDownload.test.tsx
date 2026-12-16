@@ -15,6 +15,7 @@ import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
 import { emitter } from '~/lib/methods/helpers/emitter';
 import { store } from '~/lib/store/auxStore';
+import { Encryption } from '~/lib/encryption';
 
 jest.mock('~/lib/store/auxStore', () => ({
 	store: { getState: jest.fn() }
@@ -25,6 +26,10 @@ jest.mock('~/lib/methods/handleMediaDownload', () => ({
 	getMediaCache: jest.fn(),
 	isDownloadActive: jest.fn(),
 	cancelDownload: jest.fn()
+}));
+
+jest.mock('~/lib/encryption', () => ({
+	Encryption: { fileMatchesChecksum: jest.fn() }
 }));
 
 jest.mock('~/lib/methods/autoDownloadPreference', () => ({
@@ -45,25 +50,38 @@ jest.mock('~/lib/methods/helpers/emitter', () => {
 		emitter: {
 			on: jest.fn((type: string, handler: (uri: string) => void) => instance.on(type, handler)),
 			off: jest.fn((type: string, handler: (uri: string) => void) => instance.off(type, handler)),
-			emit: (type: string, event: string) => instance.emit(type, event)
+			emit: (type: string, event: string) => instance.emit(type, event),
+			listenerCount: (type: string) => instance.all.get(type)?.length ?? 0
 		}
 	};
 });
 
 const mockDownloadMediaFile = downloadMediaFile as jest.Mock;
 const mockGetMediaCache = getMediaCache as jest.Mock;
+const mockFileMatchesChecksum = Encryption.fileMatchesChecksum as jest.Mock;
 const mockIsDownloadActive = isDownloadActive as jest.Mock;
 const mockCancelDownload = cancelDownload as jest.Mock;
 const mockFetchAutoDownloadEnabled = fetchAutoDownloadEnabled as jest.Mock;
 const mockIsImageBase64 = isImageBase64 as jest.Mock;
 const mockEmitterOn = emitter.on as jest.Mock;
 const mockGetState = store.getState as jest.Mock;
+const listenerCount = (emitter as unknown as { listenerCount: (type: string) => number }).listenerCount;
 
 const URL = 'https://open.rocket.chat/file.png';
 const USER = { id: 'user-1', username: 'john', token: 'token' };
 
 mockedStore.dispatch(setUser(USER));
 mockedStore.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', version: '', name: '' }));
+
+const deferred = <T,>() => {
+	let resolve: (value: T) => void = () => {};
+	let reject: (error: Error) => void = () => {};
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
+};
 
 // Flushes the mount effect's async cache/auto-download chain inside act, used when the
 // final status equals the initial 'to-download' so there is no change for waitFor to await.
@@ -263,6 +281,205 @@ describe('useMediaAutoDownload', () => {
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
 		});
 
+		it('uses a file cached after mount instead of downloading it again', async () => {
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+			expect(result.current.status).toBe('downloaded');
+		});
+
+		it('downloads again on a retry instead of using the file a failed download left behind', async () => {
+			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('to-download');
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+		});
+
+		it('stays loading on a new download when the one cancelled before it fails late', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			expect(result.current.status).toBe('to-download');
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+
+			await act(async () => cancelled.reject(new Error('cancelled')));
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('stays loading on a new download when the one cancelled before it completes late', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
+
+			await act(async () => cancelled.resolve('file://old'));
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('keeps the file locked when a cancelled encrypted download finishes decrypting after a newer one started', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			const { result } = renderMediaHook({ file: { image_url: '/img', e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			await act(async () => result.current.onPress());
+
+			await act(async () => cancelled.resolve('file://old'));
+			expect(result.current.status).toBe('loading');
+			expect(result.current.isEncrypted).toBe(true);
+		});
+
+		it('stays loading on a joined download when its own cancelled download fails late', async () => {
+			const cancelled = deferred<string>();
+			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			act(() => result.current.onPress());
+			mockIsDownloadActive.mockReturnValue(true);
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('loading');
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+
+			await act(async () => cancelled.reject(new Error('cancelled')));
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('shows a verified copy saved elsewhere after its own encrypted download failed', async () => {
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await flushMount();
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('to-download');
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			mockFileMatchesChecksum.mockResolvedValue(true);
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.status).toBe('downloaded');
+			expect(result.current.isEncrypted).toBe(false);
+		});
+
+		it('downloads again on a retry after a download it joined failed', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+			act(() => emitter.emit(`downloadMedia${result.current.url}`, ''));
+			expect(result.current.status).toBe('to-download');
+			mockIsDownloadActive.mockReturnValue(false);
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
+
+			await act(async () => result.current.onPress());
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not take the file of the download a first tap started as cached on a second tap', async () => {
+			mockDownloadMediaFile.mockImplementation(() => {
+				mockIsDownloadActive.mockReturnValue(true);
+				return new Promise(() => {});
+			});
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			mockGetMediaCache.mockResolvedValueOnce({ exists: false }).mockResolvedValue({ exists: true, uri: 'file://partial' });
+
+			act(() => {
+				result.current.onPress();
+				result.current.onPress();
+			});
+			await flushMount();
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('keeps one listener when a tap joins a download again after the first one failed', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result, unmount } = renderMediaHook({ file: { image_url: '/file.png' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, ''));
+			await waitFor(() => expect(result.current.status).toBe('to-download'));
+			mockGetMediaCache.mockResolvedValue({ exists: false });
+			await act(async () => result.current.onPress());
+			expect(result.current.status).toBe('loading');
+			expect(listenerCount(`downloadMedia${URL}`)).toBe(1);
+
+			unmount();
+			expect(listenerCount(`downloadMedia${URL}`)).toBe(0);
+		});
+
+		it('checks the cache once when tapped while the mount check that starts the auto-download is running', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockDownloadMediaFile.mockImplementation(() => {
+				mockIsDownloadActive.mockReturnValue(true);
+				return new Promise(() => {});
+			});
+			const cache = deferred<{ exists: boolean }>();
+			mockGetMediaCache.mockReturnValue(cache.promise);
+			const { result } = renderMediaHook({ file: { image_url: '/img' } });
+
+			act(() => result.current.onPress());
+			await act(async () => cache.resolve({ exists: false }));
+			await flushMount();
+			expect(mockGetMediaCache).toHaveBeenCalledTimes(1);
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('keeps a joined encrypted file locked when it has no checksum to decrypt with', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			const { result } = renderMediaHook({ file: { image_url: '/file.png', e2e: 'pending', encryption } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, 'file://encrypted'));
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.isEncrypted).toBe(true);
+		});
+
+		it('unlocks a joined file with the encryption metadata of the latest render', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result, rerender } = renderMediaHook({ file: { image_url: '/file.png', e2e: 'pending' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			rerender({ file: { image_url: '/file.png', e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			act(() => emitter.emit(`downloadMedia${URL}`, 'file://decrypted'));
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.isEncrypted).toBe(false);
+		});
+
+		it('does not join a download after unmounting while a tap waited on the cache check', async () => {
+			const { result, unmount } = renderMediaHook({ file: { image_url: '/img' } });
+			await flushMount();
+			const cache = deferred<{ exists: boolean }>();
+			mockGetMediaCache.mockReturnValue(cache.promise);
+			mockIsDownloadActive.mockReturnValue(true);
+
+			act(() => result.current.onPress());
+			unmount();
+			await act(async () => cache.resolve({ exists: false }));
+			expect(mockEmitterOn).not.toHaveBeenCalled();
+		});
+
 		it('opens the attachment when downloaded, unlocked and openable', async () => {
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
 			const showAttachment = jest.fn();
@@ -282,6 +499,29 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('downloaded');
 		});
 
+		it('unlocks an encrypted file when the download it joined finishes decrypting it', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+			const { result } = renderMediaHook({
+				file: { image_url: '/file.png', e2e: 'pending', encryption, hashes: { sha256: 'sha' } }
+			});
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, 'file://decrypted'));
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.isEncrypted).toBe(false);
+			expect(result.current.fileUri).toBe('file://decrypted');
+		});
+
+		it('stops loading when the download it joined fails', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/file.png' } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+
+			act(() => emitter.emit(`downloadMedia${URL}`, ''));
+			await waitFor(() => expect(result.current.status).toBe('to-download'));
+		});
+
 		it('does not open the attachment while it is still encrypted', async () => {
 			mockIsDownloadActive.mockReturnValue(true);
 			const showAttachment = jest.fn();
@@ -294,6 +534,129 @@ describe('useMediaAutoDownload', () => {
 
 			act(() => result.current.onPress());
 			expect(showAttachment).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('fileUri', () => {
+		const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
+
+		it('is the decrypted local file once an encrypted file is downloaded', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			const { result } = renderMediaHook({ file: { image_url: '/img', e2e: 'pending', encryption } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe('file://downloaded');
+		});
+
+		it('stays on the workspace url for a cached file that is not encrypted', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe(URL);
+		});
+
+		it('stays on the workspace url while an encrypted file is not downloaded', async () => {
+			const { result } = renderMediaHook({ file: { image_url: URL, title_link: '/file-upload/x', e2e: 'pending', encryption } });
+			await flushMount();
+			expect(result.current.status).toBe('to-download');
+			expect(result.current.fileUri).toBe(result.current.url);
+		});
+
+		it('shows a cached encrypted file whose checksum matches without downloading it again', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			mockFileMatchesChecksum.mockResolvedValue(true);
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(mockFileMatchesChecksum).toHaveBeenCalledWith('file://cache', 'sha');
+			expect(result.current.isEncrypted).toBe(false);
+			expect(result.current.fileUri).toBe('file://cache');
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
+		it('downloads again when the cached encrypted file does not match its checksum', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			mockFileMatchesChecksum.mockResolvedValue(false);
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
+			expect(result.current.fileUri).toBe('file://downloaded');
+		});
+
+		it('treats a cached encrypted file without a checksum as not cached', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption } });
+			await flushMount();
+			expect(mockFileMatchesChecksum).not.toHaveBeenCalled();
+			expect(result.current.status).toBe('to-download');
+			expect(result.current.isEncrypted).toBe(true);
+		});
+
+		it('resumes the running download instead of hashing a cached encrypted file', async () => {
+			mockIsDownloadActive.mockReturnValue(true);
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('loading'));
+			expect(mockFileMatchesChecksum).not.toHaveBeenCalled();
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+		});
+
+		it('checks a cached Files attachment that has encryption metadata but no pending flag', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
+			mockFileMatchesChecksum.mockResolvedValue(false);
+			const { result } = renderMediaHook({ file: { image_url: URL, encryption, hashes: { sha256: 'sha' } } });
+			await flushMount();
+			expect(mockFileMatchesChecksum).toHaveBeenCalledWith('file://partial', 'sha');
+			expect(result.current.status).toBe('to-download');
+			expect(result.current.fileUri).toBe(URL);
+		});
+
+		it('trusts the cache of an attachment already decrypted in the room', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'done', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(mockFileMatchesChecksum).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			['shows the cached file', true, 0],
+			['downloads once', false, 1]
+		])('on a tap while the cached file is being checked, %s', async (_name, matches, downloads) => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const checksum = deferred<boolean>();
+			mockFileMatchesChecksum.mockReturnValue(checksum.promise);
+			mockDownloadMediaFile.mockReturnValue(new Promise(() => {}));
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(mockFileMatchesChecksum).toHaveBeenCalled());
+
+			act(() => result.current.onPress());
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+
+			await act(async () => checksum.resolve(matches));
+			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(downloads);
+			expect(result.current.status).toBe(matches ? 'downloaded' : 'loading');
+		});
+
+		it('joins a download another message started while a tap waited on the cache check', async () => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const checksum = deferred<boolean>();
+			mockFileMatchesChecksum.mockReturnValue(checksum.promise);
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
+			await waitFor(() => expect(mockFileMatchesChecksum).toHaveBeenCalled());
+
+			act(() => result.current.onPress());
+			mockIsDownloadActive.mockReturnValue(true);
+			await act(async () => checksum.resolve(false));
+
+			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
+			expect(result.current.status).toBe('loading');
+		});
+
+		it('stays on the workspace url when the download returns no local file', async () => {
+			mockFetchAutoDownloadEnabled.mockReturnValue(true);
+			mockDownloadMediaFile.mockResolvedValue('');
+			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.fileUri).toBe(URL);
 		});
 	});
 
