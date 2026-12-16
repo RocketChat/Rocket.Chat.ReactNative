@@ -24,7 +24,7 @@ export const hitSlop = {
 };
 
 const BARE_SIZES = { box: 24, icon: 24 };
-const FILLED_SIZES = { box: 32, icon: 18 };
+export const FILLED_SIZES = { box: 32, icon: 18 };
 
 export const sendButtonColors = (colors: TColors, bareColor: string) =>
 	hasLiquidGlass ? { color: colors.fontWhite, backgroundColor: colors.buttonBackgroundPrimaryDefault } : { color: bareColor };
