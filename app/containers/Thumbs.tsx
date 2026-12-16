@@ -155,7 +155,6 @@ const Thumbs = ({
 	getRemoveAccessibilityHint,
 	getRemoveTestID
 }: IThumbs) => {
-	const { colors } = useTheme();
 	if (!attachments?.length) {
 		return null;
 	}
@@ -178,7 +177,7 @@ const Thumbs = ({
 				/>
 			)}
 			showsHorizontalScrollIndicator={false}
-			style={[styles.list, { backgroundColor: colors.surfaceLight }, style]}
+			style={[styles.list, style]}
 			contentContainerStyle={contentContainerStyle}
 			testID={testID}
 		/>

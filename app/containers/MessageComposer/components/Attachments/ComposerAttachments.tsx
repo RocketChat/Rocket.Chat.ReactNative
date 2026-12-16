@@ -8,9 +8,6 @@ import { type IShareAttachment } from '~/definitions/IAttachment';
 import { AttachmentActionSheet } from './AttachmentActionSheet';
 
 const styles = StyleSheet.create({
-	list: {
-		backgroundColor: 'transparent'
-	},
 	content: {
 		paddingBottom: 4
 	}
@@ -45,7 +42,6 @@ export const ComposerAttachments = () => {
 			attachments={attachments}
 			onPress={onPress}
 			onRemove={onRemove}
-			style={styles.list}
 			contentContainerStyle={styles.content}
 			testID='message-composer-attachments'
 			getAccessibilityLabel={getAccessibilityLabel}
