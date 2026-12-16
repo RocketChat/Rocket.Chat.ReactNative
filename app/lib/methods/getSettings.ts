@@ -14,6 +14,7 @@ import protectedFunction from './helpers/protectedFunction';
 import { parseSettings, _prepareSettings } from './parseSettings';
 import { setPresenceCap } from './getUsersPresence';
 import { compareServerVersion } from './helpers/compareServerVersion';
+import { partitionCatalogUpdates } from './helpers/partitionCatalogUpdates';
 
 const serverInfoKeys = new Set([
 	'Site_Name',
@@ -214,11 +215,9 @@ export async function getSettings(server: string): Promise<void> {
 			const settingsCollection = db.get('settings');
 			const allSettingsRecords = await settingsCollection.query(Q.where('id', Q.oneOf(filteredSettingsIds))).fetch();
 
-			// filter settings
-			const settingsToCreate = filteredSettings.filter(i1 => !allSettingsRecords.find(i2 => i1._id === i2.id));
-			const settingsToUpdate = allSettingsRecords.filter(i1 => filteredSettings.find(i2 => i1.id === i2._id));
+			const { toCreate, toUpdate } = partitionCatalogUpdates(allSettingsRecords, filteredSettings);
 			// Create
-			const settingsToCreateMapped = settingsToCreate.map(setting =>
+			const settingsToCreate = toCreate.map(setting =>
 				settingsCollection.prepareCreate(
 					protectedFunction((s: any) => {
 						s._raw = sanitizedRaw({ id: setting._id }, settingsCollection.schema);
@@ -228,16 +227,15 @@ export async function getSettings(server: string): Promise<void> {
 			);
 
 			// Update
-			const settingsToUpdateMapped = settingsToUpdate.map(setting => {
-				const newSetting = filteredSettings.find(s => s._id === setting.id);
-				return setting.prepareUpdate(
+			const settingsToUpdate = toUpdate.map(({ record, changes }) =>
+				record.prepareUpdate(
 					protectedFunction((s: any) => {
-						Object.assign(s, newSetting);
+						Object.assign(s, changes);
 					})
-				);
-			});
+				)
+			);
 
-			const allRecords = [...settingsToCreateMapped, ...settingsToUpdateMapped];
+			const allRecords = [...settingsToCreate, ...settingsToUpdate];
 
 			try {
 				await db.batch(allRecords);

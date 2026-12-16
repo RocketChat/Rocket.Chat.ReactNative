@@ -66,7 +66,7 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 				const [sub] = subscriptions as TSubscriptionModel[];
 				return {
 					room: sub ?? {},
-					roomRoles: sub?.roles ?? [],
+					roomRoles: new Set(sub?.roles),
 					permissions: new Map((permissionRecords as TPermissionModel[]).map(record => [record.id, record.roles ?? []])),
 					roleIdsByName: indexRoleIdsByName(roleRecords as TRoleModel[])
 				};
@@ -84,11 +84,9 @@ export const useAppActionButtons = (rid?: string): IAppActionButtonItem[] => {
 			return [];
 		}
 		const { room, roomRoles, permissions, roleIdsByName } = filterContext;
+		const auth = { userRoles: new Set(userRoles), roomRoles, permissions, roleIdsByName };
 		return buttons
-			.filter(
-				button =>
-					(!rid || applyRoomFilter(button, room)) && applyAuthFilter(button, { userRoles, roomRoles, permissions, roleIdsByName })
-			)
+			.filter(button => (!rid || applyRoomFilter(button, room)) && applyAuthFilter(button, auth))
 			.map(button => ({
 				id: getIdForActionButton(button),
 				label: translateAppKey({ appId: button.appId, key: button.labelI18n, translations, locale: language }),
