@@ -68,6 +68,21 @@ describe('getFilePath', () => {
 		expect(withoutAuth).toMatch(/\/abc\/photo\.jpg$/);
 	});
 
+	it('ignores the url fragment when hashing the query', () => {
+		expect(getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1#section' })).toBe(
+			getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1' })
+		);
+	});
+
+	it('gives the same cache file to a query whether it is form-encoded or raw', () => {
+		const raw = getFilePath({ type: 'audio', urlToCache: 'https://server.com/file-upload/id/a.m4a?x=a b&y=1:2/3&rc_uid=u' });
+		const encoded = getFilePath({
+			type: 'audio',
+			urlToCache: 'https://server.com/file-upload/id/a.m4a?x=a+b&y=1%3A2%2F3&rc_token=t'
+		});
+		expect(encoded).toBe(raw);
+	});
+
 	it('keeps the extension last when the query adds a hash', () => {
 		expect(getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://quickchart.io/chart?c=1' })).toMatch(
 			/\/chart-[0-9a-f]{12}\.png$/

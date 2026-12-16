@@ -136,10 +136,22 @@ export const getFilePath = ({
 
 const AUTH_QUERY_PARAMS = ['rc_token', 'rc_uid'];
 
+// The same query can arrive form-encoded (URLSearchParams) or raw, so hash its decoded form.
+const decodeQueryParam = (param: string) => {
+	try {
+		return decodeURIComponent(param.replace(/\+/g, ' '));
+	} catch {
+		return param;
+	}
+};
+
 // URLs that differ only in the query (e.g. chart?c=1 and chart?c=2) must not share a cached file.
 const getQueryHash = (url: string): string => {
 	const query = url.split('#')[0].split('?').slice(1).join('?');
-	const params = query.split('&').filter(param => param && !AUTH_QUERY_PARAMS.includes(param.split('=')[0]));
+	const params = query
+		.split('&')
+		.map(decodeQueryParam)
+		.filter(param => param && !AUTH_QUERY_PARAMS.includes(param.split('=')[0]));
 	if (!params.length) {
 		return '';
 	}

@@ -199,7 +199,7 @@ export const useMediaAutoDownload = ({
 		showAttachment(currentFile);
 	};
 
-	const fileUri = localTitleLink || url;
+	const fileUri = status === 'downloaded' && localTitleLink ? localTitleLink : url;
 
 	return {
 		status,
