@@ -47,6 +47,7 @@ class JsonResponse {
                 String msg;
                 String tmid;
                 Content content;
+                String imageUrl;
 
                 @Keep
                 class Sender {

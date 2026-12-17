@@ -172,7 +172,7 @@ final class Encryption {
     return nil
   }
     
-  func decryptContent(content: EncryptedContent) -> String? {
+  func decryptContent(content: EncryptedContent) -> DecryptedContent? {
     guard let roomKey = self.roomKey,
           let parsed = parseMessage(content: content),
           let kid = parsed.keyId as String?,
@@ -199,11 +199,11 @@ final class Encryption {
     
     // First try decoding as DecryptedContent
     if let decryptedContent = try? JSONDecoder().decode(DecryptedContent.self, from: decryptedData) {
-      return decryptedContent.msg
+      return decryptedContent
     }
     // If decoding as DecryptedContent fails, try decoding as FallbackMessage
     else if let messageContent = try? JSONDecoder().decode(FallbackMessage.self, from: decryptedData) {
-      return messageContent.text
+      return DecryptedContent(msg: messageContent.text)
     }
     
     return nil

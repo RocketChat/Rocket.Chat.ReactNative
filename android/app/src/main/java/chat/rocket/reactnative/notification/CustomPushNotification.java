@@ -12,6 +12,7 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -22,6 +23,7 @@ import androidx.lifecycle.ProcessLifecycleOwner;
 
 import com.google.gson.Gson;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
@@ -70,7 +72,16 @@ public class CustomPushNotification {
     }
 
     public static void clearMessages(int notId) {
-        notificationMessages.remove(Integer.toString(notId));
+        List<Bundle> bundles = notificationMessages.remove(Integer.toString(notId));
+        if (bundles == null) {
+            return;
+        }
+        for (Bundle bundle : bundles) {
+            String imageFile = bundle.getString("imageFile");
+            if (imageFile != null) {
+                new File(imageFile).delete();
+            }
+        }
     }
 
     /**
@@ -168,7 +179,7 @@ public class CustomPushNotification {
         }
 
         // Handle regular (non-E2E) notifications
-        showNotification(mBundle, loadedEjson, notId);
+        showNotification(mBundle, loadedEjson, notId, null);
     }
 
     /**
@@ -185,14 +196,14 @@ public class CustomPushNotification {
     private void handleE2ENotification(Bundle bundle, Ejson ejson, String notId) {
         // Decrypt immediately using regular Android Context (mContext)
         // This works without React Native initialization
-        String decrypted = Encryption.shared.decryptMessage(ejson, mContext);
+        DecryptedContent decrypted = Encryption.shared.decryptMessage(ejson, mContext);
         
         if (decrypted != null) {
-            bundle.putString("message", decrypted);
+            bundle.putString("message", decrypted.message());
             synchronized(this) {
                 mBundle = bundle;
             }
-            showNotification(bundle, ejson, notId);
+            showNotification(bundle, ejson, notId, decrypted.encryptedImage());
         } else {
             Log.w(TAG, "E2E decryption failed for notification, showing fallback notification");
             // Show fallback notification so user knows a message arrived
@@ -201,7 +212,7 @@ public class CustomPushNotification {
             synchronized(this) {
                 mBundle = bundle;
             }
-            showNotification(bundle, ejson, notId);
+            showNotification(bundle, ejson, notId, null);
         }
     }
 
@@ -209,7 +220,7 @@ public class CustomPushNotification {
      * Shows the notification to the user.
      * Centralizes the notification display logic.
      */
-    private void showNotification(Bundle bundle, Ejson ejson, String notId) {
+    private void showNotification(Bundle bundle, Ejson ejson, String notId, EncryptedImage encryptedImage) {
         // Initialize notification message list for this ID
         if (notificationMessages.get(notId) == null) {
             notificationMessages.put(notId, new ArrayList<>());
@@ -254,12 +265,27 @@ public class CustomPushNotification {
                 return;
             }
 
-            notificationMessages.get(notId).add(bundle);
+            attachImage(bundle, ejson, encryptedImage);
+            List<Bundle> messages = notificationMessages.computeIfAbsent(notId, id -> new ArrayList<>());
+            messages.add(bundle);
             if (ENABLE_VERBOSE_LOGS) {
-                Log.d(TAG, "[After add] notificationMessages[" + notId + "].size=" + notificationMessages.get(notId).size());
+                Log.d(TAG, "[After add] notificationMessages[" + notId + "].size=" + messages.size());
             }
             postNotification(Integer.parseInt(notId));
         }
+    }
+
+    private void attachImage(Bundle bundle, Ejson ejson, EncryptedImage encryptedImage) {
+        if (ejson == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            return;
+        }
+        NotificationImage image = NotificationImages.download(mContext, ejson, encryptedImage);
+        if (image == null) {
+            return;
+        }
+        bundle.putString("imageFile", image.getFile().getAbsolutePath());
+        bundle.putString("imageUri", NotificationImages.contentUri(mContext, image.getFile()).toString());
+        bundle.putString("imageMimeType", image.getMimeType());
     }
 
     /**
@@ -517,6 +543,12 @@ public class CustomPushNotification {
 
                         Person person = senderBuilder.build();
                         messageStyle.addMessage(m, timestamp, person);
+                        String imageUri = data.getString("imageUri");
+                        if (imageUri != null) {
+                            Notification.MessagingStyle.Message imageMessage = new Notification.MessagingStyle.Message(m, timestamp, person);
+                            imageMessage.setData(data.getString("imageMimeType"), Uri.parse(imageUri));
+                            messageStyle.addMessage(imageMessage);
+                        }
                     }
                 }
             }

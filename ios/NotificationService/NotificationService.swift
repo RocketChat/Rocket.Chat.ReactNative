@@ -102,18 +102,40 @@ class NotificationService: UNNotificationServiceExtension {
         }
         
         // Handle Decryption (E2E)
+        var decryptedContent: DecryptedContent?
         if payload.messageType == .e2e, let rid = payload.rid {
-             if let decrypted = decryptMessage(payload: payload, rid: rid) {
-                 bestAttemptContent.body = decrypted
-             }
+            decryptedContent = decryptMessage(payload: payload, rid: rid)
+            if let decryptedContent = decryptedContent {
+                bestAttemptContent.body = decryptedContent.msg
+            }
         }
         
-        // 2. Fetch Avatar & Activate Intent
-        fetchAvatarData(from: payload) { [weak self] avatarData in
+        // 2. Fetch Avatar and Image & Activate Intent
+        let downloads = DispatchGroup()
+        var avatarData: Data?
+        var imageAttachment: UNNotificationAttachment?
+
+        downloads.enter()
+        fetchAvatarData(from: payload) { data in
+            avatarData = data
+            downloads.leave()
+        }
+
+        downloads.enter()
+        fetchImageAttachment(from: payload, encryptedImage: decryptedContent?.encryptedImage) { attachment in
+            imageAttachment = attachment
+            downloads.leave()
+        }
+
+        downloads.notify(queue: .main) { [weak self] in
             guard let self = self else { return }
-            
+
+            if let imageAttachment = imageAttachment {
+                bestAttemptContent.attachments = [imageAttachment]
+            }
+
             let isGroup = (payload.type == .group || payload.type == .channel)
-            
+
             self.activateCommunicationIntent(
                 senderName: senderName,
                 senderUsername: senderUsername,
@@ -122,8 +144,23 @@ class NotificationService: UNNotificationServiceExtension {
                 isGroup: isGroup,
                 groupName: bestAttemptContent.title
             )
-            
+
             self.contentHandler?(self.finalContent ?? bestAttemptContent)
+        }
+    }
+
+    private func fetchImageAttachment(from payload: Payload, encryptedImage: EncryptedImage?, completion: @escaping (UNNotificationAttachment?) -> Void) {
+        let server = payload.host.removeTrailingSlash()
+        guard let credentials = Storage().getCredentials(server: server) else {
+            completion(nil)
+            return
+        }
+        if let encryptedImage = encryptedImage {
+            NotificationImageAttachment.download(encryptedImage: encryptedImage, server: server, credentials: credentials, completion: completion)
+        } else if let imagePath = payload.imageUrl {
+            NotificationImageAttachment.download(imagePath: imagePath, server: server, credentials: credentials, completion: completion)
+        } else {
+            completion(nil)
         }
     }
 
@@ -239,7 +276,7 @@ class NotificationService: UNNotificationServiceExtension {
         }
     }
     
-    private func decryptMessage(payload: Payload, rid: String) -> String? {
+    private func decryptMessage(payload: Payload, rid: String) -> DecryptedContent? {
         if let content = payload.content, (content.algorithm == "rc.v1.aes-sha2" || content.algorithm == "rc.v2.aes-sha2") {
             return rocketchat?.decryptContent(rid: rid, content: content)
         } else if let msg = payload.msg, !msg.isEmpty {
