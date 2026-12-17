@@ -50,6 +50,8 @@ class DDPClient {
 
     var onCollectionMessage: ((JSONObject) -> Unit)? = null
 
+    var onDisconnected: (() -> Unit)? = null
+
     fun connect(host: String, callback: (Boolean) -> Unit) {
         resetConnectHandshakeState()
 
@@ -61,49 +63,70 @@ class DDPClient {
 
         val request = Request.Builder().url(wsUrl).build()
 
-        webSocket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                if (BuildConfig.DEBUG) {
-                    Log.d(TAG, "WebSocket opened")
-                }
-                val connectMsg = JSONObject().apply {
-                    put("msg", "connect")
-                    put("version", "1")
-                    put("support", JSONArray().apply {
-                        put("1"); put("pre2"); put("pre1")
-                    })
-                }
-                webSocket.send(connectMsg.toString())
-                waitForConnected(10_000L, callback)
-            }
+        webSocket = client.newWebSocket(request, SocketListener(callback))
+    }
 
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                if (webSocket !== this@DDPClient.webSocket) return
-                handleMessage(text)
+    internal inner class SocketListener(private val callback: (Boolean) -> Unit) : WebSocketListener() {
+        override fun onOpen(webSocket: WebSocket, response: Response) {
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "WebSocket opened")
             }
+            val connectMsg = JSONObject().apply {
+                put("msg", "connect")
+                put("version", "1")
+                put("support", JSONArray().apply {
+                    put("1"); put("pre2"); put("pre1")
+                })
+            }
+            webSocket.send(connectMsg.toString())
+            waitForConnected(10_000L, callback)
+        }
 
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                if (webSocket !== this@DDPClient.webSocket) return
-                Log.e(TAG, "WebSocket failure: ${t.message}")
-                isConnected = false
-                mainHandler.post {
-                    // Re-check identity on main thread: disconnect()+connect() can interleave
-                    // between the outer guard (OkHttp thread) and this runnable's execution.
-                    // Without this re-check, a stale failure can hijack a newly installed
-                    // connectedCallback via the CAS in tryDeliverConnectOutcome.
-                    if (webSocket !== this@DDPClient.webSocket) return@post
-                    tryDeliverConnectOutcome(false)
-                }
-            }
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            if (webSocket !== this@DDPClient.webSocket) return
+            handleMessage(text)
+        }
 
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (webSocket !== this@DDPClient.webSocket) return
-                if (BuildConfig.DEBUG) {
-                    Log.d(TAG, "WebSocket closed: $code $reason")
-                }
-                isConnected = false
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            if (webSocket !== this@DDPClient.webSocket) return
+            Log.e(TAG, "WebSocket failure: ${t.message}")
+            handleSocketFailure(webSocket)
+        }
+
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+            if (webSocket !== this@DDPClient.webSocket) return
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "WebSocket closed: $code $reason")
             }
-        })
+            handleSocketClosed(webSocket)
+        }
+    }
+
+    private fun handleSocketFailure(webSocket: WebSocket) {
+        isConnected = false
+        mainHandler.post {
+            // Re-check identity on main thread: disconnect()+connect() can interleave
+            // between the outer guard (OkHttp thread) and this runnable's execution.
+            // Without this re-check, a stale failure can hijack a newly installed
+            // connectedCallback via the CAS in tryDeliverConnectOutcome.
+            if (webSocket !== this@DDPClient.webSocket) return@post
+            tryDeliverConnectOutcome(false)
+            notifyDisconnected()
+        }
+    }
+
+    private fun handleSocketClosed(webSocket: WebSocket) {
+        isConnected = false
+        mainHandler.post {
+            if (webSocket !== this@DDPClient.webSocket) return@post
+            notifyDisconnected()
+        }
+    }
+
+    private fun notifyDisconnected() {
+        val callback = onDisconnected
+        onDisconnected = null
+        callback?.invoke()
     }
 
     fun login(token: String, callback: (Boolean) -> Unit) {
@@ -174,6 +197,7 @@ class DDPClient {
         synchronized(pendingCallbacks) { pendingCallbacks.clear() }
         connectedCallback = null
         onCollectionMessage = null
+        onDisconnected = null
         webSocket?.close(1000, null)
         webSocket = null
     }
