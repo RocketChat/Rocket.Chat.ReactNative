@@ -24,6 +24,7 @@ Maps which event triggers which workflow.
 
 - A `pull_request` run starts lint + tests, the PR changelog and e2e shard selection on its own. Store builds and e2e wait behind the gates above, and a new run needs each approval again.
 - `gh run rerun` refuses a run that is still in progress, and a run waiting on a gate stays in progress. Cancel it first (`gh run cancel <id>`), then re-run it. Once a run has finished, `gh run rerun <id> --failed` re-runs only the failed jobs.
+- A new run that stays queued with no jobs is blocked by an older run on the same branch still waiting on an approval, which holds the concurrency group. `gh run cancel` doesn't release it; `gh api -X POST repos/RocketChat/Rocket.Chat.ReactNative/actions/runs/<old-run-id>/force-cancel` does.
 - `build-develop.yml` has no gates: re-running it rebuilds and uploads store builds. To compare against develop, read its past runs (`gh run list --workflow build-develop.yml`) instead of starting new ones.
 - `android_build`, `upload_android` and `ios_build` sit in the called workflows ([build-android.yml](workflows/build-android.yml), [build-ios.yml](workflows/build-ios.yml)), so searching `build-pr.yml` for `environment:` finds only `approve_e2e_testing`. The table above lists all four.
 
