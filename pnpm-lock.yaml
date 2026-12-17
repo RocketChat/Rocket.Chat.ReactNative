@@ -427,6 +427,9 @@ importers:
       '@react-native/babel-preset':
         specifier: 0.89.1
         version: 0.89.1(@babel/core@7.29.7)
+      '@react-native/community-cli-plugin':
+        specifier: 0.89.1
+        version: 0.89.1(@react-native-community/cli@21.1.2(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7))
       '@react-native/jest-preset':
         specifier: 0.89.1
         version: 0.89.1(@babel/core@7.29.7)(react-native@0.89.1(@babel/core@7.29.7)(@react-native-community/cli@21.1.2(typescript@7.0.2))(@react-native/metro-config@0.89.1(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -12553,7 +12556,7 @@ snapshots:
       commander: 12.1.0
       debug: 4.4.3
       invariant: 2.2.4
-      metro: 0.88.1
+      metro: 0.88.2
       semver: 7.5.2
     optionalDependencies:
       '@react-native-community/cli': 21.1.2(typescript@7.0.2)
@@ -12584,7 +12587,7 @@ snapshots:
       nullthrows: 1.1.1
       open: 8.4.2
       serve-static: 1.16.3
-      ws: 7.5.10
+      ws: 7.5.15
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -16975,7 +16978,7 @@ snapshots:
       serialize-error: 2.1.0
       source-map: 0.5.7
       throat: 5.0.0
-      ws: 7.5.10
+      ws: 7.5.15
       yargs: 17.7.2
     transitivePeerDependencies:
       - bufferutil
