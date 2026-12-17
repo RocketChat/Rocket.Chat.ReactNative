@@ -8,8 +8,8 @@ import { useKeepAwake } from 'expo-keep-awake';
 
 import { RecordAudio } from '../RecordAudio';
 import { RECORDING_MODE, RECORDING_SETTINGS } from '~/lib/constants/audio';
-import { ComposerProvider } from '../../../ComposerStore';
-import { MessageComposerProvider, useMessageComposerApi, useRecordingAudio } from '../../../context';
+import { ComposerProvider } from '~/containers/MessageComposer/ComposerStore';
+import { MessageComposerProvider, useMessageComposerApi, useRecordingAudio } from '~/containers/MessageComposer/context';
 import { mockedStore } from '~/reducers/mockedStore';
 import { selectServerRequest } from '~/actions/server';
 import { setUser } from '~/actions/login';

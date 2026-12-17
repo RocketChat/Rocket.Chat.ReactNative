@@ -2,20 +2,20 @@ import { selectServerRequest } from '~/actions/server';
 import { clearSettings } from '~/actions/settings';
 import i18n from '~/i18n';
 import { mockedStore } from '~/reducers/mockedStore';
-import navigation from '../../navigation/appNavigation';
-import { videoConferenceGetCapabilities, videoConferenceJoin } from '../../services/restApi';
-import { initStore } from '../../store/auxStore';
+import navigation from '~/lib/navigation/appNavigation';
+import { videoConferenceGetCapabilities, videoConferenceJoin } from '~/lib/services/restApi';
+import { initStore } from '~/lib/store/auxStore';
 import { showErrorAlert } from '../helpers/info';
 import openLink from '../helpers/openLink';
 import { openConferenceCall } from '../openConferenceCall';
 import { videoConfJoin } from '../videoConf';
 import { requestVoipCallPermissions } from '../voipCallPermissions';
 
-jest.mock('../../navigation/appNavigation', () => ({ navigate: jest.fn() }));
+jest.mock('~/lib/navigation/appNavigation', () => ({ navigate: jest.fn() }));
 jest.mock('../helpers/openLink', () => jest.fn());
 jest.mock('../openConferenceCall', () => ({ openConferenceCall: jest.fn(() => Promise.resolve()) }));
 jest.mock('../voipCallPermissions', () => ({ requestVoipCallPermissions: jest.fn(() => Promise.resolve(true)) }));
-jest.mock('../../services/restApi', () => ({
+jest.mock('~/lib/services/restApi', () => ({
 	videoConferenceJoin: jest.fn(),
 	videoConferenceGetCapabilities: jest.fn()
 }));

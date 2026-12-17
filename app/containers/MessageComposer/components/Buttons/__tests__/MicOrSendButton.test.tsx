@@ -6,8 +6,13 @@ import { Alert } from 'react-native';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync, PermissionStatus } from 'expo-audio';
 
 import { MicOrSendButton } from '../MicOrSendButton';
-import { ComposerProvider } from '../../../ComposerStore';
-import { MessageComposerProvider, MessageInnerContext, useMessageComposerApi, useRecordingAudio } from '../../../context';
+import { ComposerProvider } from '~/containers/MessageComposer/ComposerStore';
+import {
+	MessageComposerProvider,
+	MessageInnerContext,
+	useMessageComposerApi,
+	useRecordingAudio
+} from '~/containers/MessageComposer/context';
 import { mockedStore } from '~/reducers/mockedStore';
 import { selectServerRequest } from '~/actions/server';
 import { setUser } from '~/actions/login';
@@ -17,7 +22,7 @@ import { initStore } from '~/lib/store/auxStore';
 import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploadFile';
 import { openAppSettings } from '~/lib/methods/helpers/openAppSettings';
 import { type IShareAttachment } from '~/definitions/IAttachment';
-import { type TMicOrSend } from '../../../interfaces';
+import { type TMicOrSend } from '~/containers/MessageComposer/interfaces';
 
 jest.mock('~/theme', () => ({ useTheme: () => ({ theme: 'light', colors: { strokeHighlight: '#054' } }) }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (k: string) => k } }));

@@ -15,7 +15,6 @@ import openLink from '~/lib/methods/helpers/openLink';
 import { store } from '~/lib/store/auxStore';
 
 jest.mock('~/containers/markdown', () => {
-	const React = require('react');
 	const { Text } = require('react-native');
 	return {
 		__esModule: true,

@@ -71,7 +71,7 @@ describe('UIKit RadioButton', () => {
 
 		fireEvent.press(screen.getByTestId('uikit-radio-forwarding-active'));
 		rerender(<RadioButton element={threeOptions} value='busy' loading={false} onChange={onChange} />);
-		await act(async () => resolveAction(false));
+		await act(() => resolveAction(false));
 
 		expect(screen.getByTestId('uikit-radio-forwarding-busy')).toBeChecked();
 		expect(screen.getByTestId('uikit-radio-forwarding-inactive')).not.toBeChecked();
@@ -84,7 +84,7 @@ describe('UIKit RadioButton', () => {
 
 		fireEvent.press(screen.getByTestId('uikit-radio-forwarding-active'));
 		rerender(<RadioButton element={element} value='active' loading={false} onChange={onChange} />);
-		await act(async () => resolveAction(false));
+		await act(() => resolveAction(false));
 
 		expect(screen.getByTestId('uikit-radio-forwarding-active')).toBeChecked();
 		expect(screen.getByTestId('uikit-radio-forwarding-inactive')).not.toBeChecked();
@@ -97,8 +97,8 @@ describe('UIKit RadioButton', () => {
 
 		fireEvent.press(screen.getByTestId('uikit-radio-forwarding-active'));
 		fireEvent.press(screen.getByTestId('uikit-radio-forwarding-busy'));
-		await act(async () => resolvers[1](true));
-		await act(async () => resolvers[0](false));
+		await act(() => resolvers[1](true));
+		await act(() => resolvers[0](false));
 
 		expect(screen.getByTestId('uikit-radio-forwarding-busy')).toBeChecked();
 		expect(screen.getByTestId('uikit-radio-forwarding-inactive')).not.toBeChecked();

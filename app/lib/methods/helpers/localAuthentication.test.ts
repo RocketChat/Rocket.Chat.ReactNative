@@ -367,7 +367,7 @@ describe('handleLocalAuthentication', () => {
 			}
 		});
 
-		await expect(handleLocalAuthentication({ canCloseModal: true })).rejects.toThrow();
+		await expect(handleLocalAuthentication({ canCloseModal: true })).rejects.toThrow('User canceled local authentication');
 
 		expect(mockedMultiRemove).not.toHaveBeenCalled();
 	});

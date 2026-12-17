@@ -23,9 +23,9 @@ it('applies a burst in delivery order across the reconnect refresh without mutat
 	let state = initialState;
 	const actions: string[] = [];
 	const listeners = new Map<string, (message: any) => void>();
-	jest.mocked(sdk.onStreamData).mockImplementation(async (topic, callback) => {
+	jest.mocked(sdk.onStreamData).mockImplementation((topic, callback) => {
 		listeners.set(topic, callback);
-		return { stop: () => listeners.delete(topic) };
+		return Promise.resolve({ stop: () => listeners.delete(topic) });
 	});
 	jest.mocked(store.dispatch).mockImplementation(action => {
 		actions.push(action.type);

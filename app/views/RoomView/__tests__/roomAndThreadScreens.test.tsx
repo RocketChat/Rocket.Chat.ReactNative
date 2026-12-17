@@ -31,7 +31,7 @@ jest.mock('../components/JoinCode', () => {
 	const { View } = require('react-native');
 	return {
 		__esModule: true,
-		default: ({ ref }: { ref: { current: unknown } }) => {
+		default: function JoinCodeMock({ ref }: { ref: { current: unknown } }) {
 			const [visible, setVisible] = useState(false);
 			useImperativeHandle(ref, () => ({ show: () => setVisible(true) }));
 			return visible ? createElement(View, { testID: 'join-code' }) : null;
@@ -48,7 +48,7 @@ jest.mock('../List', () => {
 	const { useComposerTmid, useOnSendMessage } = require('~/containers/MessageComposer/ComposerStore');
 	return {
 		__esModule: true,
-		default: () => {
+		default: function ListMock() {
 			const lastSeen = useContext(LastSeenContext);
 			const lastMessageFromAgent = require('../stores/RoomStoreContext').useRoomStore(
 				(s: { room: { lastMessage?: { u?: unknown; token?: string } } }) =>

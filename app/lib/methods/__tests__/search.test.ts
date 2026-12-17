@@ -1,7 +1,7 @@
 import { localSearchSubscription, search, searchLocal, searchRemote, type TSearch } from '../search';
-import { spotlight } from '../../services/restApi';
-import database from '../../database/index';
-import { store as reduxStore } from '../../store/auxStore';
+import { spotlight } from '~/lib/services/restApi';
+import database from '~/lib/database/index';
+import { store as reduxStore } from '~/lib/store/auxStore';
 import { type ISearch, type ISearchLocal } from '~/definitions/ISearch';
 import { type IUserMessage } from '~/definitions/IMessage';
 import { type ISpotlightRoom, type TSpotlightUser } from '~/definitions/ISpotlight';
@@ -9,11 +9,11 @@ import { type ISpotlightRoom, type TSpotlightUser } from '~/definitions/ISpotlig
 // jest.setup.js globally mocks this module - exercise the real implementation here
 jest.unmock('../search');
 
-jest.mock('../../services/restApi', () => ({
+jest.mock('~/lib/services/restApi', () => ({
 	spotlight: jest.fn()
 }));
 
-jest.mock('../../database/index', () => ({
+jest.mock('~/lib/database/index', () => ({
 	__esModule: true,
 	default: {
 		active: {
@@ -22,7 +22,7 @@ jest.mock('../../database/index', () => ({
 	}
 }));
 
-jest.mock('../../store/auxStore', () => ({
+jest.mock('~/lib/store/auxStore', () => ({
 	store: {
 		getState: jest.fn()
 	}
@@ -313,7 +313,7 @@ describe('searchLocal', () => {
 			room('different', { id: 'legacy', roles: ['moderator'] })
 		];
 		const find = jest.fn().mockResolvedValue({ roles: ['member'] });
-		mockedGet.mockReturnValue({ find, query: () => ({ fetch: async () => subscriptions }) });
+		mockedGet.mockReturnValue({ find, query: () => ({ fetch: () => Promise.resolve(subscriptions) }) });
 
 		const results = await localSearchSubscription({ filterMessagingAllowed: true });
 

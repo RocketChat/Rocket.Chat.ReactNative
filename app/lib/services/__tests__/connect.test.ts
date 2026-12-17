@@ -1,9 +1,9 @@
 import { connect, determineAuthType, disconnect, getLoginServices, login, loginTOTP } from '../connect';
 import { mediaSessionInstance } from '../voip/MediaSessionInstance';
-import { useAppsStore } from '../../apps/appsStore';
+import { useAppsStore } from '~/lib/apps/appsStore';
 import { pendingHangups } from '../voip/pendingHangups';
 import { setLoginServices, setUser } from '~/actions/login';
-import database from '../../database';
+import database from '~/lib/database';
 
 jest.mock('../voip/MediaSessionInstance', () => ({
 	mediaSessionInstance: { reset: jest.fn(), drainPendingHangups: jest.fn() }
@@ -71,7 +71,7 @@ jest.mock('../../store/auxStore', () => ({
 	}
 }));
 
-jest.mock('../../database', () => ({
+jest.mock('~/lib/database', () => ({
 	__esModule: true,
 	default: {
 		setActiveDB: jest.fn(),

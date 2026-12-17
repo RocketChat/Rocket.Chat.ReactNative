@@ -1,8 +1,8 @@
 import { createOrUpdateSubscription } from '../rooms';
-import { updateLastOpen } from '../../updateLastOpen';
+import { updateLastOpen } from '~/lib/methods/updateLastOpen';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
 import { getMessageById } from '~/lib/database/services/Message';
-import log from '../../helpers/log';
+import log from '~/lib/methods/helpers/log';
 
 jest.mock('../../../services/sdk', () => ({
 	__esModule: true,
@@ -16,7 +16,7 @@ jest.mock('../../../store/auxStore', () => ({
 	}
 }));
 
-jest.mock('../../helpers/log', () => ({
+jest.mock('~/lib/methods/helpers/log', () => ({
 	__esModule: true,
 	default: jest.fn()
 }));

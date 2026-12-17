@@ -1,16 +1,16 @@
 import { loadSurroundingMessages } from '../loadSurroundingMessages';
-import { getSurroundingMessages } from '../../services/restApi';
-import { getMessageById } from '../../database/services/Message';
+import { getSurroundingMessages } from '~/lib/services/restApi';
+import { getMessageById } from '~/lib/database/services/Message';
 import updateMessages from '../updateMessages';
 import log from '../helpers/log';
-import dayjs from '../../dayjs';
-import { MessageTypeLoad } from '../../constants/messageTypeLoad';
+import dayjs from '~/lib/dayjs';
+import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 
-jest.mock('../../services/restApi', () => ({
+jest.mock('~/lib/services/restApi', () => ({
 	getSurroundingMessages: jest.fn()
 }));
 
-jest.mock('../../database/services/Message', () => ({
+jest.mock('~/lib/database/services/Message', () => ({
 	getMessageById: jest.fn()
 }));
 

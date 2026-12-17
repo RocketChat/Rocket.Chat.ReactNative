@@ -10,7 +10,6 @@ import { mockedStore } from '~/reducers/mockedStore';
 import ImageContainer from '../Attachments/Image/Container';
 
 jest.mock('~/containers/markdown', () => {
-	const React = require('react');
 	const { Text } = require('react-native');
 
 	return ({ msg }: { msg?: string }) => <Text>{msg}</Text>;

@@ -115,7 +115,7 @@ describe('ModalBlockView', () => {
 			])
 		);
 
-		await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+		await act(() => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
 		expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({
 			'radio-block': { radio: 'b' },
@@ -130,7 +130,7 @@ describe('ModalBlockView', () => {
 			const navigation = mockNavigation();
 			renderHeader(navigation);
 
-			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+			await act(() => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
 			expect(navigation.goBack).toHaveBeenCalledTimes(1);
 		});
@@ -140,7 +140,7 @@ describe('ModalBlockView', () => {
 			const navigation = mockNavigation();
 			renderHeader(navigation);
 
-			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+			await act(() => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
 		});
@@ -156,8 +156,8 @@ describe('ModalBlockView', () => {
 			renderHeader(navigation);
 
 			fireEvent.press(screen.getByTestId('submit-modal-uikit'));
-			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
-			await act(async () => resolveSubmit(true));
+			await act(() => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+			await act(() => resolveSubmit(true));
 
 			expect(navigation.goBack).toHaveBeenCalledTimes(1);
 		});
@@ -186,7 +186,7 @@ describe('ModalBlockView', () => {
 
 			fireEvent.press(screen.getByTestId('submit-modal-uikit'));
 			unmount();
-			await act(async () => resolveSubmit(true));
+			await act(() => resolveSubmit(true));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
 		});
@@ -301,7 +301,7 @@ describe('ModalBlockView', () => {
 
 			act(() => EventEmitter.emit('view-id', event));
 			renderHeaderActions(lastHeader(navigation));
-			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+			await act(() => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
 			expect(jest.mocked(triggerSubmitView).mock.calls[0][0]).toMatchObject({ viewId: 'view-id', appId: 'app-b' });
 		});
@@ -313,7 +313,7 @@ describe('ModalBlockView', () => {
 
 			emitUpdate({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
 			renderHeaderActions(lastHeader(navigation));
-			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+			await act(() => fireEvent.press(screen.getByTestId('close-modal-uikit')));
 
 			expect(jest.mocked(triggerCancel).mock.calls[0][0].view.title).toEqual({ type: 'plain_text', text: 'Title B' });
 		});

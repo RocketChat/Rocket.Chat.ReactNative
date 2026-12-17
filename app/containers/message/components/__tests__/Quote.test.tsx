@@ -10,7 +10,6 @@ import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { fileDownloadAndPreview } from '~/lib/methods/helpers/fileDownload';
 
 jest.mock('~/containers/markdown', () => {
-	const React = require('react');
 	const { Text } = require('react-native');
 	return {
 		__esModule: true,

@@ -15,12 +15,13 @@ jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: { id: st
 const collection = {
 	schema: {},
 	query: ({ value }: { value: string }) => ({
-		fetch: async () => (mockRows.has(value) ? [mockRows.get(value)] : [])
+		fetch: () => Promise.resolve(mockRows.has(value) ? [mockRows.get(value)] : [])
 	}),
-	create: async (build: (record: { _raw: { id: string }; peaks: number[] }) => void) => {
+	create: (build: (record: { _raw: { id: string }; peaks: number[] }) => void) => {
 		const record = { _raw: { id: '' }, peaks: [] as number[] };
 		build(record);
 		mockRows.set(record._raw.id, { id: record._raw.id, peaks: record.peaks });
+		return Promise.resolve();
 	}
 };
 

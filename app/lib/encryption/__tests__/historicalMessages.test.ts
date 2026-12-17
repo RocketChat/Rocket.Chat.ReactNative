@@ -5,14 +5,14 @@ import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 
 import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
-import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../../constants/keys';
-import database from '../../database';
-import Message from '../../database/model/Message';
-import Thread from '../../database/model/Thread';
-import ThreadMessage from '../../database/model/ThreadMessage';
-import appSchema from '../../database/schema/app';
-import { getMessageById } from '../../database/services/Message';
-import getSingleMessage from '../../methods/getSingleMessage';
+import { E2E_MESSAGE_TYPE, E2E_STATUS } from '~/lib/constants/keys';
+import database from '~/lib/database';
+import Message from '~/lib/database/model/Message';
+import Thread from '~/lib/database/model/Thread';
+import ThreadMessage from '~/lib/database/model/ThreadMessage';
+import appSchema from '~/lib/database/schema/app';
+import { getMessageById } from '~/lib/database/services/Message';
+import getSingleMessage from '~/lib/methods/getSingleMessage';
 import encryption from '../encryption';
 import EncryptionRoom from '../room';
 import { bufferToB64, bufferToB64URI, bufferToHex } from '../utils';
@@ -20,10 +20,10 @@ import { bufferToB64, bufferToB64URI, bufferToHex } from '../utils';
 jest.unmock('../encryption');
 jest.mock('@rocket.chat/mobile-crypto', () => ({ aesGcmDecrypt: jest.fn(), rsaDecrypt: jest.fn() }));
 jest.mock('expo-file-system/legacy', () => ({}));
-jest.mock('../../database', () => ({ active: null }));
+jest.mock('~/lib/database', () => ({ active: null }));
 jest.mock('../../database/services/Subscription', () => ({}));
-jest.mock('../../database/services/Message', () => ({ getMessageById: jest.fn() }));
-jest.mock('../../methods/getSingleMessage', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn() }));
+jest.mock('~/lib/methods/getSingleMessage', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('../../methods/userPreferences', () => ({}));
 jest.mock('../../services/restApi', () => ({}));
 jest.mock('../../store/auxStore', () => ({
@@ -98,8 +98,10 @@ beforeEach(() => {
 	jest.mocked(rsaDecrypt).mockResolvedValue(exportedKey(1));
 	jest
 		.mocked(aesGcmDecrypt)
-		.mockImplementation(async (ciphertext, key) =>
-			Buffer.from(EJSON.stringify({ text: `Decrypted ${ciphertext} with key ${key.slice(0, 2)}` })).toString('base64')
+		.mockImplementation((ciphertext, key) =>
+			Promise.resolve(
+				Buffer.from(EJSON.stringify({ text: `Decrypted ${ciphertext} with key ${key.slice(0, 2)}` })).toString('base64')
+			)
 		);
 });
 
@@ -121,7 +123,7 @@ it('shares a concurrent import and imports again on a later Room History load', 
 it('does not share imports between Rooms with the same historical key ID', async () => {
 	const firstRoom = createRoom('room-one', 1);
 	const secondRoom = createRoom('room-two', 2);
-	jest.mocked(rsaDecrypt).mockImplementation(async ciphertext => exportedKey(ciphertext === wrappedKey(1) ? 1 : 2));
+	jest.mocked(rsaDecrypt).mockImplementation(ciphertext => Promise.resolve(exportedKey(ciphertext === wrappedKey(1) ? 1 : 2)));
 
 	const decrypted = await Promise.all([
 		firstRoom.decrypt(historicalMessage(firstRoom, 'first')),
@@ -339,14 +341,14 @@ it('keeps the parent pending after a network failure and decrypts the whole Mess
 	const encode = (text: string) => Buffer.from(EJSON.stringify({ text })).toString('base64');
 	let networkAvailable = false;
 	jest.mocked(getMessageById).mockResolvedValue(null);
-	jest.mocked(getSingleMessage).mockImplementation(async id => {
-		if (id === 'plain-quote') return plainQuote;
-		if (!networkAvailable) throw new Error('Network unavailable');
-		return quote;
+	jest.mocked(getSingleMessage).mockImplementation(id => {
+		if (id === 'plain-quote') return Promise.resolve(plainQuote);
+		if (!networkAvailable) return Promise.reject(new Error('Network unavailable'));
+		return Promise.resolve(quote);
 	});
 	jest
 		.mocked(aesGcmDecrypt)
-		.mockImplementation(async ciphertext => encode(ciphertext === 'parent' ? parentText : 'Readable quote'));
+		.mockImplementation(ciphertext => Promise.resolve(encode(ciphertext === 'parent' ? parentText : 'Readable quote')));
 
 	const partial = await room.decrypt(parent);
 	expect(partial.msg).toBe(parentText);
@@ -390,9 +392,15 @@ it('keeps the parent pending without creating an attachment from a still-encrypt
 });
 
 it.each([
-	{ scenario: 'with a deleted nested quote', hasSibling: false },
-	{ scenario: 'with a deleted nested quote and a readable sibling', hasSibling: true }
-])('preserves a readable quote card $scenario', async ({ hasSibling }) => {
+	{ scenario: 'with a deleted nested quote', hasSibling: false, expectedSiblings: [] },
+	{
+		scenario: 'with a deleted nested quote and a readable sibling',
+		hasSibling: true,
+		expectedSiblings: [
+			expect.objectContaining({ message_link: 'https://open.rocket.chat/channel/general?msg=sibling', text: 'Readable sibling' })
+		]
+	}
+])('preserves a readable quote card $scenario', async ({ hasSibling, expectedSiblings }) => {
 	const room = createRoom();
 	const quoteLink = 'https://open.rocket.chat/channel/general?msg=quote';
 	const deletedLink = 'https://open.rocket.chat/channel/general?msg=deleted';
@@ -405,14 +413,14 @@ it.each([
 		_updatedAt: new Date(100)
 	};
 	jest.mocked(getMessageById).mockResolvedValue(null);
-	jest.mocked(getSingleMessage).mockImplementation(async id => {
-		if (id === 'quote') return storedQuote;
-		if (id === 'sibling') return { ...storedQuote, _id: id, t: 'uj', msg: 'Readable sibling' };
-		throw new Error('Message was deleted');
+	jest.mocked(getSingleMessage).mockImplementation(id => {
+		if (id === 'quote') return Promise.resolve(storedQuote);
+		if (id === 'sibling') return Promise.resolve({ ...storedQuote, _id: id, t: 'uj', msg: 'Readable sibling' });
+		return Promise.reject(new Error('Message was deleted'));
 	});
-	jest.mocked(aesGcmDecrypt).mockImplementation(async ciphertext => {
+	jest.mocked(aesGcmDecrypt).mockImplementation(ciphertext => {
 		const text = ciphertext === 'parent' ? `Parent Message ${quoteLink}` : quoteText;
-		return Buffer.from(EJSON.stringify({ text })).toString('base64');
+		return Promise.resolve(Buffer.from(EJSON.stringify({ text })).toString('base64'));
 	});
 
 	const decrypted = await room.decrypt(historicalMessage(room, 'parent'));
@@ -423,7 +431,7 @@ it.each([
 		expect.objectContaining({
 			message_link: quoteLink,
 			text: quoteText,
-			attachments: hasSibling ? [expect.objectContaining({ message_link: siblingLink, text: 'Readable sibling' })] : []
+			attachments: expectedSiblings
 		})
 	]);
 });

@@ -1,3 +1,4 @@
+import type * as VideoThumbnailModule from '../videoThumbnail';
 jest.mock('expo-file-system/legacy', () => ({
 	getInfoAsync: jest.fn(),
 	moveAsync: jest.fn()
@@ -17,7 +18,7 @@ const VIDEO_A = 'file:///documents/server/messageA/video.mp4';
 const VIDEO_B = 'file:///documents/server/messageB/video.mp4';
 const VIDEO_C = 'file:///documents/server/messageC/video.mp4';
 
-let videoThumbnail: typeof import('../videoThumbnail');
+let videoThumbnail: typeof VideoThumbnailModule;
 
 const deferred = <T>() => {
 	let resolve!: (value: T) => void;

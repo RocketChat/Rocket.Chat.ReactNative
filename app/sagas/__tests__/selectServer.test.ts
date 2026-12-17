@@ -333,13 +333,14 @@ describe('selectServer saga — requesting a new workspace', () => {
 
 	beforeEach(() => {
 		sharedAuthorizationDuringProbe.length = 0;
-		const recordGlobalAuthorization = async () => {
+		const recordGlobalAuthorization = () => {
 			sharedAuthorizationDuringProbe.push(activeAuthorization() ?? null);
+			return Promise.resolve();
 		};
 		jest.mocked(getServerInfo).mockResolvedValue({ success: true, version: '7.0.0' } as any);
 		jest
 			.mocked(getServerById)
-			.mockResolvedValue({ version: '7.0.0', update: async (apply: (r: object) => void) => apply({}) } as any);
+			.mockResolvedValue({ version: '7.0.0', update: (apply: (r: object) => void) => Promise.resolve(apply({})) } as any);
 		jest.mocked(getLoginServices).mockImplementation(recordGlobalAuthorization);
 		jest.mocked(getLoginSettings).mockImplementation(recordGlobalAuthorization);
 	});
@@ -466,8 +467,9 @@ describe('selectServer saga — requesting a new workspace', () => {
 		storeActiveBasicAuth(OLD_SERVER, 'old-workspace-credentials');
 		setActiveHost(OLD_SERVER);
 		let authorizationAtConnect: string | null = null;
-		jest.mocked(connect).mockImplementationOnce(async () => {
+		jest.mocked(connect).mockImplementationOnce(() => {
 			authorizationAtConnect = activeAuthorization() ?? null;
+			return Promise.resolve();
 		});
 
 		const { store } = setupStore();

@@ -1,6 +1,8 @@
 import { type Options } from '@rocket.chat/message-parser';
 
 import { parseOffThread } from '../parseOffThread';
+import type * as MessageParserModule from '@rocket.chat/message-parser';
+import type * as ParseMessageModule from '../parseMessage';
 
 jest.mock('../parseOffThread', () => ({
 	parseOffThread: jest.fn()
@@ -8,17 +10,17 @@ jest.mock('../parseOffThread', () => ({
 
 const parseOffThreadMock = jest.mocked(parseOffThread);
 
-const loadFreshStore = (): typeof import('../parseMessage') => {
-	let store: typeof import('../parseMessage') | undefined;
+const loadFreshStore = (): typeof ParseMessageModule => {
+	let store: typeof ParseMessageModule | undefined;
 	jest.isolateModules(() => {
-		store = jest.requireActual<typeof import('../parseMessage')>('../parseMessage');
+		store = jest.requireActual<typeof ParseMessageModule>('../parseMessage');
 	});
 	return store!;
 };
 
 const finishParse = (callIndex: number) => {
 	const [msg, options, onParsed] = parseOffThreadMock.mock.calls[callIndex];
-	onParsed(jest.requireActual<typeof import('@rocket.chat/message-parser')>('@rocket.chat/message-parser').parse(msg, options));
+	onParsed(jest.requireActual<typeof MessageParserModule>('@rocket.chat/message-parser').parse(msg, options));
 };
 
 beforeEach(() => {
@@ -94,9 +96,7 @@ describe('subscribeToParsedRoot', () => {
 	it('keeps a recently shown message cached while older ones are evicted', () => {
 		const store = loadFreshStore();
 		parseOffThreadMock.mockImplementation((msg, options, onParsed) =>
-			onParsed(
-				jest.requireActual<typeof import('@rocket.chat/message-parser')>('@rocket.chat/message-parser').parse(msg, options)
-			)
+			onParsed(jest.requireActual<typeof MessageParserModule>('@rocket.chat/message-parser').parse(msg, options))
 		);
 		const show = (msg: string) => store.subscribeToParsedRoot(msg, {}, jest.fn())();
 		const cached = (msg: string) => store.getParsedRoot(msg, {});
@@ -116,9 +116,7 @@ describe('subscribeToParsedRoot', () => {
 		store.subscribeToParsedRoot('still mounted', {}, jest.fn());
 		finishParse(0);
 		parseOffThreadMock.mockImplementation((msg, options, onParsed) =>
-			onParsed(
-				jest.requireActual<typeof import('@rocket.chat/message-parser')>('@rocket.chat/message-parser').parse(msg, options)
-			)
+			onParsed(jest.requireActual<typeof MessageParserModule>('@rocket.chat/message-parser').parse(msg, options))
 		);
 
 		Array.from({ length: 200 }, (_, index) => store.subscribeToParsedRoot(`other ${index}`, {}, jest.fn())());

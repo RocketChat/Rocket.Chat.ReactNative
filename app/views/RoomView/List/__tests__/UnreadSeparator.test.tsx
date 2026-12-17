@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { type IListProps, type TMessageRowProps } from '../../definitions';
+import { type IListProps, type TMessageRowProps } from '~/views/RoomView/definitions';
 import ListContainer from '..';
 
 const message = (minute: number) => ({ id: String(minute), ts: new Date(2026, 0, 1, 16, minute) });

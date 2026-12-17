@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react-native';
 import { createRef, type ReactElement } from 'react';
 import { type SearchBarCommands } from 'react-native-screens';
 
-import { RoomsSearchContext } from '../../contexts/RoomsSearchProvider';
+import { RoomsSearchContext } from '~/views/RoomsListView/contexts/RoomsSearchProvider';
 import { useJsRoomsListHeader } from '../useJsRoomsListHeader';
 import { useNativeRoomsListHeader } from '../useNativeRoomsListHeader';
 

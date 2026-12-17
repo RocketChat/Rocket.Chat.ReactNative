@@ -85,7 +85,7 @@ function screen(overrides: Partial<IUseJumpToMessageParams> = {}, params: typeof
 beforeEach(() => {
 	jest.resetAllMocks();
 	jest.useFakeTimers();
-	lookup.mockImplementation(async id => message(id) as any);
+	lookup.mockImplementation(id => Promise.resolve(message(id) as any));
 	jest.mocked(getLocalAnchorTs).mockResolvedValue(2000);
 	jest.mocked(loadSurroundingMessages).mockResolvedValue([]);
 	jest.mocked(getThreadById).mockResolvedValue(null);

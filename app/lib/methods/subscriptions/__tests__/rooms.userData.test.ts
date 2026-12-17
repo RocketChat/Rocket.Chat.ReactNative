@@ -1,5 +1,7 @@
-const mockOnStreamData = jest.fn(async (_event: string, _callback: (message: IDDPMessage) => void) => ({ stop: jest.fn() }));
-const mockSubscribeNotifyUser = jest.fn(async () => []);
+const mockOnStreamData = jest.fn((_event: string, _callback: (message: IDDPMessage) => void) =>
+	Promise.resolve({ stop: jest.fn() })
+);
+const mockSubscribeNotifyUser = jest.fn(() => Promise.resolve([]));
 
 jest.mock('~/lib/services/sdk', () => {
 	const { makeSdkMock } = jest.requireActual<typeof SdkIntegration>('~/lib/testUtils/sdkIntegration');

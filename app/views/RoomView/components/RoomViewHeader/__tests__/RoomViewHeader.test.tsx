@@ -144,9 +144,10 @@ describe('on the native header bar', () => {
 	])('mounts only the %s action hook', (_mode, tmid, room, activeHook) => {
 		render(<RoomViewHeader rid='rid-1' tmid={tmid} roomStore={makeRoomStore(room)} />);
 
-		[useRoomActions, useThreadActions, useOmnichannelActions].forEach(hook =>
-			hook === activeHook ? expect(hook).toHaveBeenCalled() : expect(hook).not.toHaveBeenCalled()
-		);
+		expect(activeHook).toHaveBeenCalled();
+		[useRoomActions, useThreadActions, useOmnichannelActions]
+			.filter(hook => hook !== activeHook)
+			.forEach(hook => expect(hook).not.toHaveBeenCalled());
 	});
 
 	it('swaps the actions when an omnichannel chat is placed back in the queue', () => {

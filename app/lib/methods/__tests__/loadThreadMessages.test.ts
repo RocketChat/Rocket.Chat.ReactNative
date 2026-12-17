@@ -8,38 +8,38 @@ import {
 	retainThreadPagination
 } from '../loadThreadMessages';
 import { type IReaction } from '~/definitions/IReaction';
-import database from '../../database';
-import { getThreadById } from '../../database/services/Thread';
-import { getThreadMessageById } from '../../database/services/ThreadMessage';
-import { Encryption } from '../../encryption';
-import { getSingleMessage, getThreadMessages } from '../../services/restApi';
-import { store as reduxStore } from '../../store/auxStore';
+import database from '~/lib/database';
+import { getThreadById } from '~/lib/database/services/Thread';
+import { getThreadMessageById } from '~/lib/database/services/ThreadMessage';
+import { Encryption } from '~/lib/encryption';
+import { getSingleMessage, getThreadMessages } from '~/lib/services/restApi';
+import { store as reduxStore } from '~/lib/store/auxStore';
 import buildMessage from '../helpers/buildMessage';
 import log from '../helpers/log';
 
-jest.mock('../../services/restApi', () => ({
+jest.mock('~/lib/services/restApi', () => ({
 	getSingleMessage: jest.fn(),
 	getThreadMessages: jest.fn()
 }));
 
-jest.mock('../../store/auxStore', () => ({
+jest.mock('~/lib/store/auxStore', () => ({
 	store: { getState: jest.fn(() => ({ server: { version: '8.7.0' } })) }
 }));
 
-jest.mock('../../database', () => ({
+jest.mock('~/lib/database', () => ({
 	__esModule: true,
 	default: { active: {} }
 }));
 
-jest.mock('../../database/services/ThreadMessage', () => ({
+jest.mock('~/lib/database/services/ThreadMessage', () => ({
 	getThreadMessageById: jest.fn()
 }));
 
-jest.mock('../../database/services/Thread', () => ({
+jest.mock('~/lib/database/services/Thread', () => ({
 	getThreadById: jest.fn()
 }));
 
-jest.mock('../../encryption', () => ({
+jest.mock('~/lib/encryption', () => ({
 	Encryption: { decryptMessages: jest.fn((messages: any) => Promise.resolve(messages)) }
 }));
 

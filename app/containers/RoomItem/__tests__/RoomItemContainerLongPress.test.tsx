@@ -3,8 +3,8 @@ import { act, render } from '@testing-library/react-native';
 import { BehaviorSubject } from 'rxjs';
 
 import RoomItemContainer from '..';
-import { type TActionSheetOptions } from '../../ActionSheet/Provider';
-import MoveToCategorySheet from '../../MoveToCategorySheet';
+import { type TActionSheetOptions } from '~/containers/ActionSheet/Provider';
+import MoveToCategorySheet from '~/containers/MoveToCategorySheet';
 
 const mockShowActionSheet = jest.fn<void, [TActionSheetOptions]>();
 let mockRoomItemProps: { onLongPress: () => Promise<void> };
@@ -14,10 +14,10 @@ jest.mock('../RoomItem', () => (props: { onLongPress: () => Promise<void> }) => 
 	mockRoomItemProps = props;
 	return null;
 });
-jest.mock('../../ActionSheet/Provider', () => ({
+jest.mock('~/containers/ActionSheet/Provider', () => ({
 	useActionSheet: () => ({ showActionSheet: mockShowActionSheet })
 }));
-jest.mock('../../MoveToCategorySheet', () => {
+jest.mock('~/containers/MoveToCategorySheet', () => {
 	const MockMoveToCategorySheet = () => null;
 	return MockMoveToCategorySheet;
 });

@@ -1,7 +1,7 @@
 import { clearEnterpriseModules, setEnterpriseModules } from '~/actions/enterpriseModules';
 import { selectServerSuccess } from '~/actions/server';
 import { mockedStore } from '~/reducers/mockedStore';
-import { initStore } from '../../store/auxStore';
+import { initStore } from '~/lib/store/auxStore';
 import { getEnterpriseModules } from '../enterpriseModules';
 
 const mockGet = jest.fn();

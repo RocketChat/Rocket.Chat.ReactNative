@@ -70,8 +70,8 @@ const renderView = (name: string) =>
 describe('MessagesView encrypted messages', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockedDecryptMessages.mockImplementation(async (msgs: any[]) =>
-			msgs.map(m => (m.t === 'e2e' ? { ...m, msg: `clear-${m._id}`, e2e: 'done' } : m))
+		mockedDecryptMessages.mockImplementation((msgs: any[]) =>
+			Promise.resolve(msgs.map(m => (m.t === 'e2e' ? { ...m, msg: `clear-${m._id}`, e2e: 'done' } : m)))
 		);
 	});
 

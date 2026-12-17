@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
-import { type TListRef } from '../../definitions';
-import { RoomTopInsetContext } from '../../stores/RoomTopInsetContext';
+import { type TListRef } from '~/views/RoomView/definitions';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 import { StatusBarScrollToTop } from '../components/StatusBarScrollToTop';
 
 const mockIsFocused = jest.fn(() => true);

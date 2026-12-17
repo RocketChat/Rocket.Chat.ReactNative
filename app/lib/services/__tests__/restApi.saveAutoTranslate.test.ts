@@ -97,6 +97,6 @@ describe('getSupportedLanguagesAutoTranslate', () => {
 
 	it('rejects on 2.0.0+ when the server reports a failure', async () => {
 		(sdk.get as jest.Mock).mockResolvedValueOnce({ success: false });
-		await expect(getSupportedLanguagesAutoTranslate()).rejects.toThrow();
+		await expect(getSupportedLanguagesAutoTranslate()).rejects.toThrow('Unable to load supported languages');
 	});
 });

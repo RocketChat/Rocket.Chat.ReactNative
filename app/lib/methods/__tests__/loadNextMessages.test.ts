@@ -1,15 +1,15 @@
 import { loadNextMessages } from '../loadNextMessages';
-import { getNextMessages } from '../../services/restApi';
-import { getMessageById } from '../../database/services/Message';
+import { getNextMessages } from '~/lib/services/restApi';
+import { getMessageById } from '~/lib/database/services/Message';
 import updateMessages from '../updateMessages';
 import log from '../helpers/log';
-import { MessageTypeLoad } from '../../constants/messageTypeLoad';
+import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 
-jest.mock('../../services/restApi', () => ({
+jest.mock('~/lib/services/restApi', () => ({
 	getNextMessages: jest.fn()
 }));
 
-jest.mock('../../database/services/Message', () => ({
+jest.mock('~/lib/database/services/Message', () => ({
 	getMessageById: jest.fn()
 }));
 

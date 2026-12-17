@@ -12,10 +12,10 @@ const renderMessageImage = () =>
 
 describe('MessageImage', () => {
 	it.each([
-		[800, 400, 2],
-		[480, 81, 480 / 81],
-		[400, 800, 1]
-	])('reserves the same space before and after downloading a %i × %i image', (width, height, aspectRatio) => {
+		[800, 400, 2, 'contain'],
+		[480, 81, 480 / 81, 'contain'],
+		[400, 800, 1, 'cover']
+	])('reserves the same space before and after downloading a %i × %i image', (width, height, aspectRatio, contentFit) => {
 		const attachment = (status: 'loading' | 'downloaded') => (
 			<MessageImage
 				uri='https://open.rocket.chat/image.png'
@@ -33,7 +33,7 @@ describe('MessageImage', () => {
 		rerender(attachment('downloaded'));
 		expect(screen.root).toHaveStyle(frame);
 		expect(UNSAFE_getByType(ExpoImage).props.source.uri).toBe('https://open.rocket.chat/image.png');
-		if (width > height) expect(UNSAFE_getByType(ExpoImage).props.contentFit).toBe('contain');
+		expect(UNSAFE_getByType(ExpoImage).props.contentFit).toBe(contentFit);
 		expect(ExpoImage.loadAsync).not.toHaveBeenCalled();
 	});
 

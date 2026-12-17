@@ -11,7 +11,7 @@ describe('headerIcon', () => {
 	});
 
 	it('returns the rendered font glyph as an image once preloaded', async () => {
-		mockGetImageSource.mockImplementation(async (name: string) => ({ uri: `file://${name}.png`, scale: 3 }));
+		mockGetImageSource.mockImplementation((name: string) => Promise.resolve({ uri: `file://${name}.png`, scale: 3 }));
 
 		await preloadHeaderIcons();
 

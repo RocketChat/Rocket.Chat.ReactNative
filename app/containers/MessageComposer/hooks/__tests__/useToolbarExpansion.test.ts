@@ -24,7 +24,7 @@ jest.mock('~/lib/hooks/useIsScreenReaderEnabled', () => ({
 }));
 
 const renderExpansion = (enabled = true) => {
-	const keyboard = useKeyboardContext();
+	const keyboard = renderHook(() => useKeyboardContext()).result.current;
 	const keyboardProgress = makeMutable(0);
 	jest.mocked(useKeyboardContext).mockReturnValue({ ...keyboard, enabled });
 	const { rerender } = renderHook(

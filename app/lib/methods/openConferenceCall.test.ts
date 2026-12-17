@@ -115,7 +115,9 @@ describe('openConferenceCall', () => {
 	test('reports rather than silently swallowing a join it cannot serve', async () => {
 		mockedStore.dispatch(selectServerRequest('', '8.0.0'));
 
-		await expect(openConferenceCall({ callId: 'call1' })).rejects.toThrow();
+		await expect(openConferenceCall({ callId: 'call1' })).rejects.toThrow(
+			'Cannot open the conference window for an insecure server'
+		);
 
 		expect(state().callId).toBeUndefined();
 		expect(Navigation.navigate).not.toHaveBeenCalled();
@@ -124,7 +126,9 @@ describe('openConferenceCall', () => {
 	test('reports a join on a cleartext server, which cannot be handed the login token', async () => {
 		mockedStore.dispatch(selectServerRequest('http://open.rocket.chat', '8.0.0'));
 
-		await expect(openConferenceCall({ callId: 'call1' })).rejects.toThrow();
+		await expect(openConferenceCall({ callId: 'call1' })).rejects.toThrow(
+			'Cannot open the conference window for an insecure server'
+		);
 
 		expect(state().callId).toBeUndefined();
 		expect(Navigation.navigate).not.toHaveBeenCalled();

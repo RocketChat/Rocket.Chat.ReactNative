@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { RoomTopInsetContext } from '../../stores/RoomTopInsetContext';
+import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 import List from '../components/List';
 
 jest.mock('@legendapp/list/reanimated', () => ({ AnimatedLegendList: require('react-native').View }));

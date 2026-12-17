@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CancelButton } from '../CancelButton';
-import { MessageComposerProvider } from '../../../context';
+import { MessageComposerProvider } from '~/containers/MessageComposer/context';
 
 jest.mock('~/theme', () => ({ useTheme: () => ({ theme: 'light', colors: {} }) }));
 jest.mock('~/i18n', () => ({ __esModule: true, default: { t: (k: string) => k } }));

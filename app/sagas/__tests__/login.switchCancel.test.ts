@@ -90,7 +90,7 @@ jest.mock('~/lib/database', () => ({
 				create: jest.fn(),
 				schema: {}
 			})),
-			write: jest.fn(async (block: () => Promise<void>) => block())
+			write: jest.fn((block: () => Promise<void>) => Promise.resolve(block()))
 		}
 	}
 }));

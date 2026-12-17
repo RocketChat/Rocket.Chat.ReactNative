@@ -55,9 +55,9 @@ const reply = (body: unknown = '') =>
 	({ ok: true, text: () => Promise.resolve(typeof body === 'string' ? body : JSON.stringify(body)) }) as Response;
 
 const replyAfterStream = (streamType: string, streamData: Record<string, unknown>, body: unknown = '') =>
-	mockedFetch.mockImplementationOnce(async () => {
+	mockedFetch.mockImplementationOnce(() => {
 		handlePayloadUserInteraction(streamType, { triggerId, ...streamData });
-		return reply(body);
+		return Promise.resolve(reply(body));
 	});
 
 const submit = () => triggerSubmitView({ viewId: 'view-id', appId: 'app-id', payload: { view: { id: 'view-id', state: {} } } });
@@ -91,8 +91,9 @@ describe('actions', () => {
 		});
 
 		it('navigates for modal.open', async () => {
-			await withTriggerId('app-id', async id => {
+			await withTriggerId('app-id', id => {
 				handlePayloadUserInteraction(ModalActions.OPEN, { triggerId: id, view: { id: 'view-id' } });
+				return Promise.resolve();
 			});
 
 			expect(mockedNavigate).toHaveBeenCalledWith('ModalBlockView', {
@@ -133,9 +134,9 @@ describe('actions', () => {
 		});
 
 		it('drops a reply that arrives after the session was cleared', async () => {
-			mockedFetch.mockImplementationOnce(async () => {
+			mockedFetch.mockImplementationOnce(() => {
 				clearTriggers();
-				return reply({ type: ModalActions.OPEN, triggerId, view: { id: 'view-id' } });
+				return Promise.resolve(reply({ type: ModalActions.OPEN, triggerId, view: { id: 'view-id' } }));
 			});
 
 			await blockAction();

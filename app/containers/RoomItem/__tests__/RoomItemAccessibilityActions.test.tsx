@@ -79,7 +79,7 @@ describe('RoomItem accessibility actions', () => {
 	it('ignores a plain long press without a screen reader or external keyboard', async () => {
 		jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
 		renderRoomItem({ swipeEnabled: true });
-		await act(async () => {
+		await act(() => {
 			fireEvent(screen.getByTestId(testID), 'longPress');
 		});
 		expect(mockShowActionSheet).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe('RoomItem accessibility actions', () => {
 		jest.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockResolvedValue(false);
 		const onShowActions = jest.fn();
 		renderRoomItem({ swipeEnabled: false, onShowActions });
-		await act(async () => {
+		await act(() => {
 			fireEvent(screen.getByTestId(testID), 'longPress');
 		});
 		expect(onShowActions).toHaveBeenCalledWith(item);

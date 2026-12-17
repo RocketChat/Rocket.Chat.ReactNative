@@ -173,10 +173,10 @@ describe('importRoomKey', () => {
 	it('wraps any failure (malformed input, bad decrypt, invalid EJSON) into a plain Error', async () => {
 		const room = createRoom();
 
-		await expect(room.importRoomKey('too-short', 'priv')).rejects.toThrow();
+		await expect(room.importRoomKey('too-short', 'priv')).rejects.toThrow(Error);
 
 		mockRsaDecrypt.mockResolvedValue('not-valid-ejson');
-		await expect(room.importRoomKey(`kid123${build256ByteBase64()}`, 'priv')).rejects.toThrow();
+		await expect(room.importRoomKey(`kid123${build256ByteBase64()}`, 'priv')).rejects.toThrow(Error);
 	});
 });
 
