@@ -99,20 +99,29 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 				console.log('connect error', err);
 			});
 
+		let isConnected = false;
+		let successNotified = false;
+
 		connectingListener = sdk.onStreamData('connecting', () => {
+			isConnected = false;
+			successNotified = false;
 			store.dispatch(connectRequest());
 		});
 
 		connectedListener = sdk.onStreamData('connected', () => {
-			const { connected } = store.getState().meteor;
-			if (connected) {
+			if (!successNotified) {
+				successNotified = true;
+				store.dispatch(connectSuccess());
+			}
+			if (isConnected) {
 				return;
 			}
-			store.dispatch(connectSuccess());
 			const { user } = store.getState().login;
-			if (user?.token) {
-				store.dispatch(loginRequest({ resume: user.token }, logoutOnError));
+			if (!user?.token) {
+				return;
 			}
+			isConnected = true;
+			store.dispatch(loginRequest({ resume: user.token }, logoutOnError));
 		});
 
 		// Tracks a real disconnect so the next `'connected'` can drain hangups the user tapped while
@@ -120,6 +129,8 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 		let pendingHangupsDrainArmed = false;
 
 		closeListener = sdk.onStreamData('close', () => {
+			isConnected = false;
+			successNotified = false;
 			pendingHangupsDrainArmed = true;
 			store.dispatch(disconnectAction());
 		});

@@ -17,7 +17,7 @@ import {
 	serverFailure
 } from '../actions/server';
 import { clearSettings } from '../actions/settings';
-import { clearUser, setUser } from '../actions/login';
+import { clearUser, loginRequest, setUser } from '../actions/login';
 import { clearActiveUsers } from '../actions/activeUsers';
 import database from '../lib/database';
 import log, { logServerVersion } from '../lib/methods/helpers/log';
@@ -43,6 +43,7 @@ import { setRoles } from '../lib/methods/getRoles';
 import { connect, disconnect, getWebsocketInfo, getLoginServices } from '../lib/services/connect';
 import sdk from '../lib/services/sdk';
 import { appSelector } from '../lib/hooks/useAppSelector';
+import { type IUser } from '../definitions/IUser';
 import { getServerById } from '../lib/database/services/Server';
 import { getLoggedUserById } from '../lib/database/services/LoggedUser';
 import { applyServerCertificate } from '../lib/methods/helpers/sslPinning';
@@ -153,6 +154,49 @@ export const startInsideUnlessSharing = function* startInsideUnlessSharing() {
 	}
 };
 
+const resolveUser = function* resolveUser(userId: string | null, token: string, allowFallback = false) {
+	if (!userId) {
+		return { token };
+	}
+	try {
+		const userRecord = yield* call(getLoggedUserById, userId);
+		return userRecord
+			? {
+					id: userRecord.id,
+					token,
+					username: userRecord.username,
+					name: userRecord.name,
+					language: userRecord.language,
+					status: userRecord.status,
+					statusText: userRecord.statusText,
+					roles: userRecord.roles,
+					avatarETag: userRecord.avatarETag,
+					bio: userRecord.bio,
+					nickname: userRecord.nickname,
+					requirePasswordChange: userRecord.requirePasswordChange,
+					sidebarCategories: userRecord.sidebarCategories
+				}
+			: { id: userId, token };
+	} catch (e) {
+		if (allowFallback) {
+			log(e);
+			return { id: userId, token };
+		}
+		throw e;
+	}
+};
+
+const restoredUserToSet = (storedUser: Partial<IUser>, existingUser: Partial<IUser>, userId: string | null, token: string) =>
+	userId && existingUser.id === userId ? { ...storedUser, ...existingUser, token } : storedUser;
+
+const resumeIfConnectedUnauthenticated = function* resumeIfConnectedUnauthenticated(token: string) {
+	const isConnected = yield* appSelector(state => state.meteor.connected);
+	const isAuthenticated = yield* appSelector(state => state.login.isAuthenticated);
+	if (isConnected && !isAuthenticated) {
+		yield put(loginRequest({ resume: token }, false));
+	}
+};
+
 const handleSelectServer = function* handleSelectServer({ server, version, fetchVersion }: ISelectServerAction) {
 	try {
 		yield* call(applyServerCertificate, server);
@@ -160,6 +204,10 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		const { userId, token } = getStoredSession(server);
 		if (sdk.host === server && token) {
 			applyBasicAuth(server);
+			const user = yield* resolveUser(userId, token, true);
+			const existingUser = yield* appSelector(state => state.login.user);
+			yield put(setUser(restoredUserToSet(user, existingUser, userId, token)));
+			yield* resumeIfConnectedUnauthenticated(token);
 			yield* startInsideUnlessSharing();
 			yield put(selectServerCancel());
 			return;
@@ -167,28 +215,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		yield put(inquiryReset());
 		yield put(encryptionStop());
 		yield put(clearActiveUsers());
-		let user = null;
-		if (userId && token) {
-			// search credentials on database
-			const userRecord = yield* call(getLoggedUserById, userId);
-			user = userRecord
-				? {
-						id: userRecord.id,
-						token,
-						username: userRecord.username,
-						name: userRecord.name,
-						language: userRecord.language,
-						status: userRecord.status,
-						statusText: userRecord.statusText,
-						roles: userRecord.roles,
-						avatarETag: userRecord.avatarETag,
-						bio: userRecord.bio,
-						nickname: userRecord.nickname,
-						requirePasswordChange: userRecord.requirePasswordChange,
-						sidebarCategories: userRecord.sidebarCategories
-					}
-				: { token };
-		}
+		const user = token ? yield* resolveUser(userId, token) : null;
 
 		applyBasicAuth(server);
 
