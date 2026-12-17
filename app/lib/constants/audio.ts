@@ -45,7 +45,8 @@ export const CALL_AUDIO_MODE: AudioMode = {
 	shouldPlayInBackground: false,
 	allowsRecording: true,
 	shouldRouteThroughEarpiece: false,
-	interruptionMode: 'doNotMix'
+	interruptionMode: 'doNotMix',
+	interruptionModeAndroid: 'doNotMix'
 };
 
 export const POST_CALL_AUDIO_MODE: AudioMode = {
@@ -53,5 +54,6 @@ export const POST_CALL_AUDIO_MODE: AudioMode = {
 	shouldPlayInBackground: false,
 	allowsRecording: false,
 	shouldRouteThroughEarpiece: false,
-	interruptionMode: 'doNotMix'
+	interruptionMode: 'doNotMix',
+	interruptionModeAndroid: 'doNotMix'
 };

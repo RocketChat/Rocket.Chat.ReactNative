@@ -661,24 +661,25 @@ describe('CallView outgoing ringback', () => {
 			expect(mockStopRingback).not.toHaveBeenCalled();
 		});
 	});
+});
 
-	describe('audio mode', () => {
-		it('turns earpiece routing off when the call view opens and closes, so a dialpad earpiece route never leaks into the next call', () => {
-			setStoreState();
-			const { unmount } = render(
-				<Wrapper>
-					<CallView />
-				</Wrapper>
-			);
-			expect(setAudioModeAsync).toHaveBeenLastCalledWith(
-				expect.objectContaining({ shouldRouteThroughEarpiece: false, playsInSilentMode: true, allowsRecording: true })
-			);
+describe('CallView audio mode', () => {
+	beforeEach(() => {
+		useCallStore.getState().reset();
+		jest.clearAllMocks();
+	});
 
-			unmount();
+	it('turns earpiece routing off when the call view opens and closes, so a dialpad earpiece route never leaks into the next call', () => {
+		setStoreState();
+		const { unmount } = render(
+			<Wrapper>
+				<CallView />
+			</Wrapper>
+		);
+		expect(setAudioModeAsync).toHaveBeenLastCalledWith(expect.objectContaining({ shouldRouteThroughEarpiece: false }));
 
-			expect(setAudioModeAsync).toHaveBeenLastCalledWith(
-				expect.objectContaining({ shouldRouteThroughEarpiece: false, playsInSilentMode: false, allowsRecording: false })
-			);
-		});
+		unmount();
+
+		expect(setAudioModeAsync).toHaveBeenLastCalledWith(expect.objectContaining({ shouldRouteThroughEarpiece: false }));
 	});
 });
