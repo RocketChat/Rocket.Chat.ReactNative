@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
+import { Image } from 'expo-image';
 import { render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { createStore as createReduxStore } from 'redux';
@@ -154,5 +155,46 @@ describe('RoomView', () => {
 
 		expect(screen.getByTestId('encrypted-screen')).toBeOnTheScreen();
 		expect(screen.queryByTestId('room-screen')).toBeNull();
+	});
+
+	describe('image memory cache', () => {
+		let clearMemoryCache: jest.SpyInstance;
+
+		beforeEach(() => {
+			clearMemoryCache = jest.spyOn(Image, 'clearMemoryCache').mockResolvedValue(true);
+		});
+
+		afterEach(() => {
+			clearMemoryCache.mockRestore();
+		});
+
+		it('clears the image memory cache when the room unmounts', () => {
+			const { unmount } = renderRoomView();
+			expect(clearMemoryCache).not.toHaveBeenCalled();
+
+			unmount();
+
+			expect(clearMemoryCache).toHaveBeenCalledTimes(1);
+		});
+
+		it('clears the image memory cache when the app goes to the background', () => {
+			const remove = jest.fn();
+			let onChange: ((state: string) => void) | undefined;
+			const addEventListener = jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+				onChange = listener as (state: string) => void;
+				return { remove };
+			});
+
+			const { unmount } = renderRoomView();
+			onChange?.('active');
+			expect(clearMemoryCache).not.toHaveBeenCalled();
+
+			onChange?.('background');
+			expect(clearMemoryCache).toHaveBeenCalledTimes(1);
+
+			unmount();
+			expect(remove).toHaveBeenCalledTimes(1);
+			addEventListener.mockRestore();
+		});
 	});
 });
