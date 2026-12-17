@@ -55,6 +55,12 @@ describe('ComposerSlot', () => {
 		expect(screen.getByTestId('floating-height')).toHaveTextContent('64');
 	});
 
+	it('stacks the floating composer above the keyboard space views rendered after it', () => {
+		mockHasLiquidGlass = true;
+		render(renderSlot());
+		expect(screen.root).toHaveStyle({ zIndex: 1 });
+	});
+
 	it('keeps the share view composer in the layout flow with Liquid Glass', () => {
 		mockHasLiquidGlass = true;
 		render(renderSlot({ sharing: true }));

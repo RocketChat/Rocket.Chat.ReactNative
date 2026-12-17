@@ -46,6 +46,7 @@ const styles = StyleSheet.create({
 	floating: {
 		position: 'absolute',
 		left: 0,
-		right: 0
+		right: 0,
+		zIndex: 1
 	}
 });
