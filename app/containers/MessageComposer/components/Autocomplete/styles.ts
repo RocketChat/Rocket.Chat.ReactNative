@@ -24,6 +24,7 @@ export const useStyle = () => {
 			borderRadius: 4,
 			overflow: 'hidden'
 		},
+		glassListContentContainer: { paddingVertical: 6 },
 		list: { margin: 8 },
 		item: {
 			minHeight: 48,

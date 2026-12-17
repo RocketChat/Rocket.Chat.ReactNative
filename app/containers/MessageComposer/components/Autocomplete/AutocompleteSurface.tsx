@@ -50,7 +50,6 @@ const glassStyles = StyleSheet.create({
 	},
 	clip: {
 		borderRadius: GLASS_CORNER_RADIUS,
-		overflow: 'hidden',
-		paddingVertical: 6
+		overflow: 'hidden'
 	}
 });

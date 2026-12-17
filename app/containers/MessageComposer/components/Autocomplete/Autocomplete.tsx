@@ -11,6 +11,7 @@ import { useComposerRid, useUpdateAutocompleteVisible } from '~/containers/Messa
 import { useAutocompleteA11yAnnounce } from './useAutocompleteA11yAnnounce';
 import { useStyle } from './styles';
 import { AutocompleteSurface } from './AutocompleteSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 
 export const Autocomplete = ({
 	onPress,
@@ -44,7 +45,7 @@ export const Autocomplete = ({
 		return (
 			<AutocompleteSurface positionStyle={style}>
 				<FlatList
-					contentContainerStyle={styles.listContentContainer}
+					contentContainerStyle={[styles.listContentContainer, hasLiquidGlass && styles.glassListContentContainer]}
 					data={items}
 					renderItem={({ item }) => <AutocompleteItem item={item} onPress={onPress} />}
 					keyboardShouldPersistTaps='always'
