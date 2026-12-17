@@ -97,6 +97,8 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 Last confirmed to describe the code at commit `f88b337072`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
 
+A deterministic dense Message exercises both Mention indexes. The native targets must preserve the first username, display name, team, or Channel match and leave a Channel with a missing ID unresolved.
+
 - `app/containers/markdown/serialize.ts`: `buildRenderSegments` and everything it calls, including `percentEncodeUrl`, the `COLOR` case and the custom emoji alt in `serializeEmoji`.
 - `app/containers/markdown/toPlainTextRoot.ts`: imported and fed through the serializer.
 - `app/containers/markdown/hooks/useMessageRoot.ts`, `parseMessage.ts` (`MESSAGE_MAX_PARSE_LENGTH`, `getParsedRoot`, `subscribeToParsedRoot`): the choice between server `md`, the empty and 10,000-character plain-text roots, the failed-parse fallback and the local parse, transcribed in `appMessageRoot`.
