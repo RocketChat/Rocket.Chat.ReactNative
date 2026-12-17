@@ -18,9 +18,6 @@ class MainActivity : ReactActivity() {
    */
   override fun getMainComponentName(): String = "RocketChatRN"
 
-  /**
-   * Returns the instance of the [ReactActivityDelegate].
-   */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
       DefaultReactActivityDelegate(this, mainComponentName)
 
