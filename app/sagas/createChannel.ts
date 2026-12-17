@@ -95,7 +95,7 @@ const handleRequest = function* handleRequest({ data }: ReturnType<typeof create
 	}
 };
 
-const handleSuccess = function* handleSuccess({ data }: ReturnType<typeof createChannelSuccess>) {
+const handleSuccess = function handleSuccess({ data }: ReturnType<typeof createChannelSuccess>) {
 	const isMasterDetail = getIsMasterDetail();
 	goRoom({ item: data, isMasterDetail });
 };

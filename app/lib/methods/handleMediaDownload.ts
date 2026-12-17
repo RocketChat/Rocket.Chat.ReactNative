@@ -259,7 +259,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 	});
 };
 
-export function downloadMediaFile({
+export async function downloadMediaFile({
 	messageId,
 	type,
 	mimeType,
@@ -274,51 +274,49 @@ export function downloadMediaFile({
 	encryption?: TAttachmentEncryption;
 	originalChecksum?: string;
 }): Promise<string> {
-	return new Promise(async (resolve, reject) => {
-		let downloadKey = '';
-		let download: FileSystem.DownloadResumable | undefined;
-		const emitResult = (uri: string) => {
-			if (!downloadQueue[downloadKey] || downloadQueue[downloadKey] === download) {
-				emitter.emit(`downloadMedia${downloadUrl}`, uri);
-			}
-		};
-		try {
-			const path = getFilePath({ type, mimeType, urlToCache: downloadUrl });
-			if (!path) {
-				return reject();
-			}
-			downloadKey = mediaDownloadKey(downloadUrl);
-			download = FileSystem.createDownloadResumable(downloadUrl, path, {
-				headers: headers as Record<string, string>
-			});
-			downloadQueue[downloadKey] = download;
-			const result = await download.downloadAsync();
+	let downloadKey = '';
+	let download: FileSystem.DownloadResumable | undefined;
+	const emitResult = (uri: string) => {
+		if (!downloadQueue[downloadKey] || downloadQueue[downloadKey] === download) {
+			emitter.emit(`downloadMedia${downloadUrl}`, uri);
+		}
+	};
+	try {
+		const path = getFilePath({ type, mimeType, urlToCache: downloadUrl });
+		if (!path) {
+			return Promise.reject();
+		}
+		downloadKey = mediaDownloadKey(downloadUrl);
+		download = FileSystem.createDownloadResumable(downloadUrl, path, {
+			headers: headers as Record<string, string>
+		});
+		downloadQueue[downloadKey] = download;
+		const result = await download.downloadAsync();
 
-			if (!result) {
-				emitResult('');
-				return reject();
-			}
-
-			if (encryption && originalChecksum) {
-				const decryptedUri = await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);
-				if (!decryptedUri) {
-					emitResult('');
-					return reject();
-				}
-			}
-
-			await persistMessage(messageId, result.uri, !!encryption, downloadUrl);
-
-			emitResult(result.uri);
-			return resolve(result.uri);
-		} catch (e) {
-			console.error(e);
+		if (!result) {
 			emitResult('');
-			return reject();
-		} finally {
-			if (downloadQueue[downloadKey] === download) {
-				delete downloadQueue[downloadKey];
+			return Promise.reject();
+		}
+
+		if (encryption && originalChecksum) {
+			const decryptedUri = await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);
+			if (!decryptedUri) {
+				emitResult('');
+				return Promise.reject();
 			}
 		}
-	});
+
+		await persistMessage(messageId, result.uri, !!encryption, downloadUrl);
+
+		emitResult(result.uri);
+		return result.uri;
+	} catch (e) {
+		console.error(e);
+		emitResult('');
+		return Promise.reject();
+	} finally {
+		if (downloadQueue[downloadKey] === download) {
+			delete downloadQueue[downloadKey];
+		}
+	}
 }

@@ -58,7 +58,6 @@ interface ITabViewProps {
 
 // Mock TabView to better match the actual implementation
 jest.mock('../TabView', () => {
-	// eslint-disable-next-line @typescript-eslint/no-require-imports
 	const { useState } = require('react');
 	const { View, TouchableOpacity } = require('react-native');
 

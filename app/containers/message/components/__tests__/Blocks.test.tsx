@@ -12,7 +12,6 @@ jest.mock('~/containers/UIKit/MessageBlock', () => ({
 	MessageBlock: jest.fn(() => null)
 }));
 
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const { MessageBlock } = jest.requireMock('~/containers/UIKit/MessageBlock');
 
 const buildItem = (blocks: TAnyMessageModel['blocks']) => ({ id: 'msg-1', blocks }) as unknown as TAnyMessageModel;

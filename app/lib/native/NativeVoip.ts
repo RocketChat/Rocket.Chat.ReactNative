@@ -1,4 +1,4 @@
-import type { TurboModule } from 'react-native';
+import type { CodegenTypes, TurboModule } from 'react-native';
 import { TurboModuleRegistry } from 'react-native';
 
 export interface Spec extends TurboModule {
@@ -14,7 +14,7 @@ export interface Spec extends TurboModule {
 	 * Returns null if no initial events.
 	 * Clears the initial events after retrieval.
 	 */
-	getInitialEvents(): Object | null;
+	getInitialEvents(): CodegenTypes.UnsafeObject | null;
 
 	/**
 	 * Clears any initial events.

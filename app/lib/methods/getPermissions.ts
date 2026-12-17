@@ -151,49 +151,42 @@ const updatePermissions = async ({
 	}
 };
 
-export function getPermissions(): Promise<void> {
-	return new Promise(async resolve => {
-		try {
-			const serverVersion: string | null = reduxStore.getState().server.version;
-			const db = database.active;
-			const permissionsCollection = db.get('permissions');
-			const allRecords = await permissionsCollection.query().fetch();
-			sdk.subscribe('stream-notify-logged', 'permissions-changed');
-			// if server version is lower than 0.73.0, fetches from old api
-			if (serverVersion && compareServerVersion(serverVersion, 'lowerThan', '0.73.0')) {
-				// RC 0.66.0
-				// @ts-ignore
-				const result: any = await sdk.get('permissions.list');
-				if (!result.success) {
-					return resolve();
-				}
-				const changePermissions = await updatePermissions({ update: result.permissions, allRecords });
-				if (changePermissions) {
-					setPermissions();
-				}
-				return resolve();
-			}
-
-			const params: { updatedSince?: string } = {};
-			const updatedSince = getUpdatedSince(allRecords);
-			if (updatedSince) {
-				params.updatedSince = updatedSince;
-			}
-			// RC 0.73.0
-			const result = await sdk.get('permissions.listAll', params);
-
+export async function getPermissions(): Promise<void> {
+	try {
+		const serverVersion: string | null = reduxStore.getState().server.version;
+		const db = database.active;
+		const permissionsCollection = db.get('permissions');
+		const allRecords = await permissionsCollection.query().fetch();
+		sdk.subscribe('stream-notify-logged', 'permissions-changed');
+		if (serverVersion && compareServerVersion(serverVersion, 'lowerThan', '0.73.0')) {
+			// @ts-ignore
+			const result: any = await sdk.get('permissions.list');
 			if (!result.success) {
-				return resolve();
+				return;
 			}
-
-			const changePermissions = await updatePermissions({ update: result.update, remove: result.remove, allRecords });
+			const changePermissions = await updatePermissions({ update: result.permissions, allRecords });
 			if (changePermissions) {
 				setPermissions();
 			}
-			return resolve();
-		} catch (e) {
-			log(e);
-			return resolve();
+			return;
 		}
-	});
+
+		const params: { updatedSince?: string } = {};
+		const updatedSince = getUpdatedSince(allRecords);
+		if (updatedSince) {
+			params.updatedSince = updatedSince;
+		}
+		const result = await sdk.get('permissions.listAll', params);
+
+		if (!result.success) {
+			return;
+		}
+
+		const changePermissions = await updatePermissions({ update: result.update, remove: result.remove, allRecords });
+		if (changePermissions) {
+			setPermissions();
+		}
+	} catch (e) {
+		log(e);
+	}
 }

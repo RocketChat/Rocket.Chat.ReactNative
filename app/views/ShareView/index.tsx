@@ -115,6 +115,10 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 	}
 
 	componentDidMount = async () => {
+		await this.loadShareContent();
+	};
+
+	loadShareContent = async () => {
 		const readOnly = await this.getReadOnly();
 		const { attachments, selected } = await this.getAttachments();
 		this.setState({ readOnly, attachments, selected }, () => this.setHeader());

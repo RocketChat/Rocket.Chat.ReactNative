@@ -85,7 +85,6 @@ jest.mock('~/lib/hooks/useResponsiveLayout/useResponsiveLayout', () => {
 	return {
 		...actual,
 		useResponsiveLayout: () => {
-			// eslint-disable-next-line no-restricted-syntax
 			const ctx = React.useContext(actual.ResponsiveLayoutContext);
 			const { width: winWidth, height: winHeight, fontScale: winFontScale } = useWindowDimensions();
 			const width = ctx && ctx.width ? ctx.width : winWidth;

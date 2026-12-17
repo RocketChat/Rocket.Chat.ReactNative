@@ -84,60 +84,48 @@ export async function setCustomEmojis() {
 	reduxStore.dispatch(setCustomEmojisAction(parsed));
 }
 
-export function getCustomEmojis() {
-	return new Promise<void>(async resolve => {
-		try {
-			const serverVersion = reduxStore.getState().server.version as string;
-			const db = database.active;
-			const updatedSince = await getUpdatedSince(db);
-			if (db !== database.active) {
-				return resolve();
-			}
+export async function getCustomEmojis(): Promise<void> {
+	try {
+		const serverVersion = reduxStore.getState().server.version as string;
+		const db = database.active;
+		const updatedSince = await getUpdatedSince(db);
+		if (db !== database.active) {
+			return;
+		}
 
-			// if server version is lower than 0.75.0, fetches from old api
-			if (compareServerVersion(serverVersion, 'lowerThan', '0.75.0')) {
-				// RC 0.61.0
-				// @ts-ignore
-				const result = await sdk.get('emoji-custom');
-				// @ts-ignore
-				let { emojis } = result;
-				emojis = emojis.filter((emoji: TCustomEmojiModel) => !updatedSince || emoji._updatedAt.toISOString() > updatedSince);
-				const changedEmojis = await updateEmojis(db, { update: emojis });
-
-				// `setCustomEmojis` is fired on selectServer
-				// We run it again only if emojis were changed
-				if (changedEmojis && db === database.active) {
-					setCustomEmojis();
-				}
-				return resolve();
-			}
-			const params: { updatedSince: string } = { updatedSince: '' };
-			if (updatedSince) {
-				params.updatedSince = updatedSince;
-			}
-
-			// RC 0.75.0
-			const result = await sdk.get('emoji-custom.list', params);
-
-			if (!result.success) {
-				return resolve();
-			}
-
-			const { emojis } = result;
+		if (compareServerVersion(serverVersion, 'lowerThan', '0.75.0')) {
 			// @ts-ignore
-			const { update, remove } = emojis;
-			const changedEmojis = await updateEmojis(db, { update, remove });
+			const result = await sdk.get('emoji-custom');
+			// @ts-ignore
+			let { emojis } = result;
+			emojis = emojis.filter((emoji: TCustomEmojiModel) => !updatedSince || emoji._updatedAt.toISOString() > updatedSince);
+			const changedEmojis = await updateEmojis(db, { update: emojis });
 
-			// `setCustomEmojis` is fired on selectServer
-			// We run it again only if emojis were changed
 			if (changedEmojis && db === database.active) {
 				setCustomEmojis();
 			}
-
-			return resolve();
-		} catch (e) {
-			log(e);
-			return resolve();
+			return;
 		}
-	});
+		const params: { updatedSince: string } = { updatedSince: '' };
+		if (updatedSince) {
+			params.updatedSince = updatedSince;
+		}
+
+		const result = await sdk.get('emoji-custom.list', params);
+
+		if (!result.success) {
+			return;
+		}
+
+		const { emojis } = result;
+		// @ts-ignore
+		const { update, remove } = emojis;
+		const changedEmojis = await updateEmojis(db, { update, remove });
+
+		if (changedEmojis && db === database.active) {
+			setCustomEmojis();
+		}
+	} catch (e) {
+		log(e);
+	}
 }

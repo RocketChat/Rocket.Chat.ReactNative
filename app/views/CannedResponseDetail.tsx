@@ -86,7 +86,7 @@ const CannedResponseDetail = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<ChatsStackParamList, 'CannedResponseDetail'>>();
 	const route = useRoute<RouteProp<ChatsStackParamList, 'CannedResponseDetail'>>();
 
-	const { cannedResponse } = route?.params;
+	const { cannedResponse } = route.params;
 	const { theme } = useTheme();
 	const isMasterDetail = useMasterDetail();
 
@@ -119,7 +119,7 @@ const CannedResponseDetail = () => {
 						<View style={styles.cannedTagContainer}>
 							{cannedResponse?.tags?.length > 0 ? (
 								cannedResponse.tags.map(t => (
-									<View style={[styles.cannedTagWrap, { backgroundColor: themes[theme].strokeExtraLight }]}>
+									<View key={t} style={[styles.cannedTagWrap, { backgroundColor: themes[theme].strokeExtraLight }]}>
 										<Text style={[styles.cannedTag, { color: themes[theme].fontHint }]}>{t}</Text>
 									</View>
 								))

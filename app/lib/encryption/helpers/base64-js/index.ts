@@ -1,4 +1,3 @@
-/* eslint-disable no-bitwise */
 // https://github.com/beatgammit/base64-js/blob/master/index.js
 
 const lookup: string[] = [];

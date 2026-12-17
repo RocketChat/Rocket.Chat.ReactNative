@@ -18,7 +18,7 @@ const AttachedActions = ({ attachment }: { attachment: IAttachment }) => {
 		return null;
 	}
 
-	const attachedButtons = attachment.actions.map((element: TElement) => {
+	const attachedButtons = attachment.actions.map((element: TElement, index: number) => {
 		const onPress = () => {
 			if (element.msg) {
 				onAnswerButtonPress?.(element.msg, false);
@@ -30,7 +30,7 @@ const AttachedActions = ({ attachment }: { attachment: IAttachment }) => {
 		};
 
 		if (element.type === 'button') {
-			return <Button onPress={onPress} title={element.text} />;
+			return <Button key={index} onPress={onPress} title={element.text} />;
 		}
 
 		return null;

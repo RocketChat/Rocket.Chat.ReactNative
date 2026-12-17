@@ -68,7 +68,6 @@ interface IUploadProgressState {
 }
 
 class UploadProgress extends Component<IUploadProgressProps, IUploadProgressState> {
-	private mounted = false;
 	private ranInitialUploadCheck = false;
 	private uploadsObservable?: Observable<TUploadModel[]>;
 	private uploadsSubscription?: Subscription;
@@ -78,11 +77,10 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 		this.state = {
 			uploads: []
 		};
-		this.init();
 	}
 
 	componentDidMount() {
-		this.mounted = true;
+		this.init();
 	}
 
 	componentWillUnmount() {
@@ -101,22 +99,16 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 		this.uploadsObservable = db.get('uploads').query(Q.where('rid', rid)).observeWithColumns(['progress', 'error']);
 
 		this.uploadsSubscription = this.uploadsObservable.subscribe(uploads => {
-			if (this.mounted) {
-				this.setState({ uploads });
-			} else {
-				// @ts-ignore
-				this.state.uploads = uploads;
-			}
+			this.setState({ uploads });
 			if (!this.ranInitialUploadCheck) {
-				this.uploadCheck().catch(log);
+				this.uploadCheck(uploads).catch(log);
 			}
 		});
 	};
 
-	uploadCheck = async () => {
+	uploadCheck = async (uploads: TUploadModel[]) => {
 		this.ranInitialUploadCheck = true;
 		const { rid } = this.props;
-		const { uploads } = this.state;
 		await Promise.all(
 			uploads
 				.filter(u => !isUploadActive(u.path, rid))
@@ -176,9 +168,9 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 
 		if (!item.error) {
 			return [
-				<A11y.Order>
+				<A11y.Order key='row'>
 					<A11y.Index index={1}>
-						<View accessible accessibilityLabel={`${I18n.t('Uploading')} ${item.name}`} key='row' style={styles.row}>
+						<View accessible accessibilityLabel={`${I18n.t('Uploading')} ${item.name}`} style={styles.row}>
 							<CustomIcon name='attach' size={20} color={themes[theme!].fontSecondaryInfo} />
 							<Text
 								style={[styles.descriptionContainer, styles.descriptionText, { color: themes[theme!].fontSecondaryInfo }]}

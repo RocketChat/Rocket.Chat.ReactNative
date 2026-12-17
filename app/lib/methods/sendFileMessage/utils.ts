@@ -97,22 +97,18 @@ export const createUploadRecord = async ({
 			});
 		}
 	} catch (error) {
-		try {
-			await db.write(async () => {
-				uploadRecord = await uploadsCollection.create(u => {
-					u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
-					Object.assign(u, fileInfo);
-					if (tmid) {
-						u.tmid = tmid;
-					}
-					if (u.subscription) {
-						u.subscription.id = rid;
-					}
-				});
+		await db.write(async () => {
+			uploadRecord = await uploadsCollection.create(u => {
+				u._raw = sanitizedRaw({ id: uploadPath }, uploadsCollection.schema);
+				Object.assign(u, fileInfo);
+				if (tmid) {
+					u.tmid = tmid;
+				}
+				if (u.subscription) {
+					u.subscription.id = rid;
+				}
 			});
-		} catch (e) {
-			throw e;
-		}
+		});
 	}
 	return [uploadPath, uploadRecord] as const;
 };

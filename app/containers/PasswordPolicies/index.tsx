@@ -40,7 +40,7 @@ const PasswordPolicies = ({ isDirty, password, policies }: IPasswordTips) => {
 			</Text>
 			<View style={styles.policies}>
 				{policies.map(item => (
-					<Tip iconType={selectTipIconType(item.name, item.regex)} description={item.label} />
+					<Tip key={item.name} iconType={selectTipIconType(item.name, item.regex)} description={item.label} />
 				))}
 			</View>
 		</View>

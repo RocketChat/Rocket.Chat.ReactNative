@@ -7,7 +7,6 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 }));
 
 // Access the global mock from jest.setup.js - it provides a consistent mock player
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const expoAudio = require('expo-audio');
 
 const mockCreateAudioPlayer = expoAudio.createAudioPlayer as jest.Mock;

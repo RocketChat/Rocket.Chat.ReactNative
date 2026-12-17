@@ -44,44 +44,37 @@ export class Upload {
 		}
 	}
 
-	public send(): Promise<TRoomsMediaResponse> {
-		return new Promise(async (resolve, reject) => {
-			try {
-				if (!this.file) {
-					return reject();
-				}
-				this.uploadTask = FileSystem.createUploadTask(
-					this.uploadUrl,
-					this.file.uri,
-					{
-						headers: this.headers,
-						httpMethod: 'POST',
-						uploadType: FileSystem.FileSystemUploadType.MULTIPART,
-						fieldName: this.file.fieldName || 'file',
-						mimeType: this.file.type,
-						parameters: this.formData
-					},
-					data => {
-						if (data.totalBytesSent && data.totalBytesExpectedToSend && this.progressCallback) {
-							this.progressCallback(data.totalBytesSent, data.totalBytesExpectedToSend);
-						}
+	public async send(): Promise<TRoomsMediaResponse> {
+		if (!this.file) {
+			return Promise.reject();
+		}
+		try {
+			this.uploadTask = FileSystem.createUploadTask(
+				this.uploadUrl,
+				this.file.uri,
+				{
+					headers: this.headers,
+					httpMethod: 'POST',
+					uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+					fieldName: this.file.fieldName || 'file',
+					mimeType: this.file.type,
+					parameters: this.formData
+				},
+				data => {
+					if (data.totalBytesSent && data.totalBytesExpectedToSend && this.progressCallback) {
+						this.progressCallback(data.totalBytesSent, data.totalBytesExpectedToSend);
 					}
-				);
+				}
+			);
 
-				const response = await this.uploadTask.uploadAsync();
-				if (response && response.status >= 200 && response.status < 400) {
-					resolve(JSON.parse(response.body));
-				} else {
-					reject(new Error(`Error: ${response?.status}`));
-				}
-			} catch (error) {
-				if (this.isCancelled) {
-					reject(new Error('Upload cancelled'));
-				} else {
-					reject(error);
-				}
+			const response = await this.uploadTask.uploadAsync();
+			if (response && response.status >= 200 && response.status < 400) {
+				return JSON.parse(response.body);
 			}
-		});
+			return Promise.reject(new Error(`Error: ${response?.status}`));
+		} catch (error) {
+			throw this.isCancelled ? new Error('Upload cancelled') : error;
+		}
 	}
 
 	public cancel(): void {
