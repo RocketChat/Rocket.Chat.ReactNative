@@ -9,11 +9,10 @@ import { encryptionSetBanner } from '../actions/encryption';
 import Button from '../containers/Button';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
 import SafeAreaView from '../containers/SafeAreaView';
-import { LISTENER } from '../containers/Toast';
 import I18n from '../i18n';
 import { E2E_RANDOM_PASSWORD_KEY } from '../lib/constants/keys';
 import { useAppSelector } from '../lib/hooks/useAppSelector';
-import EventEmitter from '../lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { events, logEvent } from '../lib/methods/helpers/log';
 import scrollPersistTaps from '../lib/methods/helpers/scrollPersistTaps';
 import UserPreferences from '../lib/methods/userPreferences';
@@ -94,7 +93,7 @@ const E2ESaveYourPasswordView = () => {
 		logEvent(events.E2E_SAVE_PW_COPY);
 		if (password) {
 			Clipboard.setString(password);
-			EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+			showToast(I18n.t('Copied_to_clipboard'));
 		}
 	};
 

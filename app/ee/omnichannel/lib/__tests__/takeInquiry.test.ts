@@ -8,10 +8,6 @@ jest.mock('~/lib/services/sdk', () => ({
 }));
 jest.mock('~/lib/store/auxStore', () => ({ store: { getState: jest.fn() } }));
 jest.mock('../subscriptions/inquiry', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('~/lib/methods/helpers/events', () => ({
-	__esModule: true,
-	default: { addEventListener: jest.fn(), removeListener: jest.fn() }
-}));
 
 const mockGetState = reduxStore.getState as jest.Mock;
 

@@ -1,4 +1,4 @@
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { LISTENER } from '~/containers/Toast';
 import { type IListItem } from '~/containers/List/components/ListItem';
 import { nativeListItemAccessibilityLabel, nativeListItemTitle, pressNativeListItem } from '../itemProps';
@@ -60,7 +60,7 @@ describe('pressNativeListItem', () => {
 	});
 
 	it('shows the disabled reason instead of pressing', () => {
-		const emit = jest.spyOn(EventEmitter, 'emit');
+		const emit = jest.spyOn(emitter, 'emit');
 		pressNativeListItem({ title: 'Theme', onPress, disabled: true, disabledReason: 'Not allowed' });
 		expect(emit).toHaveBeenCalledWith(LISTENER, { message: 'Not allowed' });
 		expect(onPress).not.toHaveBeenCalled();

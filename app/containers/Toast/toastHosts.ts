@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 import type EasyToast from 'react-native-easy-toast';
 
 import userPreferences from '~/lib/methods/userPreferences';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { ALERT_DISPLAY_TYPE_PREFERENCES_KEY } from '~/lib/constants/keys';
 
 export const LISTENER = 'Toast';
@@ -21,13 +21,13 @@ const showOnTopHost = ({ message }: { message: string }) => {
 
 export const registerToastHost = (host: EasyToast): (() => void) => {
 	if (mountedHosts.length === 0) {
-		EventEmitter.addEventListener(LISTENER, showOnTopHost);
+		emitter.on(LISTENER, showOnTopHost);
 	}
 	mountedHosts.push(host);
 	return () => {
 		mountedHosts = mountedHosts.filter(mountedHost => mountedHost !== host);
 		if (mountedHosts.length === 0) {
-			EventEmitter.removeListener(LISTENER, showOnTopHost);
+			emitter.off(LISTENER, showOnTopHost);
 		}
 	};
 };

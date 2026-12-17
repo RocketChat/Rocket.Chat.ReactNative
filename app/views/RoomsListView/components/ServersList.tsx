@@ -17,7 +17,7 @@ import database from '~/lib/database';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { removeServer } from '~/lib/methods/logout';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { goRoom } from '~/lib/methods/helpers/goRoom';
 import { showConfirmationAlert } from '~/lib/methods/helpers/info';
 import { localAuthenticate, logUnlessUserCanceled } from '~/lib/methods/helpers/localAuthentication';
@@ -86,7 +86,7 @@ const ServersList = () => {
 				navToNewServer(server);
 				// Intentionally not cleared, because it needs to trigger the emitter even after unmount
 				setTimeout(() => {
-					EventEmitter.emit('NewServer', { server: serverParam });
+					emitter.emit('NewServer', { server: serverParam });
 				}, 300);
 			} else {
 				try {

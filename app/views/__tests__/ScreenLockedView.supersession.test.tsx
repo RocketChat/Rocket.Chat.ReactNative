@@ -1,8 +1,8 @@
 import { act, render } from '@testing-library/react-native';
 
-import ScreenLockedView from './ScreenLockedView';
-import EventEmitter from '../lib/methods/helpers/events';
-import { LOCAL_AUTHENTICATE_EMITTER } from '../lib/constants/localAuthentication';
+import ScreenLockedView from '../ScreenLockedView';
+import { emitter } from '~/lib/methods/helpers/emitter';
+import { LOCAL_AUTHENTICATE_EMITTER } from '~/lib/constants/localAuthentication';
 
 // Renders children only while visible, so the assertions read the modal's real visibility.
 jest.mock('react-native-modal', () => {
@@ -14,7 +14,7 @@ jest.mock('react-native-modal', () => {
 
 // Captures the callbacks each render hands down; index 0 is the ones the first request mounted with.
 const mockRenders: { finishProcess: () => void }[] = [];
-jest.mock('../containers/Passcode', () => ({
+jest.mock('~/containers/Passcode', () => ({
 	PasscodeEnter: (props: { finishProcess: () => void }) => {
 		mockRenders.push(props);
 		return null;
@@ -23,7 +23,7 @@ jest.mock('../containers/Passcode', () => ({
 
 type TLockRequest = { submit: jest.Mock; cancel: jest.Mock; hasBiometry: boolean };
 
-const emit = (payload: TLockRequest) => act(() => EventEmitter.emit(LOCAL_AUTHENTICATE_EMITTER, payload));
+const emit = (payload: TLockRequest) => act(() => emitter.emit(LOCAL_AUTHENTICATE_EMITTER, payload));
 
 describe('ScreenLockedView supersession', () => {
 	beforeEach(() => {

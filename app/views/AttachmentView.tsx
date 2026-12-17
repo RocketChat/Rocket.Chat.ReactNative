@@ -12,7 +12,6 @@ import AltTextLabel from '../containers/AltTextLabel';
 import { headerLeftCloseModal, headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import { ImageViewer } from '../containers/ImageViewer/ImageViewer';
 import VideoPlayer from '../containers/VideoPlayer';
-import { LISTENER } from '../containers/Toast';
 import { type IAttachment } from '../definitions/IAttachment';
 import I18n from '../i18n';
 import { useAltTextSupported } from '../lib/hooks/useAltTextSupported';
@@ -21,7 +20,7 @@ import { useAppNavigation, useAppRoute } from '../lib/hooks/navigation';
 import { encodeAttachmentUrl, formatAttachmentUrl } from '../lib/methods/helpers/formatAttachmentUrl';
 import { isAndroid } from '../lib/methods/helpers/deviceInfo';
 import { fileDownload } from '../lib/methods/helpers/fileDownload';
-import EventEmitter from '../lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { getUserSelector } from '../selectors/login';
 import { type TNavigation } from '../stacks/stackType';
 import { useTheme } from '../theme';
@@ -143,9 +142,9 @@ const AttachmentView = (): ReactElement => {
 				await CameraRoll.save(file, { album: 'Rocket.Chat' });
 				FileSystem.deleteAsync(file, { idempotent: true });
 			}
-			EventEmitter.emit(LISTENER, { message: I18n.t('saved_to_gallery') });
+			showToast(I18n.t('saved_to_gallery'));
 		} catch (e) {
-			EventEmitter.emit(LISTENER, { message: I18n.t(image_url ? 'error-save-image' : 'error-save-video') });
+			showToast(I18n.t(image_url ? 'error-save-image' : 'error-save-video'));
 		}
 		setLoading(false);
 	}, [attachment, baseUrl, user.id, user.token]);

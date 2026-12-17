@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 
 import IOSDirectoryItem from '../index.ios';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { LISTENER } from '~/containers/Toast';
 import { mockedStore } from '~/reducers/mockedStore';
 
@@ -14,7 +14,7 @@ describe.each([
 ])('%s DirectoryItem with a disabled reason', (_platform, DirectoryItem) => {
 	it('announces the reason and shows it on tap instead of pressing', () => {
 		const onPress = jest.fn();
-		const emit = jest.spyOn(EventEmitter, 'emit');
+		const emit = jest.spyOn(emitter, 'emit');
 		render(
 			<Provider store={mockedStore}>
 				<DirectoryItem

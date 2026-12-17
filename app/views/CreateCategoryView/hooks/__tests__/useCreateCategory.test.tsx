@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { setUser } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
 import { LISTENER } from '~/containers/Toast';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import Navigation from '~/lib/navigation/appNavigation';
 import { saveSidebarCategories, setRoomsCategory } from '~/lib/services/restApi';
@@ -88,7 +88,7 @@ it('leaves another server alone when the user switches servers while saving', as
 it('finishes the flow with the created category when assigning its rooms fails', async () => {
 	mockSaveSidebarCategories.mockResolvedValueOnce(undefined as any);
 	mockSetRoomsCategory.mockRejectedValueOnce(new Error('error-invalid-param'));
-	const emit = jest.spyOn(EventEmitter, 'emit');
+	const emit = jest.spyOn(emitter, 'emit');
 	const { store, createCategory } = renderCreate();
 
 	await act(() => createCategory('Work', ['general']));

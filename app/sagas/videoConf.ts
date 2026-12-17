@@ -14,7 +14,7 @@ import { appSelector } from '../lib/hooks/useAppSelector';
 import { callJitsi } from '../lib/methods/callJitsi';
 import { compareServerVersion } from '../lib/methods/helpers/compareServerVersion';
 import { showErrorAlert } from '../lib/methods/helpers/info';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import log from '../lib/methods/helpers/log';
 import { hideNotification } from '../lib/methods/helpers/notifications';
 import { showToast } from '../lib/methods/helpers/showToast';
@@ -58,8 +58,7 @@ function* onDirectCall(payload: ICallInfo) {
 	const foreground = yield* appSelector(state => state.app.foreground);
 	if (!currentCall && foreground) {
 		yield put(setVideoConfCall(payload));
-		EventEmitter.emit(INAPP_NOTIFICATION_EMITTER, {
-			// @ts-ignore - Component props do not match Event emitter props
+		emitter.emit(INAPP_NOTIFICATION_EMITTER, {
 			customComponent: IncomingCallNotification,
 			customTime: 30000,
 			customNotification: true,

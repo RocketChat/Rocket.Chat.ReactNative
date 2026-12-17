@@ -11,8 +11,7 @@ import {
 } from 'react-native';
 
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
-import { LISTENER } from '~/containers/Toast';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { useTheme } from '~/theme';
 import { CONTENT_SPACING, ROW_MARGIN_HORIZONTAL, ROW_PADDING_HORIZONTAL, ROW_RADIUS } from './constants';
 import { useNativeListRowHeight } from './hooks/useNativeListRowHeight';
@@ -132,8 +131,7 @@ export const NativeListRowContent = ({
 	style
 }: INativeListRowContent) => {
 	const { colors } = useTheme();
-	const showDisabledReason =
-		disabled && disabledReason ? () => EventEmitter.emit(LISTENER, { message: disabledReason }) : undefined;
+	const showDisabledReason = disabled && disabledReason ? () => showToast(disabledReason) : undefined;
 
 	return (
 		<View style={[rowStyles.row, style]}>

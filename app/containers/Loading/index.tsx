@@ -13,7 +13,7 @@ import Animated, {
 import { Image } from 'expo-image';
 
 import { useTheme } from '~/theme';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 
 const LOADING_EVENT = 'LOADING_EVENT';
 export const LOADING_TEST_ID = 'loading';
@@ -34,13 +34,13 @@ const styles = StyleSheet.create({
 	}
 });
 
-interface ILoadingEvent {
+export interface ILoadingEvent {
 	visible: boolean;
 	onCancel?: null | Function;
 }
 
 export const sendLoadingEvent = ({ visible, onCancel }: ILoadingEvent): void =>
-	EventEmitter.emit(LOADING_EVENT, { visible, onCancel });
+	emitter.emit(LOADING_EVENT, { visible, onCancel });
 
 const Loading = (): ReactElement | null => {
 	const [visible, setVisible] = useState(false);
@@ -83,9 +83,9 @@ const Loading = (): ReactElement | null => {
 	};
 
 	useEffect(() => {
-		const listener = EventEmitter.addEventListener(LOADING_EVENT, onEventReceived);
+		emitter.on(LOADING_EVENT, onEventReceived);
 
-		return () => EventEmitter.removeListener(LOADING_EVENT, listener);
+		return () => emitter.off(LOADING_EVENT, onEventReceived);
 	}, [visible]);
 
 	const onCancelHandler = () => {

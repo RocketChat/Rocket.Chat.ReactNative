@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 
 import ChangePasscodeView from './ChangePasscodeView';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { CHANGE_PASSCODE_EMITTER } from '../lib/constants/localAuthentication';
 
 const styles = StyleSheet.create({
@@ -22,7 +22,7 @@ interface IStoryWrapperProps {
 const StoryWrapper = ({ force = false }: IStoryWrapperProps) => {
 	useEffect(() => {
 		// Emit the event to show the ChangePasscodeView
-		EventEmitter.emit(CHANGE_PASSCODE_EMITTER, {
+		emitter.emit(CHANGE_PASSCODE_EMITTER, {
 			submit: () => {},
 			cancel: () => {},
 			force

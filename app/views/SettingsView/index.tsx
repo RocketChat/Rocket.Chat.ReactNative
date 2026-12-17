@@ -9,14 +9,13 @@ import { logout } from '~/actions/login';
 import NewWindowIcon from '~/containers/NewWindowIcon';
 import * as List from '~/containers/List';
 import SafeAreaView from '~/containers/SafeAreaView';
-import { LISTENER } from '~/containers/Toast';
 import I18n from '~/i18n';
 import { APP_STORE_LINK, LICENSE_LINK, PLAY_MARKET_LINK } from '~/lib/constants/links';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { clearCacheAndReconnect } from '~/lib/methods/clearCache';
 import { getDeviceModel, getReadableVersion, isAndroid } from '~/lib/methods/helpers/deviceInfo';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { headerLeftCloseModal, headerLeftDrawer } from '~/lib/methods/helpers/navigation/headerActions';
 import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
 import { events, logEvent } from '~/lib/methods/helpers/log';
@@ -96,7 +95,7 @@ const SettingsView = (): ReactElement => {
 
 	const saveToClipboard = async (content: string) => {
 		await Clipboard.setString(content);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		showToast(I18n.t('Copied_to_clipboard'));
 	};
 
 	const copyServerVersion = () => {
