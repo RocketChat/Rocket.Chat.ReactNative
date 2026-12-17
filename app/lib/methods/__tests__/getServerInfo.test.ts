@@ -254,10 +254,12 @@ describe('getServerInfo supported versions', () => {
 	it('reports why the native verifier rejected a token', async () => {
 		const verifierError = new TypeError('MobileCrypto.rsaVerifyJwt is not a function');
 		jest.mocked(rsaVerifyJwt).mockRejectedValueOnce(verifierError);
-		mockCloudFallback();
+		mockServerInfo({ supportedVersions: { signed: 'server-token' } });
+		jest.mocked(getServerById).mockResolvedValue({ supportedVersionsUpdatedAt: new Date() } as any);
 
 		await getServerInfo(currentServer);
 
+		expect(log).toHaveBeenCalledTimes(1);
 		expect(log).toHaveBeenCalledWith(verifierError);
 	});
 
