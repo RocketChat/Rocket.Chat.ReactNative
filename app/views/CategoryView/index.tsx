@@ -1,6 +1,6 @@
 import { type StaticScreenProps } from '@react-navigation/native';
-import { FlatList, Platform } from 'react-native';
-import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList } from 'react-native';
+import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { shallowEqual } from 'react-redux';
 
 import ActivityIndicator from '~/containers/ActivityIndicator';
@@ -13,6 +13,7 @@ import { MAX_SIDEBAR_WIDTH } from '~/lib/constants/tablet';
 import { IOS_BACK_SWIPE_EDGE_WIDTH } from '~/lib/constants/gestures';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import { getRoomAvatar } from '~/lib/methods/helpers/getRoomAvatar';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
@@ -43,7 +44,7 @@ const CategoryView = ({ route }: StaticScreenProps<CategoryViewParams>) => {
 	const subscribedRoom = useAppSelector(state => state.room.subscribedRoom);
 	const isMasterDetail = useMasterDetail();
 	const { width } = useSafeAreaFrame();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const { showNewMessageButton, goToNewMessage, selectSection } = useCategoryHeader(header, title);
 
 	const onPressItem = (item = {} as IRoomItem) => {
@@ -87,8 +88,7 @@ const CategoryView = ({ route }: StaticScreenProps<CategoryViewParams>) => {
 				renderItem={renderItem}
 				ListEmptyComponent={CategoryEmptyState}
 				contentContainerStyle={{
-					paddingBottom:
-						Platform.select({ ios: 0, default: bottom }) + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
+					paddingBottom: bottom + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
 				}}
 				contentInsetAdjustmentBehavior={isIOS ? 'automatic' : undefined}
 			/>

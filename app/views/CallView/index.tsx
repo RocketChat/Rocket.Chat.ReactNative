@@ -1,6 +1,7 @@
 import { type ReactElement, useEffect } from 'react';
 import { setAudioModeAsync } from 'expo-audio';
 
+import { CALL_AUDIO_MODE, POST_CALL_AUDIO_MODE } from '~/lib/constants/audio';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import CallerInfo from './components/CallerInfo';
 import { styles } from './styles';
@@ -20,12 +21,7 @@ const CallView = (): ReactElement | null => {
 	useEffect(() => {
 		const configureAudio = async () => {
 			try {
-				await setAudioModeAsync({
-					playsInSilentMode: true,
-					allowsRecording: true,
-					interruptionMode: 'doNotMix',
-					shouldPlayInBackground: false
-				});
+				await setAudioModeAsync(CALL_AUDIO_MODE);
 			} catch (error) {
 				console.error('[VoIP] Failed to configure audio mode for CallView:', error);
 			}
@@ -33,12 +29,7 @@ const CallView = (): ReactElement | null => {
 		configureAudio();
 
 		return () => {
-			setAudioModeAsync({
-				playsInSilentMode: false,
-				allowsRecording: false,
-				interruptionMode: 'doNotMix',
-				shouldPlayInBackground: false
-			}).catch(() => {
+			setAudioModeAsync(POST_CALL_AUDIO_MODE).catch(() => {
 				// Ignore errors on teardown
 			});
 		};
