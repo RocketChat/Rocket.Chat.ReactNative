@@ -10,7 +10,7 @@ import SafeAreaView from '~/containers/SafeAreaView';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 
-export type TValue = 'inApp' | 'systemDefault:' | 'googlechrome:' | 'firefox:' | 'brave:';
+export type TValue = 'inApp' | 'systemDefault:' | 'googlechrome:' | 'microsoft-edge-https:' | 'firefox:' | 'brave:';
 
 export interface IBrowsersValues {
 	title: string;
@@ -32,6 +32,10 @@ const BROWSERS: IBrowsersValues[] = [
 	{
 		title: 'Chrome',
 		value: 'googlechrome:'
+	},
+	{
+		title: 'Microsoft Edge',
+		value: 'microsoft-edge-https:'
 	},
 	{
 		title: 'Firefox',
