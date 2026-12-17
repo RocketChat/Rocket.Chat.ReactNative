@@ -7,10 +7,11 @@ import { initTroubleshootingNotification } from '~/actions/troubleshootingNotifi
 import * as List from '~/containers/List';
 import SafeAreaView from '~/containers/SafeAreaView';
 import I18n from '~/i18n';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { isAndroid, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { type SettingsStackParamList } from '~/stacks/types';
 // import CommunityEditionPushQuota from './components/CommunityEditionPushQuota';
 import DeviceNotificationSettings from './components/DeviceNotificationSettings';
+import FullScreenIncomingCalls from './components/FullScreenIncomingCalls';
 import NotificationDelay from './components/NotificationDelay';
 import PushGatewayConnection from './components/PushGatewayConnection';
 
@@ -37,6 +38,7 @@ const PushTroubleshootView = ({ navigation }: IPushTroubleshootViewProps) => {
 		<SafeAreaView testID='push-troubleshoot-view' style={isIOS ? { paddingTop: 16 } : undefined}>
 			<List.Container testID='push-troubleshoot-view-list'>
 				<DeviceNotificationSettings />
+				{isAndroid ? <FullScreenIncomingCalls /> : null}
 				{/* <CommunityEditionPushQuota /> */}
 				<PushGatewayConnection />
 				<NotificationDelay />
