@@ -39,3 +39,19 @@ export const AUDIO_MODE: AudioMode = {
 	interruptionMode: 'doNotMix',
 	interruptionModeAndroid: 'doNotMix'
 };
+
+export const CALL_AUDIO_MODE: AudioMode = {
+	playsInSilentMode: true,
+	shouldPlayInBackground: false,
+	allowsRecording: true,
+	shouldRouteThroughEarpiece: false,
+	interruptionMode: 'doNotMix'
+};
+
+export const POST_CALL_AUDIO_MODE: AudioMode = {
+	playsInSilentMode: false,
+	shouldPlayInBackground: false,
+	allowsRecording: false,
+	shouldRouteThroughEarpiece: false,
+	interruptionMode: 'doNotMix'
+};

@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import { type ReactNode } from 'react';
+import { setAudioModeAsync } from 'expo-audio';
 
 import CallView from '.';
 import { navigateToCallRoom } from '~/lib/services/voip/navigateToCallRoom';
@@ -658,6 +659,26 @@ describe('CallView outgoing ringback', () => {
 			);
 			expect(mockStartRingback).not.toHaveBeenCalled();
 			expect(mockStopRingback).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('audio mode', () => {
+		it('turns earpiece routing off when the call view opens and closes, so a dialpad earpiece route never leaks into the next call', () => {
+			setStoreState();
+			const { unmount } = render(
+				<Wrapper>
+					<CallView />
+				</Wrapper>
+			);
+			expect(setAudioModeAsync).toHaveBeenLastCalledWith(
+				expect.objectContaining({ shouldRouteThroughEarpiece: false, playsInSilentMode: true, allowsRecording: true })
+			);
+
+			unmount();
+
+			expect(setAudioModeAsync).toHaveBeenLastCalledWith(
+				expect.objectContaining({ shouldRouteThroughEarpiece: false, playsInSilentMode: false, allowsRecording: false })
+			);
 		});
 	});
 });
