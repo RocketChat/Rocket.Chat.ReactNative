@@ -5,7 +5,7 @@ const { execFileSync } = require('child_process');
 const data = require('emojibase-data/en/data.json');
 const emojibaseShortcodes = require('emojibase-data/en/shortcodes/emojibase.json');
 const joypixelsShortcodes = require('emojibase-data/en/shortcodes/joypixels.json');
-const pinnedShortnames = require('./pinned-shortnames');
+const pinnedShortnames = require('./pinned-shortnames.json');
 const legacyShortnames = require('../app/lib/constants/emojis/legacyShortnames.json');
 
 const OUTPUT = path.join(__dirname, '..', 'app', 'lib', 'constants', 'emojis', 'data.ts');
@@ -146,7 +146,6 @@ ${categories}
 
 // Every generated shortname, aliases and skin tone variants included. Not everything the app can
 // resolve: useShortnameToUnicode falls back to legacyShortnames.json, which is kept out of this map.
-// Values come from emojibase, except the ones held back by scripts/pinned-shortnames.js.
 export const shortnameToUnicodeMap: { [key: string]: string } = {
 ${map}
 };

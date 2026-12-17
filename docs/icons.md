@@ -2,14 +2,12 @@
 
 Icons are generated using IcoMoon and `@expo/vector-icons` https://docs.expo.dev/guides/icons/#createiconsetfromicomoon
 
-# Typescript
+## TypeScript
 
-After icons are already working on the app, we need to get Typescript working properly.
-For that, we run a script to generate a new file containing the icons data (just like a `d.ts.`).
+After updating `selection.json`, regenerate the icon map and commit `mappedIcons.ts` with the updated selection.
 
 ```sh
 pnpm build-icon-set
 ```
 
-It maps all icons on `selection.json` and creates `mappedIcons.js`.
-With this file, Typescript provides autocompletes for the existing icons on our Icon Set and lint warnings in case we try to use a non-exiting one.
+TypeScript uses the keys in `mappedIcons.ts` to suggest valid icon names and flag unknown ones.

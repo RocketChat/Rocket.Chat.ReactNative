@@ -110,7 +110,7 @@ Reactions and the frequently used table store emoji by name, never glyph. An unr
 - **Listed Name**: the one Shortname per listed emoji the picker shows (`emojisByCategory`) and search returns. _Avoid:_ Canonical name, primary
 - **Alias**: another Shortname for the same emoji; searchable, answered with the Listed Name (`water_wave` finds `ocean`). _Avoid:_ Synonym, alternate name
 - **Legacy Shortname**: hand-maintained, absent from the dataset, resolved by fallback for older clients. _Avoid:_ Deprecated name, old name
-- **Pinned Shortname**: held at a previous release's glyph at generation time (`scripts/pinned-shortnames.js`) when upstream reassigns it. _Avoid:_ Override, frozen name
+- **Pinned Shortname**: held at a previous release's glyph at generation time (`scripts/pinned-shortnames.json`) when upstream reassigns it. _Avoid:_ Override, frozen name
 - **Custom Emoji**: Workspace-uploaded image, stored by name plus extension. _Avoid:_ Custom reaction, sticker
 
 ## Users & Roles

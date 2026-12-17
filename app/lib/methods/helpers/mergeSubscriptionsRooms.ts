@@ -1,5 +1,8 @@
 import EJSON from 'ejson';
 
+import type { Serialized } from '~/definitions/rest/helpers';
+import type { getRooms } from '../getRooms';
+
 import { slugifyLikeString } from '~/lib/database/utils';
 import { Encryption } from '~/lib/encryption';
 import { store as reduxStore } from '~/lib/store/auxStore';
@@ -11,15 +14,15 @@ import { compareServerVersion } from './compareServerVersion';
 
 // eslint-disable-next-line complexity
 export const merge = (
-	subscription: ISubscription | IServerSubscription,
-	room?: IRoom | IServerRoom | IOmnichannelRoom
+	subscription: ISubscription | IServerSubscription | Serialized<IServerSubscription>,
+	roomInput?: IRoom | IServerRoom | IOmnichannelRoom | Serialized<IServerRoom>
 ): ISubscription => {
 	const serverVersion = reduxStore.getState().server.version as string;
 	const mergedSubscription: ISubscription = EJSON.fromJSONValue(subscription);
 	mergedSubscription.category = subscription.category;
 
-	if (room) {
-		room = EJSON.fromJSONValue(room);
+	if (roomInput) {
+		const room: IRoom | IServerRoom | IOmnichannelRoom = EJSON.fromJSONValue(roomInput);
 		if (room?._updatedAt) {
 			mergedSubscription.lastMessage = normalizeMessage(room.lastMessage);
 			mergedSubscription.description = room.description;
@@ -129,23 +132,17 @@ export const merge = (
 	return mergedSubscription;
 };
 
+type RoomSync = Awaited<ReturnType<typeof getRooms>>;
+
 export default async function mergeSubscriptionsRooms(
-	serverSubscriptions: {
-		update: IServerSubscription[];
-		remove: IServerSubscription[];
-		success: boolean;
-	},
-	serverRooms: {
-		update: IServerRoom[];
-		remove: IServerRoom[];
-		success: boolean;
-	}
+	serverSubscriptions: RoomSync[0],
+	serverRooms: RoomSync[1]
 ): Promise<ISubscription[]> {
 	const subscriptions = serverSubscriptions.update;
 	const rooms = serverRooms.update;
 
 	const allSubscriptions = await findSubscriptionsRooms(subscriptions, rooms);
-	const roomsById = new Map<string, IServerRoom[]>();
+	const roomsById = new Map<string, typeof rooms>();
 	for (let index = rooms.length - 1; index >= 0; index--) {
 		const room = rooms[index];
 		const matches = roomsById.get(room._id);

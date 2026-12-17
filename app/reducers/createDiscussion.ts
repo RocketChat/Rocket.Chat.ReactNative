@@ -1,11 +1,12 @@
 import { type TApplicationActions } from '../definitions/redux';
+import { type TCreatedDiscussion } from '../actions/createDiscussion';
 import { CREATE_DISCUSSION } from '../actions/actionsTypes';
 
 export interface ICreateDiscussion {
 	isFetching: boolean;
 	failure: boolean;
-	result: Record<string, any>;
-	error: Record<string, any>;
+	result: Partial<TCreatedDiscussion>;
+	error: unknown;
 }
 
 export const initialState: ICreateDiscussion = {

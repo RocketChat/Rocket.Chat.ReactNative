@@ -1,19 +1,13 @@
 import sdk from '../services/sdk';
 
-export function getRooms(updatedSince: Date) {
-	// subscriptions.get: Since RC 0.60.0
-	// rooms.get: Since RC 0.62.0
-	if (updatedSince) {
-		const updatedDate = updatedSince.toISOString();
-		// TODO: missing definitions from server
-		return Promise.all([
-			// @ts-ignore
-			sdk.get('subscriptions.get', { updatedSince: updatedDate }),
-			// @ts-ignore
-			sdk.get('rooms.get', { updatedSince: updatedDate })
-		]);
+export async function getRooms(updatedSince?: Date | null) {
+	const params = updatedSince ? { updatedSince: updatedSince.toISOString() } : undefined;
+	const [subscriptions, rooms] = await Promise.all([sdk.get('subscriptions.get', params), sdk.get('rooms.get', params)]);
+	if (!('update' in subscriptions)) {
+		throw subscriptions;
 	}
-	// TODO: missing definitions from server
-	// @ts-ignore
-	return Promise.all([sdk.get('subscriptions.get'), sdk.get('rooms.get')]);
+	if (!('update' in rooms)) {
+		throw rooms;
+	}
+	return [subscriptions, rooms] as const;
 }

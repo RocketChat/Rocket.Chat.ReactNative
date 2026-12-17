@@ -72,10 +72,6 @@ export const useMessageItem = (): TAnyMessageModel => useMessageStore(s => s.ite
 
 // The selector must return a referentially stable value for an unchanged field (Object.is bail);
 // for multiple fields use a focused domain hook with useShallow, never call this hook repeatedly.
-// Stability of JSON fields depends on the model's @json(..., { memo: true }) decorators
-// (app/lib/database/model/Message.js); a field that drops memo:true returns a fresh ref every
-// access and would defeat both the Object.is and useShallow bail.
-// Guarded by app/lib/database/model/__tests__/Message.memo.test.ts.
 const isRecordOrArray = (value: unknown): value is Record<string, unknown> | unknown[] =>
 	typeof value === 'object' && value !== null;
 
