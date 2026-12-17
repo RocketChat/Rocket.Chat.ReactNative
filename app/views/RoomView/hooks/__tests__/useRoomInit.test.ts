@@ -45,10 +45,10 @@ const makeDeferredRoomStore = () => {
 	return {
 		roomStore,
 		resolveInit: async (call = 0, lastSeen: Date | null = null) => {
-			await act(async () => resolvers[call]({ status: 'loaded', lastSeen }));
+			await act(() => resolvers[call]({ status: 'loaded', lastSeen }));
 		},
 		resolveInitWith: async (call: number, result: TRoomInitResult) => {
-			await act(async () => resolvers[call](result));
+			await act(() => resolvers[call](result));
 		}
 	};
 };

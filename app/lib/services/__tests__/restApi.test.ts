@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import type * as SdkIntegration from '~/lib/testUtils/sdkIntegration';
+import type * as RestApi from '../restApi';
 import { mediaCallsStateSignals } from '../restApi';
 
 const mockSdkGet = jest.fn();
@@ -61,12 +62,9 @@ function loadPushTokenApi(platform: 'ios' | 'android' = 'android', mockServerVer
 		}
 	}));
 
-	// eslint-disable-next-line @typescript-eslint/no-require-imports
 	const notifications = require('~/lib/notifications/deviceToken');
-	// eslint-disable-next-line @typescript-eslint/no-require-imports
 	const voipNative = require('~/lib/native/NativeVoip').default;
-	// eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/consistent-type-imports
-	const { registerPushToken, removePushToken, forgetRegisteredPushToken } = require('../restApi') as typeof import('../restApi');
+	const { registerPushToken, removePushToken, forgetRegisteredPushToken } = require('../restApi') as typeof RestApi;
 	return {
 		registerPushToken,
 		removePushToken,

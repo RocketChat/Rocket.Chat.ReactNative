@@ -140,7 +140,7 @@ describe('useDirectorySearch', () => {
 		await runDebounced(result.current.loadMore);
 
 		act(() => result.current.onSearchChangeText('x'));
-		await act(async () => {
+		await act(() => {
 			respondToLoadMore(rooms('c', 'd'), 10);
 		});
 		expect(result.current.data).toEqual([]);
@@ -195,9 +195,9 @@ describe('useDirectorySearch', () => {
 		await runDebounced(result.current.loadMore);
 		const respondToSearch = respondLater();
 		act(() => result.current.onSearchChangeText('a'));
-		await act(async () => jest.runOnlyPendingTimersAsync());
-		await act(async () => respondToLoadMore(rooms('b'), 3));
-		await act(async () => respondToSearch(rooms('a', 'b'), 2));
+		await act(() => jest.runOnlyPendingTimersAsync());
+		await act(() => respondToLoadMore(rooms('b'), 3));
+		await act(() => respondToSearch(rooms('a', 'b'), 2));
 
 		expect(mockGetDirectory).toHaveBeenLastCalledWith(expect.objectContaining({ text: 'a', offset: 0 }));
 		expect(roomIds(result.current.data)).toEqual(['a', 'b']);

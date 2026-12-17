@@ -3,14 +3,13 @@
 	"plugins": ["import", "react", "jest", "oxc"],
 	"jsPlugins": ["eslint-plugin-react-native", "oxlint-plugin-complexity"],
 	"categories": {
-		"correctness": "off"
+		"correctness": "error"
 	},
 	"env": {
 		"builtin": true,
 		"es2024": true
 	},
 	"ignorePatterns": [
-		"**/__tests__",
 		"**/node_modules",
 		"**/coverage",
 		"e2e/docker",

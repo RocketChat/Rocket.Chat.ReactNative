@@ -1,6 +1,7 @@
+import type * as WaveformStoreModule from '../waveformStore';
 jest.mock('../../helpers/log', () => jest.fn());
 
-type TStore = typeof import('../waveformStore');
+type TStore = typeof WaveformStoreModule;
 
 const mockDecode = jest.fn();
 
@@ -11,7 +12,7 @@ jest.mock('react-native-audio-api', () => ({
 const mockFileSize = jest.fn();
 
 jest.mock('expo-file-system/legacy', () => ({
-	getInfoAsync: async (fileUri: string) => ({ exists: true, size: mockFileSize(fileUri) })
+	getInfoAsync: (fileUri: string) => Promise.resolve({ exists: true, size: mockFileSize(fileUri) })
 }));
 
 const mockActiveDatabase = { name: 'open.rocket.chat' };

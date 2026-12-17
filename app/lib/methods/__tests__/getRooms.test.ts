@@ -1,7 +1,7 @@
-import sdk from '../../services/sdk';
+import sdk from '~/lib/services/sdk';
 import { getRooms } from '../getRooms';
 
-jest.mock('../../services/sdk', () => ({ get: jest.fn() }));
+jest.mock('~/lib/services/sdk', () => ({ get: jest.fn() }));
 
 const get = jest.mocked(sdk.get);
 

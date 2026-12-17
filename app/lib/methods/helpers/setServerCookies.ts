@@ -1,4 +1,4 @@
-import CookieManager from '@react-native-cookies/cookies';
+import { default as CookieManager } from '@react-native-cookies/cookies';
 import { URL } from 'react-native-url-polyfill';
 
 import { isAndroid } from './deviceInfo';

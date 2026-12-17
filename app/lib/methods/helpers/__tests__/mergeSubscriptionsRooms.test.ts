@@ -4,11 +4,11 @@ import mergeSubscriptionsRooms, { merge } from '../mergeSubscriptionsRooms';
 type RoomSync = Parameters<typeof mergeSubscriptionsRooms>;
 
 jest.mock('~/lib/database', () => ({
-	active: { get: () => ({ query: () => ({ fetch: async () => [] }) }) }
+	active: { get: () => ({ query: () => ({ fetch: () => Promise.resolve([]) }) }) }
 }));
 
 jest.mock('~/lib/encryption', () => ({
-	Encryption: { decryptSubscriptions: async (subscriptions: IServerSubscription[]) => subscriptions }
+	Encryption: { decryptSubscriptions: (subscriptions: IServerSubscription[]) => Promise.resolve(subscriptions) }
 }));
 
 jest.mock('~/lib/store/auxStore', () => ({

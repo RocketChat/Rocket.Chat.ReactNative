@@ -121,6 +121,10 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 	}
 
 	async componentDidMount() {
+		await this.loadSharedContent();
+	}
+
+	loadSharedContent = async () => {
 		const { shareExtensionParams } = this.props;
 		const { mediaUris } = shareExtensionParams;
 		if (mediaUris) {
@@ -169,7 +173,7 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 		}
 
 		this.getSubscriptions();
-	}
+	};
 
 	componentDidUpdate(previousProps: IShareListViewProps, previousState: IState) {
 		const { searching } = this.state;
@@ -182,12 +186,16 @@ class ShareListView extends Component<IShareListViewProps, IState> {
 			this.getSubscriptions();
 		}
 		if (previousProps.connecting !== connecting && connecting) {
-			this.setState({ chats: [], searchResults: [], searching: false, searchText: '' });
+			this.clearChats();
 		}
 		if (!hasNativeHeaderBar && previousState.searching !== searching) {
 			this.setHeader();
 		}
 	}
+
+	clearChats = () => {
+		this.setState({ chats: [], searchResults: [], searching: false, searchText: '' });
+	};
 
 	shouldComponentUpdate(nextProps: IShareListViewProps, nextState: IState) {
 		const { searching } = this.state;

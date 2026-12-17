@@ -1,8 +1,8 @@
-import { store as reduxStore } from '../../store/auxStore';
+import { store as reduxStore } from '~/lib/store/auxStore';
 import sdk from '../sdk';
 import { getThreadMessages } from '../restApi';
 
-jest.mock('../../store/auxStore', () => ({
+jest.mock('~/lib/store/auxStore', () => ({
 	store: {
 		getState: jest.fn()
 	}
@@ -41,7 +41,7 @@ describe('getThreadMessages', () => {
 	it('throws when the page request is not successful', async () => {
 		mockedGet.mockResolvedValueOnce({ success: false });
 
-		await expect(getThreadMessages({ tmid: 'tmid', offset: 0, count: 50 })).rejects.toThrow();
+		await expect(getThreadMessages({ tmid: 'tmid', offset: 0, count: 50 })).rejects.toThrow('Unable to load thread messages');
 	});
 
 	it('loads the whole thread with the getThreadMessages DDP method on 8.7.x and separates the parent from the replies', async () => {

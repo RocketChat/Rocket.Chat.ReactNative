@@ -99,12 +99,12 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 			offset: 0
 		};
 		this.setHeader();
-		this.initSubscription();
-		this.subscribeMessages();
 	}
 
 	componentDidMount() {
 		this.mounted = true;
+		this.initSubscription();
+		this.subscribeMessages();
 		this.init();
 	}
 
@@ -193,14 +193,7 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 			this.messagesSubscription = this.messagesObservable.subscribe(messages => {
 				const { currentFilter } = this.state;
 				const displayingThreads = this.getFilteredThreads(messages, subscription, currentFilter);
-				if (this.mounted) {
-					this.setState({ messages, displayingThreads });
-				} else {
-					// @ts-ignore
-					this.state.messages = messages;
-					// @ts-ignore
-					this.state.displayingThreads = displayingThreads;
-				}
+				this.setState({ messages, displayingThreads });
 			});
 		} catch (e) {
 			log(e);
@@ -305,7 +298,6 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 		}
 	};
 
-	// eslint-disable-next-line react/sort-comp
 	load = debounce(async (lastThreadSync: Date) => {
 		const { loading, end, searchText, offset } = this.state;
 		if (end || loading || !this.mounted) {
@@ -337,7 +329,6 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 		}
 	}, 300);
 
-	// eslint-disable-next-line react/sort-comp
 	sync = async (updatedSince: Date) => {
 		this.setState({ loading: true });
 

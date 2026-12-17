@@ -545,7 +545,7 @@ describe('useMessages', () => {
 		});
 		const queriesBefore = queryCalls.length;
 
-		await act(async () => {
+		await act(() => {
 			result.current[2].loadOlderMessages();
 		});
 
@@ -560,7 +560,7 @@ describe('useMessages', () => {
 			expect(queryCalls.length).toBeGreaterThan(0);
 		});
 
-		await act(async () => {
+		await act(() => {
 			result.current[2].loadOlderMessages();
 		});
 
@@ -854,7 +854,7 @@ describe('useMessages', () => {
 		act(() => {
 			result.current[1]();
 		});
-		await act(async () => {
+		await act(() => {
 			releaseLookup(null);
 		});
 

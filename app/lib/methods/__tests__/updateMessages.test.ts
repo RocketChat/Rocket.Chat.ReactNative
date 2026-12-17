@@ -1,14 +1,14 @@
 import updateMessages from '../updateMessages';
-import { getSubscriptionByRoomId } from '../../database/services/Subscription';
-import { makeFakeRecord } from '../../database/__tests__/mockedWatermelonDB';
-import { Encryption } from '../../encryption';
+import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
+import { makeFakeRecord } from '~/lib/database/__tests__/mockedWatermelonDB';
+import { Encryption } from '~/lib/encryption';
 import { generateLoadMoreId } from '../helpers/generateLoadMoreId';
 
-jest.mock('../../database/services/Subscription', () => ({
+jest.mock('~/lib/database/services/Subscription', () => ({
 	getSubscriptionByRoomId: jest.fn()
 }));
 
-jest.mock('../../encryption', () => ({
+jest.mock('~/lib/encryption', () => ({
 	Encryption: {
 		decryptMessages: jest.fn((messages: unknown[]) => Promise.resolve(messages))
 	}

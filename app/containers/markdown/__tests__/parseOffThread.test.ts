@@ -1,16 +1,17 @@
 import { type Options } from '@rocket.chat/message-parser';
 
 import log from '~/lib/methods/helpers/log';
+import type * as ParseOffThreadModule from '../parseOffThread';
 
 jest.mock('~/lib/methods/helpers/log', () => jest.fn());
 
 const parseOptions: Options = { emoticons: true };
 
-const loadRealParseOffThread = (worklets: object): typeof import('../parseOffThread') => {
-	let parseOffThreadModule: typeof import('../parseOffThread') | undefined;
+const loadRealParseOffThread = (worklets: object): typeof ParseOffThreadModule => {
+	let parseOffThreadModule: typeof ParseOffThreadModule | undefined;
 	jest.isolateModules(() => {
 		jest.doMock('react-native-worklets', () => worklets);
-		parseOffThreadModule = jest.requireActual<typeof import('../parseOffThread')>('../parseOffThread');
+		parseOffThreadModule = jest.requireActual<typeof ParseOffThreadModule>('../parseOffThread');
 	});
 	return parseOffThreadModule!;
 };

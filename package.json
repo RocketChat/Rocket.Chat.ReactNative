@@ -6,7 +6,7 @@
 	"scripts": {
 		"start": "react-native start",
 		"test": "TZ=UTC jest",
-		"lint": "oxlint && tsc",
+		"lint": "oxlint --report-unused-disable-directives-severity=error && tsc",
 		"format-lint": "oxfmt && pnpm lint",
 		"ios": "react-native run-ios",
 		"pod-install": "bundle exec pod install --project-directory=ios",

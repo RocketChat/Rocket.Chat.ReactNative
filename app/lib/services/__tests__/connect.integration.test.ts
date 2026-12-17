@@ -310,7 +310,9 @@ describe('login() over the real SDK', () => {
 describe('onStreamData handlers over real frames', () => {
 	it('public-settings-changed dispatches updateSettings', async () => {
 		await connectAndDriveHandshake();
-		database.active.get('settings').find.mockResolvedValue({ update: jest.fn(async (fn: (u: unknown) => void) => fn({})) });
+		database.active
+			.get('settings')
+			.find.mockResolvedValue({ update: jest.fn((fn: (u: unknown) => void) => Promise.resolve(fn({}))) });
 
 		receiveFrame(mockConnections[0], {
 			msg: 'changed',
@@ -356,7 +358,9 @@ describe('onStreamData handlers over real frames', () => {
 
 	it('permissions-changed dispatches updatePermission', async () => {
 		await connectAndDriveHandshake();
-		database.active.get('permissions').find.mockResolvedValue({ update: jest.fn(async (fn: (u: unknown) => void) => fn({})) });
+		database.active
+			.get('permissions')
+			.find.mockResolvedValue({ update: jest.fn((fn: (u: unknown) => void) => Promise.resolve(fn({}))) });
 
 		receiveFrame(mockConnections[0], {
 			msg: 'changed',
@@ -371,7 +375,7 @@ describe('onStreamData handlers over real frames', () => {
 	it('Users:NameChanged upserts the user in the database', async () => {
 		await connectAndDriveHandshake();
 		const collection = database.active.get('users');
-		collection.find.mockResolvedValue({ update: jest.fn(async (fn: (u: unknown) => void) => fn({})) });
+		collection.find.mockResolvedValue({ update: jest.fn((fn: (u: unknown) => void) => Promise.resolve(fn({}))) });
 
 		receiveFrame(mockConnections[0], {
 			msg: 'changed',

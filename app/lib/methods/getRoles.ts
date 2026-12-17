@@ -74,60 +74,53 @@ export async function onRolesChanged(ddpMessage: IRolesChanged): Promise<void> {
 	}
 }
 
-export function getRoles(): Promise<void> {
+export async function getRoles(): Promise<void> {
 	const db = database.active;
-	return new Promise(async resolve => {
-		try {
-			// RC 0.70.0
-			const result = await sdk.get('roles.list');
+	try {
+		const result = await sdk.get('roles.list');
 
-			if (!result.success) {
-				return resolve();
-			}
-
-			const { roles } = result;
-
-			if (roles && roles.length) {
-				await db.write(async () => {
-					const rolesCollections = db.get('roles');
-					const allRolesRecords = await rolesCollections.query().fetch();
-
-					const { toCreate, toUpdate } = partitionCatalogUpdates(allRolesRecords, roles);
-
-					// Create
-					const rolesToCreate = toCreate.map(role =>
-						rolesCollections.prepareCreate(
-							protectedFunction((r: TRoleModel) => {
-								r._raw = sanitizedRaw({ id: role._id }, rolesCollections.schema);
-								Object.assign(r, role);
-							})
-						)
-					);
-
-					// Update
-					const rolesToUpdate = toUpdate.map(({ record, changes }) =>
-						record.prepareUpdate(
-							protectedFunction((r: TRoleModel) => {
-								Object.assign(r, changes);
-							})
-						)
-					);
-
-					const allRecords: Model[] = [...rolesToCreate, ...rolesToUpdate];
-
-					try {
-						await db.batch(allRecords);
-					} catch (e) {
-						log(e);
-					}
-					setRoles();
-					return allRecords.length;
-				});
-			}
-			return resolve();
-		} catch (e) {
-			log(e);
-			return resolve();
+		if (!result.success) {
+			return;
 		}
-	});
+
+		const { roles } = result;
+
+		if (roles && roles.length) {
+			await db.write(async () => {
+				const rolesCollections = db.get('roles');
+				const allRolesRecords = await rolesCollections.query().fetch();
+
+				const { toCreate, toUpdate } = partitionCatalogUpdates(allRolesRecords, roles);
+
+				const rolesToCreate = toCreate.map(role =>
+					rolesCollections.prepareCreate(
+						protectedFunction((r: TRoleModel) => {
+							r._raw = sanitizedRaw({ id: role._id }, rolesCollections.schema);
+							Object.assign(r, role);
+						})
+					)
+				);
+
+				const rolesToUpdate = toUpdate.map(({ record, changes }) =>
+					record.prepareUpdate(
+						protectedFunction((r: TRoleModel) => {
+							Object.assign(r, changes);
+						})
+					)
+				);
+
+				const allRecords: Model[] = [...rolesToCreate, ...rolesToUpdate];
+
+				try {
+					await db.batch(allRecords);
+				} catch (e) {
+					log(e);
+				}
+				setRoles();
+				return allRecords.length;
+			});
+		}
+	} catch (e) {
+		log(e);
+	}
 }

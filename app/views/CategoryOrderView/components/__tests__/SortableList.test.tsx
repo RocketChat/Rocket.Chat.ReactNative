@@ -50,7 +50,7 @@ it('saves the dropped order even when the settle animation is interrupted', asyn
 	}) as typeof withTiming);
 	const { a, onReorder } = renderList();
 
-	await act(async () => {
+	await act(() => {
 		a.begin();
 		a.activate();
 		a.update({ translationY: ROW_HEIGHT });
@@ -64,7 +64,7 @@ it('saves only the dropped order when another row is grabbed while the first one
 	const finishSettles = deferSettleAnimations();
 	const { a, b, onReorder } = renderList();
 
-	await act(async () => {
+	await act(() => {
 		a.begin();
 		a.activate();
 		a.update({ translationY: ROW_HEIGHT });
@@ -82,7 +82,7 @@ it('ignores a second row dragged while the first one is held', async () => {
 	const finishSettles = deferSettleAnimations();
 	const { a, b, onReorder } = renderList();
 
-	await act(async () => {
+	await act(() => {
 		a.begin();
 		a.activate();
 		b.begin();

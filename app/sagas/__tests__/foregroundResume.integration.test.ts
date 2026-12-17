@@ -73,7 +73,7 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 }));
 
 jest.mock('~/lib/encryption', () => ({
-	Encryption: { decryptMessage: jest.fn(async (message: unknown) => message) }
+	Encryption: { decryptMessage: jest.fn((message: unknown) => Promise.resolve(message)) }
 }));
 
 jest.mock('~/lib/database/services/Message', () => ({

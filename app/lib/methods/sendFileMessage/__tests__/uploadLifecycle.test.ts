@@ -63,28 +63,29 @@ jest.mock('~/lib/database', () => {
 			path: '',
 			error: false,
 			progress: 0,
-			update: async change => change(row),
-			destroyPermanently: async () => {
+			update: change => Promise.resolve(change(row)),
+			destroyPermanently: () => {
 				mockRows.delete(id);
+				return Promise.resolve();
 			}
 		};
 		return row;
 	};
 	const uploads = {
 		schema: {},
-		find: async (id: string) => {
+		find: (id: string) => {
 			const row = mockRows.get(id);
 			if (!row) {
-				throw new Error(`Record uploads#${id} not found`);
+				return Promise.reject(new Error(`Record uploads#${id} not found`));
 			}
-			return row;
+			return Promise.resolve(row);
 		},
-		create: async (build: (row: UploadRow & { _raw?: { id: string } }) => void) => {
+		create: (build: (row: UploadRow & { _raw?: { id: string } }) => void) => {
 			const draft: UploadRow & { _raw?: { id: string } } = createRow('');
 			build(draft);
 			const row = Object.assign(createRow(draft._raw!.id), { path: draft.path });
 			mockRows.set(row.id, row);
-			return row;
+			return Promise.resolve(row);
 		}
 	};
 	return {

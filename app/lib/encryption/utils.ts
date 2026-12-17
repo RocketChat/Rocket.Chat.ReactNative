@@ -310,7 +310,6 @@ export async function generatePassphrase() {
 	for (let i = 0; i < WORD_COUNT; i++) {
 		let v: number;
 		do {
-			// eslint-disable-next-line no-await-in-loop
 			const randomBase64 = await randomBytes(4);
 			const randomBuffer = b64ToBuffer(randomBase64);
 			const randomArray = new Uint8Array(randomBuffer);

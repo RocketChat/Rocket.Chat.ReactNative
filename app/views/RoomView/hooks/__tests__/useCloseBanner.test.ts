@@ -18,10 +18,10 @@ describe('useCloseBanner', () => {
 	});
 
 	it('writes bannerClosed = true when the room is a database model', async () => {
-		const update = jest.fn(async (mutator: (r: { bannerClosed: boolean }) => void) => {
+		const update = jest.fn((mutator: (r: { bannerClosed: boolean }) => void) => {
 			const draft = { bannerClosed: false };
 			mutator(draft);
-			return draft;
+			return Promise.resolve(draft);
 		});
 		const roomStore = makeRoomStore({ id: 'room-1', update });
 		const { result } = renderHook(() => useCloseBanner(roomStore));

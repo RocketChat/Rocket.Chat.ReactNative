@@ -1,4 +1,4 @@
-import CookieManager from '@react-native-cookies/cookies';
+import { default as CookieManager } from '@react-native-cookies/cookies';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { activateKeepAwake, deactivateKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useState, type ReactElement } from 'react';

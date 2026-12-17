@@ -12,7 +12,9 @@ let mockState: any;
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => mockNavigation }));
 jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: (select: (state: any) => unknown) => select(mockState) }));
 jest.mock('~/containers/CustomIcon', () => ({
-	IconSet: { getImageSource: jest.fn(async (name, size, color) => ({ uri: `${name}:${color}`, width: size, height: size })) },
+	IconSet: {
+		getImageSource: jest.fn((name, size, color) => Promise.resolve({ uri: `${name}:${color}`, width: size, height: size }))
+	},
 	hasIcon: () => true
 }));
 jest.mock('~/lib/hooks/usePreviewFormatText', () => ({ __esModule: true, default: (text: string) => text.replaceAll('*', '') }));

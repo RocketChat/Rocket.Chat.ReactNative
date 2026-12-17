@@ -35,6 +35,8 @@ import { Platform } from 'react-native';
 import { type TServerModel } from '~/definitions/IServer';
 
 import { CERTIFICATE_KEY, CURRENT_SERVER } from '~/lib/constants/keys';
+import type * as SslPinningModule from '../sslPinning';
+import type * as ReactNativeModule from 'react-native';
 
 Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
 Object.defineProperty(Platform, 'select', {
@@ -48,7 +50,7 @@ const {
 	registerCertificates,
 	clearRemovedWorkspaceCertificate,
 	default: RCSSLPinning
-} = require('../sslPinning') as typeof import('../sslPinning');
+} = require('../sslPinning') as typeof SslPinningModule;
 
 const HOSTNAME = 'mtls.rocket.chat';
 const HOST = `https://${HOSTNAME}`;
@@ -235,10 +237,10 @@ describe('sslPinning on iOS', () => {
 			value: (options: { ios?: unknown }) => options.ios,
 			configurable: true
 		});
-		const { NativeModules } = jest.requireActual<typeof import('react-native')>('react-native');
+		const { NativeModules } = jest.requireActual<typeof ReactNativeModule>('react-native');
 		NativeModules.SSLPinning = nativeSSLPinning;
 		jest.isolateModules(() => {
-			const sslPinning = require('../sslPinning') as typeof import('../sslPinning');
+			const sslPinning = require('../sslPinning') as typeof SslPinningModule;
 			RCSSLPinningIOS = sslPinning.default;
 			clearRemovedWorkspaceCertificateIOS = sslPinning.clearRemovedWorkspaceCertificate;
 			getServerCertificateIOS = sslPinning.getServerCertificate;

@@ -29,7 +29,6 @@ const run = (script: string, { throwOnWrite = false } = {}) => {
 		ReactNativeWebView: { postMessage: message => posted.push(message) }
 	};
 
-	// eslint-disable-next-line no-new-func
 	new Function('window', script)(fakeWindow);
 
 	return { stored, posted, fakeWindow };

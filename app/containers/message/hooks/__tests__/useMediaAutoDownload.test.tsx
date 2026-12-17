@@ -254,7 +254,7 @@ describe('useMediaAutoDownload', () => {
 			await waitFor(() => expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1));
 			await waitFor(() => expect(result.current.status).toBe('to-download'));
 
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			await waitFor(() => expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2));
 			await waitFor(() => expect(result.current.status).toBe('downloaded'));
 		});
@@ -277,7 +277,7 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.status).toBe('to-download');
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
 		});
 
@@ -286,7 +286,7 @@ describe('useMediaAutoDownload', () => {
 			await flushMount();
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
 
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 			expect(result.current.status).toBe('downloaded');
 		});
@@ -295,11 +295,11 @@ describe('useMediaAutoDownload', () => {
 			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 			await flushMount();
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(result.current.status).toBe('to-download');
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
 
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
 		});
 
@@ -308,13 +308,13 @@ describe('useMediaAutoDownload', () => {
 			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 			await flushMount();
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			act(() => result.current.onPress());
 			expect(result.current.status).toBe('to-download');
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
 
-			await act(async () => cancelled.reject(new Error('cancelled')));
+			await act(() => cancelled.reject(new Error('cancelled')));
 			expect(result.current.status).toBe('loading');
 		});
 
@@ -323,12 +323,12 @@ describe('useMediaAutoDownload', () => {
 			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise).mockReturnValueOnce(new Promise(() => {}));
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 			await flushMount();
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			act(() => result.current.onPress());
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(2);
 
-			await act(async () => cancelled.resolve('file://old'));
+			await act(() => cancelled.resolve('file://old'));
 			expect(result.current.status).toBe('loading');
 		});
 
@@ -338,11 +338,11 @@ describe('useMediaAutoDownload', () => {
 			const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
 			const { result } = renderMediaHook({ file: { image_url: '/img', e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
 			await flushMount();
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			act(() => result.current.onPress());
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 
-			await act(async () => cancelled.resolve('file://old'));
+			await act(() => cancelled.resolve('file://old'));
 			expect(result.current.status).toBe('loading');
 			expect(result.current.isEncrypted).toBe(true);
 		});
@@ -352,14 +352,14 @@ describe('useMediaAutoDownload', () => {
 			mockDownloadMediaFile.mockReturnValueOnce(cancelled.promise);
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 			await flushMount();
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			act(() => result.current.onPress());
 			mockIsDownloadActive.mockReturnValue(true);
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(result.current.status).toBe('loading');
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
 
-			await act(async () => cancelled.reject(new Error('cancelled')));
+			await act(() => cancelled.reject(new Error('cancelled')));
 			expect(result.current.status).toBe('loading');
 		});
 
@@ -368,12 +368,12 @@ describe('useMediaAutoDownload', () => {
 			mockDownloadMediaFile.mockRejectedValueOnce(new Error('network'));
 			const { result } = renderMediaHook({ file: { image_url: URL, e2e: 'pending', encryption, hashes: { sha256: 'sha' } } });
 			await flushMount();
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(result.current.status).toBe('to-download');
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
 			mockFileMatchesChecksum.mockResolvedValue(true);
 
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
 			expect(result.current.status).toBe('downloaded');
 			expect(result.current.isEncrypted).toBe(false);
@@ -388,7 +388,7 @@ describe('useMediaAutoDownload', () => {
 			mockIsDownloadActive.mockReturnValue(false);
 			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://partial' });
 
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
 		});
 
@@ -418,7 +418,7 @@ describe('useMediaAutoDownload', () => {
 			act(() => emitter.emit(`downloadMedia${URL}`, ''));
 			await waitFor(() => expect(result.current.status).toBe('to-download'));
 			mockGetMediaCache.mockResolvedValue({ exists: false });
-			await act(async () => result.current.onPress());
+			await act(() => result.current.onPress());
 			expect(result.current.status).toBe('loading');
 			expect(listenerCount(`downloadMedia${URL}`)).toBe(1);
 
@@ -437,7 +437,7 @@ describe('useMediaAutoDownload', () => {
 			const { result } = renderMediaHook({ file: { image_url: '/img' } });
 
 			act(() => result.current.onPress());
-			await act(async () => cache.resolve({ exists: false }));
+			await act(() => cache.resolve({ exists: false }));
 			await flushMount();
 			expect(mockGetMediaCache).toHaveBeenCalledTimes(1);
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(1);
@@ -476,7 +476,7 @@ describe('useMediaAutoDownload', () => {
 
 			act(() => result.current.onPress());
 			unmount();
-			await act(async () => cache.resolve({ exists: false }));
+			await act(() => cache.resolve({ exists: false }));
 			expect(mockEmitterOn).not.toHaveBeenCalled();
 		});
 
@@ -631,7 +631,7 @@ describe('useMediaAutoDownload', () => {
 			act(() => result.current.onPress());
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 
-			await act(async () => checksum.resolve(matches));
+			await act(() => checksum.resolve(matches));
 			expect(mockDownloadMediaFile).toHaveBeenCalledTimes(downloads);
 			expect(result.current.status).toBe(matches ? 'downloaded' : 'loading');
 		});
@@ -645,7 +645,7 @@ describe('useMediaAutoDownload', () => {
 
 			act(() => result.current.onPress());
 			mockIsDownloadActive.mockReturnValue(true);
-			await act(async () => checksum.resolve(false));
+			await act(() => checksum.resolve(false));
 
 			expect(mockDownloadMediaFile).not.toHaveBeenCalled();
 			expect(result.current.status).toBe('loading');

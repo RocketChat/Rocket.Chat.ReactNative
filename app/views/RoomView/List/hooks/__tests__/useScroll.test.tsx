@@ -87,7 +87,7 @@ describe('useScroll', () => {
 		});
 		expect(result.current.isJumpScrolling()).toBe(true);
 
-		await act(async () => {
+		await act(() => {
 			finishScroll();
 		});
 

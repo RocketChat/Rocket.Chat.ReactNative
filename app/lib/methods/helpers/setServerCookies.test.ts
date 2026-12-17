@@ -1,4 +1,4 @@
-import CookieManager from '@react-native-cookies/cookies';
+import { default as CookieManager } from '@react-native-cookies/cookies';
 
 import { clearServerCookies, setServerCookies } from './setServerCookies';
 
@@ -45,13 +45,17 @@ describe('setServerCookies', () => {
 	});
 
 	test('refuses cleartext servers without writing cookies', async () => {
-		await expect(setServerCookies('http://open.rocket.chat', { id: 'uid1', token: 'tok1' })).rejects.toThrow();
+		await expect(setServerCookies('http://open.rocket.chat', { id: 'uid1', token: 'tok1' })).rejects.toThrow(
+			'Refusing to set server cookies for an insecure server url'
+		);
 
 		expect(mockedSetFromResponse).not.toHaveBeenCalled();
 	});
 
 	test('rejects loopback http as defense in depth, even for local dev', async () => {
-		await expect(setServerCookies('http://localhost:3000', { id: 'uid1', token: 'tok1' })).rejects.toThrow();
+		await expect(setServerCookies('http://localhost:3000', { id: 'uid1', token: 'tok1' })).rejects.toThrow(
+			'Refusing to set server cookies for an insecure server url'
+		);
 
 		expect(mockedSetFromResponse).not.toHaveBeenCalled();
 	});
@@ -91,7 +95,9 @@ describe('setServerCookies', () => {
 		['uid\r\nSet-Cookie: x=y', 'tok1'],
 		['uid1', 'tok\nSet-Cookie: x=y']
 	])('rejects unsafe credential values without writing cookies (%p)', async (id, token) => {
-		await expect(setServerCookies('https://open.rocket.chat', { id, token })).rejects.toThrow();
+		await expect(setServerCookies('https://open.rocket.chat', { id, token })).rejects.toThrow(
+			'Refusing to set server cookies with unsafe credential values'
+		);
 
 		expect(mockedSetFromResponse).not.toHaveBeenCalled();
 	});
@@ -99,7 +105,7 @@ describe('setServerCookies', () => {
 	test('rejects a workspace path that would inject cookie attributes', async () => {
 		await expect(
 			setServerCookies('https://example.com/chat;Domain=evil.example.com', { id: 'uid1', token: 'tok1' })
-		).rejects.toThrow();
+		).rejects.toThrow('Refusing to set server cookies with an unsafe workspace path');
 
 		expect(mockedSetFromResponse).not.toHaveBeenCalled();
 	});

@@ -19,7 +19,7 @@ jobs:
         uses: ./.github/actions/setup-node
 
       - name: Run Oxlint
-        run: pnpm exec oxlint
+        run: pnpm exec oxlint --report-unused-disable-directives-severity=error
 
       - name: Run TypeScript
         run: pnpm exec tsc

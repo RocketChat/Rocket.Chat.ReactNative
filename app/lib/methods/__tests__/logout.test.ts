@@ -54,7 +54,7 @@ jest.mock('~/lib/services/sdk', () => {
 	return { __esModule: true, default: makeSdkMock({ logout: () => mockSdkLogout() }) };
 });
 
-import CookieManager from '@react-native-cookies/cookies';
+import { default as CookieManager } from '@react-native-cookies/cookies';
 
 import { logout, removeServer, removeServerData } from '../logout';
 import { clearRemovedWorkspaceCertificate } from '~/lib/methods/helpers/sslPinning';

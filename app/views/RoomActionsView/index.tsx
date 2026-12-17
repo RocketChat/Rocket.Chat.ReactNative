@@ -125,7 +125,6 @@ interface IRoomActionsViewState {
 }
 
 class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewState> {
-	private mounted: boolean;
 	private rid: string;
 	private t: string;
 	private joined: boolean;
@@ -154,7 +153,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 
 	constructor(props: IRoomActionsViewProps) {
 		super(props);
-		this.mounted = false;
 		const room = props.route.params?.room;
 		const member = props.route.params?.member;
 		this.rid = props.route.params?.rid;
@@ -177,43 +175,36 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 			loading: false
 		};
 		this.prevUsersCount = this.state.room.usersCount;
+	}
 
+	observeRoom = () => {
+		const room = this.props.route.params?.room;
 		if (room && room.observe && room.rid) {
 			const { encryptionEnabled } = this.props;
 			this.roomObservable = room.observe();
 			this.subscription = this.roomObservable.subscribe(async changes => {
-				if (this.mounted) {
-					const hasE2EEWarning = EncryptionUtils.hasE2EEWarning({
-						encryptionEnabled,
-						E2EKey: room.E2EKey,
-						roomEncrypted: room.encrypted
-					});
-					this.setState({ room: changes, hasE2EEWarning });
-				} else {
-					// @ts-ignore
-					this.state.room = changes;
-				}
+				const hasE2EEWarning = EncryptionUtils.hasE2EEWarning({
+					encryptionEnabled,
+					E2EKey: room.E2EKey,
+					roomEncrypted: room.encrypted
+				});
+				this.setState({ room: changes, hasE2EEWarning });
 
 				// If the previous users count changes, we will update it and the members count to the value from the room counter.
 				if (this.prevUsersCount !== changes.usersCount) {
 					const counters = await getRoomCounters(room.rid, room.t as any);
 					if (counters.success) {
-						if (this.mounted) {
-							this.setState({ membersCount: counters.members });
-						} else {
-							// @ts-ignore
-							this.state.membersCount = counters.members;
-						}
+						this.setState({ membersCount: counters.members });
 						this.updateUsersCount(counters.members);
 						this.prevUsersCount = changes.usersCount;
 					}
 				}
 			});
 		}
-	}
+	};
 
 	async componentDidMount() {
-		this.mounted = true;
+		this.observeRoom();
 		const { room, member } = this.state;
 		if (room.rid) {
 			if (!room.id) {

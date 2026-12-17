@@ -3,10 +3,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { ComposerInput } from '../ComposerInput';
-import { MessageComposerProvider, useAutocompleteParams, useFocused } from '../../context';
-import { ComposerProvider } from '../../ComposerStore';
+import { MessageComposerProvider, useAutocompleteParams, useFocused } from '~/containers/MessageComposer/context';
+import { ComposerProvider } from '~/containers/MessageComposer/ComposerStore';
 import { createMessageActionStore, MessageActionProvider } from '~/containers/message/stores/MessageActionStore';
-import { type IComposerInput } from '../../interfaces';
+import { type IComposerInput } from '~/containers/MessageComposer/interfaces';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import { getMessageById } from '~/lib/database/services/Message';
 

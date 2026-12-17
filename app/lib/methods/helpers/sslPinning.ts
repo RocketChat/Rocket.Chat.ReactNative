@@ -120,41 +120,38 @@ export const clearRemovedWorkspaceCertificate = async (server: string): Promise<
 
 const RCSSLPinning = Platform.select({
 	ios: {
-		pickCertificate: (server: string) =>
-			new Promise(async (resolve, reject) => {
-				try {
-					const res = await DocumentPicker.getDocumentAsync({
-						type: 'application/x-pkcs12'
-					});
-					if (res.canceled) {
-						return reject();
-					}
-					const { uri, name } = res.assets[0];
-					Alert.prompt(
-						I18n.t('Certificate_password'),
-						I18n.t('Whats_the_password_for_your_certificate'),
-						[
-							{
-								text: 'OK',
-								onPress: async (password?: string) => {
-									try {
-										const certificatePath = getPath(name);
-										await FileSystem.copyAsync({ from: uri, to: certificatePath });
-										const certificate = persistCertificate(server, name, password);
-										SSLPinning?.setCertificate(server, certificate.path, password);
-										resolve(name);
-									} catch (e) {
-										reject(e);
-									}
+		pickCertificate: async (server: string) => {
+			const res = await DocumentPicker.getDocumentAsync({
+				type: 'application/x-pkcs12'
+			});
+			if (res.canceled) {
+				return Promise.reject();
+			}
+			const { uri, name } = res.assets[0];
+			return new Promise((resolve, reject) => {
+				Alert.prompt(
+					I18n.t('Certificate_password'),
+					I18n.t('Whats_the_password_for_your_certificate'),
+					[
+						{
+							text: 'OK',
+							onPress: async (password?: string) => {
+								try {
+									const certificatePath = getPath(name);
+									await FileSystem.copyAsync({ from: uri, to: certificatePath });
+									const certificate = persistCertificate(server, name, password);
+									SSLPinning?.setCertificate(server, certificate.path, password);
+									resolve(name);
+								} catch (e) {
+									reject(e);
 								}
 							}
-						],
-						'secure-text'
-					);
-				} catch (e) {
-					reject(e);
-				}
-			}),
+						}
+					],
+					'secure-text'
+				);
+			});
+		},
 		setCertificate: (name: string, server: string) => {
 			if (name) {
 				const certificate = UserPreferences.getMap(name) as ICertificate;

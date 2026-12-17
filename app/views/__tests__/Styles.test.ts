@@ -1,12 +1,13 @@
-import { Platform } from 'react-native';
+import type * as ReactNativeModule from 'react-native';
+import type * as StylesModule from '../Styles';
 
-const loadStylesOn = (os: typeof Platform.OS, version: number) => {
-	let styles: typeof import('../Styles').default | undefined;
+const loadStylesOn = (os: typeof ReactNativeModule.Platform.OS, version: number) => {
+	let styles: typeof StylesModule.default | undefined;
 	jest.isolateModules(() => {
-		const { Platform: isolatedPlatform } = jest.requireActual<typeof import('react-native')>('react-native');
+		const { Platform: isolatedPlatform } = jest.requireActual<typeof ReactNativeModule>('react-native');
 		Object.defineProperty(isolatedPlatform, 'OS', { get: () => os, configurable: true });
 		Object.defineProperty(isolatedPlatform, 'Version', { get: () => version, configurable: true });
-		styles = jest.requireActual<typeof import('../Styles')>('../Styles').default;
+		styles = jest.requireActual<typeof StylesModule>('../Styles').default;
 	});
 	if (!styles) throw new Error('Styles did not load');
 	return styles;

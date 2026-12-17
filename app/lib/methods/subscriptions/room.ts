@@ -182,7 +182,7 @@ export default class RoomSubscription {
 			}
 
 			users.forEach((user: string) => {
-				query.push(Q.where('u', Q.like(`%\"username\":\"${user}\",%`)));
+				query.push(Q.where('u', Q.like(`%"username":"${user}",%`)));
 			});
 
 			if (excludePinned) {

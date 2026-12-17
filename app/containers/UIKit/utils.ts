@@ -1,4 +1,3 @@
-/* eslint-disable no-shadow */
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { useContext, useState, createContext, type Dispatch, type SetStateAction } from 'react';
 

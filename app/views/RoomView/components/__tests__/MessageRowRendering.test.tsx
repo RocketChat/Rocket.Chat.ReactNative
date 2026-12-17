@@ -2,9 +2,9 @@ import { render } from '@testing-library/react-native';
 import { createStore } from 'zustand';
 
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { type RoomStore } from '../../definitions';
-import { LastSeenContext, RoomScreenContext } from '../../stores/RoomScreenContext';
-import { RoomStoreContext } from '../../stores/RoomStoreContext';
+import { type RoomStore } from '~/views/RoomView/definitions';
+import { LastSeenContext, RoomScreenContext } from '~/views/RoomView/stores/RoomScreenContext';
+import { RoomStoreContext } from '~/views/RoomView/stores/RoomStoreContext';
 import { MessageRow } from '../MessageRow';
 
 const mockMessage = jest.fn();

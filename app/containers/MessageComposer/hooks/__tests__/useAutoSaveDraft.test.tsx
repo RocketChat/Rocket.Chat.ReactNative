@@ -3,8 +3,8 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useRoute } from '@react-navigation/native';
 
 import { useAutoSaveDraft } from '../useAutoSaveDraft';
-import { MessageComposerProvider, useMessageComposerApi } from '../../context';
-import { ComposerProvider } from '../../ComposerStore';
+import { MessageComposerProvider, useMessageComposerApi } from '~/containers/MessageComposer/context';
+import { ComposerProvider } from '~/containers/MessageComposer/ComposerStore';
 import { createMessageActionStore, MessageActionProvider } from '~/containers/message/stores/MessageActionStore';
 import { saveDraftMessage } from '~/lib/methods/draftMessage';
 

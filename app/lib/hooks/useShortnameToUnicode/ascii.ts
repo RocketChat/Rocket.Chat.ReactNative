@@ -1,8 +1,3 @@
-/* eslint-disable quote-props */
-/* eslint-disable object-curly-newline */
-/* eslint-disable object-curly-spacing */
-/* eslint-disable comma-spacing */
-/* eslint-disable key-spacing */
 const ascii: { [key: string]: string } = {
 	'*\\0/*': '🙆',
 	'*\\O/*': '🙆',

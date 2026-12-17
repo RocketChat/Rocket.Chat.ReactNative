@@ -28,7 +28,7 @@ const renderKeyboard = () => {
 		return result.current.keyboardHeight.get();
 	};
 	const changePicker = async (action: () => void) => {
-		await act(async () => {
+		await act(() => {
 			action();
 			reactions.forEach(run => run());
 		});

@@ -1,14 +1,25 @@
-const snapshotMatchers = [
-	'toMatchSnapshot',
-	'toMatchInlineSnapshot',
-	'toThrowErrorMatchingSnapshot',
-	'toThrowErrorMatchingInlineSnapshot'
-] as const;
+const throwError = () => {
+	throw new Error('message');
+};
 
-test.each(snapshotMatchers)('rejects %s even when negated', matcher => {
-	const throwError = () => {
-		throw new Error('message');
-	};
-	expect(() => expect(throwError)[matcher]()).toThrow('Snapshots are not used');
-	expect(() => expect(throwError).not[matcher]()).toThrow('Snapshots are not used');
+test.each([
+	['toMatchSnapshot', () => expect(throwError).toMatchSnapshot(), () => expect(throwError).not.toMatchSnapshot()],
+	[
+		'toMatchInlineSnapshot',
+		() => expect(throwError).toMatchInlineSnapshot(),
+		() => expect(throwError).not.toMatchInlineSnapshot()
+	],
+	[
+		'toThrowErrorMatchingSnapshot',
+		() => expect(throwError).toThrowErrorMatchingSnapshot(),
+		() => expect(throwError).not.toThrowErrorMatchingSnapshot()
+	],
+	[
+		'toThrowErrorMatchingInlineSnapshot',
+		() => expect(throwError).toThrowErrorMatchingInlineSnapshot(),
+		() => expect(throwError).not.toThrowErrorMatchingInlineSnapshot()
+	]
+])('rejects %s even when negated', (_matcher, assertSnapshot, assertNegatedSnapshot) => {
+	expect(assertSnapshot).toThrow('Snapshots are not used');
+	expect(assertNegatedSnapshot).toThrow('Snapshots are not used');
 });

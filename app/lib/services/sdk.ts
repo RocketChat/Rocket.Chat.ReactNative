@@ -111,7 +111,7 @@ class Sdk {
 		return this.activeSdk.get(endpoint, params);
 	}
 
-	post<TPath extends PathFor<'POST'>>(
+	async post<TPath extends PathFor<'POST'>>(
 		endpoint: TPath,
 		params: void extends OperationParams<'POST', MatchPathPattern<TPath>>
 			? void
@@ -122,40 +122,27 @@ class Sdk {
 			? void
 			: Serialized<OperationParams<'POST', MatchPathPattern<TPath>>>
 	): Promise<ResultFor<'POST', MatchPathPattern<TPath>>> {
-		return new Promise(async (resolve, reject) => {
-			const isMethodCall = endpoint?.startsWith('method.call/');
-			try {
-				const result = await this.activeSdk.post(endpoint, params);
-
-				/**
-				 * if API_Use_REST_For_DDP_Calls is enabled and it's a method call,
-				 * responses have a different object structure
-				 */
-				if (isMethodCall) {
-					const response = JSON.parse(result.message);
-					if (response?.error) {
-						throw response.error;
-					}
-					return resolve(response.result);
+		const isMethodCall = endpoint?.startsWith('method.call/');
+		try {
+			const result = await this.activeSdk.post(endpoint, params);
+			if (isMethodCall) {
+				const response = JSON.parse(result.message);
+				if (response?.error) {
+					throw response.error;
 				}
-				return resolve(result);
-			} catch (e: any) {
-				const errorType = isMethodCall ? e?.error : e?.data?.errorType;
-				const totpInvalid = 'totp-invalid';
-				const totpRequired = 'totp-required';
-				if ([totpInvalid, totpRequired].includes(errorType)) {
-					const { details } = isMethodCall ? e : e?.data;
-					try {
-						await twoFactor({ method: details?.method, invalid: errorType === totpInvalid });
-						return resolve(this.post(endpoint, params));
-					} catch (twoFactorError) {
-						return reject(twoFactorError);
-					}
-				} else {
-					reject(e);
-				}
+				return response.result;
 			}
-		});
+			return result;
+		} catch (e: any) {
+			const errorType = isMethodCall ? e?.error : e?.data?.errorType;
+			const totpInvalid = 'totp-invalid';
+			if (![totpInvalid, 'totp-required'].includes(errorType)) {
+				throw e;
+			}
+			const details = isMethodCall ? e?.details : e?.data?.details;
+			await twoFactor({ method: details?.method, invalid: errorType === totpInvalid });
+			return this.post(endpoint, params);
+		}
 	}
 
 	del<TPath extends PathFor<'DELETE'>>(
@@ -176,28 +163,23 @@ class Sdk {
 		return this.activeSdk.logout();
 	}
 
-	methodCall(method: string, ...args: any[]): Promise<any> {
-		return new Promise(async (resolve, reject) => {
-			try {
-				// Clear the 2FA code after use — a stale trailing arg breaks typed method signatures
-				const { code } = this;
-				this.code = null;
-				const result = await this.activeSdk.methodCall(method, ...args, ...(code ? [code] : []));
-				return resolve(result);
-			} catch (e: any) {
-				if (e.error && (e.error === 'totp-required' || e.error === 'totp-invalid')) {
-					const { details } = e;
-					try {
-						this.code = await twoFactor({ method: details?.method, invalid: e.error === 'totp-invalid' });
-						return resolve(this.methodCall(method, ...args));
-					} catch (twoFactorError) {
-						return reject(twoFactorError);
-					}
-				} else {
-					reject(e);
-				}
+	private takeTwoFactorCode() {
+		const { code } = this;
+		this.code = null;
+		return code;
+	}
+
+	async methodCall(method: string, ...args: any[]): Promise<any> {
+		try {
+			const code = this.takeTwoFactorCode();
+			return await this.activeSdk.methodCall(method, ...args, ...(code ? [code] : []));
+		} catch (e: any) {
+			if (e?.error !== 'totp-required' && e?.error !== 'totp-invalid') {
+				throw e;
 			}
-		});
+			this.code = await twoFactor({ method: e?.details?.method, invalid: e?.error === 'totp-invalid' });
+			return this.methodCall(method, ...args);
+		}
 	}
 
 	methodCallWrapper(method: string, ...params: any[]): Promise<any> {

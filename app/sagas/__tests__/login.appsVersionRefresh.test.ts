@@ -92,7 +92,7 @@ jest.mock('~/lib/database', () => ({
 		active: { get: jest.fn() },
 		servers: {
 			get: jest.fn(() => mockServersQuery),
-			write: jest.fn(async (block: () => Promise<void>) => block())
+			write: jest.fn((block: () => Promise<void>) => Promise.resolve(block()))
 		}
 	}
 }));

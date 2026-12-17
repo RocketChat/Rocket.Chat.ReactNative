@@ -5,7 +5,7 @@ import { type IAvatar } from '~/containers/Avatar/interfaces';
 import { compareServerVersion } from './compareServerVersion';
 
 export const formatUrl = (url: string, size: number, query?: string) => {
-	const hasQuestionMark = /\/[^\/?]+\?/.test(url);
+	const hasQuestionMark = /\/[^/?]+\?/.test(url);
 	return `${url}${hasQuestionMark ? '&' : '?'}format=png&size=${PixelRatio.get() * size}${query || ''}`;
 };
 

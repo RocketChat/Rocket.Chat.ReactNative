@@ -59,7 +59,6 @@ interface IModalBlockViewProps {
 	language: string;
 }
 
-// eslint-disable-next-line no-sequences
 Object.fromEntries = Object.fromEntries || ((arr: any[]) => arr.reduce((acc, [k, v]) => ((acc[k] = v), acc), {}));
 const groupStateByBlockIdMap = (obj: any, [key, { blockId, value }]: TElementToState) => {
 	obj[blockId] = obj[blockId] || {};
