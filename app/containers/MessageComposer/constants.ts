@@ -30,6 +30,16 @@ export const sendCircleSize = (iconScale: number) => TOOLBAR_BUTTON_SIZE * iconS
 
 export const toolbarRowHeight = (iconScale: number) =>
 	(hasLiquidGlass ? sendCircleSize(iconScale) : TOOLBAR_BUTTON_SIZE * iconScale) + TOOLBAR_PADDING * 2;
+export const GLASS_MARGIN = 8;
+const SYSTEM_BAR_SAFE_AREA_OVERLAP = 6;
+
+export const restingSafeAreaDrop = (bottomInset: number) => Math.min(bottomInset, GLASS_MARGIN + SYSTEM_BAR_SAFE_AREA_OVERLAP);
+
+export const currentSafeAreaDrop = (restingDrop: number, keyboardHeight: number, bottomInset: number) => {
+	'worklet';
+
+	return Math.max(0, restingDrop - Math.max(keyboardHeight - bottomInset, 0));
+};
 export const MIN_HEIGHT = 48;
 export const MAX_HEIGHT = 200;
 

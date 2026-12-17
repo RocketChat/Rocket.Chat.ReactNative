@@ -4,6 +4,9 @@ import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reani
 
 import { useComposerSharing, useUpdateFloatingComposerHeight } from '../ComposerStore';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { currentSafeAreaDrop } from '../constants';
+import { useComposerSafeAreaDrop } from '../hooks/useComposerSafeAreaDrop';
 
 interface IComposerSlotProps {
 	children: ReactNode;
@@ -15,10 +18,14 @@ export const ComposerSlot = ({ children, composerHeight, keyboardHeight }: IComp
 	const sharing = useComposerSharing();
 	const floating = hasLiquidGlass && !sharing;
 	const updateFloatingComposerHeight = useUpdateFloatingComposerHeight();
+	const safeAreaDrop = useComposerSafeAreaDrop();
+	const { bottom: bottomInset } = useSafeAreaInsets();
 
 	useEffect(() => () => updateFloatingComposerHeight(0), [updateFloatingComposerHeight]);
 
-	const aboveKeyboardStyle = useAnimatedStyle(() => ({ bottom: keyboardHeight.value }));
+	const aboveKeyboardStyle = useAnimatedStyle(() => ({
+		bottom: keyboardHeight.value - currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottomInset)
+	}));
 
 	const handleLayout = (event: LayoutChangeEvent) => {
 		const { height } = event.nativeEvent.layout;

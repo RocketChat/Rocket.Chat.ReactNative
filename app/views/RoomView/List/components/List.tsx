@@ -14,6 +14,7 @@ import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 import { QUERY_SIZE, SCROLL_LIMIT } from '../constants';
 import { getJumpPosition } from '../getJumpPosition';
 import { useFloatingComposerOverlap, useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
+import { useComposerSafeAreaDrop } from '~/containers/MessageComposer/hooks/useComposerSafeAreaDrop';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
@@ -56,7 +57,8 @@ const List = ({
 	const isAutocompleteVisible = useIsAutocompleteVisible();
 	const floatingComposerOverlap = useFloatingComposerOverlap();
 	const { bottom: bottomInset } = useSafeAreaInsets();
-	const composerCoveredHeight = floatingComposerOverlap ? floatingComposerOverlap + bottomInset : 0;
+	const safeAreaDrop = useComposerSafeAreaDrop();
+	const composerCoveredHeight = floatingComposerOverlap ? floatingComposerOverlap + bottomInset - safeAreaDrop : 0;
 	const topInset = useContext(RoomTopInsetContext);
 	const oldestMessageType = data[0]?.t;
 	const canLoadOlderMessages =

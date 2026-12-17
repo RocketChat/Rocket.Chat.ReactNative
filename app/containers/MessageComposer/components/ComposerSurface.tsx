@@ -4,8 +4,8 @@ import { GlassView } from 'expo-glass-effect';
 
 import { useTheme } from '~/theme';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
+import { GLASS_MARGIN } from '../constants';
 
-const GLASS_MARGIN = 8;
 const GLASS_CORNER_RADIUS = 24;
 
 interface IComposerSurfaceProps {

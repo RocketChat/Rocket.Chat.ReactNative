@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '~/theme';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useComposerSharing } from '../ComposerStore';
+import { currentSafeAreaDrop } from '../constants';
+import { useComposerSafeAreaDrop } from '../hooks/useComposerSafeAreaDrop';
 
 interface IKeyboardSpacerProps {
 	children: ReactNode;
@@ -19,11 +21,16 @@ export const KeyboardSpacer = ({ children, filled, keyboardHeight, toolbarHeight
 	const sharing = useComposerSharing();
 	const { bottom } = useSafeAreaInsets();
 	const floating = hasLiquidGlass && !sharing;
+	const safeAreaDrop = useComposerSafeAreaDrop();
 	const backgroundColor = filled || !hasLiquidGlass ? colors.surfaceLight : undefined;
 
 	const heightStyle = useAnimatedStyle(() => ({ height: keyboardHeight.value }));
 	const listBottomStyle = useAnimatedStyle(() => ({
-		height: Math.max(keyboardHeight.value - bottom, 0) + toolbarHeight.value
+		height:
+			Math.max(keyboardHeight.value - bottom, 0) +
+			toolbarHeight.value +
+			safeAreaDrop -
+			currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottom)
 	}));
 
 	if (!floating) {
