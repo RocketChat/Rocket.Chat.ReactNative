@@ -224,6 +224,7 @@ export type SettingsStackParamList = {
 	MediaAutoDownloadView: undefined;
 	PushTroubleshootView: undefined;
 	GetHelpView: undefined;
+	OpenSourceLibrariesView: undefined;
 	AccessibilityAndAppearanceView: undefined;
 };
 

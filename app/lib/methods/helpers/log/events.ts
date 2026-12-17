@@ -149,6 +149,7 @@ export default {
 	SE_REVIEW_THIS_APP_F: 'se_review_this_app_f',
 	SE_SHARE_THIS_APP: 'se_share_this_app',
 	SE_READ_LICENSE: 'se_read_license',
+	SE_GO_OPENSOURCELIBRARIES: 'se_go_open_source_libraries',
 	SE_COPY_APP_VERSION: 'se_copy_app_version',
 	SE_COPY_SERVER_VERSION: 'se_copy_server_version',
 	SE_CLEAR_LOCAL_SERVER_CACHE: 'se_clear_local_server_cache',

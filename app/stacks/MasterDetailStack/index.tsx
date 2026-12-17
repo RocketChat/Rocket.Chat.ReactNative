@@ -66,6 +66,7 @@ import ConfirmCategoryView from '~/views/CreateCategoryView/ConfirmCategoryView'
 import UserPreferencesView from '~/views/UserPreferencesView';
 import UserNotificationPrefView from '~/views/UserNotificationPreferencesView';
 import LegalView from '~/views/LegalView';
+import OpenSourceLibrariesView from '~/views/OpenSourceLibrariesView';
 import SecurityPrivacyView from '~/views/SecurityPrivacyView';
 import MediaAutoDownloadView from '~/views/MediaAutoDownloadView';
 import E2EEncryptionSecurityView from '~/views/E2EEncryptionSecurityView';
@@ -248,6 +249,7 @@ const ModalStack = createNativeStackNavigator({
 		}),
 		SettingsView,
 		LegalView,
+		OpenSourceLibrariesView,
 		LanguageView,
 		ThemeView,
 		DefaultBrowserView,
