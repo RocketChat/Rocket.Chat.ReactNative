@@ -1,7 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { memo, useContext, useEffect } from 'react';
-import { BackHandler, Platform, RefreshControl } from 'react-native';
+import { BackHandler, RefreshControl } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shallowEqual, useStore } from 'react-redux';
@@ -184,8 +184,7 @@ const RoomsListView = memo(function RoomsListView() {
 				keyExtractor={item => `${item.rid}-${searchEnabled}`}
 				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
 				contentContainerStyle={{
-					paddingBottom:
-						Platform.select({ ios: 0, default: bottom }) + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
+					paddingBottom: bottom + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
 				}}
 				renderItem={renderItem}
 				strictMode

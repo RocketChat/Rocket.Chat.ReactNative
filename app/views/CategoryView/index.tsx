@@ -1,5 +1,5 @@
 import { type StaticScreenProps } from '@react-navigation/native';
-import { FlatList, Platform } from 'react-native';
+import { FlatList } from 'react-native';
 import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shallowEqual } from 'react-redux';
 
@@ -87,8 +87,7 @@ const CategoryView = ({ route }: StaticScreenProps<CategoryViewParams>) => {
 				renderItem={renderItem}
 				ListEmptyComponent={CategoryEmptyState}
 				contentContainerStyle={{
-					paddingBottom:
-						Platform.select({ ios: 0, default: bottom }) + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
+					paddingBottom: bottom + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
 				}}
 				contentInsetAdjustmentBehavior={isIOS ? 'automatic' : undefined}
 			/>
