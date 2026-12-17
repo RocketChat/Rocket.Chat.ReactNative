@@ -1,6 +1,6 @@
 import sdk from '~/lib/services/sdk';
 import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { store as reduxStore } from '~/lib/store/auxStore';
 import subscribeInquiry from './subscriptions/inquiry';
 
@@ -51,8 +51,8 @@ class Omnichannel {
 	private inquirySub: { stop: () => void } | null;
 	constructor() {
 		this.inquirySub = null;
-		EventEmitter.addEventListener('INQUIRY_SUBSCRIBE', this.subscribeInquiry);
-		EventEmitter.addEventListener('INQUIRY_UNSUBSCRIBE', this.unsubscribeInquiry);
+		emitter.on('INQUIRY_SUBSCRIBE', this.subscribeInquiry);
+		emitter.on('INQUIRY_UNSUBSCRIBE', this.unsubscribeInquiry);
 	}
 
 	subscribeInquiry = async () => {

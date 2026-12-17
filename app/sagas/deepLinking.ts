@@ -22,7 +22,7 @@ import { canOpenRoom } from '../lib/methods/canOpenRoom';
 import { getServerInfo } from '../lib/methods/getServerInfo';
 import { getUidDirectMessage } from '../lib/methods/helpers/getUidDirectMessage';
 import { normalizeDeepLinkingServerHost } from '../lib/methods/helpers/normalizeDeepLinkingServerHost';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { goRoom, navigateToRoom } from '../lib/methods/helpers/goRoom';
 import { getIsMasterDetail } from '../lib/hooks/useMasterDetail';
 import { localAuthenticate, logUnlessUserCanceled, UserCanceledError } from '../lib/methods/helpers/localAuthentication';
@@ -394,7 +394,7 @@ const handleOpenDifferentServer = function* handleOpenDifferentServer({
 		yield put(appStart({ root: RootEnum.ROOT_OUTSIDE }));
 		yield put(serverInitAdd(server));
 		yield delay(1000);
-		EventEmitter.emit('NewServer', { server: host });
+		emitter.emit('NewServer', { server: host });
 	}
 
 	if (!params.token) {
@@ -535,7 +535,7 @@ const handleClickCallPush = function* handleClickCallPush({ params }: ReturnType
 	yield put(appStart({ root: RootEnum.ROOT_OUTSIDE }));
 	yield put(serverInitAdd(server));
 	yield delay(1000);
-	EventEmitter.emit('NewServer', { server: host });
+	emitter.emit('NewServer', { server: host });
 	if (params.token && (yield* signInWithDeepLinkToken({ token: params.token }))) {
 		yield handleNavigateCallRoom({ params });
 	}

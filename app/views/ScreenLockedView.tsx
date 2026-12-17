@@ -9,7 +9,7 @@ import { PasscodeEnter } from '../containers/Passcode';
 import { LOCAL_AUTHENTICATE_EMITTER } from '../lib/constants/localAuthentication';
 import { CustomIcon } from '../containers/CustomIcon';
 import { hasNotch } from '../lib/methods/helpers/deviceInfo';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { useDeferredModalSettle } from '../lib/hooks/useDeferredModalSettle';
 import { type BiometricInvalidationReason } from '../definitions/IBiometricTrustStore';
 import Touch from '../containers/Touch';
@@ -59,9 +59,9 @@ const ScreenLockedView = () => {
 	);
 
 	useEffect(() => {
-		const listener = EventEmitter.addEventListener(LOCAL_AUTHENTICATE_EMITTER, showScreenLock);
+		emitter.on(LOCAL_AUTHENTICATE_EMITTER, showScreenLock);
 		return () => {
-			EventEmitter.removeListener(LOCAL_AUTHENTICATE_EMITTER, listener);
+			emitter.off(LOCAL_AUTHENTICATE_EMITTER, showScreenLock);
 		};
 	}, [showScreenLock]);
 

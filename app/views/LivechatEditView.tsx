@@ -11,8 +11,7 @@ import { themes } from '../lib/constants/colors';
 import { FormTextInput } from '../containers/TextInput/FormTextInput';
 import KeyboardView from '../containers/KeyboardView';
 import I18n from '../i18n';
-import { LISTENER } from '../containers/Toast';
-import EventEmitter from '../lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import scrollPersistTaps from '../lib/methods/helpers/scrollPersistTaps';
 import { getUserSelector } from '../selectors/login';
 import Button from '../containers/Button';
@@ -178,9 +177,9 @@ const LivechatEditView = ({ user, navigation, route, theme }: ILivechatEditViewP
 		try {
 			const { error } = await editLivechat(userData, roomData);
 			if (error) {
-				EventEmitter.emit(LISTENER, { message: error });
+				showToast(error);
 			} else {
-				EventEmitter.emit(LISTENER, { message: I18n.t('Saved') });
+				showToast(I18n.t('Saved'));
 				navigation.goBack();
 			}
 		} catch (e) {

@@ -8,7 +8,7 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { MessageBlock, ModalBlockWithContext } from '../MessageBlock';
 import { mockedStore } from '~/reducers/mockedStore';
 import openLink from '~/lib/methods/helpers/openLink';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { LISTENER } from '~/containers/Toast';
 
 jest.mock('~/lib/methods/helpers/openLink', () => ({ __esModule: true, default: jest.fn() }));
@@ -154,7 +154,7 @@ describe('MessageBlock', () => {
 	});
 
 	it('copies the preview external URL when the card is long-pressed', () => {
-		const emit = jest.spyOn(EventEmitter, 'emit');
+		const emit = jest.spyOn(emitter, 'emit');
 		renderBlocksMessage(prStatusBlocks);
 
 		fireEvent(screen.getByText('#7940 chore: bump react-native-reanimated to 4.8.0'), 'longPress');

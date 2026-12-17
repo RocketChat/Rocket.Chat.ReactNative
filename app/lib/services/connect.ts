@@ -21,7 +21,7 @@ import { type ILoggedUser } from '~/definitions/ILoggedUser';
 import { STATUSES, type TUserStatus } from '~/definitions/TUserStatus';
 import { connectRequest, connectSuccess, disconnect as disconnectAction } from '~/actions/connect';
 import { updatePermission } from '~/actions/permissions';
-import EventEmitter from '../methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { updateSettings } from '~/actions/settings';
 import { defaultSettings } from '../constants/defaultSettings';
 import { unsubscribeRooms } from '../methods/subscribeRooms';
@@ -85,7 +85,7 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 
 		unsubscribeRooms();
 
-		EventEmitter.emit('INQUIRY_UNSUBSCRIBE');
+		emitter.emit('INQUIRY_UNSUBSCRIBE');
 
 		sdk.initialize(server);
 		getSettings(server);

@@ -15,7 +15,7 @@ import I18n from '~/i18n';
 import { useTheme } from '~/theme';
 import { isAndroid, isTablet } from '~/lib/methods/helpers/deviceInfo';
 import { headerLeftClose } from '~/lib/methods/helpers/navigation/headerActions';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import ServerInput from './components/ServerInput';
 import { getServerById } from '~/lib/database/services/Server';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
@@ -118,7 +118,7 @@ const NewServerView = () => {
 	}, [failureMessage]);
 
 	useEffect(() => {
-		EventEmitter.addEventListener('NewServer', handleNewServerEvent);
+		emitter.on('NewServer', handleNewServerEvent);
 
 		let keyboardShowListener: ReturnType<typeof Keyboard.addListener> | null = null;
 		let keyboardHideListener: ReturnType<typeof Keyboard.addListener> | null = null;
@@ -129,7 +129,7 @@ const NewServerView = () => {
 		}
 
 		return () => {
-			EventEmitter.removeListener('NewServer', handleNewServerEvent);
+			emitter.off('NewServer', handleNewServerEvent);
 
 			if (isAndroid) {
 				keyboardShowListener?.remove();

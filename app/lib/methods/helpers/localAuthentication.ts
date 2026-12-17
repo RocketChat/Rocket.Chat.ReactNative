@@ -27,7 +27,7 @@ import {
 } from '~/definitions/IBiometricTrustStore';
 import { type TServerModel } from '~/definitions/IServer';
 import log from './log';
-import EventEmitter from './events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { isIOS } from './deviceInfo';
 
 export const saveLastLocalAuthenticationSession = async (
@@ -75,7 +75,7 @@ export const logUnlessUserCanceled = (e: unknown): void => {
 
 const openModal = (hasBiometry: boolean, canClose?: boolean, reason?: BiometricInvalidationReason) =>
 	new Promise<void>((resolve, reject) => {
-		EventEmitter.emit(LOCAL_AUTHENTICATE_EMITTER, {
+		emitter.emit(LOCAL_AUTHENTICATE_EMITTER, {
 			submit: () => resolve(),
 			hasBiometry,
 			canClose,
@@ -91,7 +91,7 @@ const authenticate = async (hasBiometry: boolean, canClose?: boolean, reason?: B
 
 const openChangePasscodeModal = ({ force }: { force: boolean }) =>
 	new Promise<string>((resolve, reject) => {
-		EventEmitter.emit(CHANGE_PASSCODE_EMITTER, {
+		emitter.emit(CHANGE_PASSCODE_EMITTER, {
 			submit: (passcode: string) => resolve(passcode),
 			cancel: () => reject(new UserCanceledError()),
 			force

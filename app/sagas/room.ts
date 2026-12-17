@@ -7,7 +7,7 @@ import { actionChannel, call, fork, take as takeTyped } from 'typed-redux-saga';
 
 import { type ERoomType } from '../definitions/ERoomType';
 import { type RoomType } from '../definitions/IRoom';
-import EventEmitter from '../lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import Navigation from '../lib/navigation/appNavigation';
 import * as types from '../actions/actionsTypes';
 import {
@@ -22,7 +22,6 @@ import {
 import log, { events, logEvent } from '../lib/methods/helpers/log';
 import I18n from '../i18n';
 import { showErrorAlert } from '../lib/methods/helpers/info';
-import { LISTENER } from '../containers/Toast';
 import { leaveRoom, deleteRoom, leaveTeam, deleteTeam, forwardLivechat, emitTyping } from '../lib/services/restApi';
 import getMoreMessages from '../lib/methods/getMoreMessages';
 import { getIsMasterDetail } from '../lib/hooks/useMasterDetail';
@@ -98,14 +97,10 @@ const handleRemovedRoom = function* handleRemovedRoom(rid: string, roomType: ERo
 	Navigation.popToTop(isMasterDetail);
 
 	if (actionType === 'leave') {
-		EventEmitter.emit(LISTENER, {
-			message: roomType === 'team' ? I18n.t('Left_The_Team_Successfully') : I18n.t('Left_The_Room_Successfully')
-		});
+		showToast(roomType === 'team' ? I18n.t('Left_The_Team_Successfully') : I18n.t('Left_The_Room_Successfully'));
 	}
 	if (actionType === 'delete') {
-		EventEmitter.emit(LISTENER, {
-			message: roomType === 'team' ? I18n.t('Deleted_The_Team_Successfully') : I18n.t('Deleted_The_Room_Successfully')
-		});
+		showToast(roomType === 'team' ? I18n.t('Deleted_The_Team_Successfully') : I18n.t('Deleted_The_Room_Successfully'));
 	}
 
 	yield waitForRemovedRoom(rid);

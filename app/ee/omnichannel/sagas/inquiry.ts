@@ -5,7 +5,7 @@ import { call } from 'typed-redux-saga';
 import { appSelector } from '~/lib/hooks/useAppSelector';
 import * as types from '~/actions/actionsTypes';
 import { getRoutingConfig } from '~/lib/services/restApi';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { inquiryFailure, inquirySetEnabled, inquirySuccess } from '../actions/inquiry';
 import { getInquiriesQueued, isOmnichannelStatusAvailable } from '../lib';
 
@@ -25,7 +25,7 @@ const handleRequest = function* handleRequest() {
 				const { inquiries } = result;
 
 				// subscribe to inquiry queue changes
-				EventEmitter.emit('INQUIRY_SUBSCRIBE');
+				emitter.emit('INQUIRY_SUBSCRIBE');
 
 				// put request result on redux state
 				yield put(inquirySuccess(inquiries));
