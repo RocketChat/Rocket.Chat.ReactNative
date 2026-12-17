@@ -994,6 +994,24 @@ describe('deepLinking saga — handleOAuth dedup guard', () => {
 		expect(jest.mocked(loginOAuthOrSso)).not.toHaveBeenCalled();
 	});
 
+	it('starts the app when an unusable oauth link opens it with no root set', async () => {
+		const { store, dispatchedActions } = setupStore();
+
+		store.dispatch(deepLinkingOpen({ type: 'oauth', credentialToken: 'token-no-secret-E' } as any));
+		await flushSagaMicrotasks();
+
+		expect(dispatchedActions.some(a => a.type === APP.INIT)).toBe(true);
+	});
+
+	it('leaves a running app where it was when an unusable oauth link arrives', async () => {
+		const { store, dispatchedActions } = setupStore({ app: { root: RootEnum.ROOT_INSIDE } } as PreloadedState);
+
+		store.dispatch(deepLinkingOpen({ type: 'oauth', credentialToken: 'token-no-secret-F' } as any));
+		await flushSagaMicrotasks();
+
+		expect(dispatchedActions.some(a => a.type === APP.INIT)).toBe(false);
+	});
+
 	it('does not call loginOAuthOrSso a second time for the same credentialToken', async () => {
 		const { store } = setupStore();
 
@@ -1306,6 +1324,16 @@ describe('deepLinking saga — handleSaml', () => {
 		await flushSagaMicrotasks();
 
 		expect(jest.mocked(loginOAuthOrSso)).not.toHaveBeenCalled();
+	});
+
+	it('starts the app when a saml link without a credentialToken opens it with no root set', async () => {
+		const { store, dispatchedActions } = setupStore();
+
+		store.dispatch(deepLinkingOpen({ type: 'saml', host: HOST } as any));
+		await flushSagaMicrotasks();
+		await flushSagaMicrotasks();
+
+		expect(dispatchedActions.some(a => a.type === APP.INIT)).toBe(true);
 	});
 
 	it('does not redeem the same SAML credentialToken twice', async () => {
