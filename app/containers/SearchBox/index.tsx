@@ -29,7 +29,6 @@ const SearchBox = ({ onChangeText, onSubmitEditing, testID, placeholder = I18n.t
 			<FormTextInput
 				autoCapitalize='none'
 				autoCorrect={false}
-				blurOnSubmit
 				placeholder={placeholder}
 				returnKeyType='search'
 				underlineColorAndroid='transparent'

@@ -394,7 +394,6 @@ export const ComposerInput = memo(
 				ref={component => {
 					inputRef.current = component;
 				}}
-				blurOnSubmit={false}
 				onChangeText={onChangeText}
 				onSelectionChange={onSelectionChange}
 				onFocus={onFocus}

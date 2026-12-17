@@ -25,7 +25,6 @@ export const EmojiSearch = ({ onBlur, onChangeText, bottomSheet }: IEmojiSearchB
 			autoComplete='off'
 			returnKeyType='search'
 			textContentType='none'
-			blurOnSubmit
 			placeholder={I18n.t('Search_emoji')}
 			placeholderTextColor={colors.fontAnnotation}
 			underlineColorAndroid='transparent'
