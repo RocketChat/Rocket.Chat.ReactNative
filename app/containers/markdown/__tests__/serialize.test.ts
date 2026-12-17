@@ -68,6 +68,34 @@ describe('markdown serialize', () => {
 		expect(serialize('#unknown-channel')).toBe('\\#unknown\\-channel');
 	});
 
+	it('keeps the first username, display name and Channel match after indexing dense Mention metadata', () => {
+		const fillers = Array.from({ length: 64 }, (_, index) => `filler${index}`);
+		const prefix = fillers
+			.slice(0, 12)
+			.map(name => `@${name} #${name}`)
+			.join(' ');
+		const mentions = [
+			{ _id: 'first-name', name: 'collision', username: 'first', type: 'user' },
+			{ _id: 'later-username', username: 'collision', type: 'user' },
+			{ _id: 'first-username', username: 'reverse', type: 'user' },
+			{ _id: 'later-name', name: 'reverse', type: 'team' },
+			...fillers.map(name => ({ _id: name, username: name, type: 'user' }))
+		];
+		const channels = [
+			{ _id: 'first-channel', name: 'collision' },
+			{ _id: 'later-channel', name: 'collision' },
+			{ _id: '', name: 'unavailable' },
+			{ _id: 'later-available', name: 'unavailable' },
+			...fillers.map(name => ({ _id: name, name }))
+		];
+
+		const rendered = serialize(`${prefix} @collision @reverse #collision #unavailable @unknown`, { mentions, channels });
+
+		expect(rendered).toMatch(
+			/\[\*\*first\*\*\]\(<user:\/\/first-name>\) \[\*\*reverse\*\*\]\(<user:\/\/first-username>\) \[\*\*collision\*\*\]\(<channel:\/\/first-channel>\) \\#unavailable @unknown$/
+		);
+	});
+
 	it('keeps http(s) links unchanged', () => {
 		expect(serialize('[Rocket.Chat](https://rocket.chat)')).toBe('[Rocket\\.Chat](<https://rocket.chat>)');
 	});

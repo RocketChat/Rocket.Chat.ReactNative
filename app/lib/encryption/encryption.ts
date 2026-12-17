@@ -65,9 +65,11 @@ class Encryption {
 	ready: boolean;
 	privateKey: string | null;
 	publicKey: string | null;
+	sessionGeneration = 0;
 	readyPromise: Deferred;
 	userId: string | null;
 	roomInstances: Record<string, EncryptionRoom>;
+	private readonly roomLifetimes = new Map<string, { active: boolean }>();
 	decryptionFileQueue: IDecryptionFileQueue[];
 	decryptionFileQueueActiveCount: number;
 	keyDistributionInterval: ReturnType<typeof setInterval> | null;
@@ -93,8 +95,10 @@ class Encryption {
 
 	// Initialize Encryption client
 	initialize = (userId: string) => {
+		this.sessionGeneration += 1;
 		this.userId = userId;
 		this.roomInstances = {};
+		this.roomLifetimes.clear();
 
 		// Don't await these promises
 		// so they can run parallelized
@@ -120,10 +124,12 @@ class Encryption {
 
 	// Stop Encryption client
 	stop = () => {
+		this.sessionGeneration += 1;
 		this.userId = null;
 		this.privateKey = null;
 		this.publicKey = null;
 		this.roomInstances = {};
+		this.roomLifetimes.clear();
 		if (this.keyDistributionInterval) {
 			clearInterval(this.keyDistributionInterval);
 		}
@@ -143,8 +149,22 @@ class Encryption {
 	};
 
 	stopRoom = (rid: string) => {
+		const lifetime = this.roomLifetimes.get(rid);
+		if (lifetime) {
+			lifetime.active = false;
+			this.roomLifetimes.delete(rid);
+		}
 		delete this.roomInstances[rid];
 	};
+
+	getRoomLifetime(rid: string): Readonly<{ active: boolean }> {
+		let lifetime = this.roomLifetimes.get(rid);
+		if (!lifetime) {
+			lifetime = { active: true };
+			this.roomLifetimes.set(rid, lifetime);
+		}
+		return lifetime;
+	}
 
 	// When a new participant join and request a new room encryption key
 	provideRoomKeyToUser = async (keyId: string, rid: string) => {
@@ -317,12 +337,13 @@ class Encryption {
 	// after initialize the encryption client
 	decryptPendingMessages = async (roomId?: string) => {
 		const db = database.active;
+		const sessionGeneration = this.sessionGeneration;
+		const isCurrentSession = () => this.sessionGeneration === sessionGeneration && database.active === db;
 
 		const messagesCollection = db.get('messages');
 		const threadsCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
 
-		// e2e status is null or 'pending' and message type is 'e2e'
 		const whereClause = [Q.where('t', E2E_MESSAGE_TYPE), Q.or(Q.where('e2e', null), Q.where('e2e', E2E_STATUS.PENDING))];
 
 		// decrypt messages of a room
@@ -345,35 +366,47 @@ class Encryption {
 
 			const decrypted = await Promise.all(
 				toDecrypt.map(async message => {
-					const { t, msg, tmsg, attachments, content } = message;
-					let newMessage: Partial<TMessageModel> = {};
 					const rid = message.subscription?.id;
-					if (rid) {
-						// WM Object -> Plain Object
-						newMessage = await this.decryptMessage({
-							t,
-							rid,
-							msg: msg as string,
-							tmsg,
-							attachments,
-							content
-						} as IMessage);
+					if (!rid || message.e2e === E2E_STATUS.DONE || !isCurrentSession()) {
+						return null;
 					}
 
-					return { message, newMessage };
+					const lifetime = this.getRoomLifetime(rid);
+					const { t, msg, tmsg, attachments, content, e2e } = message;
+					const revision = message._updatedAt?.valueOf();
+					const isCurrentMessage = () =>
+						lifetime.active &&
+						message.subscription?.id === rid &&
+						message.e2e === e2e &&
+						message.t === t &&
+						message.msg === msg &&
+						message.tmsg === tmsg &&
+						message.content === content &&
+						message.attachments === attachments &&
+						message._updatedAt?.valueOf() === revision;
+
+					const newMessage = await this.decryptMessage({ t, rid, msg, tmsg, attachments, content, e2e } as IMessage);
+					return newMessage.e2e === E2E_STATUS.DONE ? { message, isCurrentMessage, changes: newMessage } : null;
 				})
 			);
 
-			if (!decrypted.length) {
+			const updates = decrypted.filter(update => update !== null);
+			if (!updates.length || !isCurrentSession()) {
 				return;
 			}
 
 			await db.write(async () => {
-				const prepared = decrypted.map(({ message, newMessage }) => {
+				if (!isCurrentSession()) {
+					return;
+				}
+				const prepared = updates.map(({ message, isCurrentMessage, changes }) => {
+					if (!isCurrentMessage()) {
+						return null;
+					}
 					try {
 						return message.prepareUpdate(
 							protectedFunction((m: TMessageModel) => {
-								Object.assign(m, newMessage);
+								Object.assign(m, changes);
 							})
 						);
 					} catch (e) {
