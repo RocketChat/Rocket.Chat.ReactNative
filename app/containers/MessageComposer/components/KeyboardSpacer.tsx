@@ -11,9 +11,10 @@ interface IKeyboardSpacerProps {
 	children: ReactNode;
 	filled: boolean;
 	keyboardHeight: SharedValue<number>;
+	toolbarHeight: SharedValue<number>;
 }
 
-export const KeyboardSpacer = ({ children, filled, keyboardHeight }: IKeyboardSpacerProps) => {
+export const KeyboardSpacer = ({ children, filled, keyboardHeight, toolbarHeight }: IKeyboardSpacerProps) => {
 	const { colors } = useTheme();
 	const sharing = useComposerSharing();
 	const { bottom } = useSafeAreaInsets();
@@ -21,7 +22,9 @@ export const KeyboardSpacer = ({ children, filled, keyboardHeight }: IKeyboardSp
 	const backgroundColor = filled || !hasLiquidGlass ? colors.surfaceLight : undefined;
 
 	const heightStyle = useAnimatedStyle(() => ({ height: keyboardHeight.value }));
-	const keyboardAboveSafeAreaStyle = useAnimatedStyle(() => ({ height: Math.max(keyboardHeight.value - bottom, 0) }));
+	const listBottomStyle = useAnimatedStyle(() => ({
+		height: Math.max(keyboardHeight.value - bottom, 0) + toolbarHeight.value
+	}));
 
 	if (!floating) {
 		return <Animated.View style={[heightStyle, { backgroundColor }]}>{children}</Animated.View>;
@@ -29,7 +32,7 @@ export const KeyboardSpacer = ({ children, filled, keyboardHeight }: IKeyboardSp
 
 	return (
 		<>
-			<Animated.View style={keyboardAboveSafeAreaStyle} />
+			<Animated.View style={listBottomStyle} />
 			<Animated.View style={[styles.overlay, heightStyle, { backgroundColor }]}>{children}</Animated.View>
 		</>
 	);

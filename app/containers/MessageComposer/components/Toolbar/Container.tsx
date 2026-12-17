@@ -1,9 +1,10 @@
-import { type ReactElement } from 'react';
-import { StyleSheet } from 'react-native';
+import { type ReactElement, useEffect } from 'react';
+import { type LayoutChangeEvent, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { TOOLBAR_PADDING, toolbarRowHeight } from '~/containers/MessageComposer/constants';
 import { type useToolbarExpansion } from '~/containers/MessageComposer/hooks/useToolbarExpansion';
+import { useForgetFloatingToolbarHeight, useUpdateFloatingToolbarHeight } from '~/containers/MessageComposer/ComposerStore';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 
 export const Container = ({
@@ -13,21 +14,21 @@ export const Container = ({
 }: {
 	children: (ReactElement | null)[];
 	hidden?: boolean;
-	expansion?: ReturnType<typeof useToolbarExpansion>;
+	expansion?: ReturnType<typeof useToolbarExpansion>['style'];
 }): ReactElement => {
 	const { fontScaleLimited } = useResponsiveLayout();
+	const updateFloatingToolbarHeight = useUpdateFloatingToolbarHeight();
+	const forgetFloatingToolbarHeight = useForgetFloatingToolbarHeight();
+
+	useEffect(() => forgetFloatingToolbarHeight, [forgetFloatingToolbarHeight]);
+
+	const handleLayout = (event: LayoutChangeEvent) => updateFloatingToolbarHeight(event.nativeEvent.layout.height);
 
 	return (
 		<Animated.View
-			pointerEvents={hidden ? 'none' : 'auto'}
-			accessibilityElementsHidden={hidden}
-			importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
-			style={[
-				styles.row,
-				expansion ?? [styles.picker, { minHeight: toolbarRowHeight(fontScaleLimited) }],
-				hidden && styles.collapsed
-			]}>
-			{children}
+			onLayout={handleLayout}
+			style={[styles.row, expansion ?? [styles.picker, { minHeight: toolbarRowHeight(fontScaleLimited) }]]}>
+			{hidden ? null : children}
 		</Animated.View>
 	);
 };
@@ -39,8 +40,5 @@ const styles = StyleSheet.create({
 	},
 	picker: {
 		paddingVertical: TOOLBAR_PADDING
-	},
-	collapsed: {
-		display: 'none'
 	}
 });

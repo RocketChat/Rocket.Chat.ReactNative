@@ -13,7 +13,7 @@ import { type IListProps } from '~/views/RoomView/definitions';
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 import { QUERY_SIZE, SCROLL_LIMIT } from '../constants';
 import { getJumpPosition } from '../getJumpPosition';
-import { useFloatingComposerHeight, useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
+import { useFloatingComposerOverlap, useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
@@ -54,9 +54,9 @@ const List = ({
 	const [estimatedItemSize] = useState(data.length > 1 ? CACHED_HISTORY_ROW_HEIGHT : FIRST_OPEN_ROW_HEIGHT);
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
-	const floatingComposerHeight = useFloatingComposerHeight();
+	const floatingComposerOverlap = useFloatingComposerOverlap();
 	const { bottom: bottomInset } = useSafeAreaInsets();
-	const composerCoveredHeight = floatingComposerHeight ? floatingComposerHeight + bottomInset : 0;
+	const composerCoveredHeight = floatingComposerOverlap ? floatingComposerOverlap + bottomInset : 0;
 	const topInset = useContext(RoomTopInsetContext);
 	const oldestMessageType = data[0]?.t;
 	const canLoadOlderMessages =

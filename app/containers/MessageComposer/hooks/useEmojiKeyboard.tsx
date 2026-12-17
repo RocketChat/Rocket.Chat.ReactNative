@@ -37,6 +37,7 @@ const useEmojiKeyboardState = () => {
 	const keyboardHeight = useSharedValue(bottom);
 	const previousHeight = useSharedValue(bottom);
 	const keyboardProgress = useSharedValue(!isIOS && KeyboardController.isVisible() ? 1 : 0);
+	const toolbarHeight = useSharedValue(0);
 
 	const updateHeight = (force: boolean = false) => {
 		'worklet';
@@ -164,6 +165,7 @@ const useEmojiKeyboardState = () => {
 		showEmojiSearchbar,
 		keyboardHeight,
 		keyboardProgress,
+		toolbarHeight,
 		openEmojiKeyboard,
 		closeEmojiKeyboard,
 		openEmojiSearchbar,

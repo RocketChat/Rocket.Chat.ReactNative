@@ -1,4 +1,5 @@
 import { type ReactElement } from 'react';
+import { useAnimatedReaction } from 'react-native-reanimated';
 
 import { useFocused, useShowMarkdownToolbar } from '~/containers/MessageComposer/context';
 import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
@@ -11,12 +12,31 @@ import { EmptySpace } from './EmptySpace';
 import { CancelEdit } from '../CancelEdit';
 import { useToolbarExpansion } from '~/containers/MessageComposer/hooks/useToolbarExpansion';
 import { useEmojiKeyboard } from '~/containers/MessageComposer/hooks/useEmojiKeyboard';
+import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import { toolbarRowHeight } from '~/containers/MessageComposer/constants';
 
 export const Toolbar = (): ReactElement | null => {
 	const focused = useFocused();
-	const { showEmojiKeyboard, showEmojiSearchbar, keyboardProgress } = useEmojiKeyboard();
+	const { showEmojiKeyboard, showEmojiSearchbar, keyboardProgress, toolbarHeight } = useEmojiKeyboard();
 	const showMarkdownToolbar = useShowMarkdownToolbar();
-	const expansion = useToolbarExpansion(focused, showEmojiKeyboard || showEmojiSearchbar, keyboardProgress);
+	const { fontScaleLimited } = useResponsiveLayout();
+	const { style: expansionStyle, rowHeight } = useToolbarExpansion(
+		focused,
+		showEmojiKeyboard || showEmojiSearchbar,
+		keyboardProgress
+	);
+	const expandedHeight = toolbarRowHeight(fontScaleLimited);
+
+	useAnimatedReaction(
+		() => {
+			if (showEmojiSearchbar) {
+				return 0;
+			}
+			return showEmojiKeyboard ? expandedHeight : rowHeight.get();
+		},
+		height => toolbarHeight.set(height),
+		[showEmojiSearchbar, showEmojiKeyboard, expandedHeight]
+	);
 
 	if (showEmojiSearchbar) {
 		return null;
@@ -31,7 +51,7 @@ export const Toolbar = (): ReactElement | null => {
 	}
 
 	return (
-		<Container expansion={expansion} hidden={!focused}>
+		<Container expansion={expansionStyle} hidden={!focused}>
 			{showMarkdownToolbar ? <Markdown /> : <Default />}
 			<EmptySpace />
 			<CancelEdit />

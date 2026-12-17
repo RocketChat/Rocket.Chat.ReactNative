@@ -6,6 +6,7 @@ import {
 	withDelay,
 	useAnimatedReaction,
 	useAnimatedStyle,
+	useDerivedValue,
 	useSharedValue,
 	withTiming
 } from 'react-native-reanimated';
@@ -52,13 +53,20 @@ export const useToolbarExpansion = (focused: boolean, showingPicker: boolean, pr
 		[expandImmediately, focused, progress, waitForKeyboardMotion]
 	);
 
-	return useAnimatedStyle(() => {
+	const expansion = useDerivedValue(() => {
 		const movement = focused ? Math.min(1, progress.get()) : 0;
-		const expansion = Math.max(retainedExpansion.get(), movement);
+		return Math.max(retainedExpansion.get(), movement);
+	});
+
+	const style = useAnimatedStyle(() => {
+		const current = expansion.get();
 		return {
-			height: height * expansion,
-			opacity: expansion,
-			overflow: expansion < 1 ? 'hidden' : 'visible'
+			height: height * current,
+			opacity: current,
+			overflow: current < 1 ? 'hidden' : 'visible'
 		};
 	});
+	const rowHeight = useDerivedValue(() => height * expansion.get());
+
+	return { style, rowHeight };
 };

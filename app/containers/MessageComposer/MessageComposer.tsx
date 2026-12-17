@@ -67,7 +67,8 @@ export const MessageComposer = ({
 	const messageActionStore = useMessageActionStoreApi();
 	const actionKind = useMessageActionKind();
 	const alsoSendThreadToChannel = useAlsoSendThreadToChannel();
-	const { showEmojiKeyboard, showEmojiSearchbar, openEmojiSearchbar, resetKeyboard, keyboardHeight } = useEmojiKeyboard();
+	const { showEmojiKeyboard, showEmojiSearchbar, openEmojiSearchbar, resetKeyboard, keyboardHeight, toolbarHeight } =
+		useEmojiKeyboard();
 	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments } = useMessageComposerApi();
 	const recordingAudio = useRecordingAudio();
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
@@ -261,7 +262,7 @@ export const MessageComposer = ({
 					{children}
 				</MessageComposerContent>
 			</ComposerSlot>
-			<KeyboardSpacer keyboardHeight={keyboardHeight} filled={showEmojiPicker}>
+			<KeyboardSpacer keyboardHeight={keyboardHeight} toolbarHeight={toolbarHeight} filled={showEmojiPicker}>
 				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
 			</KeyboardSpacer>
 			<Autocomplete

@@ -3,7 +3,7 @@ import { makeMutable } from 'react-native-reanimated';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ComposerSlot } from '../ComposerSlot';
-import { ComposerProvider, useFloatingComposerHeight } from '../../ComposerStore';
+import { ComposerProvider, useFloatingComposerOverlap } from '../../ComposerStore';
 
 let mockHasLiquidGlass = false;
 jest.mock('~/lib/methods/helpers/deviceInfo', () =>
@@ -13,7 +13,7 @@ jest.mock('~/lib/methods/helpers/deviceInfo', () =>
 	)
 );
 
-const FloatingHeight = () => <Text testID='floating-height'>{useFloatingComposerHeight()}</Text>;
+const FloatingHeight = () => <Text testID='floating-height'>{useFloatingComposerOverlap()}</Text>;
 
 const composerHeight = makeMutable(0);
 const keyboardHeight = makeMutable(34);

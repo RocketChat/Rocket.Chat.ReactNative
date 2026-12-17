@@ -206,6 +206,7 @@ const mockEmojiKeyboard = (overrides: Partial<ReturnType<typeof EmojiKeyboardHoo
 		resetKeyboard: jest.fn(),
 		keyboardHeight: keyboardHeightSharedValue,
 		keyboardProgress: makeMutable(0),
+		toolbarHeight: makeMutable(0),
 		...overrides
 	});
 

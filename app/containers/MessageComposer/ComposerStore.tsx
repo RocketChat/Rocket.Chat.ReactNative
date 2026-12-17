@@ -12,29 +12,54 @@ export type ComposerState = {
 	tmid?: string;
 	sharing?: boolean;
 	isAutocompleteVisible: boolean;
-	floatingComposerHeight: number;
+	floatingComposerOverlap: number;
 	editCancel?: () => void;
 	editRequest?: (message: Pick<IMessage, 'id' | 'msg' | 'rid'> & { attachments?: IMessageEditAttachment[] }) => Promise<void>;
 	onRemoveQuoteMessage?: (messageId: string) => void;
 	onSendMessage?: (message?: string, tshow?: boolean) => void;
 	updateAutocompleteVisible: (updatedAutocompleteVisible: boolean) => void;
-	updateFloatingComposerHeight: (floatingComposerHeight: number) => void;
+	updateFloatingComposerHeight: (height: number) => void;
+	updateFloatingToolbarHeight: (height: number) => void;
+	forgetFloatingToolbarHeight: () => void;
 };
 
 export type TComposerExternalState = Omit<
 	ComposerState,
-	'isAutocompleteVisible' | 'updateAutocompleteVisible' | 'floatingComposerHeight' | 'updateFloatingComposerHeight'
+	| 'isAutocompleteVisible'
+	| 'updateAutocompleteVisible'
+	| 'floatingComposerOverlap'
+	| 'updateFloatingComposerHeight'
+	| 'updateFloatingToolbarHeight'
+	| 'forgetFloatingToolbarHeight'
 >;
 export type ComposerStore = StoreApi<ComposerState>;
 
 export const createComposerStore = (initial: TComposerExternalState) =>
-	createStore<ComposerState>()(set => ({
-		...initial,
-		isAutocompleteVisible: false,
-		updateAutocompleteVisible: (isAutocompleteVisible: boolean) => set({ isAutocompleteVisible }),
-		floatingComposerHeight: 0,
-		updateFloatingComposerHeight: (floatingComposerHeight: number) => set({ floatingComposerHeight })
-	}));
+	createStore<ComposerState>()(set => {
+		const floatingLayout = { composerHeight: 0, toolbarHeight: 0 };
+		const publishOverlap = () =>
+			set({
+				floatingComposerOverlap: floatingLayout.composerHeight ? floatingLayout.composerHeight - floatingLayout.toolbarHeight : 0
+			});
+
+		return {
+			...initial,
+			isAutocompleteVisible: false,
+			updateAutocompleteVisible: (isAutocompleteVisible: boolean) => set({ isAutocompleteVisible }),
+			floatingComposerOverlap: 0,
+			updateFloatingComposerHeight: (height: number) => {
+				floatingLayout.composerHeight = height;
+				publishOverlap();
+			},
+			updateFloatingToolbarHeight: (height: number) => {
+				floatingLayout.toolbarHeight = height;
+				publishOverlap();
+			},
+			forgetFloatingToolbarHeight: () => {
+				floatingLayout.toolbarHeight = 0;
+			}
+		};
+	});
 
 export const ComposerStoreContext = createContext<ComposerStore | null>(null);
 
@@ -71,13 +96,17 @@ export const useComposerRoomTitle = (): ComposerState['roomTitle'] => useCompose
 export const useComposerSharing = (): ComposerState['sharing'] => useComposerStore(s => s.sharing);
 export const useIsAutocompleteVisible = (): ComposerState['isAutocompleteVisible'] =>
 	useComposerStore(s => s.isAutocompleteVisible);
-export const useFloatingComposerHeight = (): ComposerState['floatingComposerHeight'] =>
-	useComposerStore(s => s.floatingComposerHeight);
+export const useFloatingComposerOverlap = (): ComposerState['floatingComposerOverlap'] =>
+	useComposerStore(s => s.floatingComposerOverlap);
 export const useEditCancel = (): ComposerState['editCancel'] => useComposerStore(s => s.editCancel);
 export const useEditRequest = (): ComposerState['editRequest'] => useComposerStore(s => s.editRequest);
 export const useOnRemoveQuoteMessage = (): ComposerState['onRemoveQuoteMessage'] => useComposerStore(s => s.onRemoveQuoteMessage);
 export const useOnSendMessage = (): ComposerState['onSendMessage'] => useComposerStore(s => s.onSendMessage);
 export const useUpdateFloatingComposerHeight = (): ComposerState['updateFloatingComposerHeight'] =>
 	useComposerStore(s => s.updateFloatingComposerHeight);
+export const useUpdateFloatingToolbarHeight = (): ComposerState['updateFloatingToolbarHeight'] =>
+	useComposerStore(s => s.updateFloatingToolbarHeight);
+export const useForgetFloatingToolbarHeight = (): ComposerState['forgetFloatingToolbarHeight'] =>
+	useComposerStore(s => s.forgetFloatingToolbarHeight);
 export const useUpdateAutocompleteVisible = (): ComposerState['updateAutocompleteVisible'] =>
 	useComposerStore(s => s.updateAutocompleteVisible);
