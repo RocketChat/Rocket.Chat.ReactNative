@@ -23,6 +23,7 @@ const CallView = (): ReactElement | null => {
 				await setAudioModeAsync({
 					playsInSilentMode: true,
 					allowsRecording: true,
+					shouldRouteThroughEarpiece: false,
 					interruptionMode: 'doNotMix',
 					shouldPlayInBackground: false
 				});
@@ -36,6 +37,7 @@ const CallView = (): ReactElement | null => {
 			setAudioModeAsync({
 				playsInSilentMode: false,
 				allowsRecording: false,
+				shouldRouteThroughEarpiece: false,
 				interruptionMode: 'doNotMix',
 				shouldPlayInBackground: false
 			}).catch(() => {
