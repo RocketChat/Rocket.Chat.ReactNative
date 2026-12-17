@@ -33,7 +33,8 @@ const verifyJWT = async (jwt?: string): Promise<ISupportedVersionsData | null> =
 	try {
 		const payload = await rsaVerifyJwt(SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY, jwt);
 		return JSON.parse(payload) as ISupportedVersionsData;
-	} catch {
+	} catch (error) {
+		log(error);
 		return null;
 	}
 };

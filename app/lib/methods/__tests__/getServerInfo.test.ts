@@ -251,6 +251,16 @@ describe('getServerInfo supported versions', () => {
 		expect(serverInfo).toMatchObject({ success: true, supportedVersions: supportedVersionsPayload });
 	});
 
+	it('reports why the native verifier rejected a token', async () => {
+		const verifierError = new TypeError('MobileCrypto.rsaVerifyJwt is not a function');
+		jest.mocked(rsaVerifyJwt).mockRejectedValueOnce(verifierError);
+		mockCloudFallback();
+
+		await getServerInfo(currentServer);
+
+		expect(log).toHaveBeenCalledWith(verifierError);
+	});
+
 	it('returns no supported versions when the cloud token also fails verification', async () => {
 		jest.mocked(rsaVerifyJwt).mockRejectedValue(new Error('JWT signature verification failed'));
 		mockCloudFallback();
