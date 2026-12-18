@@ -250,7 +250,7 @@
 		}
 	},
 	"engines": {
-		"node": "^22.22.3 || ^24.8.0 || >=26.4.0"
+		"node": "^22.24.0 || ^24.24.0 || >=26.15.1"
 	},
 	"reanimated": {
 		"staticFeatureFlags": {
@@ -267,7 +267,7 @@
 		}
 	},
 	"volta": {
-		"node": "26.14.0"
+		"node": "26.15.1"
 	},
 	"enriched-markdown": {
 		"enableCodeHighlight": false,
