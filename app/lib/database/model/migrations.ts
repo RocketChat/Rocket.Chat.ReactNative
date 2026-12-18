@@ -388,6 +388,10 @@ export default schemaMigrations({
 			toVersion: 33,
 			steps: [
 				addColumns({
+					table: 'threads',
+					columns: [{ name: 'md', type: 'string', isOptional: true }]
+				}),
+				addColumns({
 					table: 'thread_messages',
 					columns: [{ name: 'md', type: 'string', isOptional: true }]
 				})

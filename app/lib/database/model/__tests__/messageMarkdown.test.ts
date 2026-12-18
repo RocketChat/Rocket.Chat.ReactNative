@@ -26,7 +26,7 @@ const storeServerMessage = (db: Database, table: string, serverMessage: object) 
 		})
 	);
 
-describe.each(['messages', 'thread_messages'])('markdown tree stored in %s', table => {
+describe.each(['messages', 'threads', 'thread_messages'])('markdown tree stored in %s', table => {
 	it('keeps the tree the server sent', async () => {
 		const db = createDatabase();
 

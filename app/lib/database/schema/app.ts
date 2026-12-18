@@ -173,7 +173,8 @@ export default appSchema({
 				{ name: 'translations', type: 'string', isOptional: true },
 				{ name: 'e2e', type: 'string', isOptional: true },
 				{ name: 'content', type: 'string', isOptional: true },
-				{ name: 'draft_message', type: 'string', isOptional: true }
+				{ name: 'draft_message', type: 'string', isOptional: true },
+				{ name: 'md', type: 'string', isOptional: true }
 			]
 		}),
 		tableSchema({
