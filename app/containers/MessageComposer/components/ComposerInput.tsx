@@ -16,7 +16,7 @@ import {
 import { useAutocompleteParams, useFocused, useMessageComposerApi } from '../context';
 import { fetchIsAllOrHere } from '../helpers/fetchIsAllOrHere';
 import { getMentionRegexp } from '../helpers/getMentionRegexp';
-import { getWordBeforeCursor, isTypingAutocompleteTrigger } from '../helpers/getWordBeforeCursor';
+import { getAutocompleteTrigger, getWordBeforeCursor } from '../helpers/getAutocompleteTrigger';
 import { useAutoSaveDraft } from '../hooks/useAutoSaveDraft';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
@@ -69,7 +69,6 @@ export const ComposerInput = memo(
 		const altTextSupported = useAltTextSupported();
 		const [isEmpty, setIsEmpty] = useState(true);
 		const [typingAutocompleteTrigger, setTypingAutocompleteTrigger] = useState(false);
-		const keyboardCorrectionsOff = !!autocompleteType || typingAutocompleteTrigger;
 		const placeholder = tmid
 			? I18n.t('Add_thread_reply')
 			: I18n.t('Message_roomname', { roomName: (t === 'd' ? '@' : '#') + roomTitle });
@@ -89,9 +88,9 @@ export const ComposerInput = memo(
 				setMicOrSend(message.length === 0 ? 'mic' : 'send');
 				setIsEmpty(text.length === 0);
 				rawTextRef.current = text;
-				setTypingAutocompleteTrigger(isTypingAutocompleteTrigger(text, selection));
+				setTypingAutocompleteTrigger(getAutocompleteTrigger(text, selection, { roomType: t, sharing }) !== null);
 			},
-			[setMicOrSend]
+			[setMicOrSend, t, sharing]
 		);
 
 		const setInput: TSetInput = useCallback(
@@ -143,30 +142,13 @@ export const ComposerInput = memo(
 				stopAutocomplete();
 				return;
 			}
-			const lastWord = getWordBeforeCursor(text, selectionRef.current);
-			const autocompleteText = lastWord.substring(1);
-
-			if (!lastWord) {
+			const trigger = getAutocompleteTrigger(text, selectionRef.current, { roomType: t, sharing });
+			if (!trigger) {
 				stopAutocomplete();
 				return;
 			}
-			if (lastWord.match(/^#/)) {
-				setAutocompleteParams({ text: autocompleteText, type: '#' });
-				return;
-			}
-			if (lastWord.match(/^@/)) {
-				setAutocompleteParams({ text: autocompleteText, type: '@' });
-				return;
-			}
-			if (lastWord.match(/^:/)) {
-				setAutocompleteParams({ text: autocompleteText, type: ':' });
-				return;
-			}
-			if (lastWord.match(/^!/) && t === 'l') {
-				setAutocompleteParams({ text: autocompleteText, type: '!' });
-				return;
-			}
-			if (!sharing && text.match(/^\//)) {
+			const autocompleteText = getWordBeforeCursor(text, selectionRef.current).substring(1);
+			if (trigger === '/') {
 				const commandParameter = text.match(/^\/([a-z0-9._-]+) (.+)/im);
 				if (commandParameter) {
 					const db = database.active;
@@ -182,11 +164,8 @@ export const ComposerInput = memo(
 						// do nothing
 					}
 				}
-				setAutocompleteParams({ text: autocompleteText, type: '/' });
-				return;
 			}
-
-			stopAutocomplete();
+			setAutocompleteParams({ text: autocompleteText, type: trigger });
 		}, textInputDebounceTime);
 
 		const onChangeText: TextInputProps['onChangeText'] = text => {
@@ -199,7 +178,9 @@ export const ComposerInput = memo(
 
 		const onSelectionChange: TextInputProps['onSelectionChange'] = e => {
 			selectionRef.current = e.nativeEvent.selection;
-			setTypingAutocompleteTrigger(isTypingAutocompleteTrigger(rawTextRef.current, e.nativeEvent.selection));
+			setTypingAutocompleteTrigger(
+				getAutocompleteTrigger(rawTextRef.current, e.nativeEvent.selection, { roomType: t, sharing }) !== null
+			);
 		};
 
 		const onFocus: TextInputProps['onFocus'] = () => {
@@ -404,7 +385,9 @@ export const ComposerInput = memo(
 				underlineColorAndroid='transparent'
 				defaultValue=''
 				multiline
-				{...(keyboardCorrectionsOff ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
+				autoComplete={typingAutocompleteTrigger ? 'off' : undefined}
+				autoCorrect={typingAutocompleteTrigger ? false : undefined}
+				autoCapitalize={typingAutocompleteTrigger ? 'none' : undefined}
 				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
 				// eslint-disable-next-line no-nested-ternary
 				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
