@@ -16,7 +16,7 @@ import {
 import { useAutocompleteParams, useFocused, useMessageComposerApi } from '../context';
 import { fetchIsAllOrHere } from '../helpers/fetchIsAllOrHere';
 import { getMentionRegexp } from '../helpers/getMentionRegexp';
-import { getAutocompleteTrigger, getWordBeforeCursor } from '../helpers/getAutocompleteTrigger';
+import { getAutocompleteTrigger } from '../helpers/getAutocompleteTrigger';
 import { useAutoSaveDraft } from '../hooks/useAutoSaveDraft';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
@@ -68,7 +68,7 @@ export const ComposerInput = memo(
 		const isMasterDetail = useMasterDetail();
 		const altTextSupported = useAltTextSupported();
 		const [isEmpty, setIsEmpty] = useState(true);
-		const [typingAutocompleteTrigger, setTypingAutocompleteTrigger] = useState(false);
+		const [typingAutocompleteWord, setTypingAutocompleteWord] = useState(false);
 		const placeholder = tmid
 			? I18n.t('Add_thread_reply')
 			: I18n.t('Message_roomname', { roomName: (t === 'd' ? '@' : '#') + roomTitle });
@@ -81,16 +81,23 @@ export const ComposerInput = memo(
 		// workaround to handle issues with iOS back swipe navigation
 		const { iOSBackSwipe } = useIOSBackSwipeHandler();
 
+		const syncKeyboardCorrections = useCallback(
+			(text: string, selection: IInputSelection) => {
+				rawTextRef.current = text;
+				setTypingAutocompleteWord(getAutocompleteTrigger(text, selection, { roomType: t, sharing }) !== null);
+			},
+			[t, sharing]
+		);
+
 		const syncTextState = useCallback(
 			(text: string, selection: IInputSelection = { start: text.length, end: text.length }) => {
 				const message = text.trim();
 				textRef.current = message;
 				setMicOrSend(message.length === 0 ? 'mic' : 'send');
 				setIsEmpty(text.length === 0);
-				rawTextRef.current = text;
-				setTypingAutocompleteTrigger(getAutocompleteTrigger(text, selection, { roomType: t, sharing }) !== null);
+				syncKeyboardCorrections(text, selection);
 			},
-			[setMicOrSend, t, sharing]
+			[setMicOrSend, syncKeyboardCorrections]
 		);
 
 		const setInput: TSetInput = useCallback(
@@ -147,8 +154,7 @@ export const ComposerInput = memo(
 				stopAutocomplete();
 				return;
 			}
-			const autocompleteText = getWordBeforeCursor(text, selectionRef.current).substring(1);
-			if (trigger === '/') {
+			if (trigger.type === '/') {
 				const commandParameter = text.match(/^\/([a-z0-9._-]+) (.+)/im);
 				if (commandParameter) {
 					const db = database.active;
@@ -165,7 +171,7 @@ export const ComposerInput = memo(
 					}
 				}
 			}
-			setAutocompleteParams({ text: autocompleteText, type: trigger });
+			setAutocompleteParams(trigger);
 		}, textInputDebounceTime);
 
 		const onChangeText: TextInputProps['onChangeText'] = text => {
@@ -178,9 +184,7 @@ export const ComposerInput = memo(
 
 		const onSelectionChange: TextInputProps['onSelectionChange'] = e => {
 			selectionRef.current = e.nativeEvent.selection;
-			setTypingAutocompleteTrigger(
-				getAutocompleteTrigger(rawTextRef.current, e.nativeEvent.selection, { roomType: t, sharing }) !== null
-			);
+			syncKeyboardCorrections(rawTextRef.current, e.nativeEvent.selection);
 		};
 
 		const onFocus: TextInputProps['onFocus'] = () => {
@@ -385,9 +389,9 @@ export const ComposerInput = memo(
 				underlineColorAndroid='transparent'
 				defaultValue=''
 				multiline
-				autoComplete={typingAutocompleteTrigger ? 'off' : undefined}
-				autoCorrect={typingAutocompleteTrigger ? false : undefined}
-				autoCapitalize={typingAutocompleteTrigger ? 'none' : undefined}
+				autoComplete={typingAutocompleteWord ? 'off' : undefined}
+				autoCorrect={typingAutocompleteWord ? false : undefined}
+				autoCapitalize={typingAutocompleteWord ? 'none' : undefined}
 				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
 				// eslint-disable-next-line no-nested-ternary
 				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}

@@ -1,54 +1,47 @@
-import { getAutocompleteTrigger, getWordBeforeCursor } from '../getAutocompleteTrigger';
+import { getAutocompleteTrigger } from '../getAutocompleteTrigger';
 
-const cursorAtEnd = (text: string) => ({ start: text.length, end: text.length });
-const triggerAtEnd = (text: string, context: { roomType?: string; sharing?: boolean } = {}) =>
-	getAutocompleteTrigger(text, cursorAtEnd(text), { roomType: context.roomType ?? 'c', sharing: context.sharing ?? false });
-
-describe('getWordBeforeCursor', () => {
-	test('returns the last word when the cursor is at the end', () => {
-		expect(getWordBeforeCursor('hello :tro', cursorAtEnd('hello :tro'))).toBe(':tro');
-	});
-
-	test('returns the word the cursor is in when editing mid-text', () => {
-		expect(getWordBeforeCursor('hi @ali there', { start: 7, end: 7 })).toBe('@ali');
-	});
-
-	test('returns an empty word right after a space or a line break', () => {
-		expect(getWordBeforeCursor('hello ', cursorAtEnd('hello '))).toBe('');
-		expect(getWordBeforeCursor('hello\n', cursorAtEnd('hello\n'))).toBe('');
-	});
-});
+const triggerAt = (
+	text: string,
+	cursor = text.length,
+	{ roomType = 'c', sharing = false }: { roomType?: string; sharing?: boolean } = {}
+) => getAutocompleteTrigger(text, { start: cursor, end: cursor }, { roomType, sharing });
 
 describe('getAutocompleteTrigger', () => {
 	test.each([
-		['hey @ali', '@'],
-		['hey #gen', '#'],
-		['hey :tro', ':']
-	])('returns the trigger of %s', (text, trigger) => {
-		expect(triggerAtEnd(text)).toBe(trigger);
+		['hey @ali', '@', 'ali'],
+		['hey #gen', '#', 'gen'],
+		['hey :tro', ':', 'tro'],
+		['line one\n:tro', ':', 'tro']
+	])('returns the trigger and search text of %j', (text, type, searchText) => {
+		expect(triggerAt(text)).toEqual({ type, text: searchText });
+	});
+
+	test('reads the word the cursor is in when editing mid-text', () => {
+		expect(triggerAt('hi @ali there', 7)).toEqual({ type: '@', text: 'ali' });
 	});
 
 	test('opens canned responses with ! only in omnichannel rooms', () => {
-		expect(triggerAtEnd('hey !can', { roomType: 'l' })).toBe('!');
-		expect(triggerAtEnd('hey !importnat')).toBeNull();
+		expect(triggerAt('hey !can', undefined, { roomType: 'l' })).toEqual({ type: '!', text: 'can' });
+		expect(triggerAt('hey !importnat')).toBeNull();
 	});
 
 	test('treats every word of a message starting with / as a slash command', () => {
-		expect(triggerAtEnd('/gi')).toBe('/');
-		expect(triggerAtEnd('/giphy cats')).toBe('/');
+		expect(triggerAt('/gi')).toEqual({ type: '/', text: 'gi' });
+		expect(triggerAt('/giphy cats')).toEqual({ type: '/', text: 'ats' });
 	});
 
 	test('ignores / when the message does not start with it, or while sharing', () => {
-		expect(triggerAtEnd('see /r/foo')).toBeNull();
-		expect(triggerAtEnd('/gi', { sharing: true })).toBeNull();
+		expect(triggerAt('see /r/foo')).toBeNull();
+		expect(triggerAt('/gi', undefined, { sharing: true })).toBeNull();
 	});
 
 	test('prefers the word trigger inside a slash command', () => {
-		expect(triggerAtEnd('/invite @ali')).toBe('@');
+		expect(triggerAt('/invite @ali')).toEqual({ type: '@', text: 'ali' });
 	});
 
-	test('returns null for ordinary words and once a space follows the trigger word', () => {
-		expect(triggerAtEnd('hello tro')).toBeNull();
-		expect(triggerAtEnd('hey :tro ')).toBeNull();
+	test('returns null for ordinary words and right after a space or a line break', () => {
+		expect(triggerAt('hello tro')).toBeNull();
+		expect(triggerAt('hey :tro ')).toBeNull();
+		expect(triggerAt('hey :tro\n')).toBeNull();
 	});
 });
