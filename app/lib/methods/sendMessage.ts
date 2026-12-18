@@ -164,6 +164,7 @@ export async function sendMessage(
 									tm.t = tMessageRecord.t;
 									tm.attachments = tMessageRecord.attachments;
 									tm.e2e = tMessageRecord.e2e;
+									tm.content = tMessageRecord.content;
 								})
 							);
 						}

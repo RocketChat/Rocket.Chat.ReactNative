@@ -576,6 +576,17 @@ describe('sendMessage', () => {
 			expect(thread.e2e).toBe(E2E_STATUS.DONE);
 		});
 
+		it('keeps the ciphertext of a header that is not decrypted yet', async () => {
+			const content = { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' };
+			seedHeader({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.PENDING, msg: '', content });
+
+			await sendMessage(rid, 'reply', tmid, user);
+
+			const thread = createdRecord('threads');
+			expect(thread.e2e).toBe(E2E_STATUS.PENDING);
+			expect(thread.content).toBe(content);
+		});
+
 		it('keeps a plain header plain when the reply is e2e', async () => {
 			const header = seedHeader();
 			encrypted({ t: E2E_MESSAGE_TYPE });

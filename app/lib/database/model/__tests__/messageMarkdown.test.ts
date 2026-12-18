@@ -11,7 +11,7 @@ import appSchema from '../../schema/app';
 
 type TMarkdownRecord = Model & { md?: Root; asPlain: () => { md?: Root } };
 
-const serverRoot = [{ type: 'PARAGRAPH', value: [{ type: 'BOLD', value: [{ type: 'PLAIN_TEXT', value: 'hi' }] }] }] as Root;
+const serverRoot: Root = [{ type: 'PARAGRAPH', value: [{ type: 'BOLD', value: [{ type: 'PLAIN_TEXT', value: 'hi' }] }] }];
 
 const createDatabase = () => {
 	const adapter = new LokiJSAdapter({ schema: appSchema, useWebWorker: false, useIncrementalIndexedDB: false });
