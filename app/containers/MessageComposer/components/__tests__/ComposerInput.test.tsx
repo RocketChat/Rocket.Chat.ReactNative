@@ -60,6 +60,23 @@ const AutocompleteProbe = () => {
 	return <Text testID='autocomplete'>{`${params.type}:${params.text}`}</Text>;
 };
 
+const typeText = (
+	input: ReturnType<typeof screen.getByTestId>,
+	text: string,
+	order: 'textFirst' | 'selectionFirst' = 'textFirst'
+) => {
+	const changeText = () => fireEvent.changeText(input, text);
+	const moveCursorToEnd = () =>
+		fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: text.length, end: text.length } } });
+	if (order === 'textFirst') {
+		changeText();
+		moveCursorToEnd();
+	} else {
+		moveCursorToEnd();
+		changeText();
+	}
+};
+
 const composerState = {
 	rid: 'room-1',
 	t: 'c',
@@ -199,6 +216,53 @@ describe('ComposerInput', () => {
 
 		// The raw trailing space makes autocomplete stop; a trimmed value would produce an @ suggestion.
 		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
+	});
+
+	it.each([
+		['the text change comes first (Android)', 'textFirst'],
+		['the selection change comes first (iOS)', 'selectionFirst']
+	] as const)('turns keyboard corrections off as soon as an autocomplete trigger is typed, when %s', (_, order) => {
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		expect(input.props.autoCorrect).toBeUndefined();
+
+		typeText(input, ':tro', order);
+
+		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
+		expect(input.props).toMatchObject({ autoCorrect: false, autoCapitalize: 'none', autoComplete: 'off' });
+	});
+
+	it('gives keyboard corrections back once the cursor leaves the autocomplete word', () => {
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro');
+		typeText(input, ':tro h');
+		act(() => jest.advanceTimersByTime(500));
+
+		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
+	it('gives keyboard corrections back after an autocomplete suggestion replaces the typed word', () => {
+		const { composerRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro');
+		act(() => jest.advanceTimersByTime(500));
+		expect(screen.getByTestId('autocomplete').props.children).toBe('::tro');
+
+		act(() => {
+			composerRef.current?.onAutocompleteItemSelected({ id: 'tropical_fish', emoji: 'tropical_fish', type: ':' });
+		});
+		act(() => jest.runOnlyPendingTimers());
+
+		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
+
+		expect(input.props.autoCorrect).toBeUndefined();
 	});
 
 	it('delays explicit native selection by exactly 50 ms while getText is already updated', () => {
