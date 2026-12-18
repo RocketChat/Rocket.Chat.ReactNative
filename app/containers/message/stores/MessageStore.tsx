@@ -16,7 +16,7 @@ import { type Root } from '@rocket.chat/message-parser';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { getMessageFromAttachment, getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
+import { getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { useDebounce } from '~/lib/methods/helpers/debounce';
@@ -332,19 +332,21 @@ export const useTranslateLanguage = (): string | undefined => {
 	return useMessageStore(s => autoTranslateLanguageFor(s.item, user?.username, roomTranslateLanguage));
 };
 
-interface IAttachmentDescription {
+export interface IAttachmentDescription {
 	text?: string;
 	root?: Root;
 }
 
 export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttachmentDescription) => {
 	const translateLanguage = useTranslateLanguage();
-	const serverParsedAttachment = useMessageField(item => (item.t === E2E_MESSAGE_TYPE ? undefined : item.attachments?.[0]));
+	const isEncrypted = useMessageField(item => item.t === E2E_MESSAGE_TYPE);
 
 	return attachment => {
-		const text = getMessageFromAttachment(attachment, translateLanguage);
-		const isServerParsed = attachment === serverParsedAttachment && text === attachment.description;
-		return { text, root: isServerParsed ? attachment.descriptionMd : undefined };
+		const translation = translateLanguage ? attachment.translations?.[translateLanguage] : undefined;
+		if (translation) {
+			return { text: translation };
+		}
+		return { text: attachment.description, root: isEncrypted ? undefined : attachment.descriptionMd };
 	};
 };
 

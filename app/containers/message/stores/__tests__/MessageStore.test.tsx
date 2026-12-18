@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
 import { type ReactNode } from 'react';
+import { type Root } from '@rocket.chat/message-parser';
 import { Keyboard, Text } from 'react-native';
 import { Provider } from 'react-redux';
 
@@ -38,6 +39,7 @@ import {
 	useThreadData,
 	useThreadPosition,
 	useAttachmentDescription,
+	type IAttachmentDescription,
 	useTranslateLanguage,
 	useUrls
 } from '../MessageStore';
@@ -1157,15 +1159,18 @@ describe('MessageStore', () => {
 	});
 
 	describe('useAttachmentDescription', () => {
-		const descriptionRoot = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'caption' }] }];
-		const captionedFile = (): IAttachment =>
-			({ audio_url: '/audio.m4a', description: 'caption', descriptionMd: descriptionRoot }) as IAttachment;
+		const descriptionRoot: Root = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'caption' }] }];
+		const captionedFile = (): IAttachment => ({
+			audio_url: '/audio.m4a',
+			description: 'caption',
+			descriptionMd: descriptionRoot
+		});
 
 		const describeAttachment = (
 			item: TAnyMessageModel,
 			attachment: IAttachment,
 			config?: Partial<MessageRoomState>
-		): { text?: string; root?: unknown } => {
+		): IAttachmentDescription => {
 			const { result } = renderMessageHook(useAttachmentDescription, item, { config });
 			return result.current(attachment);
 		};
@@ -1177,11 +1182,11 @@ describe('MessageStore', () => {
 			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: descriptionRoot });
 		});
 
-		it('gives no tree for a later attachment, which the server does not parse', () => {
+		it('gives the server tree for a later attachment too, as the web client does', () => {
 			const file = captionedFile();
 			const model = buildFakeModel({ attachments: [captionedFile(), file] });
 
-			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: undefined });
+			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: descriptionRoot });
 		});
 
 		it('gives no tree for an encrypted message', () => {
@@ -1192,7 +1197,7 @@ describe('MessageStore', () => {
 		});
 
 		it('gives the translation and no tree when the caption is translated', () => {
-			const file = { ...captionedFile(), translations: { 'pt-BR': 'legenda' } } as IAttachment;
+			const file: IAttachment = { ...captionedFile(), translations: { 'pt-BR': 'legenda' } };
 			const model = buildFakeModel({ autoTranslate: true, u: { _id: 'u2', username: 'bob' }, attachments: [file] });
 
 			expect(describeAttachment(model, file, { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' })).toEqual({
