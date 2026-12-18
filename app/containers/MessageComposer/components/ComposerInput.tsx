@@ -83,7 +83,6 @@ export const ComposerInput = memo(
 
 		const syncKeyboardCorrections = useCallback(
 			(text: string, selection: IInputSelection) => {
-				rawTextRef.current = text;
 				setTypingAutocompleteWord(getAutocompleteTrigger(text, selection, { roomType: t, sharing }) !== null);
 			},
 			[t, sharing]
@@ -95,6 +94,7 @@ export const ComposerInput = memo(
 				textRef.current = message;
 				setMicOrSend(message.length === 0 ? 'mic' : 'send');
 				setIsEmpty(text.length === 0);
+				rawTextRef.current = text;
 				syncKeyboardCorrections(text, selection);
 			},
 			[setMicOrSend, syncKeyboardCorrections]

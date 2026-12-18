@@ -219,8 +219,8 @@ describe('ComposerInput', () => {
 	});
 
 	it.each([
-		['the text change comes first (Android)', 'textFirst'],
-		['the selection change comes first (iOS)', 'selectionFirst']
+		['the text change comes first', 'textFirst'],
+		['the selection change comes first', 'selectionFirst']
 	] as const)('turns keyboard corrections off as soon as an autocomplete trigger is typed, when %s', (_, order) => {
 		renderInput();
 		const input = screen.getByTestId('message-composer-input');
