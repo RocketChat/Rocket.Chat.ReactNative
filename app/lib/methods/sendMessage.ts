@@ -161,11 +161,9 @@ export async function sendMessage(
 									tm._updatedAt = messageDate;
 									tm.status = messagesStatus.SENT; // Original message was sent already
 									tm.u = tMessageRecord.u;
-									tm.t = message?.t as MessageType;
+									tm.t = tMessageRecord.t;
 									tm.attachments = tMessageRecord.attachments;
-									if (message?.t === E2E_MESSAGE_TYPE) {
-										tm.e2e = E2E_STATUS.DONE as E2EType;
-									}
+									tm.e2e = tMessageRecord.e2e;
 								})
 							);
 						}

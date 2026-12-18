@@ -557,14 +557,35 @@ describe('sendMessage', () => {
 			await send;
 		});
 
-		it('flags the thread and the reply as e2e done for an e2e message', async () => {
+		it('flags the reply as e2e done for an e2e message', async () => {
 			seedHeader();
 			encrypted({ t: E2E_MESSAGE_TYPE });
 
 			await sendMessage(rid, 'reply', tmid, user);
 
-			expect(createdRecord('threads').e2e).toBe(E2E_STATUS.DONE);
 			expect(createdRecord('thread_messages').e2e).toBe(E2E_STATUS.DONE);
+		});
+
+		it('keeps the encryption of an e2e header when the reply is plain', async () => {
+			seedHeader({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE });
+
+			await sendMessage(rid, 'reply', tmid, user);
+
+			const thread = createdRecord('threads');
+			expect(thread.t).toBe(E2E_MESSAGE_TYPE);
+			expect(thread.e2e).toBe(E2E_STATUS.DONE);
+		});
+
+		it('keeps a plain header plain when the reply is e2e', async () => {
+			const header = seedHeader();
+			encrypted({ t: E2E_MESSAGE_TYPE });
+
+			await sendMessage(rid, 'reply', tmid, user);
+
+			const thread = createdRecord('threads');
+			expect(thread.t).toBeUndefined();
+			expect(thread.e2e).toBeUndefined();
+			expect(thread.md).toBe(header.md);
 		});
 
 		it('copies the thread header onto the message when tshow is set', async () => {
