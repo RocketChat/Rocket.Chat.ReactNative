@@ -226,9 +226,6 @@ export const useContentData = (): Pick<TAnyMessageModel, 'mentions' | 'channels'
 export const useInfoData = (): Pick<TAnyMessageModel, 't' | 'comment'> =>
 	useMessageStore(useShallow(s => ({ t: s.item.t, comment: s.item.comment })));
 
-export const useMarkdownData = (): Pick<TAnyMessageModel, 'md' | 'mentions' | 'channels' | 't'> =>
-	useMessageStore(useShallow(s => ({ md: s.item.md, mentions: s.item.mentions, channels: s.item.channels, t: s.item.t })));
-
 export const useAttachments = (): TAnyMessageModel['attachments'] => useMessageField(item => item.attachments);
 
 export const useMessageHeaderMeta = (): Pick<TAnyMessageModel, 'ts' | 'unread' | 'pinned' | 't'> =>
@@ -337,9 +334,11 @@ export interface IAttachmentDescription {
 	md?: Root;
 }
 
+const useIsE2EMessage = (): boolean => useMessageField(item => item.t === E2E_MESSAGE_TYPE);
+
 export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttachmentDescription) => {
 	const translateLanguage = useTranslateLanguage();
-	const isE2EMessage = useMessageField(item => item.t === E2E_MESSAGE_TYPE);
+	const isE2EMessage = useIsE2EMessage();
 
 	return attachment => {
 		const translation = getAttachmentTranslation(attachment, translateLanguage);
@@ -366,6 +365,20 @@ export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTran
 			return { messageText, isTranslated };
 		})
 	);
+};
+
+interface IMarkdownData extends Pick<TAnyMessageModel, 'mentions' | 'channels'> {
+	msg: TAnyMessageModel['msg'];
+	md?: Root;
+}
+
+export const useMarkdownData = (): IMarkdownData => {
+	const { messageText, isTranslated } = useMessageText();
+	const isE2EMessage = useIsE2EMessage();
+	const { md, mentions, channels } = useMessageStore(
+		useShallow(s => ({ md: s.item.md, mentions: s.item.mentions, channels: s.item.channels }))
+	);
+	return { msg: messageText, md: isE2EMessage || isTranslated ? undefined : md, mentions, channels };
 };
 
 export const useThreadBadgeColor = (): string | undefined => useMessageStore(s => s.threadBadgeColor);

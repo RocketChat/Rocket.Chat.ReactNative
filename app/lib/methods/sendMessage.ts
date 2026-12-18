@@ -156,6 +156,7 @@ export async function sendMessage(
 									}
 									tm.tmid = tmid;
 									tm.msg = tMessageRecord.msg;
+									tm.md = tMessageRecord.md;
 									tm.ts = tMessageRecord.ts;
 									tm._updatedAt = messageDate;
 									tm.status = messagesStatus.SENT; // Original message was sent already

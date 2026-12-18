@@ -475,7 +475,8 @@ describe('sendMessage', () => {
 			ts: new Date(0),
 			tcount: 2,
 			u: { _id: 'other', username: 'other' },
-			attachments: [{ title: 'file' }]
+			attachments: [{ title: 'file' }],
+			md: [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'thread header' }] }]
 		};
 
 		const seedHeader = (fields: FakeRecord = {}) => {
@@ -515,6 +516,7 @@ describe('sendMessage', () => {
 			expect(thread.id).toBe(tmid);
 			expect(thread.tmid).toBe(tmid);
 			expect(thread.msg).toBe(header.msg);
+			expect(thread.md).toBe(header.md);
 			expect(thread.ts).toBe(header.ts);
 			expect(thread.u).toBe(header.u);
 			expect(thread.attachments).toBe(header.attachments);

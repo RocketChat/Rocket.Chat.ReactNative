@@ -40,6 +40,7 @@ import {
 	useThreadPosition,
 	useAttachmentDescription,
 	type IAttachmentDescription,
+	useMarkdownData,
 	useTranslateLanguage,
 	useUrls
 } from '../MessageStore';
@@ -1204,6 +1205,39 @@ describe('MessageStore', () => {
 				msg: 'legenda',
 				md: undefined
 			});
+		});
+	});
+
+	describe('useMarkdownData', () => {
+		const messageRoot: Root = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'hello' }] }];
+
+		it('gives the server tree with the message text', () => {
+			const model = buildFakeModel({ msg: 'hello', md: messageRoot });
+			const { result } = renderMessageHook(useMarkdownData, model);
+
+			expect(result.current).toMatchObject({ msg: 'hello', md: messageRoot });
+		});
+
+		it('gives no tree for an encrypted message', () => {
+			const model = buildFakeModel({ msg: 'hello', md: messageRoot, t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE });
+			const { result } = renderMessageHook(useMarkdownData, model);
+
+			expect(result.current.md).toBeUndefined();
+		});
+
+		it('gives the translation and no tree when the message is translated', () => {
+			const model = buildFakeModel({
+				msg: 'hello',
+				md: messageRoot,
+				autoTranslate: true,
+				translations: [{ _id: 't1', language: 'pt-BR', value: 'Olá mundo' }],
+				u: { _id: 'u2', username: 'bob' }
+			});
+			const { result } = renderMessageHook(useMarkdownData, model, {
+				config: { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' }
+			});
+
+			expect(result.current).toMatchObject({ msg: 'Olá mundo', md: undefined });
 		});
 	});
 
