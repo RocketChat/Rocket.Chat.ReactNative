@@ -125,4 +125,4 @@ Then:
 | `app/sagas/room.ts`: `watchHistoryRequests`                                                                                                             | `HistoryRequested` (requires the row stored)                                            | `historyRequested`                                 |
 | `app/lib/methods/clearCache.ts`: `clearCache`; `@nozbe/watermelondb` `Database.unsafeResetDatabase` (`_abortPendingWork`)                               | `ClearCacheStarts`, `UnsafeResetDatabase`, `queue`                                      | `clearCacheStarts`, the fake `unsafeResetDatabase` |
 
-Sync commit: `656baa86a3`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `dbd73e6a6c`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
