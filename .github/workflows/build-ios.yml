@@ -31,6 +31,7 @@ jobs:
       VERSION_NAME: ${{ steps.version-name.outputs.VERSION_NAME }}
       BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
     env:
+      XCODE_VERSION: '27.1'
       XCODE_COMPILATION_CACHE_PATH: /Users/runner/xcode-compilation-cache
       XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES: 50
     steps:
@@ -40,7 +41,7 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: '27.1'
+          xcode-version: ${{ env.XCODE_VERSION }}
 
       - parallel:
           - name: Checkout and Setup Node
@@ -89,10 +90,10 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
-          key: xcode-cas-ios-release-xcode-27.1-${{ hashFiles('ios/Podfile.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: xcode-cas-xcode-${{ env.XCODE_VERSION }}-ios-release-${{ hashFiles('ios/Podfile.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            xcode-cas-ios-release-xcode-27.1-${{ hashFiles('ios/Podfile.lock') }}-
-            xcode-cas-ios-release-xcode-27.1-
+            xcode-cas-xcode-${{ env.XCODE_VERSION }}-ios-release-${{ hashFiles('ios/Podfile.lock') }}-
+            xcode-cas-xcode-${{ env.XCODE_VERSION }}-ios-release-
 
       - name: Build iOS
         uses: ./.github/actions/build-ios
