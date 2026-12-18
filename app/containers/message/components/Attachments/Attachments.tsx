@@ -42,7 +42,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 	}
 
 	const elements = files.map((file, index) => {
-		const { text: msg, root: md } = describeAttachment(file);
+		const { msg, md } = describeAttachment(file);
 
 		if (isQuote) {
 			return <NestedReply key={getAttachmentKey(file, 'reply', index)} attachment={file} />;

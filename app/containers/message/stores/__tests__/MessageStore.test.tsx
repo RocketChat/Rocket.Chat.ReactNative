@@ -1179,21 +1179,21 @@ describe('MessageStore', () => {
 			const file = captionedFile();
 			const model = buildFakeModel({ attachments: [file] });
 
-			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: descriptionRoot });
+			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: descriptionRoot });
 		});
 
 		it('gives the server tree for a later attachment too, as the web client does', () => {
 			const file = captionedFile();
 			const model = buildFakeModel({ attachments: [captionedFile(), file] });
 
-			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: descriptionRoot });
+			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: descriptionRoot });
 		});
 
 		it('gives no tree for an encrypted message', () => {
 			const file = captionedFile();
 			const model = buildFakeModel({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE, attachments: [file] });
 
-			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: undefined });
+			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: undefined });
 		});
 
 		it('gives the translation and no tree when the caption is translated', () => {
@@ -1201,8 +1201,8 @@ describe('MessageStore', () => {
 			const model = buildFakeModel({ autoTranslate: true, u: { _id: 'u2', username: 'bob' }, attachments: [file] });
 
 			expect(describeAttachment(model, file, { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' })).toEqual({
-				text: 'legenda',
-				root: undefined
+				msg: 'legenda',
+				md: undefined
 			});
 		});
 	});

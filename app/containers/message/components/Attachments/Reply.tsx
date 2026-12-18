@@ -170,7 +170,7 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 		return null;
 	}
 
-	const { text: msg, root: md } = describeAttachment(attachment);
+	const { msg, md } = describeAttachment(attachment);
 
 	const onPress = async () => {
 		let url = attachment.title_link || attachment.author_link;

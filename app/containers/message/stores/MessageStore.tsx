@@ -333,8 +333,8 @@ export const useTranslateLanguage = (): string | undefined => {
 };
 
 export interface IAttachmentDescription {
-	text?: string;
-	root?: Root;
+	msg?: string;
+	md?: Root;
 }
 
 export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttachmentDescription) => {
@@ -344,9 +344,9 @@ export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttac
 	return attachment => {
 		const translation = translateLanguage ? attachment.translations?.[translateLanguage] : undefined;
 		if (translation) {
-			return { text: translation };
+			return { msg: translation };
 		}
-		return { text: attachment.description, root: isEncrypted ? undefined : attachment.descriptionMd };
+		return { msg: attachment.description, md: isEncrypted ? undefined : attachment.descriptionMd };
 	};
 };
 
