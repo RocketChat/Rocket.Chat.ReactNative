@@ -63,9 +63,11 @@ const styles = StyleSheet.create({
 		justifyContent: 'center'
 	},
 	playIconShadow: {
-		textShadowColor: 'rgba(0, 0, 0, 0.5)',
-		textShadowOffset: { width: 0, height: 1 },
-		textShadowRadius: 4
+		shadowColor: '#000',
+		shadowOpacity: 0.5,
+		shadowOffset: { width: 0, height: 1 },
+		shadowRadius: 4,
+		filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: 4, color: 'rgba(0, 0, 0, 0.5)' } }]
 	}
 });
 
