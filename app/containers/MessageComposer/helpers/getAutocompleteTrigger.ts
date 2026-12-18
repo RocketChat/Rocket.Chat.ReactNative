@@ -37,3 +37,17 @@ export const getAutocompleteTrigger = (
 	}
 	return null;
 };
+
+export const disablesKeyboardCorrections = (
+	text: string,
+	selection: IInputSelection,
+	context: IAutocompleteTriggerContext
+): boolean => {
+	const trigger = getAutocompleteTrigger(text, selection, context);
+	if (trigger?.type !== '/') {
+		return trigger !== null;
+	}
+	const cursor = Math.max(selection.start, selection.end);
+	const isTypingCommandName = !/\s/.test(text.slice(0, cursor));
+	return isTypingCommandName;
+};

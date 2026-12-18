@@ -1,4 +1,4 @@
-import { getAutocompleteTrigger } from '../getAutocompleteTrigger';
+import { disablesKeyboardCorrections, getAutocompleteTrigger } from '../getAutocompleteTrigger';
 
 const triggerAt = (
 	text: string,
@@ -43,5 +43,29 @@ describe('getAutocompleteTrigger', () => {
 		expect(triggerAt('hello tro')).toBeNull();
 		expect(triggerAt('hey :tro ')).toBeNull();
 		expect(triggerAt('hey :tro\n')).toBeNull();
+	});
+});
+
+describe('disablesKeyboardCorrections', () => {
+	const disablesAt = (text: string, cursor = text.length) =>
+		disablesKeyboardCorrections(text, { start: cursor, end: cursor }, { roomType: 'c', sharing: false });
+
+	test('disables corrections while typing a word that opens an autocomplete', () => {
+		expect(disablesAt('hey :tro')).toBe(true);
+		expect(disablesAt('/gi')).toBe(true);
+	});
+
+	test('keeps corrections for slash command arguments', () => {
+		expect(disablesAt('/me went home')).toBe(false);
+		expect(disablesAt('/giphy cats')).toBe(false);
+	});
+
+	test('disables corrections for a mention inside slash command arguments', () => {
+		expect(disablesAt('/invite @ali')).toBe(true);
+	});
+
+	test('keeps corrections for ordinary words', () => {
+		expect(disablesAt('hey tro')).toBe(false);
+		expect(disablesAt('hey !importnat')).toBe(false);
 	});
 });

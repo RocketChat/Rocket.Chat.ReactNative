@@ -16,7 +16,7 @@ import {
 import { useAutocompleteParams, useFocused, useMessageComposerApi } from '../context';
 import { fetchIsAllOrHere } from '../helpers/fetchIsAllOrHere';
 import { getMentionRegexp } from '../helpers/getMentionRegexp';
-import { getAutocompleteTrigger } from '../helpers/getAutocompleteTrigger';
+import { disablesKeyboardCorrections, getAutocompleteTrigger } from '../helpers/getAutocompleteTrigger';
 import { useAutoSaveDraft } from '../hooks/useAutoSaveDraft';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
@@ -83,7 +83,7 @@ export const ComposerInput = memo(
 
 		const syncKeyboardCorrections = useCallback(
 			(text: string, selection: IInputSelection) => {
-				setTypingAutocompleteWord(getAutocompleteTrigger(text, selection, { roomType: t, sharing }) !== null);
+				setTypingAutocompleteWord(disablesKeyboardCorrections(text, selection, { roomType: t, sharing }));
 			},
 			[t, sharing]
 		);
