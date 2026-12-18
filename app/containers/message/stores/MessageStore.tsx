@@ -342,10 +342,10 @@ export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttac
 
 	return attachment => {
 		const translation = getAttachmentTranslation(attachment, translateLanguage);
-		if (translation) {
-			return { msg: translation };
-		}
-		return { msg: attachment.description, md: isE2EMessage ? undefined : attachment.descriptionMd };
+		return {
+			msg: translation ?? attachment.description,
+			md: isE2EMessage || translation ? undefined : attachment.descriptionMd
+		};
 	};
 };
 
@@ -367,12 +367,7 @@ export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTran
 	);
 };
 
-interface IMarkdownData extends Pick<TAnyMessageModel, 'mentions' | 'channels'> {
-	msg: TAnyMessageModel['msg'];
-	md?: Root;
-}
-
-export const useMarkdownData = (): IMarkdownData => {
+export const useMarkdownData = (): Pick<TAnyMessageModel, 'msg' | 'md' | 'mentions' | 'channels'> => {
 	const { messageText, isTranslated } = useMessageText();
 	const isE2EMessage = useIsE2EMessage();
 	const { md, mentions, channels } = useMessageStore(
