@@ -38,6 +38,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import useIOSBackSwipeHandler from '../hooks/useIOSBackSwipeHandler';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { PasteMediaInput } from './PasteMediaInput';
 
 const defaultSelection: IInputSelection = { start: 0, end: 0 };
@@ -69,6 +70,7 @@ export const ComposerInput = memo(
 		const altTextSupported = useAltTextSupported();
 		const [isEmpty, setIsEmpty] = useState(true);
 		const [typingAutocompleteWord, setTypingAutocompleteWord] = useState(false);
+		const keyboardCorrectionsOff = isIOS ? typingAutocompleteWord : !!autocompleteType;
 		const placeholder = tmid
 			? I18n.t('Add_thread_reply')
 			: I18n.t('Message_roomname', { roomName: (t === 'd' ? '@' : '#') + roomTitle });
@@ -389,9 +391,9 @@ export const ComposerInput = memo(
 				underlineColorAndroid='transparent'
 				defaultValue=''
 				multiline
-				autoComplete={typingAutocompleteWord ? 'off' : undefined}
-				autoCorrect={typingAutocompleteWord ? false : undefined}
-				autoCapitalize={typingAutocompleteWord ? 'none' : undefined}
+				autoComplete={keyboardCorrectionsOff ? 'off' : undefined}
+				autoCorrect={keyboardCorrectionsOff ? false : undefined}
+				autoCapitalize={keyboardCorrectionsOff ? 'none' : undefined}
 				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
 				// eslint-disable-next-line no-nested-ternary
 				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}

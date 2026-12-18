@@ -50,6 +50,11 @@ jest.mock('../../hooks/usePasteMedia', () => ({ usePasteMedia: jest.fn(() => ({ 
 jest.mock('~/lib/methods/draftMessage', () => ({ loadDraftMessage: jest.fn(() => Promise.resolve(undefined)) }));
 jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn(() => Promise.resolve(null)) }));
 
+let mockIsIOS = true;
+jest.mock('~/lib/methods/helpers/deviceInfo', () =>
+	Object.defineProperty({ ...jest.requireActual('~/lib/methods/helpers/deviceInfo') }, 'isIOS', { get: () => mockIsIOS })
+);
+
 const mockLoadDraftMessage = loadDraftMessage as jest.Mock;
 const mockGetMessageById = getMessageById as jest.Mock;
 
@@ -120,6 +125,7 @@ describe('ComposerInput', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 		jest.clearAllMocks();
+		mockIsIOS = true;
 		mockLoadDraftMessage.mockResolvedValue(undefined);
 	});
 
@@ -263,6 +269,23 @@ describe('ComposerInput', () => {
 		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
 
 		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
+	it('keeps keyboard corrections on Android until the autocomplete list opens, so typing past a trigger never restarts the keyboard', () => {
+		mockIsIOS = false;
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro');
+		expect(input.props.autoCorrect).toBeUndefined();
+
+		act(() => jest.advanceTimersByTime(500));
+		expect(screen.getByTestId('autocomplete').props.children).toBe('::tro');
+		expect(input.props).toMatchObject({ autoCorrect: false, autoCapitalize: 'none', autoComplete: 'off' });
+
+		typeText(input, ':tro h');
+		expect(input.props.autoCorrect).toBe(false);
 	});
 
 	it('delays explicit native selection by exactly 50 ms while getText is already updated', () => {
