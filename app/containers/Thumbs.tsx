@@ -5,6 +5,7 @@ import { RectButton } from '~/containers/GestureButtons';
 import { BUTTON_HIT_SLOP } from './message/utils';
 import { CustomIcon } from './CustomIcon';
 import { useTheme } from '../theme';
+import { useLocalVideoThumbnail } from '~/lib/hooks/useLocalVideoThumbnail';
 import { type IShareAttachment } from '../definitions/IAttachment';
 import Touch from './Touch';
 
@@ -12,10 +13,12 @@ export const THUMBS_HEIGHT = 74;
 
 const THUMB_SIZE = 64;
 const COMPACT_THUMB_SIZE = 44;
+const ITEM_TOP_PADDING = 8;
+const COMPACT_BOTTOM_SPACING = 12;
 
 const compactStyles = StyleSheet.create({
 	list: {
-		height: COMPACT_THUMB_SIZE + 10
+		height: ITEM_TOP_PADDING + COMPACT_THUMB_SIZE + COMPACT_BOTTOM_SPACING
 	},
 	thumb: {
 		width: COMPACT_THUMB_SIZE,
@@ -65,7 +68,7 @@ const styles = StyleSheet.create({
 		justifyContent: 'center'
 	},
 	item: {
-		paddingTop: 8,
+		paddingTop: ITEM_TOP_PADDING,
 		marginRight: 16
 	},
 	thumb: {
@@ -82,18 +85,17 @@ const styles = StyleSheet.create({
 const ThumbContent = memo(({ path, mime, compact }: { path: string; mime?: string; compact?: boolean }) => {
 	const { colors } = useTheme();
 	const thumbStyle = [styles.thumb, compact && compactStyles.thumb];
+	const isVideo = !!mime?.startsWith('video/');
+	const videoThumbnail = useLocalVideoThumbnail(isVideo ? path : null);
+	const imageUri = mime?.startsWith('image/') ? path : videoThumbnail;
 
-	if (mime?.startsWith('image/')) {
-		return <Image source={{ uri: path }} style={[thumbStyle, { borderColor: colors.strokeLight }]} />;
+	if (imageUri) {
+		return <Image source={{ uri: imageUri }} style={[thumbStyle, { borderColor: colors.strokeLight }]} />;
 	}
 
 	return (
 		<View style={[thumbStyle, { borderColor: colors.strokeLight, backgroundColor: colors.surfaceNeutral }]}>
-			<CustomIcon
-				name={mime?.startsWith('video/') ? 'video' : 'attach'}
-				size={compact ? 20 : 28}
-				color={colors.badgeBackgroundLevel2}
-			/>
+			<CustomIcon name={isVideo ? 'video' : 'attach'} size={compact ? 20 : 28} color={colors.badgeBackgroundLevel2} />
 		</View>
 	);
 });
