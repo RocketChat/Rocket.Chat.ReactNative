@@ -15,6 +15,7 @@ import { createMessageActionStore, MessageActionProvider } from '../../../../app
 import { type IComposerInput } from '../../../../app/containers/MessageComposer/interfaces';
 import { getMentionRegexp } from '../../../../app/containers/MessageComposer/helpers/getMentionRegexp';
 import { getAutocompleteTrigger } from '../../../../app/containers/MessageComposer/helpers/getAutocompleteTrigger';
+import native2143Failures from './native2143Failures.json';
 
 jest.mock('react-native', () => {
 	const actual = jest.requireActual('react-native');
@@ -374,9 +375,7 @@ describe('picking a mention replaces the word at the cursor', () => {
 				}
 			}
 		}
-		const unknownFailures = failures.filter(failure => !/^"\s/.test(failure));
 		console.log(`NATIVE-2143 ${failures.length} of ${checked} picks keep the message wrong; first: ${failures[0] ?? 'none'}`);
-		expect(unknownFailures).toEqual([]);
-		expect(failures.length).toBeGreaterThan(0);
+		expect(failures).toEqual(native2143Failures);
 	});
 });
