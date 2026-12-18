@@ -143,6 +143,8 @@ export const MessageComposer = ({
 				quotedMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);
 			}
 
+			clearAttachments();
+			messageActionStore.getState().actions.setQuoteMessageIds([]);
 			try {
 				await sendAttachments({
 					attachments,
@@ -155,12 +157,7 @@ export const MessageComposer = ({
 				});
 			} catch (e) {
 				log(e);
-				composerInputComponentRef.current.setInput(textFromInput);
-				return;
 			}
-			clearAttachments();
-			messageActionStore.getState().actions.setQuoteMessageIds([]);
-			composerInputComponentRef.current?.setInput('');
 			return;
 		}
 
