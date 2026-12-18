@@ -1182,7 +1182,7 @@ describe('MessageStore', () => {
 			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: descriptionRoot });
 		});
 
-		it('gives the server tree for a later attachment too, as the web client does', () => {
+		it("uses a later attachment's tree too, as the web client does", () => {
 			const file = captionedFile();
 			const model = buildFakeModel({ attachments: [captionedFile(), file] });
 

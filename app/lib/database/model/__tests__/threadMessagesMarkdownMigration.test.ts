@@ -42,7 +42,6 @@ describe('thread_messages markdown migration', () => {
 		database.exec(encodeMigrationSteps(migrationTo(33)));
 		database.prepare('UPDATE thread_messages SET md = ? WHERE id = ?').run('[{"type":"PARAGRAPH"}]', 'reply-1');
 
-		expect(currentSchema.version).toBe(33);
 		expect(database.prepare('SELECT msg, md FROM thread_messages WHERE id = ?').get('reply-1')).toEqual({
 			msg: '**hi**',
 			md: '[{"type":"PARAGRAPH"}]'

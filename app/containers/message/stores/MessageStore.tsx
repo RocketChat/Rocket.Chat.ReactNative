@@ -16,7 +16,7 @@ import { type Root } from '@rocket.chat/message-parser';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
+import { getAttachmentTranslation, getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { useDebounce } from '~/lib/methods/helpers/debounce';
@@ -339,14 +339,14 @@ export interface IAttachmentDescription {
 
 export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttachmentDescription) => {
 	const translateLanguage = useTranslateLanguage();
-	const isEncrypted = useMessageField(item => item.t === E2E_MESSAGE_TYPE);
+	const isE2EMessage = useMessageField(item => item.t === E2E_MESSAGE_TYPE);
 
 	return attachment => {
-		const translation = translateLanguage ? attachment.translations?.[translateLanguage] : undefined;
+		const translation = getAttachmentTranslation(attachment, translateLanguage);
 		if (translation) {
 			return { msg: translation };
 		}
-		return { msg: attachment.description, md: isEncrypted ? undefined : attachment.descriptionMd };
+		return { msg: attachment.description, md: isE2EMessage ? undefined : attachment.descriptionMd };
 	};
 };
 
