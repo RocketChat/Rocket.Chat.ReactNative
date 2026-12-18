@@ -30,4 +30,4 @@ Everything else is a standard `package.json` script.
 
 ## Continuous Integration
 
-CI triggers and manual gates: see `.github/README.md`.
+CI triggers and manual gates: see `.github/CI.md`.

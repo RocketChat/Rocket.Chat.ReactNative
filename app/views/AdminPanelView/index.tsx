@@ -12,12 +12,13 @@ import SafeAreaView from '~/containers/SafeAreaView';
 import { type AdminPanelStackParamList } from '~/stacks/types';
 import { type IApplicationState } from '~/definitions/redux';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
-import { buildLoginScript } from './buildLoginScript';
+import { buildLoginScript, buildStoreCredentialsScript, getServerOrigin } from './buildLoginScript';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const AdminPanelView = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<AdminPanelStackParamList, 'AdminPanelView'>>();
 	const baseUrl = useSelector((state: IApplicationState) => state.server.server);
+	const userId = useSelector((state: IApplicationState) => getUserSelector(state).id);
 	const token = useSelector((state: IApplicationState) => getUserSelector(state).token);
 	const isMasterDetail = useMasterDetail();
 	const bottom = useScrollBottomInset();
@@ -33,7 +34,8 @@ const AdminPanelView = () => {
 		return null;
 	}
 
-	const str = buildLoginScript(token);
+	const origin = getServerOrigin(baseUrl);
+	const credentials = origin && userId && token ? { origin, userId, token } : undefined;
 
 	return (
 		<SafeAreaView testID='admin-panel-view'>
@@ -42,7 +44,8 @@ const AdminPanelView = () => {
 				// https://github.com/react-native-community/react-native-webview/issues/1311
 				onMessage={() => {}}
 				source={{ uri: `${baseUrl}/admin/info?layout=embedded` }}
-				injectedJavaScript={str}
+				injectedJavaScriptBeforeContentLoaded={credentials && buildStoreCredentialsScript(credentials)}
+				injectedJavaScript={credentials && buildLoginScript(credentials)}
 				containerStyle={{ paddingBottom: bottom }}
 			/>
 		</SafeAreaView>

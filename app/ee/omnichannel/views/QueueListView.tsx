@@ -13,7 +13,7 @@ import { goRoom } from '~/lib/methods/helpers/goRoom';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { getInquiryQueueSelector } from '../selectors/inquiry';
-import { type IOmnichannelRoom } from '~/definitions/IRoom';
+import { type TQueuedInquiry } from '../actions/inquiry';
 import { type IApplicationState } from '~/definitions/redux';
 import { MAX_SIDEBAR_WIDTH } from '~/lib/constants/tablet';
 import { type ChatsStackParamList } from '~/stacks/types';
@@ -34,11 +34,11 @@ type TNavigation = CompositeNavigationProp<
 
 const INITIAL_NUM_TO_RENDER = isTablet ? 20 : 12;
 
-const keyExtractor = (item: IOmnichannelRoom) => item.rid;
+const keyExtractor = (item: TQueuedInquiry) => item.rid;
 
 const QueueListView = memo(() => {
 	const navigation = useNavigation<TNavigation>();
-	const getScrollRef = useRef<FlatList<IOmnichannelRoom>>(null);
+	const getScrollRef = useRef<FlatList<TQueuedInquiry>>(null);
 	const { colors } = useTheme();
 	const { width, rowHeight, rowHeightCondensed } = useResponsiveLayout();
 
@@ -73,7 +73,7 @@ const QueueListView = memo(() => {
 		navigation.setOptions(options);
 	}, [isMasterDetail, navigation]);
 
-	const getItemLayout = (_data: ArrayLike<IOmnichannelRoom> | null | undefined, index: number) => {
+	const getItemLayout = (_data: ArrayLike<TQueuedInquiry> | null | undefined, index: number) => {
 		const height = displayMode === DisplayMode.Condensed ? rowHeightCondensed : rowHeight;
 		return {
 			length: height,
@@ -82,7 +82,7 @@ const QueueListView = memo(() => {
 		};
 	};
 
-	const onPressItem = (item = {} as IOmnichannelRoom) => {
+	const onPressItem = (item = {} as TQueuedInquiry) => {
 		logEvent(events.QL_GO_ROOM);
 		goRoom({
 			item: {
@@ -94,7 +94,7 @@ const QueueListView = memo(() => {
 		});
 	};
 
-	const renderItem: ListRenderItem<IOmnichannelRoom> = ({ item }) => {
+	const renderItem: ListRenderItem<TQueuedInquiry> = ({ item }) => {
 		const id = getUidDirectMessage(item);
 		return (
 			<RoomItem

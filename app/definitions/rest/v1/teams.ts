@@ -15,6 +15,12 @@ export type TeamsEndpoints = {
 	'teams.convertToChannel': {
 		POST: (params: { teamId: string; roomsToRemove?: string[] }) => {};
 	};
+	'teams.leave': {
+		POST: (params: { teamId: string; rooms?: string[] }) => {};
+	};
+	'teams.delete': {
+		POST: (params: { teamId: string; roomsToRemove?: string[] }) => {};
+	};
 	'teams.removeMember': {
 		POST: (params: { teamId: string; userId: string; rooms?: string[] }) => {};
 	};

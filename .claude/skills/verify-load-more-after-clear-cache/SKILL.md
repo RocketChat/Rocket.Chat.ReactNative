@@ -1,6 +1,6 @@
 ---
 name: verify-load-more-after-clear-cache
-description: Model-checks how a load-more history request (watchHistoryRequests in app/sagas/room.js, getMoreMessages, loadMessagesForRoom and loadNextMessages with a loaderItem) writes its page through updateMessages, over every order of the server answer, Clear cache resetting the database (clearCache), a room sync after the reset that may store a load-more row with the same id again, a stream message or missed-messages sync that destroys the row, and a second request for the same row; then checks that recorded runs of the real updateMessages follow the model. Use before merging a change to updateMessages, the history loaders, clearCache or the history saga, or when messages loaded through "Load older"/"Load newer" show up after Clear cache without their load-more row, "Load newer" joins old messages and the Room jumps to the newest message, or a load-more row is destroyed twice or never.
+description: Model-checks how a load-more history request (watchHistoryRequests in app/sagas/room.ts, getMoreMessages, loadMessagesForRoom and loadNextMessages with a loaderItem) writes its page through updateMessages, over every order of the server answer, Clear cache resetting the database (clearCache), a room sync after the reset that may store a load-more row with the same id again, a stream message or missed-messages sync that destroys the row, and a second request for the same row; then checks that recorded runs of the real updateMessages follow the model. Use before merging a change to updateMessages, the history loaders, clearCache or the history saga, or when messages loaded through "Load older"/"Load newer" show up after Clear cache without their load-more row, "Load newer" joins old messages and the Room jumps to the newest message, or a load-more row is destroyed twice or never.
 metadata:
   covers:
     - app/lib/methods/updateMessages.ts
@@ -8,7 +8,7 @@ metadata:
     - app/lib/methods/loadNextMessages.ts
     - app/lib/methods/getMoreMessages.ts
     - app/lib/methods/clearCache.ts
-    - app/sagas/room.js
+    - app/sagas/room.ts
   check: $SKILL_DIR/check.sh
 ---
 
@@ -71,7 +71,7 @@ Recorded runs (one `it` each in the harness; the trace files go to the `conforma
 
 Read every model result with `/statechart`, on a copy of `model/LoadMoreAfterClearCache.tla`, its `.cfg` and `model/LoadMoreAfterClearCache.view.ts` in `.scratch/` or a `mktemp -d`. For each broken rule it gives the shortest path as numbered steps in this model's words: "you tap the load-more row", "the server answers the history request", "you tap Clear cache", "Clear cache resets the database", "the room sync writes the newest messages", "a stream message or missed-messages sync arrives", "the history request writes". To see the code before the fix, replace `ELSE IF IsLoaderGone(r)` with `ELSE IF FALSE` in the copy.
 
-Then replay the path against the real code in `app/lib/methods/updateMessages.test.ts` (run with `pnpm test app/lib/methods/updateMessages.test.ts`), or add a run to the harness that takes the same steps. The write in the path is one `updateMessages` call. In the unit test, what the database holds when it runs is `setRecords('messages', …)`. `writes nothing when the loaderItem it was handed is no longer stored` is the last step of `LoaderGoneNeverWrites` (row not stored, nothing batched). `destroys the loaderItem it was handed` is the stored case of `StoredLoaderWrittenOnce`.
+Then replay the path against the real code in `app/lib/methods/__tests__/updateMessages.test.ts` (run with `pnpm test app/lib/methods/__tests__/updateMessages.test.ts`), or add a run to the harness that takes the same steps. The write in the path is one `updateMessages` call. In the unit test, what the database holds when it runs is `setRecords('messages', …)`. `writes nothing when the loaderItem it was handed is no longer stored` is the last step of `LoaderGoneNeverWrites` (row not stored, nothing batched). `destroys the loaderItem it was handed` is the stored case of `StoredLoaderWrittenOnce`.
 
 - If the path replays, the bug is in the code: fix the code, mirror the fix in the model, and rerun.
 - If a step cannot happen in the code (the model splits one `db.write`, or misses a guard), the model is wrong: fix it to match the code and rerun.
@@ -122,7 +122,7 @@ Then:
 | `app/lib/methods/loadMessagesForRoom.ts`: `load` (the write guarded by `!args.loaderItem`), `loadMessagesForRoom`                                       | `ServerAnswers`, `UpdateMessages`, `RoomResyncQueued`, `RoomResyncWrites`               | the `updateMessages` arguments of a page or resync |
 | `app/lib/methods/loadNextMessages.ts`: `loadNextMessages` (both `updateMessages` calls)                                                                 | `ServerAnswers` (`page`, `emptyNextChunk`), `UpdateMessages`                            | the `updateMessages` arguments of both answers     |
 | `app/lib/methods/getMoreMessages.ts`: `getMoreMessages`                                                                                                 | `HistoryRequested`                                                                      | `historyRequested`                                 |
-| `app/sagas/room.js`: `watchHistoryRequests`                                                                                                             | `HistoryRequested` (requires the row stored)                                            | `historyRequested`                                 |
+| `app/sagas/room.ts`: `watchHistoryRequests`                                                                                                             | `HistoryRequested` (requires the row stored)                                            | `historyRequested`                                 |
 | `app/lib/methods/clearCache.ts`: `clearCache`; `@nozbe/watermelondb` `Database.unsafeResetDatabase` (`_abortPendingWork`)                               | `ClearCacheStarts`, `UnsafeResetDatabase`, `queue`                                      | `clearCacheStarts`, the fake `unsafeResetDatabase` |
 
-Sync commit: `4dcb17973d`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `f88b337072`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
