@@ -8,8 +8,7 @@ import AttachedActions from './AttachedActions';
 import Reply from './Reply';
 import { type IAttachment } from '~/definitions/IAttachment';
 import { useShowAttachment } from '~/containers/message/stores/MessageRoomStore';
-import { useMessageField, useTranslateLanguage } from '~/containers/message/stores/MessageStore';
-import { getMessageFromAttachment } from '~/containers/message/utils';
+import { useAttachmentDescription, useMessageField } from '~/containers/message/stores/MessageStore';
 import { getAttachmentKey, isContentAttachment, isQuoteAttachment } from './utils';
 
 const styles = StyleSheet.create({
@@ -31,7 +30,7 @@ const NestedReply = ({ attachment }: { attachment: IAttachment }) => (
 );
 
 const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
-	const translateLanguage = useTranslateLanguage();
+	const describeAttachment = useAttachmentDescription();
 	const showAttachment = useShowAttachment();
 	const author = useMessageField(item => item.u);
 
@@ -43,7 +42,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 	}
 
 	const elements = files.map((file, index) => {
-		const msg = getMessageFromAttachment(file, translateLanguage);
+		const { text: msg, root: md } = describeAttachment(file);
 
 		if (isQuote) {
 			return <NestedReply key={getAttachmentKey(file, 'reply', index)} attachment={file} />;
@@ -57,6 +56,7 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 					showAttachment={showAttachment}
 					author={author}
 					msg={msg}
+					md={md}
 					imagePreview={file.image_preview}
 					imageType={file.image_type}
 				/>
@@ -64,11 +64,11 @@ const Attachments = ({ attachments, variant = 'content' }: IAttachments) => {
 		}
 
 		if (file.audio_url) {
-			return <Audio key={file.audio_url} file={file} author={author} msg={msg} />;
+			return <Audio key={file.audio_url} file={file} author={author} msg={msg} md={md} />;
 		}
 
 		if (file.video_url) {
-			return <Video key={file.video_url} file={file} showAttachment={showAttachment} author={author} msg={msg} />;
+			return <Video key={file.video_url} file={file} showAttachment={showAttachment} author={author} msg={msg} md={md} />;
 		}
 
 		if (file.actions && file.actions.length > 0) {

@@ -12,10 +12,11 @@ import {
 import { createStore, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { Keyboard } from 'react-native';
+import { type Root } from '@rocket.chat/message-parser';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
+import { getMessageFromAttachment, getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { useDebounce } from '~/lib/methods/helpers/debounce';
@@ -329,6 +330,22 @@ export const useTranslateLanguage = (): string | undefined => {
 	const roomTranslateLanguage = useRoomTranslateLanguage();
 	const user = useMessageUser();
 	return useMessageStore(s => autoTranslateLanguageFor(s.item, user?.username, roomTranslateLanguage));
+};
+
+interface IAttachmentDescription {
+	text?: string;
+	root?: Root;
+}
+
+export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttachmentDescription) => {
+	const translateLanguage = useTranslateLanguage();
+	const serverParsedAttachment = useMessageField(item => (item.t === E2E_MESSAGE_TYPE ? undefined : item.attachments?.[0]));
+
+	return attachment => {
+		const text = getMessageFromAttachment(attachment, translateLanguage);
+		const isServerParsed = attachment === serverParsedAttachment && text === attachment.description;
+		return { text, root: isServerParsed ? attachment.descriptionMd : undefined };
+	};
 };
 
 export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTranslated: boolean } => {

@@ -11,10 +11,9 @@ import sharedStyles from '~/views/Styles';
 import RCActivityIndicator from '~/containers/ActivityIndicator';
 import Markdown, { MarkdownPreview } from '~/containers/markdown';
 import { useBaseUrl, useMessageUser, useTimeFormat } from '~/containers/message/stores/MessageRoomStore';
-import { useIsEncrypted, useMessageId, useTranslateLanguage } from '~/containers/message/stores/MessageStore';
+import { useAttachmentDescription, useIsEncrypted, useMessageId } from '~/containers/message/stores/MessageStore';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import messageStyles from '~/containers/message/styles';
-import { getMessageFromAttachment } from '~/containers/message/utils';
 import dayjs from '~/lib/dayjs';
 
 const styles = StyleSheet.create({
@@ -165,13 +164,13 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 	const user = useMessageUser();
 	const id = useMessageId();
 	const isEncrypted = useIsEncrypted();
-	const translateLanguage = useTranslateLanguage();
+	const describeAttachment = useAttachmentDescription();
 
 	if (!attachment || isEncrypted) {
 		return null;
 	}
 
-	const msg = getMessageFromAttachment(attachment, translateLanguage);
+	const { text: msg, root: md } = describeAttachment(attachment);
 
 	const onPress = async () => {
 		let url = attachment.title_link || attachment.author_link;
@@ -225,7 +224,7 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 					<UrlImage image={attachment.thumb_url} />
 				</View>
 			</MessageActionTouchable>
-			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
+			{msg ? <Markdown msg={msg} md={md} username={user?.username} /> : null}
 		</View>
 	);
 };

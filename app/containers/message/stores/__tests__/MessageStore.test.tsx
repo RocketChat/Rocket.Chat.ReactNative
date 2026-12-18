@@ -37,6 +37,7 @@ import {
 	useRevealIgnored,
 	useThreadData,
 	useThreadPosition,
+	useAttachmentDescription,
 	useTranslateLanguage,
 	useUrls
 } from '../MessageStore';
@@ -1152,6 +1153,52 @@ describe('MessageStore', () => {
 			});
 			const { latest } = renderDerived(model, useMessageText, { config: translationConfig });
 			expect(latest()).toEqual({ messageText: model.msg, isTranslated: false });
+		});
+	});
+
+	describe('useAttachmentDescription', () => {
+		const descriptionRoot = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'caption' }] }];
+		const captionedFile = (): IAttachment =>
+			({ audio_url: '/audio.m4a', description: 'caption', descriptionMd: descriptionRoot }) as IAttachment;
+
+		const describeAttachment = (
+			item: TAnyMessageModel,
+			attachment: IAttachment,
+			config?: Partial<MessageRoomState>
+		): { text?: string; root?: unknown } => {
+			const { result } = renderMessageHook(useAttachmentDescription, item, { config });
+			return result.current(attachment);
+		};
+
+		it("gives the server tree for the message's first attachment", () => {
+			const file = captionedFile();
+			const model = buildFakeModel({ attachments: [file] });
+
+			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: descriptionRoot });
+		});
+
+		it('gives no tree for a later attachment, which the server does not parse', () => {
+			const file = captionedFile();
+			const model = buildFakeModel({ attachments: [captionedFile(), file] });
+
+			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: undefined });
+		});
+
+		it('gives no tree for an encrypted message', () => {
+			const file = captionedFile();
+			const model = buildFakeModel({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE, attachments: [file] });
+
+			expect(describeAttachment(model, file)).toEqual({ text: 'caption', root: undefined });
+		});
+
+		it('gives the translation and no tree when the caption is translated', () => {
+			const file = { ...captionedFile(), translations: { 'pt-BR': 'legenda' } } as IAttachment;
+			const model = buildFakeModel({ autoTranslate: true, u: { _id: 'u2', username: 'bob' }, attachments: [file] });
+
+			expect(describeAttachment(model, file, { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' })).toEqual({
+				text: 'legenda',
+				root: undefined
+			});
 		});
 	});
 
