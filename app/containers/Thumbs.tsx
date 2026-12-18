@@ -11,6 +11,30 @@ import Touch from './Touch';
 export const THUMBS_HEIGHT = 74;
 
 const THUMB_SIZE = 64;
+const COMPACT_THUMB_SIZE = 44;
+
+const compactStyles = StyleSheet.create({
+	list: {
+		height: COMPACT_THUMB_SIZE + 10
+	},
+	thumb: {
+		width: COMPACT_THUMB_SIZE,
+		height: COMPACT_THUMB_SIZE
+	},
+	item: {
+		marginRight: 12
+	},
+	removeButton: {
+		width: 22,
+		height: 22,
+		borderRadius: 11
+	},
+	removeView: {
+		width: 22,
+		height: 22,
+		borderRadius: 11
+	}
+});
 
 const styles = StyleSheet.create({
 	list: {
@@ -55,16 +79,21 @@ const styles = StyleSheet.create({
 	}
 });
 
-const ThumbContent = memo(({ path, mime }: { path: string; mime?: string }) => {
+const ThumbContent = memo(({ path, mime, compact }: { path: string; mime?: string; compact?: boolean }) => {
 	const { colors } = useTheme();
+	const thumbStyle = [styles.thumb, compact && compactStyles.thumb];
 
 	if (mime?.startsWith('image/')) {
-		return <Image source={{ uri: path }} style={[styles.thumb, { borderColor: colors.strokeLight }]} />;
+		return <Image source={{ uri: path }} style={[thumbStyle, { borderColor: colors.strokeLight }]} />;
 	}
 
 	return (
-		<View style={[styles.thumb, { borderColor: colors.strokeLight, backgroundColor: colors.surfaceNeutral }]}>
-			<CustomIcon name={mime?.startsWith('video/') ? 'video' : 'attach'} size={28} color={colors.badgeBackgroundLevel2} />
+		<View style={[thumbStyle, { borderColor: colors.strokeLight, backgroundColor: colors.surfaceNeutral }]}>
+			<CustomIcon
+				name={mime?.startsWith('video/') ? 'video' : 'attach'}
+				size={compact ? 20 : 28}
+				color={colors.badgeBackgroundLevel2}
+			/>
 		</View>
 	);
 });
@@ -79,6 +108,7 @@ interface IThumb {
 	removeAccessibilityLabel?: string;
 	removeAccessibilityHint?: string;
 	removeTestID?: string;
+	compact?: boolean;
 }
 
 interface IThumbs {
@@ -94,6 +124,7 @@ interface IThumbs {
 	getRemoveAccessibilityLabel?: (item: IShareAttachment, index: number) => string | undefined;
 	getRemoveAccessibilityHint?: (item: IShareAttachment, index: number) => string | undefined;
 	getRemoveTestID?: (item: IShareAttachment, index: number) => string | undefined;
+	compact?: boolean;
 }
 
 const Thumb = ({
@@ -105,12 +136,13 @@ const Thumb = ({
 	testID,
 	removeAccessibilityLabel,
 	removeAccessibilityHint,
-	removeTestID
+	removeTestID,
+	compact
 }: IThumb) => {
 	const { colors } = useTheme();
 	return (
 		<Touch
-			style={styles.item}
+			style={[styles.item, compact && compactStyles.item]}
 			onPress={() => onPress(item)}
 			activeOpacity={0.7}
 			accessible
@@ -119,18 +151,22 @@ const Thumb = ({
 			accessibilityHint={accessibilityHint}
 			testID={testID}>
 			<>
-				<ThumbContent path={item.path} mime={item.mime} />
+				<ThumbContent path={item.path} mime={item.mime} compact={compact} />
 				<RectButton
 					hitSlop={BUTTON_HIT_SLOP}
-					style={[styles.removeButton, { backgroundColor: colors.fontDefault, borderColor: colors.surfaceHover }]}
+					style={[
+						styles.removeButton,
+						compact && compactStyles.removeButton,
+						{ backgroundColor: colors.fontDefault, borderColor: colors.surfaceHover }
+					]}
 					activeOpacity={1}
 					rippleColor={colors.surfaceNeutral}
 					onPress={() => onRemove(item)}
 					accessibilityLabel={removeAccessibilityLabel}
 					accessibilityHint={removeAccessibilityHint}
 					testID={removeTestID}>
-					<View style={[styles.removeView, { borderColor: colors.surfaceHover }]}>
-						<CustomIcon name='close' color={colors.surfaceRoom} size={14} />
+					<View style={[styles.removeView, compact && compactStyles.removeView, { borderColor: colors.surfaceHover }]}>
+						<CustomIcon name='close' color={colors.surfaceRoom} size={compact ? 12 : 14} />
 					</View>
 				</RectButton>
 				{!item?.canUpload ? (
@@ -153,7 +189,8 @@ const Thumbs = ({
 	getTestID,
 	getRemoveAccessibilityLabel,
 	getRemoveAccessibilityHint,
-	getRemoveTestID
+	getRemoveTestID,
+	compact
 }: IThumbs) => {
 	if (!attachments?.length) {
 		return null;
@@ -174,10 +211,11 @@ const Thumbs = ({
 					removeAccessibilityLabel={getRemoveAccessibilityLabel?.(item, index)}
 					removeAccessibilityHint={getRemoveAccessibilityHint?.(item, index)}
 					removeTestID={getRemoveTestID?.(item, index)}
+					compact={compact}
 				/>
 			)}
 			showsHorizontalScrollIndicator={false}
-			style={[styles.list, style]}
+			style={[styles.list, compact && compactStyles.list, style]}
 			contentContainerStyle={contentContainerStyle}
 			testID={testID}
 		/>

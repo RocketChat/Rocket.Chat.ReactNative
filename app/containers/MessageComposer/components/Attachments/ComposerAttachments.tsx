@@ -5,6 +5,7 @@ import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import Thumbs from '~/containers/Thumbs';
 import I18n from '~/i18n';
 import { type IShareAttachment } from '~/definitions/IAttachment';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { AttachmentActionSheet } from './AttachmentActionSheet';
 
 const styles = StyleSheet.create({
@@ -49,6 +50,7 @@ export const ComposerAttachments = () => {
 			getTestID={getTestID}
 			getRemoveAccessibilityLabel={getRemoveAccessibilityLabel}
 			getRemoveTestID={getRemoveTestID}
+			compact={hasLiquidGlass}
 		/>
 	);
 };
