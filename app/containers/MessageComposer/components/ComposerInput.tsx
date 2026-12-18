@@ -16,6 +16,7 @@ import {
 import { useAutocompleteParams, useFocused, useMessageComposerApi } from '../context';
 import { fetchIsAllOrHere } from '../helpers/fetchIsAllOrHere';
 import { getMentionRegexp } from '../helpers/getMentionRegexp';
+import { disablesKeyboardCorrections, getAutocompleteTrigger } from '../helpers/getAutocompleteTrigger';
 import { useAutoSaveDraft } from '../hooks/useAutoSaveDraft';
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
@@ -37,6 +38,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import useIOSBackSwipeHandler from '../hooks/useIOSBackSwipeHandler';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { PasteMediaInput } from './PasteMediaInput';
 
 const defaultSelection: IInputSelection = { start: 0, end: 0 };
@@ -60,12 +62,15 @@ export const ComposerInput = memo(
 		const { setFocused, setMicOrSend, setAutocompleteParams } = useMessageComposerApi();
 		const autocompleteType = useAutocompleteParams()?.type;
 		const textRef = useRef('');
+		const rawTextRef = useRef('');
 		const firstRender = useRef(true);
 		const selectionRef = useRef<IInputSelection>(defaultSelection);
 		const dispatch = useDispatch();
 		const isMasterDetail = useMasterDetail();
 		const altTextSupported = useAltTextSupported();
 		const [isEmpty, setIsEmpty] = useState(true);
+		const [typingAutocompleteWord, setTypingAutocompleteWord] = useState(false);
+		const keyboardCorrectionsOff = isIOS ? typingAutocompleteWord : !!autocompleteType;
 		const placeholder = tmid
 			? I18n.t('Add_thread_reply')
 			: I18n.t('Message_roomname', { roomName: (t === 'd' ? '@' : '#') + roomTitle });
@@ -78,14 +83,23 @@ export const ComposerInput = memo(
 		// workaround to handle issues with iOS back swipe navigation
 		const { iOSBackSwipe } = useIOSBackSwipeHandler();
 
+		const syncKeyboardCorrections = useCallback(
+			(text: string, selection: IInputSelection) => {
+				setTypingAutocompleteWord(disablesKeyboardCorrections(text, selection, { roomType: t, sharing }));
+			},
+			[t, sharing]
+		);
+
 		const syncTextState = useCallback(
-			(text: string) => {
+			(text: string, selection: IInputSelection = { start: text.length, end: text.length }) => {
 				const message = text.trim();
 				textRef.current = message;
 				setMicOrSend(message.length === 0 ? 'mic' : 'send');
 				setIsEmpty(text.length === 0);
+				rawTextRef.current = text;
+				syncKeyboardCorrections(text, selection);
 			},
-			[setMicOrSend]
+			[setMicOrSend, syncKeyboardCorrections]
 		);
 
 		const setInput: TSetInput = useCallback(
@@ -108,7 +122,7 @@ export const ComposerInput = memo(
 						selectionRef.current = selection;
 					}, 50);
 				}
-				syncTextState(text);
+				syncTextState(text, selection);
 			},
 			[saveDraft, inputRef, syncTextState]
 		);
@@ -137,35 +151,12 @@ export const ComposerInput = memo(
 				stopAutocomplete();
 				return;
 			}
-			const { start, end } = selectionRef.current;
-			const cursor = Math.max(start, end);
-			const whiteSpaceOrBreakLineRegex = /[\s\n]+/;
-			const txt =
-				cursor < text.length ? text.substr(0, cursor).split(whiteSpaceOrBreakLineRegex) : text.split(whiteSpaceOrBreakLineRegex);
-			const lastWord = txt[txt.length - 1];
-			const autocompleteText = lastWord.substring(1);
-
-			if (!lastWord) {
+			const trigger = getAutocompleteTrigger(text, selectionRef.current, { roomType: t, sharing });
+			if (!trigger) {
 				stopAutocomplete();
 				return;
 			}
-			if (lastWord.match(/^#/)) {
-				setAutocompleteParams({ text: autocompleteText, type: '#' });
-				return;
-			}
-			if (lastWord.match(/^@/)) {
-				setAutocompleteParams({ text: autocompleteText, type: '@' });
-				return;
-			}
-			if (lastWord.match(/^:/)) {
-				setAutocompleteParams({ text: autocompleteText, type: ':' });
-				return;
-			}
-			if (lastWord.match(/^!/) && t === 'l') {
-				setAutocompleteParams({ text: autocompleteText, type: '!' });
-				return;
-			}
-			if (!sharing && text.match(/^\//)) {
+			if (trigger.type === '/') {
 				const commandParameter = text.match(/^\/([a-z0-9._-]+) (.+)/im);
 				if (commandParameter) {
 					const db = database.active;
@@ -181,11 +172,8 @@ export const ComposerInput = memo(
 						// do nothing
 					}
 				}
-				setAutocompleteParams({ text: autocompleteText, type: '/' });
-				return;
 			}
-
-			stopAutocomplete();
+			setAutocompleteParams(trigger);
 		}, textInputDebounceTime);
 
 		const onChangeText: TextInputProps['onChangeText'] = text => {
@@ -193,11 +181,12 @@ export const ComposerInput = memo(
 			if (!text) {
 				inputRef.current?.setNativeProps?.({ text: '' });
 			}
-			syncTextState(text);
+			syncTextState(text, selectionRef.current);
 		};
 
 		const onSelectionChange: TextInputProps['onSelectionChange'] = e => {
 			selectionRef.current = e.nativeEvent.selection;
+			syncKeyboardCorrections(rawTextRef.current, e.nativeEvent.selection);
 		};
 
 		const onFocus: TextInputProps['onFocus'] = () => {
@@ -402,7 +391,9 @@ export const ComposerInput = memo(
 				underlineColorAndroid='transparent'
 				defaultValue=''
 				multiline
-				{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
+				autoComplete={keyboardCorrectionsOff ? 'off' : undefined}
+				autoCorrect={keyboardCorrectionsOff ? false : undefined}
+				autoCapitalize={keyboardCorrectionsOff ? 'none' : undefined}
 				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
 				// eslint-disable-next-line no-nested-ternary
 				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
