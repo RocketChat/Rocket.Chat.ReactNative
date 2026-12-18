@@ -11,7 +11,7 @@ Refer to [React Native environment setup](https://reactnative.dev/docs/set-up-yo
 
 ### How to run
 
-Node version: 26.14.0, pinned in `package.json#volta`. Node 22.22.3+ and 24.8.0+ also work; Node 26.3.x does not.
+Node version: 26.14.0, pinned in `package.json#volta`. Node 22.22.3+, 24.8.0+ and 26.4.0+ also work (`package.json#engines`).
 
 This project uses pnpm (pinned via `package.json#packageManager`). On a fresh machine, install and enable corepack once so the right pnpm version is picked up (Node 25 and later no longer bundle it):
 
