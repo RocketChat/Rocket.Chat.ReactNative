@@ -42,14 +42,14 @@ jest.mock('../components/JoinCode', () => {
 // The List mock is the screen's probe: it reads this RoomView's `lastSeen` and sends through this
 // RoomView's composer, so a per-screen value can be asserted per screen.
 jest.mock('../List', () => {
-	const { createElement } = require('react');
+	const { createElement, useContext } = require('react');
 	const { Pressable, View } = require('react-native');
-	const { useRoomScreen } = require('../stores/RoomScreenContext');
+	const { LastSeenContext } = require('../stores/RoomScreenContext');
 	const { useComposerTmid, useOnSendMessage } = require('~/containers/MessageComposer/ComposerStore');
 	return {
 		__esModule: true,
 		default: () => {
-			const { lastSeen } = useRoomScreen();
+			const lastSeen = useContext(LastSeenContext);
 			const lastMessageFromAgent = require('../stores/RoomStoreContext').useRoomStore(
 				(s: { room: { lastMessage?: { u?: unknown; token?: string } } }) =>
 					!!(s.room.lastMessage && !s.room.lastMessage.token && s.room.lastMessage.u)
@@ -137,6 +137,7 @@ jest.mock('~/lib/database', () => ({
 	default: {
 		active: {
 			get: () => ({
+				_cache: { get: (rid: string) => (mockCachedRecord?.record.rid === rid ? mockCachedRecord.record : undefined) },
 				find: () => {
 					const row = mockSubscriptionRows.current[0] as Record<string, unknown> | undefined;
 					if (!row) {

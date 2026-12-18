@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { ComposerInput } from '../ComposerInput';
-import { MessageComposerProvider, useAutocompleteParams } from '../../context';
+import { MessageComposerProvider, useAutocompleteParams, useFocused } from '../../context';
 import { ComposerProvider } from '../../ComposerStore';
 import { createMessageActionStore, MessageActionProvider } from '~/containers/message/stores/MessageActionStore';
 import { type IComposerInput } from '../../interfaces';
@@ -53,6 +53,8 @@ jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn(()
 const mockLoadDraftMessage = loadDraftMessage as jest.Mock;
 const mockGetMessageById = getMessageById as jest.Mock;
 
+const FocusProbe = () => (useFocused() ? <Text>Focused</Text> : null);
+
 const AutocompleteProbe = () => {
 	const params = useAutocompleteParams();
 	return <Text testID='autocomplete'>{`${params.type}:${params.text}`}</Text>;
@@ -86,6 +88,7 @@ const renderInput = ({
 					<>
 						<ComposerInput ref={composerRef} inputRef={inputRef} />
 						<AutocompleteProbe />
+						<FocusProbe />
 					</>
 				</MessageComposerProvider>
 			</ComposerProvider>
@@ -105,6 +108,22 @@ describe('ComposerInput', () => {
 
 	afterEach(() => {
 		jest.useRealTimers();
+	});
+
+	it('waits for native focus before expanding the composer on each touch', () => {
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'touchStart');
+		expect(screen.queryByText('Focused')).toBeNull();
+		fireEvent(input, 'focus');
+		expect(screen.getByText('Focused')).toBeOnTheScreen();
+
+		fireEvent(input, 'blur');
+		fireEvent(input, 'touchStart');
+		expect(screen.queryByText('Focused')).toBeNull();
+		fireEvent(input, 'focus');
+		expect(screen.getByText('Focused')).toBeOnTheScreen();
 	});
 
 	it('updates getText synchronously and trims typed text without writing it back to the native input', () => {

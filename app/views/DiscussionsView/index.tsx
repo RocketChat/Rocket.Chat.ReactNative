@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import { type SearchBarCommands } from 'react-native-screens';
 
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
@@ -11,11 +11,12 @@ import { type TThreadModel } from '~/definitions/IThread';
 import { type ChatsStackParamList } from '~/stacks/types';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import I18n from '~/i18n';
-import { nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
 import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
 import log from '~/lib/methods/helpers/log';
-import { hasNativeHeaderBar, isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { useDebounce } from '~/lib/methods/helpers/debounce';
 import SafeAreaView from '~/containers/SafeAreaView';
 import * as List from '~/containers/List';
@@ -38,7 +39,7 @@ const styles = StyleSheet.create({
 const DiscussionsView = () => {
 	const navigation = useNavigation<NativeStackNavigationProp<ChatsStackParamList, 'DiscussionsView'>>();
 	const route = useRoute<RouteProp<ChatsStackParamList, 'DiscussionsView'>>();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 
 	const rid = route.params?.rid;
 	const t = route.params?.t;
@@ -118,7 +119,6 @@ const DiscussionsView = () => {
 			testIDPrefix: 'discussion-messages-view',
 			options: {
 				headerTitle: I18n.t('Discussions'),
-				...translucentHeader,
 				...(isMasterDetail ? headerLeftCloseModal(navigation) : { headerLeft: undefined })
 			}
 		});
@@ -166,8 +166,8 @@ const DiscussionsView = () => {
 				data={isSearching ? search : discussions}
 				renderItem={renderItem}
 				keyExtractor={(item: any) => item._id}
-				style={{ backgroundColor: colors.surfaceRoom }}
-				contentContainerStyle={[styles.contentContainer, { paddingBottom: hasNativeHeaderBar ? 0 : bottom }]}
+				style={{ backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }}
+				contentContainerStyle={[styles.contentContainer, { paddingBottom: bottom }]}
 				onEndReachedThreshold={0.5}
 				removeClippedSubviews={isIOS}
 				contentInsetAdjustmentBehavior={nativeHeaderContentInset}

@@ -13,7 +13,7 @@ import { RoomMessageProvider } from './RoomMessageProvider';
 export const RoomMessageList = ({
 	tmid,
 	listContainerRef,
-	flatListRef,
+	listRef,
 	onLongPress,
 	onThreadPress,
 	onReactionPress,
@@ -60,7 +60,7 @@ export const RoomMessageList = ({
 				autoTranslateLanguage={autoTranslateLanguage}>
 				<List
 					ref={listContainerRef}
-					flatListRef={flatListRef}
+					listRef={listRef}
 					rid={rid}
 					t={t}
 					tmid={tmid}

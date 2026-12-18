@@ -1,4 +1,5 @@
 import { type TApplicationActions } from '../definitions/redux';
+import { type TGoRoomItem } from '../lib/methods/helpers/goRoom';
 import { CREATE_CHANNEL } from '../actions/actionsTypes';
 
 interface ICreateChannelResult {
@@ -10,11 +11,14 @@ interface ICreateChannelResult {
 	encrypted: boolean;
 	broadcast: boolean;
 	isTeam: boolean;
+	group?: never;
 	category?: string;
 }
 
 interface ICreateChannelResultOnlyGroup {
-	group: boolean;
+	group: true;
+	isTeam?: never;
+	encrypted?: never;
 	category?: string;
 }
 
@@ -23,8 +27,8 @@ export type TCreateChannelResult = ICreateChannelResult | ICreateChannelResultOn
 export interface ICreateChannel {
 	isFetching: boolean;
 	failure: boolean;
-	result: TCreateChannelResult | {};
-	error: any;
+	result: TGoRoomItem | {};
+	error: unknown;
 }
 
 export const initialState: ICreateChannel = {

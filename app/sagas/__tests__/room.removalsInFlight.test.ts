@@ -41,8 +41,8 @@ import {
 } from '~/lib/services/restApi';
 import roomRootSaga from '../room';
 
-const room = { rid: 'room-a', t: 'c' } as Parameters<typeof leaveRoom>[1];
-const otherRoom = { rid: 'room-b', t: 'c' } as Parameters<typeof deleteRoom>[1];
+const room = { rid: 'room-a', t: 'c' };
+const otherRoom = { rid: 'room-b', t: 'c' };
 const transferData = { roomId: 'room-a', departmentId: 'department-1' };
 
 function setupStoreWithRoomSaga() {

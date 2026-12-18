@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import styles from '~/containers/message/styles';
-import MessageAvatar from '../MessageAvatar';
+import MessageAvatar, { AvatarContainer } from '../MessageAvatar';
 import MessageAccessibleIndex from '../MessageAccessibleIndex';
 import RightIcons from '../RightIcons';
 import { Layout } from '../Layout';
@@ -15,7 +15,7 @@ const FullMessage = ({ isPreview }: { isPreview?: boolean }) => {
 		<View testID={`message-${id}`} style={styles.container}>
 			<MessageAccessibleIndex>
 				<View style={styles.flex}>
-					<MessageAvatar />
+					{isHeader ? <MessageAvatar /> : <AvatarContainer />}
 					<View style={styles.messageContent}>
 						<Layout isPreview={isPreview} isHeader={isHeader} />
 					</View>

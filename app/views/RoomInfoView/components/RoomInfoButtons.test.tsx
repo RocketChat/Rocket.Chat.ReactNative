@@ -4,8 +4,6 @@ import { type ReactNode } from 'react';
 
 import { RoomInfoButtons } from './RoomInfoButtons';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './RoomInfoButtons.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import type { ISubscription } from '~/definitions/ISubscription';
 import { SubscriptionType } from '~/definitions/ISubscription';
 
@@ -180,5 +178,3 @@ describe('RoomInfoButtons', () => {
 		expect(queryByTestId('room-info-view-phone')).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

@@ -1,8 +1,9 @@
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type ReactElement, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Keyboard, ScrollView, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useDispatch } from 'react-redux';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm, useWatch } from 'react-hook-form';
@@ -13,7 +14,6 @@ import { setUser } from '~/actions/login';
 import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import { AvatarWithEdit } from '~/containers/Avatar';
 import Button from '~/containers/Button';
-import KeyboardView from '~/containers/KeyboardView';
 import SafeAreaView from '~/containers/SafeAreaView';
 import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
 import { type TextInputInstance } from '~/containers/TextInput/TextInput';
@@ -44,6 +44,7 @@ import handleSaveUserProfileError from '~/lib/methods/helpers/handleSaveUserProf
 import logoutOtherLocations from './methods/logoutOtherLocations';
 import buildProfileParams from './methods/buildProfileParams';
 import ConfirmEmailChangeActionSheetContent from './components/ConfirmEmailChangeActionSheetContent';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 // https://github.com/RocketChat/Rocket.Chat/blob/174c28d40b3d5a52023ee2dca2e81dd77ff33fa5/apps/meteor/app/lib/server/functions/saveUser.js#L24-L25
 const MAX_BIO_LENGTH = 260;
@@ -63,7 +64,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const dispatch = useDispatch();
 	const {
 		Accounts_AllowDeleteOwnAccount,
@@ -293,149 +294,149 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	);
 
 	return (
-		<KeyboardView>
-			<SafeAreaView testID='profile-view'>
-				<ScrollView
-					contentContainerStyle={[
-						sharedStyles.containerScrollView,
-						{ backgroundColor: colors.surfaceTint, paddingTop: 32, paddingBottom: bottom }
-					]}
-					testID='profile-view-list'
-					{...scrollPersistTaps}>
-					<View style={styles.avatarContainer} testID='profile-view-avatar'>
-						<AvatarWithEdit
-							editAccessibilityLabel={I18n.t('Edit_Avatar')}
-							text={user.username}
-							handleEdit={Accounts_AllowUserAvatarChange ? handleEditAvatar : undefined}
-						/>
-					</View>
-					<View style={styles.inputs}>
-						<ControlledFormTextInput
-							required
-							name='name'
-							control={control}
-							editable={Accounts_AllowRealNameChange}
-							inputStyle={[!Accounts_AllowRealNameChange && styles.disabled]}
-							label={I18n.t('Name')}
-							placeholder={I18n.t('Name')}
-							autoComplete='name'
-							importantForAutofill={'yes'}
-							textContentType='name'
-							onSubmitEditing={() => {
-								setFocus('username');
-							}}
-							containerStyle={styles.inputContainer}
-							testID='profile-view-name'
-							error={errors.name?.message}
-						/>
-						<ControlledFormTextInput
-							required
-							name='username'
-							control={control}
-							editable={Accounts_AllowUsernameChange}
-							inputStyle={[!Accounts_AllowUsernameChange && styles.disabled]}
-							label={I18n.t('Username')}
-							placeholder={I18n.t('Username')}
-							autoComplete='username'
-							textContentType='username'
-							importantForAutofill={'yes'}
-							onSubmitEditing={() => {
-								setFocus('email');
-							}}
-							containerStyle={styles.inputContainer}
-							testID='profile-view-username'
-							error={errors.username?.message}
-						/>
-						<ControlledFormTextInput
-							required
-							name='email'
-							control={control}
-							editable={Accounts_AllowEmailChange}
-							inputStyle={[!Accounts_AllowEmailChange && styles.disabled]}
-							label={I18n.t('Email')}
-							placeholder={I18n.t('Email')}
-							onSubmitEditing={() => {
-								setFocus('nickname');
-							}}
-							containerStyle={styles.inputContainer}
-							testID='profile-view-email'
-							autoComplete='email'
-							textContentType='emailAddress'
-							importantForAutofill={'yes'}
-							error={errors.email?.message}
-						/>
-						{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.5.0') ? (
-							<ControlledFormTextInput
-								name='nickname'
-								control={control}
-								label={I18n.t('Nickname')}
-								onSubmitEditing={() => {
-									setFocus('bio');
-								}}
-								testID='profile-view-nickname'
-								maxLength={MAX_NICKNAME_LENGTH}
-								containerStyle={styles.inputContainer}
-							/>
-						) : null}
-						{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.1.0') ? (
-							<ControlledFormTextInput
-								name='bio'
-								control={control}
-								label={I18n.t('Bio')}
-								inputStyle={styles.inputBio}
-								multiline
-								maxLength={MAX_BIO_LENGTH}
-								onSubmitEditing={focusOnCustomFields}
-								testID='profile-view-bio'
-								containerStyle={styles.inputContainer}
-							/>
-						) : null}
-
-						<CustomFields
-							customFieldsRef={customFieldsRef}
-							Accounts_CustomFields={Accounts_CustomFields}
-							customFields={customFields}
-							onCustomFieldChange={value => setCustomFields(value)}
-						/>
-					</View>
-
-					<Button
-						title={I18n.t('Save_Changes')}
-						type='primary'
-						onPress={() => handleSubmit(submit)()}
-						disabled={!enableSaveChangesButton() && !isCustomFieldsDirty()}
-						testID='profile-view-submit'
-						loading={inputValues.saving}
-						style={{ marginBottom: 0 }}
+		<SafeAreaView testID='profile-view'>
+			<KeyboardAwareScrollView
+				bottomOffset={20}
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				contentContainerStyle={[
+					sharedStyles.containerScrollView,
+					{ backgroundColor: colors.surfaceTint, paddingTop: 32, paddingBottom: bottom }
+				]}
+				testID='profile-view-list'
+				{...scrollPersistTaps}>
+				<View style={styles.avatarContainer} testID='profile-view-avatar'>
+					<AvatarWithEdit
+						editAccessibilityLabel={I18n.t('Edit_Avatar')}
+						text={user.username}
+						handleEdit={Accounts_AllowUserAvatarChange ? handleEditAvatar : undefined}
 					/>
-
-					<ListSeparator style={{ marginVertical: 12 }} />
-					{Accounts_AllowPasswordChange ? (
-						<Button
-							title={I18n.t('Change_my_password')}
-							type='secondary'
-							onPress={navigateToChangePasswordView}
-							testID='profile-view-change-my-password-button'
+				</View>
+				<View style={styles.inputs}>
+					<ControlledFormTextInput
+						required
+						name='name'
+						control={control}
+						editable={Accounts_AllowRealNameChange}
+						inputStyle={[!Accounts_AllowRealNameChange && styles.disabled]}
+						label={I18n.t('Name')}
+						placeholder={I18n.t('Name')}
+						autoComplete='name'
+						importantForAutofill={'yes'}
+						textContentType='name'
+						onSubmitEditing={() => {
+							setFocus('username');
+						}}
+						containerStyle={styles.inputContainer}
+						testID='profile-view-name'
+						error={errors.name?.message}
+					/>
+					<ControlledFormTextInput
+						required
+						name='username'
+						control={control}
+						editable={Accounts_AllowUsernameChange}
+						inputStyle={[!Accounts_AllowUsernameChange && styles.disabled]}
+						label={I18n.t('Username')}
+						placeholder={I18n.t('Username')}
+						autoComplete='username'
+						textContentType='username'
+						importantForAutofill={'yes'}
+						onSubmitEditing={() => {
+							setFocus('email');
+						}}
+						containerStyle={styles.inputContainer}
+						testID='profile-view-username'
+						error={errors.username?.message}
+					/>
+					<ControlledFormTextInput
+						required
+						name='email'
+						control={control}
+						editable={Accounts_AllowEmailChange}
+						inputStyle={[!Accounts_AllowEmailChange && styles.disabled]}
+						label={I18n.t('Email')}
+						placeholder={I18n.t('Email')}
+						onSubmitEditing={() => {
+							setFocus('nickname');
+						}}
+						containerStyle={styles.inputContainer}
+						testID='profile-view-email'
+						autoComplete='email'
+						textContentType='emailAddress'
+						importantForAutofill={'yes'}
+						error={errors.email?.message}
+					/>
+					{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.5.0') ? (
+						<ControlledFormTextInput
+							name='nickname'
+							control={control}
+							label={I18n.t('Nickname')}
+							onSubmitEditing={() => {
+								setFocus('bio');
+							}}
+							testID='profile-view-nickname'
+							maxLength={MAX_NICKNAME_LENGTH}
+							containerStyle={styles.inputContainer}
 						/>
 					) : null}
+					{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.1.0') ? (
+						<ControlledFormTextInput
+							name='bio'
+							control={control}
+							label={I18n.t('Bio')}
+							inputStyle={styles.inputBio}
+							multiline
+							maxLength={MAX_BIO_LENGTH}
+							onSubmitEditing={focusOnCustomFields}
+							testID='profile-view-bio'
+							containerStyle={styles.inputContainer}
+						/>
+					) : null}
+
+					<CustomFields
+						customFieldsRef={customFieldsRef}
+						Accounts_CustomFields={Accounts_CustomFields}
+						customFields={customFields}
+						onCustomFieldChange={value => setCustomFields(value)}
+					/>
+				</View>
+
+				<Button
+					title={I18n.t('Save_Changes')}
+					type='primary'
+					onPress={() => handleSubmit(submit)()}
+					disabled={!enableSaveChangesButton() && !isCustomFieldsDirty()}
+					testID='profile-view-submit'
+					loading={inputValues.saving}
+					style={{ marginBottom: 0 }}
+				/>
+
+				<ListSeparator style={{ marginVertical: 12 }} />
+				{Accounts_AllowPasswordChange ? (
 					<Button
-						title={I18n.t('Logout_from_other_logged_in_locations')}
+						title={I18n.t('Change_my_password')}
 						type='secondary'
-						onPress={logoutOtherLocations}
-						testID='profile-view-logout-other-locations'
+						onPress={navigateToChangePasswordView}
+						testID='profile-view-change-my-password-button'
 					/>
-					{Accounts_AllowDeleteOwnAccount ? (
-						<Button
-							title={I18n.t('Delete_my_account')}
-							type='secondary'
-							styleText={{ color: colors.fontDanger }}
-							onPress={deleteOwnAccount}
-							testID='profile-view-delete-my-account'
-						/>
-					) : null}
-				</ScrollView>
-			</SafeAreaView>
-		</KeyboardView>
+				) : null}
+				<Button
+					title={I18n.t('Logout_from_other_logged_in_locations')}
+					type='secondary'
+					onPress={logoutOtherLocations}
+					testID='profile-view-logout-other-locations'
+				/>
+				{Accounts_AllowDeleteOwnAccount ? (
+					<Button
+						title={I18n.t('Delete_my_account')}
+						type='secondary'
+						styleText={{ color: colors.fontDanger }}
+						onPress={deleteOwnAccount}
+						testID='profile-view-delete-my-account'
+					/>
+				) : null}
+			</KeyboardAwareScrollView>
+		</SafeAreaView>
 	);
 };
 

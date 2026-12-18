@@ -11,14 +11,13 @@ import {
 	type ISidebarCategory
 } from '~/definitions/IUser';
 import { type IPreviewItem } from '~/definitions/ISlashCommand';
-import { type IRoom, type IRoomNotifications, type IRoomSettings, type IServerRoom, type RoomType } from '~/definitions/IRoom';
+import { type IRoomNotifications, type IRoomSettings, type IServerRoom, type RoomType } from '~/definitions/IRoom';
 import { type SubscriptionType } from '~/definitions/ISubscription';
 import { type TParams } from '~/definitions/ILivechatEditView';
 import { type ILivechatTag } from '~/definitions/ILivechatTag';
 import { type ISpotlight } from '~/definitions/ISpotlight';
 import { TEAM_TYPE } from '~/definitions/ITeam';
-import { type OperationParams, type ResultFor } from '~/definitions/rest/helpers';
-import { type SubscriptionsEndpoints } from '~/definitions/rest/v1/subscriptions';
+import { type ResultFor } from '~/definitions/rest/helpers';
 import { type RoomTypes, roomTypeToApiType } from '../methods/roomTypeToApiType';
 import { uploadUserAvatarMultipart } from '../methods/uploadAvatar/uploadAvatar';
 import { compareServerVersion } from '../methods/helpers/compareServerVersion';
@@ -46,8 +45,13 @@ export const createChannel = ({
 	readOnly: boolean;
 	broadcast: boolean;
 	encrypted: boolean;
-	teamId: string;
-}) => {
+	teamId?: string;
+}): Promise<
+	ResultFor<'POST', 'channels.create' | 'groups.create'> & {
+		channel?: Partial<IServerRoom>;
+		group?: Partial<IServerRoom>;
+	}
+> => {
 	const params = {
 		name,
 		members: users,
@@ -234,10 +238,8 @@ export const removeTeamRoom = ({ roomId, teamId }: { roomId: string; teamId: str
 	// RC 3.13.0
 	sdk.post('teams.removeRoom', { roomId, teamId });
 
-export const leaveTeam = ({ teamId, rooms }: { teamId: string; rooms: string[] }): any =>
+export const leaveTeam = ({ teamId, rooms }: { teamId: string; rooms?: string[] }) =>
 	// RC 3.13.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('teams.leave', {
 		teamId,
 		// RC 4.2.0
@@ -257,10 +259,8 @@ export const updateTeamRoom = ({ roomId, isDefault }: { roomId: string; isDefaul
 	// RC 3.13.0
 	sdk.post('teams.updateRoom', { roomId, isDefault });
 
-export const deleteTeam = ({ teamId, roomsToRemove }: { teamId: string; roomsToRemove: string[] }): any =>
+export const deleteTeam = ({ teamId, roomsToRemove }: { teamId: string; roomsToRemove?: string[] }) =>
 	// RC 3.13.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('teams.delete', { teamId, roomsToRemove });
 
 export const teamListRoomsOfUser = ({ teamId, userId }: { teamId: string; userId: string }) =>
@@ -359,25 +359,11 @@ export const setReaction = (emoji: string, messageId: string) =>
  * @param includeThreads - Optional flag to include threads when marking as read.
  * @returns A promise from the sdk post method.
  */
-export const toggleReadStatus = (
-	isRead: boolean,
-	roomId: string,
-	includeThreads?: boolean
-): Promise<ResultFor<'POST', keyof SubscriptionsEndpoints>> => {
-	let endpoint: keyof SubscriptionsEndpoints;
-	let payload: OperationParams<'POST', keyof SubscriptionsEndpoints> = { roomId };
-
+export const toggleReadStatus = (isRead: boolean, roomId: string, includeThreads?: boolean) => {
 	if (isRead) {
-		endpoint = 'subscriptions.unread';
-	} else {
-		endpoint = 'subscriptions.read';
-		payload = { rid: roomId };
-		if (includeThreads) {
-			payload.readThreads = includeThreads;
-		}
+		return sdk.post('subscriptions.unread', { roomId });
 	}
-
-	return sdk.post(endpoint, payload);
+	return sdk.post('subscriptions.read', { rid: roomId, ...(includeThreads && { readThreads: true }) });
 };
 
 export const getRoomCounters = (
@@ -1087,22 +1073,16 @@ export const getSupportedLanguagesAutoTranslate = async (): Promise<{ language: 
 export const translateMessage = (messageId: string, targetLanguage: string) =>
 	sdk.post('autotranslate.translateMessage', { messageId, targetLanguage });
 
-export const findOrCreateInvite = ({ rid, days, maxUses }: { rid: string; days: number; maxUses: number }): any =>
+export const findOrCreateInvite = ({ rid, days, maxUses }: { rid: string; days: number; maxUses: number }) =>
 	// RC 2.4.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('findOrCreateInvite', { rid, days, maxUses });
 
-export const validateInviteToken = (token: string): any =>
+export const validateInviteToken = (token: string) =>
 	// RC 2.4.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('validateInviteToken', { token });
 
-export const inviteToken = (token: string): any =>
+export const inviteToken = (token: string) =>
 	// RC 2.4.0
-	// TODO: missing definitions from server
-	// @ts-ignore
 	sdk.post('useInviteToken', { token });
 
 export const readThreads = (tmid: string) => {
@@ -1138,16 +1118,16 @@ export const addUsersToRoom = (rid: string, t: 'c' | 'p') => {
 	return sdk.methodCallWrapper('addUsersToRoom', { rid, users });
 };
 
-export const emitTyping = (room: IRoom, typing = true, args: { tmid?: string } = {}) => {
+export const emitTyping = (rid: string, typing = true, args: { tmid?: string } = {}) => {
 	const { login, settings, server } = reduxStore.getState();
 	const { UI_Use_Real_Name } = settings;
 	const { version: serverVersion } = server;
 	const { user } = login;
 	const name = UI_Use_Real_Name ? user.name : user.username;
 	if (compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '4.0.0')) {
-		return sdk.methodCall('stream-notify-room', `${room}/user-activity`, name, typing ? ['user-typing'] : [], args);
+		return sdk.methodCall('stream-notify-room', `${rid}/user-activity`, name, typing ? ['user-typing'] : [], args);
 	}
-	return sdk.methodCall('stream-notify-room', `${room}/typing`, name, typing);
+	return sdk.methodCall('stream-notify-room', `${rid}/typing`, name, typing);
 };
 
 export function e2eResetOwnKey(): Promise<{ success?: boolean }> {
