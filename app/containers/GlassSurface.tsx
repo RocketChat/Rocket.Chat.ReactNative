@@ -1,11 +1,11 @@
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView } from 'expo-glass-effect';
 import { type PropsWithChildren } from 'react';
 import { type ViewStyle } from 'react-native';
 
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useTheme } from '~/theme';
 
-export const hasLiquidGlass = isIOS && isLiquidGlassAvailable();
+export { hasLiquidGlass };
 
 const styles = {
 	banner: {

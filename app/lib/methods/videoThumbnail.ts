@@ -71,7 +71,12 @@ const runOnScreenFirst = <T>(task: () => Promise<T>, isOnScreen: () => boolean):
 		}
 	});
 
-const getVideoThumbnailPath = (videoUri: string) => `${videoUri}.thumbnail.jpg`;
+const getFileName = (uri: string) => uri.slice(uri.lastIndexOf('/') + 1);
+
+const getVideoThumbnailPath = (videoUri: string) =>
+	FileSystem.documentDirectory && videoUri.startsWith(FileSystem.documentDirectory)
+		? `${videoUri}.thumbnail.jpg`
+		: `${FileSystem.cacheDirectory}${getFileName(videoUri)}.thumbnail.jpg`;
 
 const getVideoVersion = async (videoUri: string): Promise<TVideoVersion> => {
 	const video = await FileSystem.getInfoAsync(videoUri);

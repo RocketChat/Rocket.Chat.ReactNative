@@ -1,12 +1,12 @@
 import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView } from 'expo-glass-effect';
 
 import { type IUserMessage } from '~/definitions/IMessage';
 import { type IAttachment } from '~/definitions/IAttachment';
 import I18n from '~/i18n';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { hasLiquidGlass, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { fileDownload } from '~/lib/methods/helpers/fileDownload';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { useTheme } from '~/theme';
@@ -68,8 +68,6 @@ const styles = StyleSheet.create({
 		textShadowRadius: 4
 	}
 });
-
-const hasLiquidGlass = isLiquidGlassAvailable();
 
 interface IMessageVideo {
 	file: IAttachment;

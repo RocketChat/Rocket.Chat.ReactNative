@@ -1,4 +1,3 @@
-import { useWindowDimensions } from 'react-native';
 import { useKeyboardContext } from 'react-native-keyboard-controller';
 import {
 	cancelAnimation,
@@ -7,6 +6,7 @@ import {
 	withDelay,
 	useAnimatedReaction,
 	useAnimatedStyle,
+	useDerivedValue,
 	useSharedValue,
 	withTiming
 } from 'react-native-reanimated';
@@ -14,19 +14,20 @@ import {
 import { useIsScreenReaderEnabled } from '~/lib/hooks/useIsScreenReaderEnabled';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
-import { TOOLBAR_BUTTON_SIZE, TOOLBAR_PADDING } from '../constants';
+import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import { toolbarRowHeight } from '../constants';
 
 const HARDWARE_KEYBOARD_DELAY = 120;
 
 export const useToolbarExpansion = (focused: boolean, showingPicker: boolean, progress: SharedValue<number>) => {
-	const { fontScale } = useWindowDimensions();
+	const { fontScaleLimited } = useResponsiveLayout();
 	const { enabled } = useKeyboardContext();
 	const screenReaderEnabled = useIsScreenReaderEnabled();
 	const hardwareKeyboard = isExternalKeyboardConnected();
 	const expandImmediately = screenReaderEnabled || showingPicker || !enabled || (!isIOS && hardwareKeyboard);
 	const waitForKeyboardMotion = isIOS && hardwareKeyboard;
 	const retainedExpansion = useSharedValue(0);
-	const height = TOOLBAR_BUTTON_SIZE * fontScale + TOOLBAR_PADDING * 2;
+	const height = toolbarRowHeight(fontScaleLimited);
 
 	useAnimatedReaction(
 		() => {
@@ -52,13 +53,20 @@ export const useToolbarExpansion = (focused: boolean, showingPicker: boolean, pr
 		[expandImmediately, focused, progress, waitForKeyboardMotion]
 	);
 
-	return useAnimatedStyle(() => {
+	const expansion = useDerivedValue(() => {
 		const movement = focused ? Math.min(1, progress.get()) : 0;
-		const expansion = Math.max(retainedExpansion.get(), movement);
+		return Math.max(retainedExpansion.get(), movement);
+	});
+
+	const style = useAnimatedStyle(() => {
+		const current = expansion.get();
 		return {
-			height: height * expansion,
-			opacity: expansion,
-			overflow: expansion < 1 ? 'hidden' : 'visible'
+			height: height * current,
+			opacity: current,
+			overflow: current < 1 ? 'hidden' : 'visible'
 		};
 	});
+	const rowHeight = useDerivedValue(() => height * expansion.get());
+
+	return { style, rowHeight };
 };
