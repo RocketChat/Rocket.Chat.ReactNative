@@ -383,6 +383,19 @@ export default schemaMigrations({
 					columns: [{ name: 'name', type: 'string', isOptional: true }]
 				})
 			]
+		},
+		{
+			toVersion: 33,
+			steps: [
+				addColumns({
+					table: 'threads',
+					columns: [{ name: 'md', type: 'string', isOptional: true }]
+				}),
+				addColumns({
+					table: 'thread_messages',
+					columns: [{ name: 'md', type: 'string', isOptional: true }]
+				})
+			]
 		}
 	]
 });

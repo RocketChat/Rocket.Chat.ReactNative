@@ -54,6 +54,7 @@ export default (msg: any): IMessage | IThreadResult | null => {
 		}));
 		msg.autoTranslate = true;
 	}
+	msg.md = msg.md || undefined;
 	msg.urls = msg.urls ? parseUrls(msg.urls) : [];
 	msg._updatedAt = msg._updatedAt || new Date();
 	// loadHistory returns msg.starred as object

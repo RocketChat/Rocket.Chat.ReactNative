@@ -2,6 +2,7 @@ import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { type Root } from '@rocket.chat/message-parser';
 
 import { type IUserMessage } from '~/definitions/IMessage';
 import { type IAttachment } from '~/definitions/IAttachment';
@@ -76,6 +77,7 @@ interface IMessageVideo {
 	showAttachment?: (file: IAttachment) => void;
 	author?: IUserMessage;
 	msg?: string;
+	md?: Root;
 }
 
 const CancelIndicator = () => {
@@ -147,7 +149,7 @@ const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState
 	);
 };
 
-const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactElement | null => {
+const Video = ({ file, showAttachment, author, msg, md }: IMessageVideo): ReactElement | null => {
 	const user = useMessageUser();
 	const { status, onPress, url, isEncrypted, currentFile } = useMediaAutoDownload({ file, author, showAttachment });
 
@@ -176,7 +178,7 @@ const Video = ({ file, showAttachment, author, msg }: IMessageVideo): ReactEleme
 
 	return (
 		<View style={{ gap: 4 }}>
-			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
+			{msg ? <Markdown msg={msg} md={md} username={user?.username} /> : null}
 			<MessageActionTouchable onPress={_onPress} style={messageStyles.image}>
 				<Thumbnail status={status} encrypted={isEncrypted} file={currentFile} />
 			</MessageActionTouchable>
