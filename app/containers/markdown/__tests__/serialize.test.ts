@@ -25,6 +25,17 @@ describe('markdown serialize', () => {
 		expect(buildRenderSegments(parse('a * b &lt; c'), baseContext)).toEqual([{ type: 'text', content: 'a * b &lt; c' }]);
 	});
 
+	it('keeps a paragraph of plain text and unicode emoji as a literal text segment', () => {
+		expect(buildRenderSegments(parse('nice 😀 work'), baseContext)).toEqual([{ type: 'text', content: 'nice 😀 work' }]);
+	});
+
+	it('shows a shortname emoji in plain text as its unicode character', () => {
+		const toSmile = (shortname: string) => (shortname === ':smile:' ? '😄' : shortname);
+		expect(buildRenderSegments(parse('hi :smile:'), { ...baseContext, formatShortnameToUnicode: toSmile })).toEqual([
+			{ type: 'text', content: 'hi 😄' }
+		]);
+	});
+
 	it('trims the spaces around a plain text paragraph, like markdown does', () => {
 		expect(buildRenderSegments(parse('   padded words  '), baseContext)).toEqual([{ type: 'text', content: 'padded words' }]);
 	});
@@ -128,6 +139,12 @@ describe('markdown serialize', () => {
 
 		it('joins custom and unicode big emoji without separators', () => {
 			expect(serialize(':marioparty: 😀', { getCustomEmoji })).toBe(`${marioparty}😀`);
+		});
+
+		it('keeps a sentence with a custom emoji on the markdown path so the emoji image renders', () => {
+			expect(buildRenderSegments(parse('hello :marioparty:'), { ...baseContext, getCustomEmoji })).toEqual([
+				{ type: 'markdown', content: `hello ${marioparty}` }
+			]);
 		});
 
 		it('keeps a custom emoji inline within a sentence', () => {
@@ -419,7 +436,7 @@ describe('markdown ascii emoticons', () => {
 	});
 
 	it('shows an ascii emoticon as typed when the user does not convert them', () => {
-		expect(serialize('hi :)', { convertAsciiEmoji: false, formatShortnameToUnicode: toSmiley }, emoticons)).toBe('hi :\\)');
+		expect(serialize('hi :)', { convertAsciiEmoji: false, formatShortnameToUnicode: toSmiley }, emoticons)).toBe('hi :)');
 	});
 });
 

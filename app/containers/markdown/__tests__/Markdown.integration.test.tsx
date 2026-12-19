@@ -63,6 +63,13 @@ describe('Markdown integration', () => {
 		expect(UNSAFE_queryByType(EnrichedMarkdownText)).toBeNull();
 	});
 
+	it('shows plain text with a unicode emoji without the native markdown view', () => {
+		const { getByText, UNSAFE_queryByType } = render(<Markdown msg='nice 😀 work' />);
+
+		expect(getByText('nice 😀 work')).toBeTruthy();
+		expect(UNSAFE_queryByType(EnrichedMarkdownText)).toBeNull();
+	});
+
 	it.each([0, false, null, undefined])('shows nothing for the falsy value %p', msg => {
 		const { UNSAFE_queryByType } = render(<Markdown msg={msg as unknown as string} />);
 

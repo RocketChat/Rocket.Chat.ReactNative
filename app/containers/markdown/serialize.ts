@@ -521,13 +521,23 @@ const serializeBlock = (block: TRootBlock, context: IMentionLookupContext): stri
 	}
 };
 
-const plainParagraphText = (value: Paragraph['value']): string | undefined => {
-	const nodes = resolveParagraphNodes(value);
-	if (!nodes.every(node => node.type === 'PLAIN_TEXT')) {
+const plainInlineText = (node: Paragraph['value'][number], context: ISerializeContext): string | undefined => {
+	if (node.type === 'PLAIN_TEXT') {
+		return node.value;
+	}
+	if (node.type === 'EMOJI') {
+		const emoji = resolveEmoji(node, context);
+		return emoji.kind === 'custom' ? undefined : emoji.text;
+	}
+	return undefined;
+};
+
+const plainParagraphText = (value: Paragraph['value'], context: ISerializeContext): string | undefined => {
+	const texts = resolveParagraphNodes(value).map(node => plainInlineText(node, context));
+	if (texts.includes(undefined)) {
 		return undefined;
 	}
-	return nodes
-		.map(node => node.value)
+	return texts
 		.join('')
 		.replace(/\s*\n\s*/g, ' ')
 		.trim();
@@ -540,7 +550,7 @@ export const buildRenderSegments = (root: Root, context: ISerializeContext): TRe
 			return [{ type: 'linebreak' }];
 		}
 		if (block.type === 'PARAGRAPH') {
-			const text = plainParagraphText(block.value);
+			const text = plainParagraphText(block.value, context);
 			if (text !== undefined) {
 				return text ? [{ type: 'text', content: text }] : [];
 			}
