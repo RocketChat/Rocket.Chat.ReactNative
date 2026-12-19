@@ -8,11 +8,13 @@ import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
 const KeyboardPressable = withKeyboardFocus<PressableProps, unknown, ComponentRef<typeof View> | null>(Pressable);
 
 type TTouchProps = Omit<ComponentProps<typeof KeyboardPressable>, 'style'> & {
-	backgroundColor?: string;
+	background?: 'editing' | 'highlighted';
 };
 
-const Touch = ({ disabled, backgroundColor, ...props }: TTouchProps) => {
+const Touch = ({ disabled, background, ...props }: TTouchProps) => {
 	const { colors } = useTheme();
+	const backgroundColor =
+		background && { editing: colors.statusBackgroundWarning2, highlighted: colors.surfaceNeutral }[background];
 	return (
 		<KeyboardPressable
 			{...props}

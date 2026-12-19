@@ -1,4 +1,3 @@
-import { useTheme } from '~/theme';
 import MessageA11yOrder from '../MessageA11yOrder';
 import MessageA11yIndex from '../MessageA11yIndex';
 import Touch from './Touch';
@@ -18,7 +17,6 @@ import {
 } from '~/containers/message/stores/MessageStore';
 
 const MessageTouchable = (props: TMessageProps) => {
-	const { colors } = useTheme();
 	const { ref: touchRef, markAsLastFocused } = useLastFocusedMessageRef();
 	const isInfo = useIsInfoMessage();
 	const { hasError } = useMessageStatus();
@@ -31,12 +29,12 @@ const MessageTouchable = (props: TMessageProps) => {
 	const accessibilityActions = useMessageAccessibilityActions(!tappable);
 	const accessibilityHint = useMessageAccessibilityHint();
 
-	let backgroundColor = undefined;
+	let background: 'editing' | 'highlighted' | undefined;
 	if (isBeingEdited) {
-		backgroundColor = colors.statusBackgroundWarning2;
+		background = 'editing';
 	}
 	if (props.highlighted) {
-		backgroundColor = colors.surfaceNeutral;
+		background = 'highlighted';
 	}
 
 	if (hasError || isInfo) {
@@ -60,7 +58,7 @@ const MessageTouchable = (props: TMessageProps) => {
 					onLongPress={handleLongPress}
 					onPress={onPressAction}
 					disabled={!tappable}
-					backgroundColor={backgroundColor}
+					background={background}
 					testID={isBeingEdited ? `message-editing-${id}` : undefined}
 					accessible
 					accessibilityRole='button'
