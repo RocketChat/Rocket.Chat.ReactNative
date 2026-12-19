@@ -5,16 +5,15 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import styles from './styles';
 import { useTheme } from '~/theme';
-import { SCROLL_FAIL_OFFSET_Y, SCRUB_ACTIVE_OFFSET_X, SEEK_TAP_MAX_DURATION_MS } from './constants';
+import { keepTouchFromMessage, SCROLL_FAIL_OFFSET_Y, SCRUB_ACTIVE_OFFSET_X, SEEK_TAP_MAX_DURATION_MS } from './constants';
 import { clamp } from './playbackClock';
 import { formatProgressLabel } from './formatMediaTime';
 import Waveform from '../Waveform';
 import { useSeekAccessibility } from './hooks/useSeekAccessibility';
 import { useShownTime } from './hooks/useShownTime';
+import IdleSeek from './IdleSeek';
 
 const NOT_SCRUBBING = -1;
-
-const keepTouchFromMessage = () => true;
 
 interface ISeek {
 	duration: SharedValue<number>;
@@ -24,7 +23,9 @@ interface ISeek {
 	onChangeTime: (time: number) => void;
 }
 
-const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: ISeek) => {
+type TScrubbableSeek = Omit<ISeek, 'loaded'>;
+
+const ScrubbableSeek = ({ currentTime, duration, peaks, onChangeTime }: TScrubbableSeek) => {
 	const { colors } = useTheme();
 
 	const { isRTL } = I18nManager;
@@ -67,7 +68,6 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 	};
 
 	const panGesture = usePanGesture({
-		enabled: loaded,
 		activeOffsetX: [-SCRUB_ACTIVE_OFFSET_X, SCRUB_ACTIVE_OFFSET_X],
 		failOffsetY: [-SCROLL_FAIL_OFFSET_Y, SCROLL_FAIL_OFFSET_Y],
 		onActivate: event => {
@@ -87,7 +87,6 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 	});
 
 	const tapGesture = useTapGesture({
-		enabled: loaded,
 		maxDeltaX: SCRUB_ACTIVE_OFFSET_X,
 		maxDeltaY: SCROLL_FAIL_OFFSET_Y,
 		maxDuration: SEEK_TAP_MAX_DURATION_MS,
@@ -100,7 +99,7 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 
 	const seekGesture = useCompetingGestures(panGesture, tapGesture);
 	const { shownTime, showTime } = useShownTime(shownSeconds, duration);
-	const seekAccessibility = useSeekAccessibility({ shownSeconds, duration, shownTime, showTime, enabled: loaded, onChangeTime });
+	const seekAccessibility = useSeekAccessibility({ shownSeconds, duration, shownTime, showTime, onChangeTime });
 
 	return (
 		<>
@@ -121,5 +120,7 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 		</>
 	);
 };
+
+const Seek = ({ loaded = false, ...seek }: ISeek) => (loaded ? <ScrubbableSeek {...seek} /> : <IdleSeek />);
 
 export default Seek;

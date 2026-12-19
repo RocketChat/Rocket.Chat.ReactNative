@@ -150,3 +150,39 @@ test('before the audio loads, the seek bar reads as disabled and offers no seek 
 	expect(seekBar.props.accessibilityState).toEqual({ disabled: true });
 	expect(seekBar.props.accessibilityActions).toBeUndefined();
 });
+
+test('before the audio loads, the track shows the waveform and an unknown time, and ignores drags', () => {
+	const { result } = renderHook(() => ({ currentTime: useSharedValue(0), duration: useSharedValue(0) }));
+	render(
+		<Seek currentTime={result.current.currentTime} duration={result.current.duration} loaded={false} onChangeTime={jest.fn()} />
+	);
+	expect(screen.getByTestId('waveform')).toBeOnTheScreen();
+	expect(screen.getByTestId('audio-time')).toHaveTextContent('-:-- / -:--');
+	expect(usePanGesture).not.toHaveBeenCalled();
+	expect(useTapGesture).not.toHaveBeenCalled();
+});
+
+test('once the audio loads, a tap on the track seeks', async () => {
+	const { result } = renderHook(() => ({ currentTime: useSharedValue(0), duration: useSharedValue(DURATION) }));
+	const onChangeTime = jest.fn();
+	const { rerender } = render(
+		<Seek
+			currentTime={result.current.currentTime}
+			duration={result.current.duration}
+			loaded={false}
+			onChangeTime={onChangeTime}
+		/>
+	);
+	rerender(
+		<Seek currentTime={result.current.currentTime} duration={result.current.duration} loaded onChangeTime={onChangeTime} />
+	);
+	fireEvent(screen.getByTestId('audio-seek-track'), 'layout', { nativeEvent: { layout: { width: TRACK_WIDTH } } });
+	await act(() =>
+		fireGestureHandler(lastGesture(jest.mocked(useTapGesture)), [
+			{ state: State.BEGAN, x: 50 },
+			{ state: State.ACTIVE, x: 50 },
+			{ state: State.END, x: 50 }
+		])
+	);
+	expect(onChangeTime).toHaveBeenCalledWith(30);
+});
