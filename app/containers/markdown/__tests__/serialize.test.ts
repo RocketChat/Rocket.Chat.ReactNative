@@ -17,16 +17,24 @@ const baseContext: ISerializeContext = {
 
 const serialize = (msg: string, ctx: Partial<ISerializeContext> = {}, parseOptions: Options = {}) =>
 	buildRenderSegments(parse(msg, parseOptions), { ...baseContext, ...ctx })
-		.map(segment => (segment.type === 'markdown' ? segment.content : ''))
+		.map(segment => (segment.type === 'linebreak' ? '' : segment.content))
 		.join('\n\n');
 
 describe('markdown serialize', () => {
-	it('escapes plain text so literal punctuation is not reinterpreted as markdown', () => {
-		expect(serialize('a * b')).toBe('a \\* b');
+	it('keeps a paragraph of plain text as a literal text segment, skipping markdown', () => {
+		expect(buildRenderSegments(parse('a * b &lt; c'), baseContext)).toEqual([{ type: 'text', content: 'a * b &lt; c' }]);
 	});
 
-	it('escapes ampersands so text entities render literally', () => {
-		expect(serialize('a &lt; b &amp; c')).toBe('a \\&lt; b \\&amp; c');
+	it('trims the spaces around a plain text paragraph, like markdown does', () => {
+		expect(buildRenderSegments(parse('   padded words  '), baseContext)).toEqual([{ type: 'text', content: 'padded words' }]);
+	});
+
+	it('escapes plain text next to formatting so literal punctuation is not reinterpreted as markdown', () => {
+		expect(serialize('a * b _it_')).toBe('a \\* b _it_');
+	});
+
+	it('escapes ampersands next to formatting so text entities render literally', () => {
+		expect(serialize('a &lt; b &amp; c _it_')).toBe('a \\&lt; b \\&amp; c _it_');
 	});
 
 	it('serializes bold, italic and strike as CommonMark', () => {
@@ -349,8 +357,8 @@ describe('markdown katex settings', () => {
 		expect(serialize('Inline $x^2 + y^2 = z^2$ katex', {}, katexOptions(true, false))).toBe('Inline $x^2 + y^2 = z^2$ katex');
 	});
 
-	it('escapes dollar signs as plain text when dollar syntax is disabled', () => {
-		expect(serialize('Inline $x^2$ katex', {}, katexOptions(false, true))).toBe('Inline \\$x\\^2\\$ katex');
+	it('keeps dollar signs as literal text when dollar syntax is disabled', () => {
+		expect(serialize('Inline $x^2$ katex', {}, katexOptions(false, true))).toBe('Inline $x^2$ katex');
 	});
 
 	it('splits double dollar math into a native block math segment when dollar syntax is enabled', () => {
@@ -368,8 +376,8 @@ describe('markdown katex settings', () => {
 		expect(serialize('Paren \\(a+b\\) inline', {}, katexOptions(false, true))).toBe('Paren $a+b$ inline');
 	});
 
-	it('keeps math delimiters as plain text when katex is disabled', () => {
-		expect(serialize('Paren \\(a+b\\) and $x$', {}, katexDisabled)).toBe('Paren \\\\\\(a\\+b\\\\\\) and \\$x\\$');
+	it('keeps math delimiters as literal text when katex is disabled', () => {
+		expect(serialize('Paren \\(a+b\\) and $x$', {}, katexDisabled)).toBe('Paren \\(a+b\\) and $x$');
 	});
 });
 
@@ -425,7 +433,7 @@ describe('server md stored before 5.0', () => {
 	] as unknown as Root;
 	const serializeRoot = (root: Root, ctx: Partial<ISerializeContext>) =>
 		buildRenderSegments(root, { ...baseContext, formatShortnameToUnicode, ...ctx })
-			.map(segment => (segment.type === 'markdown' ? segment.content : ''))
+			.map(segment => (segment.type === 'linebreak' ? '' : segment.content))
 			.join('\n\n');
 
 	it.each([true, false])('shows an emoji without shortCode as its emoji when convertAsciiEmoji is %s', convertAsciiEmoji => {

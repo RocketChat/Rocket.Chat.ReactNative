@@ -9,7 +9,7 @@ const codeFontFamily = Platform.select({ ios: 'Courier New', android: 'monospace
 
 const BIG_EMOJI_SIZE = 30;
 
-const bodyTextStyle = (colors: TColors) => ({
+export const bodyTextStyle = (colors: TColors) => ({
 	fontFamily: 'Inter',
 	fontSize: 16,
 	lineHeight: 22,

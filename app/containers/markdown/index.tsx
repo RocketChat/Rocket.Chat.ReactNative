@@ -1,10 +1,10 @@
 import { useMemo, type FC } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { Text, View, useWindowDimensions } from 'react-native';
 import { type Root } from '@rocket.chat/message-parser';
 import { EnrichedMarkdownText } from 'react-native-enriched-markdown';
 
 import { type IUserMention, type IUserChannel, type TOnLinkPress } from './interfaces';
-import { buildMarkdownStyle } from './buildMarkdownStyle';
+import { bodyTextStyle, buildMarkdownStyle } from './buildMarkdownStyle';
 import { useMarkdownLinkPress } from './hooks/useMarkdownLinkPress';
 import { useMarkdownSegments } from './hooks/useMarkdownSegments';
 import { useTheme } from '~/theme';
@@ -55,6 +55,14 @@ const Markdown: FC<IMarkdownProps> = ({
 			{segments.map((segment, index) => {
 				if (segment.type === 'linebreak') {
 					return <View key={`linebreak-${index}`} style={styles.lineBreak} />;
+				}
+
+				if (segment.type === 'text') {
+					return (
+						<Text key={`text-${index}`} style={bodyTextStyle(colors)}>
+							{segment.content}
+						</Text>
+					);
 				}
 
 				return (

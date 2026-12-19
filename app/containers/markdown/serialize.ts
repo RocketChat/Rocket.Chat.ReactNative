@@ -29,7 +29,7 @@ export interface ISerializeContext {
 	formatShortnameToUnicode: (shortname: string) => string;
 }
 
-export type TRenderSegment = { type: 'markdown'; content: string } | { type: 'linebreak' };
+export type TRenderSegment = { type: 'markdown'; content: string } | { type: 'text'; content: string } | { type: 'linebreak' };
 
 const ESCAPE_PATTERN = /[\\`*_{}[\]()#+\-.!|~^$=<>&]/g;
 
@@ -521,11 +521,29 @@ const serializeBlock = (block: TRootBlock, context: IMentionLookupContext): stri
 	}
 };
 
+const plainParagraphText = (value: Paragraph['value']): string | undefined => {
+	const nodes = resolveParagraphNodes(value);
+	if (!nodes.every(node => node.type === 'PLAIN_TEXT')) {
+		return undefined;
+	}
+	return nodes
+		.map(node => node.value)
+		.join('')
+		.replace(/\s*\n\s*/g, ' ')
+		.trim();
+};
+
 export const buildRenderSegments = (root: Root, context: ISerializeContext): TRenderSegment[] => {
 	const segmentContext = withMentionLookups(context);
 	return (root as TRootBlock[]).flatMap((block): TRenderSegment[] => {
 		if (block.type === 'LINE_BREAK') {
 			return [{ type: 'linebreak' }];
+		}
+		if (block.type === 'PARAGRAPH') {
+			const text = plainParagraphText(block.value);
+			if (text !== undefined) {
+				return text ? [{ type: 'text', content: text }] : [];
+			}
 		}
 		const content = serializeBlock(block, segmentContext);
 		return content ? [{ type: 'markdown', content }] : [];
