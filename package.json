@@ -6,7 +6,7 @@
 	"scripts": {
 		"start": "react-native start",
 		"test": "TZ=UTC jest",
-		"lint": "oxlint && tsc",
+		"lint": "oxlint && tsrs",
 		"format-lint": "oxfmt && pnpm lint",
 		"ios": "react-native run-ios",
 		"pod-install": "bundle exec pod install --project-directory=ios",
@@ -227,6 +227,7 @@
 		"react-test-renderer": "19.3.0",
 		"sniffler": "0.4.0",
 		"storybook": "~9.0.9",
+		"tsrs": "7.1.0",
 		"typescript": "7.0.2",
 		"zod": "4.6.1"
 	},
