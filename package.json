@@ -154,7 +154,7 @@
 			"agent-device": "0.21.42",
 			"ua-parser-js": "1.0.2",
 			"jpeg-js": "0.4.4",
-			"typescript": "7.0.2",
+			"typescript": "7.1.2",
 			"react-native-nitro-modules": "^0.37.1"
 		},
 		"onlyBuiltDependencies": [
@@ -228,7 +228,7 @@
 		"sniffler": "0.4.0",
 		"storybook": "~9.0.9",
 		"tsrs": "7.1.0",
-		"typescript": "7.0.2",
+		"typescript": "7.1.2",
 		"zod": "4.6.1"
 	},
 	"snyk": true,
