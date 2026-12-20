@@ -185,21 +185,34 @@ const findLoggedUserRecord = async (userId: string) => {
 const restoreSessionOfLiveSocket = function* restoreSessionOfLiveSocket(userId: string | null, token: string) {
 	const loginBeforeLookup = yield* appSelector(state => state.login);
 	if (!userId || loginBeforeLookup.user.token) {
-		return;
+		return false;
 	}
 	const { userRecord, loggedOut } = yield* race({
 		userRecord: call(findLoggedUserRecord, userId),
 		loggedOut: take(LOGOUT)
 	});
 	const { user, isAuthenticated, isFetching } = yield* appSelector(state => state.login);
-	if (loggedOut || user.token) {
-		return;
+	if (loggedOut) {
+		return true;
+	}
+	if (user.token) {
+		return false;
 	}
 	yield put(setUser(userRecord ? userFromRecord(userRecord, token) : { id: userId, token }));
 	const socketConnected = yield* appSelector(state => state.meteor.connected);
 	if (socketConnected && !isAuthenticated && !isFetching) {
 		yield put(loginRequest({ resume: token }, false));
 	}
+	return false;
+};
+
+const selectLiveWorkspace = function* selectLiveWorkspace(server: string, userId: string | null, token: string) {
+	applyBasicAuth(server);
+	const loggedOutDuringRestore = yield* restoreSessionOfLiveSocket(userId, token);
+	if (!loggedOutDuringRestore) {
+		yield* startInsideUnlessSharing();
+	}
+	yield put(selectServerCancel());
 };
 
 const handleSelectServer = function* handleSelectServer({ server, version, fetchVersion }: ISelectServerAction) {
@@ -208,10 +221,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		yield* call(migrateTokenKeysToServerScoped);
 		const { userId, token } = getStoredSession(server);
 		if (sdk.host === server && token) {
-			applyBasicAuth(server);
-			yield* restoreSessionOfLiveSocket(userId, token);
-			yield* startInsideUnlessSharing();
-			yield put(selectServerCancel());
+			yield* selectLiveWorkspace(server, userId, token);
 			return;
 		}
 		yield put(inquiryReset());

@@ -191,6 +191,20 @@ describe('selectServer saga — redundant select for the live SDK host', () => {
 			expect(loginRequests(dispatchedActions)).toHaveLength(0);
 		});
 
+		it('does not reopen the workspace screen when a logout happened while the stored record was being read', async () => {
+			const { store, dispatchedActions, finishLookup } = await selectWhileRecordIsBeingRead();
+			dispatchedActions.length = 0;
+
+			store.dispatch(logout());
+			finishLookup({ id: USER_ID, username: 'stale' });
+			await flushSagaMicrotasks();
+
+			const startedInside = dispatchedActions.some(action => action.type === APP.START && action.root === RootEnum.ROOT_INSIDE);
+			expect(startedInside).toBe(false);
+			expect(dispatchedActions.map(action => action.type)).toContain(SERVER.SELECT_CANCEL);
+			expect(store.getState().server.connecting).toBe(false);
+		});
+
 		it('leaves a user that is still in Redux untouched and sends no login', async () => {
 			const { store, dispatchedActions } = await selectLiveHost(store => {
 				store.dispatch(setUser({ id: USER_ID, token: 'live-token', username: 'kept' } as never));
