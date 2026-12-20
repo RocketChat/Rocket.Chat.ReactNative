@@ -192,7 +192,8 @@ const restoredUserToSet = (storedUser: Partial<IUser>, existingUser: Partial<IUs
 const resumeIfConnectedUnauthenticated = function* resumeIfConnectedUnauthenticated(token: string) {
 	const isConnected = yield* appSelector(state => state.meteor.connected);
 	const isAuthenticated = yield* appSelector(state => state.login.isAuthenticated);
-	if (isConnected && !isAuthenticated) {
+	const isFetching = yield* appSelector(state => state.login.isFetching);
+	if (isConnected && !isAuthenticated && !isFetching) {
 		yield put(loginRequest({ resume: token }, false));
 	}
 };

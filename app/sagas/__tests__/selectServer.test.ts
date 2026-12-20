@@ -629,6 +629,23 @@ describe('selectServer saga — selecting the connected workspace', () => {
 		expect(dispatchedActions).toContainEqual(selectServerCancel());
 	});
 
+	it('does not dispatch a second resume loginRequest while a login is already in flight', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(getLoggedUserById).mockResolvedValueOnce({ id: OLD_USER_ID, username: 'old-user' } as any);
+
+		const { store, dispatchedActions } = setupStore();
+		store.dispatch(connectSuccess());
+		store.dispatch(loginRequest({ resume: 'token-old' }, false));
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0', false));
+		await flushSagaMicrotasks();
+
+		const resumeRequests = dispatchedActions.filter(action => action.type === loginRequest({ resume: 'token-old' }, false).type);
+		expect(resumeRequests).toHaveLength(1);
+		expect(dispatchedActions).toContainEqual(selectServerCancel());
+	});
+
 	it('preserves newer Redux user fields when the connected workspace is selected again', async () => {
 		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
 		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
