@@ -36,6 +36,7 @@ import stateRoot from '../state';
 import { localAuthenticate } from '~/lib/methods/helpers/localAuthentication';
 import { setUserPresenceOnline, setUserPresenceAway } from '~/lib/services/restApi';
 import { recoverSocket } from '~/lib/services/socketHealth';
+import { checkPendingNotification } from '~/lib/notifications';
 import log from '~/lib/methods/helpers/log';
 
 async function flushSagaMicrotasks(): Promise<void> {
@@ -200,6 +201,36 @@ describe('state saga — foreground after a failed resume login', () => {
 		const store = setupStoreWithFailedLogin();
 
 		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);
+	});
+
+	it('leaves local authentication, pending notifications and presence alone until login succeeds', async () => {
+		const store = setupStoreWithFailedLogin();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(localAuthenticate).not.toHaveBeenCalled();
+		expect(checkPendingNotification).not.toHaveBeenCalled();
+		expect(setUserPresenceOnline).not.toHaveBeenCalled();
+	});
+
+	it('does not resume login when the workspace changed while the socket was being recovered', async () => {
+		let finishRecovery: (outcome: 'confirmed-alive') => void = () => {};
+		jest.mocked(recoverSocket).mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					finishRecovery = resolve;
+				})
+		);
+		const store = setupStoreWithFailedLogin();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+		store.dispatch(selectServerSuccess({ server: 'https://other.example.com', name: 'other', version: '6.0.0' }));
+		finishRecovery('confirmed-alive');
 		await flushSagaMicrotasks();
 
 		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);

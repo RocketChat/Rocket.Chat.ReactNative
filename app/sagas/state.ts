@@ -19,13 +19,15 @@ const isAuthAndConnected = function* isAuthAndConnected() {
 
 const recoverSocketAndResumeLogin = function* recoverSocketAndResumeLogin() {
 	try {
+		const serverBeforeRecovery = yield* appSelector(state => state.server.server);
 		const outcome = yield* call(recoverSocket);
 		const connectListenerResumesLogin = outcome !== 'confirmed-alive';
 		if (connectListenerResumesLogin) {
 			return;
 		}
+		const server = yield* appSelector(state => state.server.server);
 		const { isAuthenticated, isFetching, user } = yield* appSelector(state => state.login);
-		if (isAuthenticated || isFetching || !user.token) {
+		if (server !== serverBeforeRecovery || isAuthenticated || isFetching || !user.token) {
 			return;
 		}
 		yield* put(loginRequest({ resume: user.token }, false));
@@ -42,15 +44,17 @@ const appHasComeBackToForeground = function* appHasComeBackToForeground() {
 	// Socket state is deliberately not checked here: a closed socket is the case
 	// recoverSocket below exists for.
 	const { isAuthenticated, isFetching, user } = yield* appSelector(state => state.login);
-	const hasStoredSession = !isFetching && !!user.token;
-	if (!isAuthenticated && !hasStoredSession) {
+	if (!isAuthenticated) {
+		if (!isFetching && user.token) {
+			yield* fork(recoverSocketAndResumeLogin);
+		}
 		return;
 	}
 	try {
 		const server = yield* appSelector(state => state.server.server);
 		yield localAuthenticate(server);
 
-		yield* fork(recoverSocketAndResumeLogin);
+		recoverSocket().catch(e => log(e));
 
 		// Check for pending notification when app comes to foreground (Android - notification tap while in background)
 		checkPendingNotification().catch(e => log(e));
