@@ -1,6 +1,5 @@
 import { memo } from 'react';
-import { View } from 'react-native';
-import { Image } from 'expo-image';
+import { Image, View } from 'react-native';
 import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import { getAvatarURL } from '~/lib/methods/helpers/getAvatarUrl';
@@ -80,7 +79,6 @@ const Avatar = memo(
 						uri,
 						headers: RocketChatSettings.customHeaders ?? headers
 					}}
-					priority='high'
 				/>
 			);
 		}
