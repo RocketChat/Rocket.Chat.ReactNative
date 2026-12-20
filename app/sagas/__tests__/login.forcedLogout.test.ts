@@ -98,8 +98,10 @@ jest.mock('~/lib/database', () => ({
 }));
 
 import loginRoot from '../login';
-import { logout } from '~/actions/login';
+import { loginRequest, logout } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
+import { LOGOUT } from '~/actions/actionsTypes';
+import { login } from '~/lib/services/connect';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { TOKEN_KEY } from '~/lib/constants/keys';
 import { cancelSagaTasks, createRecordingStore, flushSagaMicrotasks } from '~/lib/testUtils/sagaStore';
@@ -138,5 +140,43 @@ describe('login saga — a logout forced by the server', () => {
 		setRemainingServers([{ id: OTHER_SERVER }]);
 
 		expect(await runForcedLogout()).toBeNull();
+	});
+});
+
+describe('login saga — a rejected resume login', () => {
+	const SESSION_EXPIRED = { data: { message: 'Your session has expired' } };
+
+	const rejectResumeAfterSwitchingTo = async (nextServer: string | null) => {
+		let rejectLogin: (error: unknown) => void = () => {};
+		jest.mocked(login).mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					rejectLogin = reject;
+				})
+		);
+		const { store, dispatchedActions } = createRecordingStore(loginRoot);
+		store.dispatch(selectServerSuccess({ server: LOGGED_OUT_SERVER, version: '7.0.0', name: 'Logged out' }));
+		store.dispatch(loginRequest({ resume: 'token' }, false));
+		await flushSagaMicrotasks();
+		if (nextServer) {
+			store.dispatch(selectServerSuccess({ server: nextServer, version: '7.0.0', name: 'Other' }));
+		}
+		dispatchedActions.length = 0;
+		rejectLogin(SESSION_EXPIRED);
+		await flushSagaMicrotasks();
+		return dispatchedActions.map(action => action.type);
+	};
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		setRemainingServers([]);
+	});
+
+	it('does not log out the newly selected workspace when the rejection belongs to the previous one', async () => {
+		expect(await rejectResumeAfterSwitchingTo(OTHER_SERVER)).not.toContain(LOGOUT);
+	});
+
+	it('still logs out the workspace that was rejected when it is still selected', async () => {
+		expect(await rejectResumeAfterSwitchingTo(null)).toContain(LOGOUT);
 	});
 });
