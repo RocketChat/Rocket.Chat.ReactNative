@@ -3,7 +3,7 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { Q } from '@nozbe/watermelondb';
 import valid from 'semver/functions/valid';
 import coerce from 'semver/functions/coerce';
-import { call, delay, race, take } from 'typed-redux-saga';
+import { call, delay, fork, race, take } from 'typed-redux-saga';
 
 import Navigation from '../lib/navigation/appNavigation';
 import { LOGOUT, SERVER } from '../actions/actionsTypes';
@@ -206,10 +206,28 @@ const restoreSessionOfLiveSocket = function* restoreSessionOfLiveSocket(userId: 
 	return false;
 };
 
-const selectLiveWorkspace = function* selectLiveWorkspace(server: string, userId: string | null, token: string) {
+const waitForLogout = function* waitForLogout() {
+	yield* take(LOGOUT);
+};
+
+const prepareSelection = function* prepareSelection(server: string) {
+	const logoutWatcher = yield* fork(waitForLogout);
+	yield* call(applyServerCertificate, server);
+	yield* call(migrateTokenKeysToServerScoped);
+	const loggedOutWhilePreparing = !logoutWatcher.isRunning();
+	logoutWatcher.cancel();
+	return loggedOutWhilePreparing;
+};
+
+const selectLiveWorkspace = function* selectLiveWorkspace(
+	server: string,
+	userId: string | null,
+	token: string,
+	loggedOutWhilePreparing: boolean
+) {
 	applyBasicAuth(server);
-	const loggedOutDuringRestore = yield* restoreSessionOfLiveSocket(userId, token);
-	if (!loggedOutDuringRestore) {
+	const loggedOut = loggedOutWhilePreparing || (yield* restoreSessionOfLiveSocket(userId, token));
+	if (!loggedOut) {
 		yield* startInsideUnlessSharing();
 	}
 	yield put(selectServerCancel());
@@ -217,11 +235,10 @@ const selectLiveWorkspace = function* selectLiveWorkspace(server: string, userId
 
 const handleSelectServer = function* handleSelectServer({ server, version, fetchVersion }: ISelectServerAction) {
 	try {
-		yield* call(applyServerCertificate, server);
-		yield* call(migrateTokenKeysToServerScoped);
+		const loggedOutWhilePreparing = yield* prepareSelection(server);
 		const { userId, token } = getStoredSession(server);
 		if (sdk.host === server && token) {
-			yield* selectLiveWorkspace(server, userId, token);
+			yield* selectLiveWorkspace(server, userId, token, loggedOutWhilePreparing);
 			return;
 		}
 		yield put(inquiryReset());

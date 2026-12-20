@@ -44,6 +44,7 @@ import { APP, LOGIN, SERVER } from '~/actions/actionsTypes';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
 import sdk from '~/lib/services/sdk';
 import { connect } from '~/lib/services/connect';
+import { applyServerCertificate } from '~/lib/methods/helpers/sslPinning';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { getServerUserIdKey, getUserTokenKey } from '~/lib/constants/keys';
 import type { MockConnection } from '~/lib/testUtils/sdkIntegration';
@@ -203,6 +204,33 @@ describe('selectServer saga — redundant select for the live SDK host', () => {
 			expect(startedInside).toBe(false);
 			expect(dispatchedActions.map(action => action.type)).toContain(SERVER.SELECT_CANCEL);
 			expect(store.getState().server.connecting).toBe(false);
+		});
+
+		it('does not restore the user when a logout arrived before the stored session was read', async () => {
+			let finishCertificate: () => void = () => {};
+			jest.mocked(applyServerCertificate).mockImplementationOnce(
+				() =>
+					new Promise<void>(resolve => {
+						finishCertificate = resolve;
+					})
+			);
+			storeSession();
+			sdk.initialize(HOST);
+			const { store, dispatchedActions } = createRecordingStore(selectServerRoot);
+			store.dispatch(connectSuccess());
+			store.dispatch(selectServerRequest(HOST, '7.0.0', false));
+			await flushSagaMicrotasks();
+			dispatchedActions.length = 0;
+
+			store.dispatch(logout());
+			finishCertificate();
+			await flushSagaMicrotasks();
+
+			const startedInside = dispatchedActions.some(action => action.type === APP.START && action.root === RootEnum.ROOT_INSIDE);
+			expect(store.getState().login.user).toEqual({});
+			expect(loginRequests(dispatchedActions)).toHaveLength(0);
+			expect(startedInside).toBe(false);
+			expect(dispatchedActions.map(action => action.type)).toContain(SERVER.SELECT_CANCEL);
 		});
 
 		it('leaves a user that is still in Redux untouched and sends no login', async () => {
