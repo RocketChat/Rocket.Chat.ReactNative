@@ -96,11 +96,11 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `f82ec6799e`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
+Last confirmed to describe the code at commit `a8fe1388fb`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
 
 A deterministic dense Message exercises both Mention indexes. The native targets must preserve the first username, display name, team, or Channel match and leave a Channel with a missing ID unresolved.
 
-- `app/containers/markdown/serialize.ts`: `buildRenderSegments` and everything it calls, including `percentEncodeUrl`, the `COLOR` case and the custom emoji alt in `serializeEmoji`.
+- `app/containers/markdown/serialize.ts`: `buildRenderSegments` and everything it calls, including `percentEncodeUrl`, the `COLOR` case and the custom emoji alt in `serializeEmoji`. A paragraph of plain text only comes back as a `text` segment, which `index.tsx` draws as a React Native `Text`; the check counts its content as shown text with no links.
 - `app/containers/markdown/toPlainTextRoot.ts`: imported and fed through the serializer.
 - `app/containers/markdown/hooks/useMessageRoot.ts`, `parseMessage.ts` (`MESSAGE_MAX_PARSE_LENGTH`, `getParsedRoot`, `subscribeToParsedRoot`): the choice between server `md`, the empty and 10,000-character plain-text roots, the failed-parse fallback and the local parse, transcribed in `appMessageRoot`.
 - `app/containers/markdown/serialize.ts` `isBigEmojiOnly` (and `resolveEmoji`, which it shares with the serializer).
@@ -116,7 +116,7 @@ A deterministic dense Message exercises both Mention indexes. The native targets
 To see whether the check needs another look:
 
 ```bash
-git diff f82ec6799e -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
+git diff a8fe1388fb -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
 ```
 
 Move the sync commit forward only after reading that diff, updating `expectedTargets` / `expectedVisibleText` / `parseOptions` / `md4c_cli.cpp` / `KNOWN_FINDINGS` to match, and seeing `SKIP_KNOWN=1 RUNS=200000 run.sh` pass at the new commit.

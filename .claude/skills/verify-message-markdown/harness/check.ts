@@ -629,8 +629,13 @@ const checkRoot = async (
 	const rendered: TExpectedTarget[] = [];
 	const problems: string[] = [];
 	let renderedText = '';
-	for (const content of markdown) {
-		const document = await parseNative(content);
+	for (const segment of segments) {
+		if (segment.type === 'text') {
+			renderedText += segment.content;
+			continue;
+		}
+		if (segment.type !== 'markdown') continue;
+		const document = await parseNative(segment.content);
 		renderedTargets(document, rendered);
 		renderedText += renderedVisibleText(document);
 		if (hasNestedLink(document)) problems.push('a link renders inside another link');
@@ -726,6 +731,7 @@ const renderedTextOf = async (tokens: Root | undefined, convertAsciiEmoji: boole
 	let text = '';
 	for (const segment of segments) {
 		if (segment.type === 'markdown') text += renderedVisibleText(await parseNative(segment.content));
+		if (segment.type === 'text') text += segment.content;
 	}
 	return text;
 };
