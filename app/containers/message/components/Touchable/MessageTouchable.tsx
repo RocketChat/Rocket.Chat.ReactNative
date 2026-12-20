@@ -16,10 +16,8 @@ import {
 	useMessageTouchable
 } from '~/containers/message/stores/MessageStore';
 
-const MessageTouchable = (props: TMessageProps) => {
+const TouchableMessage = (props: TMessageProps) => {
 	const { ref: touchRef, markAsLastFocused } = useLastFocusedMessageRef();
-	const isInfo = useIsInfoMessage();
-	const { hasError } = useMessageStatus();
 	const { tappable } = useMessageTouchable();
 	const id = useMessageId();
 	const isBeingEdited = useIsBeingEdited(id);
@@ -35,14 +33,6 @@ const MessageTouchable = (props: TMessageProps) => {
 	}
 	if (props.highlighted) {
 		background = 'highlighted';
-	}
-
-	if (hasError || isInfo) {
-		return (
-			<MessageA11yOrder>
-				<Message isPreview={props.isPreview} />
-			</MessageA11yOrder>
-		);
 	}
 
 	const handleLongPress = () => {
@@ -73,6 +63,21 @@ const MessageTouchable = (props: TMessageProps) => {
 			</MessageA11yIndex>
 		</MessageA11yOrder>
 	);
+};
+
+const MessageTouchable = (props: TMessageProps) => {
+	const isInfo = useIsInfoMessage();
+	const { hasError } = useMessageStatus();
+
+	if (hasError || isInfo) {
+		return (
+			<MessageA11yOrder>
+				<Message isPreview={props.isPreview} />
+			</MessageA11yOrder>
+		);
+	}
+
+	return <TouchableMessage isPreview={props.isPreview} highlighted={props.highlighted} />;
 };
 
 export default MessageTouchable;
