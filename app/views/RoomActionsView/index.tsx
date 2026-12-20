@@ -69,6 +69,7 @@ import { type ILivechatDepartment } from '~/definitions/ILivechatDepartment';
 import { type ILivechatTag } from '~/definitions/ILivechatTag';
 import CallSection from './components/CallSection';
 import CategorySection from './components/CategorySection';
+import ParentRoomSection from './components/ParentRoomSection';
 import { type TNavigation } from '~/stacks/stackType';
 import * as EncryptionUtils from '~/lib/encryption/utils';
 import Navigation from '~/lib/navigation/appNavigation';
@@ -1085,6 +1086,7 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 			<SafeAreaView testID='room-actions-view'>
 				<List.Container testID='room-actions-scrollview'>
 					{this.renderRoomInfo()}
+					<ParentRoomSection prid={prid} />
 					<CallSection room={room} disabled={hasE2EEWarning} itsMe={itsMe} />
 					<CategorySection room={room} joined={joined} />
 					{this.renderE2EEncryption()}
