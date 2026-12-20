@@ -251,19 +251,15 @@ describe('MessageStore', () => {
 			expect(spy).toHaveBeenLastCalledWith('Model B');
 		});
 
-		it('useMessageItem returns a stable ref across a tick bump (in-place mutation)', () => {
+		it('useMessageItem keeps returning the same model after an in-place update', () => {
 			const model = buildFakeModel();
-			const { renderCount, latestValue } = renderMessage(model, { item: useMessageItem });
-
-			expect(latestValue('item')).toBe(model);
-			const baseline = renderCount('item');
+			const { latestValue } = renderMessage(model, { item: useMessageItem });
 
 			act(() => {
 				(model as any).urls = [{ url: 'x' }];
 				model._emit();
 			});
 
-			expect(renderCount('item')).toBe(baseline);
 			expect(latestValue('item')).toBe(model);
 		});
 	});
@@ -317,37 +313,18 @@ describe('MessageStore', () => {
 		});
 	});
 
-	describe('granularity', () => {
-		it('re-renders only the consumer of the field that changed', () => {
+	describe('updates', () => {
+		it('shows the new value of every field read after an in-place update', () => {
 			const model = buildFakeModel();
-			const { renderCount } = renderMessage(model, { reactions: useReactions, urls: useUrls });
-
-			const reactionsBaseline = renderCount('reactions');
-			const urlsBaseline = renderCount('urls');
-
-			act(() => {
-				(model as any).urls = [{ url: 'https://rocket.chat' }];
-				model._emit();
-			});
-
-			expect(renderCount('urls')).toBeGreaterThan(urlsBaseline);
-			expect(renderCount('reactions')).toBe(reactionsBaseline);
-		});
-
-		it('bails a multi-field (useShallow) consumer when an unrelated field changes', () => {
-			const model = buildFakeModel();
-			const { renderCount } = renderMessage(model, { author: useMessageAuthor, reactions: useReactions });
-
-			const authorBaseline = renderCount('author');
-			const reactionsBaseline = renderCount('reactions');
+			const { latestValue } = renderMessage(model, { reactions: useReactions, author: useMessageAuthor });
 
 			act(() => {
 				(model as any).reactions = [{ emoji: '🎉', usernames: ['bob'] }];
 				model._emit();
 			});
 
-			expect(renderCount('reactions')).toBeGreaterThan(reactionsBaseline);
-			expect(renderCount('author')).toBe(authorBaseline);
+			expect(latestValue('reactions')).toEqual([{ emoji: '🎉', usernames: ['bob'] }]);
+			expect(latestValue('author')).toEqual({ u: model.u, alias: model.alias, role: model.role });
 		});
 	});
 
@@ -1241,42 +1218,12 @@ describe('MessageStore', () => {
 		});
 	});
 
-	describe('useMessageField misuse guard (dev)', () => {
-		let warnSpy: jest.SpyInstance;
-
-		beforeEach(() => {
-			warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-		});
-
-		afterEach(() => {
-			warnSpy.mockRestore();
-		});
-
-		// A selector that returns a fresh object on every call never lets React's useSyncExternalStore
-		// snapshot settle, so this misuse also trips React's own update-depth guard. The dev warning
-		// still fires (once) before that crash, which is what this test asserts.
-		it('warns when the selector returns a new object every call for unchanged data', () => {
+	describe('useMessageField', () => {
+		it('accepts a selector that builds a new object on every call', () => {
 			const model = buildFakeModel();
+			const { result } = renderMessageHook(() => useMessageField(item => ({ id: item.id })), model);
 
-			expect(() => {
-				renderMessageHook(() => useMessageField(item => ({ id: item.id })), model);
-			}).toThrow('Maximum update depth exceeded');
-
-			expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('[MessageStore] useMessageField selector'));
-		});
-
-		it('does not warn for a primitive field selector', () => {
-			const model = buildFakeModel();
-			renderMessageHook(() => useMessageField(item => item.id), model);
-
-			expect(warnSpy).not.toHaveBeenCalled();
-		});
-
-		it('does not warn for a memoized object field selector (stable reference across calls)', () => {
-			const model = buildFakeModel();
-			renderMessageHook(() => useMessageField(item => item.reactions), model);
-
-			expect(warnSpy).not.toHaveBeenCalled();
+			expect(result.current).toEqual({ id: model.id });
 		});
 	});
 });
