@@ -37,4 +37,12 @@ describe('openLink with Microsoft Edge selected', () => {
 
 		expect(Linking.openURL).toHaveBeenCalledWith('microsoft-edge-http://example.com/path');
 	});
+
+	it('leaves non-HTTP(S) links unchanged', async () => {
+		const url = 'zoomus://zoom.us/join?confno=123';
+
+		await openLink(url);
+
+		expect(Linking.openURL).toHaveBeenCalledWith(url);
+	});
 });

@@ -31,7 +31,7 @@ const appSchemeURL = (url: string, browser: string): string => {
 		} else {
 			schemeUrl = url.replace(protocol, scheme.chromeSecure);
 		}
-	} else if (browser === 'Microsoft Edge') {
+	} else if (browser === 'Microsoft Edge' && ['http:', 'https:'].includes(protocol)) {
 		schemeUrl = url.replace(protocol, isSecure ? scheme.edgeSecure : scheme.edge);
 	} else if (browser === 'Firefox') {
 		schemeUrl = `${scheme.firefox}//open-url?url=${url}`;
