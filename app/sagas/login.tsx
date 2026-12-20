@@ -158,14 +158,17 @@ const handleLoginRequest = function* handleLoginRequest({ credentials, registerC
 		} else {
 			result = yield* call(loginWithPasswordCall, credentials as Parameters<typeof loginWithPassword>[0]);
 		}
+		const serverAfterLogin = yield* appSelector(state => state.server.server);
+		if (serverAfterLogin !== serverAtRequest) {
+			return;
+		}
 		const { username } = result;
 		if (!username) {
 			yield put(serverFinishAdd());
 			yield put(setUser(result));
 			yield put(appStart({ root: RootEnum.ROOT_SET_USERNAME }));
 		} else {
-			const server = yield* appSelector(state => state.server.server);
-			yield* authenticateIgnoringCancel(server);
+			yield* authenticateIgnoringCancel(serverAtRequest);
 
 			// Saves username on server history
 			const serversDB = database.servers;
@@ -173,13 +176,13 @@ const handleLoginRequest = function* handleLoginRequest({ credentials, registerC
 			const serversCollection = serversDB.get('servers');
 			yield serversDB.write(async () => {
 				try {
-					const serversHistory = await serversHistoryCollection.query(Q.where('url', server)).fetch();
+					const serversHistory = await serversHistoryCollection.query(Q.where('url', serverAtRequest)).fetch();
 					if (serversHistory?.length) {
 						const serverHistoryRecord = serversHistory[0];
 						// Get server iconURL from servers table
 						let iconURL: string | null | undefined = null;
 						try {
-							const serverRecord = await serversCollection.find(server);
+							const serverRecord = await serversCollection.find(serverAtRequest);
 							iconURL = serverRecord.iconURL;
 						} catch (e) {
 							// Server record might not exist yet
