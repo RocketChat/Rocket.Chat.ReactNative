@@ -37,7 +37,7 @@ jest.mock('~/lib/database/services/LoggedUser', () => ({
 
 import selectServerRoot from '../selectServer';
 import { selectServerRequest } from '~/actions/server';
-import { loginRequest, loginSuccess, setUser } from '~/actions/login';
+import { loginRequest, loginSuccess, logout, setUser } from '~/actions/login';
 import { connectSuccess } from '~/actions/connect';
 import { getLoggedUserById } from '~/lib/database/services/LoggedUser';
 import { APP, LOGIN, SERVER } from '~/actions/actionsTypes';
@@ -148,6 +148,47 @@ describe('selectServer saga — redundant select for the live SDK host', () => {
 			const { dispatchedActions } = await selectLiveHost(store => store.dispatch(loginRequest({ resume: TOKEN }, false)));
 
 			expect(loginRequests(dispatchedActions)).toHaveLength(1);
+		});
+
+		const selectWhileRecordIsBeingRead = async () => {
+			let finishLookup: (record: unknown) => void = () => {};
+			jest.mocked(getLoggedUserById).mockImplementationOnce(
+				() =>
+					new Promise(resolve => {
+						finishLookup = resolve;
+					}) as never
+			);
+			storeSession();
+			sdk.initialize(HOST);
+			const recording = createRecordingStore(selectServerRoot);
+			recording.store.dispatch(connectSuccess());
+			recording.store.dispatch(selectServerRequest(HOST, '7.0.0', false));
+			await flushSagaMicrotasks();
+			return { ...recording, finishLookup };
+		};
+
+		it('keeps the profile of a login that finished while the stored record was being read', async () => {
+			const { store, dispatchedActions, finishLookup } = await selectWhileRecordIsBeingRead();
+			dispatchedActions.length = 0;
+
+			store.dispatch(loginSuccess({ id: USER_ID, token: 'fresh-token', username: 'fresh' } as never));
+			finishLookup({ id: USER_ID, username: 'stale' });
+			await flushSagaMicrotasks();
+
+			expect(store.getState().login.user).toMatchObject({ token: 'fresh-token', username: 'fresh' });
+			expect(loginRequests(dispatchedActions)).toHaveLength(0);
+		});
+
+		it('does not restore the user when a logout happened while the stored record was being read', async () => {
+			const { store, dispatchedActions, finishLookup } = await selectWhileRecordIsBeingRead();
+			dispatchedActions.length = 0;
+
+			store.dispatch(logout());
+			finishLookup({ id: USER_ID, username: 'stale' });
+			await flushSagaMicrotasks();
+
+			expect(store.getState().login.user).toEqual({});
+			expect(loginRequests(dispatchedActions)).toHaveLength(0);
 		});
 
 		it('leaves a user that is still in Redux untouched and sends no login', async () => {

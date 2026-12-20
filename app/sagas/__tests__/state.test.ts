@@ -29,7 +29,7 @@ import { APP_STATE } from '~/actions/actionsTypes';
 import { appStart } from '~/actions/app';
 import { loginFailure, loginRequest, loginSuccess } from '~/actions/login';
 import { connectSuccess } from '~/actions/connect';
-import { selectServerSuccess } from '~/actions/server';
+import { selectServerRequest, selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
 import reducers from '~/reducers';
 import stateRoot from '../state';
@@ -215,6 +215,37 @@ describe('state saga — foreground after a failed resume login', () => {
 		expect(localAuthenticate).not.toHaveBeenCalled();
 		expect(checkPendingNotification).not.toHaveBeenCalled();
 		expect(setUserPresenceOnline).not.toHaveBeenCalled();
+	});
+
+	it('does nothing while a workspace selection is pending', async () => {
+		const store = setupStoreWithFailedLogin();
+		store.dispatch(selectServerRequest(HOST, '6.0.0', false));
+		dispatched.length = 0;
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(recoverSocket).not.toHaveBeenCalled();
+		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);
+	});
+
+	it('does not resume login when a workspace selection started while the socket was being recovered', async () => {
+		let finishRecovery: (outcome: 'confirmed-alive') => void = () => {};
+		jest.mocked(recoverSocket).mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					finishRecovery = resolve;
+				})
+		);
+		const store = setupStoreWithFailedLogin();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+		store.dispatch(selectServerRequest(HOST, '6.0.0', false));
+		finishRecovery('confirmed-alive');
+		await flushSagaMicrotasks();
+
+		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);
 	});
 
 	it('does not resume login when the workspace changed while the socket was being recovered', async () => {

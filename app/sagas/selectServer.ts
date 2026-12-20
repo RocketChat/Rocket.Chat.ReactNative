@@ -3,10 +3,10 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { Q } from '@nozbe/watermelondb';
 import valid from 'semver/functions/valid';
 import coerce from 'semver/functions/coerce';
-import { call, delay, race } from 'typed-redux-saga';
+import { call, delay, race, take } from 'typed-redux-saga';
 
 import Navigation from '../lib/navigation/appNavigation';
-import { SERVER } from '../actions/actionsTypes';
+import { LOGOUT, SERVER } from '../actions/actionsTypes';
 import {
 	type ISelectServerAction,
 	type IServerRequestAction,
@@ -173,9 +173,9 @@ const userFromRecord = (userRecord: TLoggedUserModel, token: string) => ({
 const userFromRecordOrToken = (userRecord: TLoggedUserModel | null, token: string) =>
 	userRecord ? userFromRecord(userRecord, token) : { token };
 
-const findLoggedUserRecord = function* findLoggedUserRecord(userId: string) {
+const findLoggedUserRecord = async (userId: string) => {
 	try {
-		return yield* call(getLoggedUserById, userId);
+		return await getLoggedUserById(userId);
 	} catch (e) {
 		log(e);
 		return null;
@@ -183,11 +183,18 @@ const findLoggedUserRecord = function* findLoggedUserRecord(userId: string) {
 };
 
 const restoreSessionOfLiveSocket = function* restoreSessionOfLiveSocket(userId: string | null, token: string) {
-	const { user, isAuthenticated, isFetching } = yield* appSelector(state => state.login);
-	if (!userId || user.token) {
+	const loginBeforeLookup = yield* appSelector(state => state.login);
+	if (!userId || loginBeforeLookup.user.token) {
 		return;
 	}
-	const userRecord = yield* findLoggedUserRecord(userId);
+	const { userRecord, loggedOut } = yield* race({
+		userRecord: call(findLoggedUserRecord, userId),
+		loggedOut: take(LOGOUT)
+	});
+	const { user, isAuthenticated, isFetching } = yield* appSelector(state => state.login);
+	if (loggedOut || user.token) {
+		return;
+	}
 	yield put(setUser(userRecord ? userFromRecord(userRecord, token) : { id: userId, token }));
 	const socketConnected = yield* appSelector(state => state.meteor.connected);
 	if (socketConnected && !isAuthenticated && !isFetching) {

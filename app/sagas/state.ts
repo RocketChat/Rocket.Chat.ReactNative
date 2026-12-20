@@ -25,9 +25,9 @@ const recoverSocketAndResumeLogin = function* recoverSocketAndResumeLogin() {
 		if (connectListenerResumesLogin) {
 			return;
 		}
-		const server = yield* appSelector(state => state.server.server);
+		const { server, connecting } = yield* appSelector(state => state.server);
 		const { isAuthenticated, isFetching, user } = yield* appSelector(state => state.login);
-		if (server !== serverBeforeRecovery || isAuthenticated || isFetching || !user.token) {
+		if (server !== serverBeforeRecovery || connecting || isAuthenticated || isFetching || !user.token) {
 			return;
 		}
 		yield* put(loginRequest({ resume: user.token }, false));
@@ -45,7 +45,8 @@ const appHasComeBackToForeground = function* appHasComeBackToForeground() {
 	// recoverSocket below exists for.
 	const { isAuthenticated, isFetching, user } = yield* appSelector(state => state.login);
 	if (!isAuthenticated) {
-		if (!isFetching && user.token) {
+		const selectingWorkspace = yield* appSelector(state => state.server.connecting);
+		if (!isFetching && !selectingWorkspace && user.token) {
 			yield* fork(recoverSocketAndResumeLogin);
 		}
 		return;
