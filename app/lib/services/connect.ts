@@ -99,11 +99,11 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 				console.log('connect error', err);
 			});
 
-		let isConnected = false;
+		let resumeRequested = false;
 		let successNotified = false;
 
 		connectingListener = sdk.onStreamData('connecting', () => {
-			isConnected = false;
+			resumeRequested = false;
 			successNotified = false;
 			store.dispatch(connectRequest());
 		});
@@ -113,14 +113,14 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 				successNotified = true;
 				store.dispatch(connectSuccess());
 			}
-			if (isConnected) {
+			if (resumeRequested) {
 				return;
 			}
 			const { user } = store.getState().login;
 			if (!user?.token) {
 				return;
 			}
-			isConnected = true;
+			resumeRequested = true;
 			store.dispatch(loginRequest({ resume: user.token }, logoutOnError));
 		});
 
@@ -129,7 +129,7 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 		let pendingHangupsDrainArmed = false;
 
 		closeListener = sdk.onStreamData('close', () => {
-			isConnected = false;
+			resumeRequested = false;
 			successNotified = false;
 			pendingHangupsDrainArmed = true;
 			store.dispatch(disconnectAction());
