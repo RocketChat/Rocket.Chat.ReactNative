@@ -94,7 +94,6 @@ describe('Blocks', () => {
 		const { rerender } = renderBlocks(blocks, { handlers: { blockAction: jest.fn() } as any });
 		rerender(buildTree(blocks, { handlers: { blockAction: jest.fn() } as any }));
 
-		expect(MessageBlock.mock.calls.length).toBeGreaterThan(1);
 		expect(onMount).toHaveBeenCalledTimes(1);
 	});
 });

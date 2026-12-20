@@ -19,7 +19,7 @@ type LiveCallbacks = {
 };
 
 export type MessageRoomState = LiveCallbacks & {
-	handlers?: Partial<IUseRoomMessageHandlersResult>;
+	handlers?: Handlers;
 	rid?: string;
 	isThreadRoom?: boolean;
 	tmid?: string;
@@ -50,41 +50,60 @@ const useMessageRoomStore = <T,>(selector: (state: MessageRoomState) => T): T =>
 	return useStore(store, selector);
 };
 
-const useLiveCallbacks = (callbacks: LiveCallbacks): LiveCallbacksSnapshot => {
-	const latest = useLiveRef(callbacks);
-	const [wrappers] = useState<Required<LiveCallbacks>>(() => ({
-		jumpToMessage: (...args) => latest.current.jumpToMessage?.(...args),
-		closeEmojiAndAction: (...args) => latest.current.closeEmojiAndAction?.(...args),
-		reactionInit: (...args) => latest.current.reactionInit?.(...args),
-		errorActionsShow: (...args) => latest.current.errorActionsShow?.(...args)
-	}));
+type Handlers = Partial<IUseRoomMessageHandlersResult>;
 
-	const hasJumpToMessage = !!callbacks.jumpToMessage;
-	const hasCloseEmojiAndAction = !!callbacks.closeEmojiAndAction;
-	const hasReactionInit = !!callbacks.reactionInit;
-	const hasErrorActionsShow = !!callbacks.errorActionsShow;
+const LIVE_CALLBACK_NAMES = ['jumpToMessage', 'closeEmojiAndAction', 'reactionInit', 'errorActionsShow'] as const;
 
-	return useMemo(
-		() => ({
-			jumpToMessage: hasJumpToMessage ? wrappers.jumpToMessage : undefined,
-			closeEmojiAndAction: hasCloseEmojiAndAction ? wrappers.closeEmojiAndAction : undefined,
-			reactionInit: hasReactionInit ? wrappers.reactionInit : undefined,
-			errorActionsShow: hasErrorActionsShow ? wrappers.errorActionsShow : undefined
-		}),
-		[wrappers, hasJumpToMessage, hasCloseEmojiAndAction, hasReactionInit, hasErrorActionsShow]
+const HANDLER_NAMES = [
+	'blockAction',
+	'navToRoomInfo',
+	'handleEnterCall',
+	'onDiscussionPress',
+	'onThreadPress',
+	'onEncryptedPress',
+	'showAttachment',
+	'onReactionPress',
+	'onReactionLongPress',
+	'replyBroadcast',
+	'fetchThreadName',
+	'toggleFollowThread',
+	'onAnswerButtonPress'
+] as const satisfies readonly (keyof IUseRoomMessageHandlersResult)[];
+
+type AnyFunction = (...args: any[]) => any;
+
+const useStableFunctions = <T extends Partial<Record<Name, AnyFunction>>, Name extends string>(
+	source: T | undefined,
+	names: readonly Name[]
+): { [K in Name]: T[K] | undefined } => {
+	const latest = useLiveRef(source);
+	const [stableByName] = useState(
+		() =>
+			Object.fromEntries(
+				names.map(name => [name, (...args: unknown[]) => (latest.current?.[name] as AnyFunction | undefined)?.(...args)])
+			) as Record<Name, AnyFunction>
 	);
+	const suppliedNames = names.filter(name => !!source?.[name]).join(',');
+
+	return useMemo(() => {
+		const supplied = new Set(suppliedNames.split(','));
+		return Object.fromEntries(names.map(name => [name, supplied.has(name) ? stableByName[name] : undefined])) as {
+			[K in Name]: T[K] | undefined;
+		};
+	}, [names, stableByName, suppliedNames]);
 };
 
 export const MessageRoomProvider = ({ children, ...state }: { children: ReactNode } & MessageRoomState): ReactElement => {
 	const timeFormatSetting = useSetting('Message_TimeFormat') as string;
 	const timeFormat = state.timeFormat ?? timeFormatSetting;
-	const callbacks = useLiveCallbacks(state);
-	const [store] = useState(() => createMessageRoomStore({ ...state, ...callbacks, timeFormat }));
+	const callbacks: LiveCallbacksSnapshot = useStableFunctions(state, LIVE_CALLBACK_NAMES);
+	const handlers: Handlers = useStableFunctions(state.handlers, HANDLER_NAMES);
+	const [store] = useState(() => createMessageRoomStore({ ...state, ...callbacks, handlers, timeFormat }));
 
 	useEffect(() => {
 		const snapshot: MessageRoomSnapshot = {
 			...callbacks,
-			handlers: state.handlers,
+			handlers,
 			rid: state.rid,
 			isThreadRoom: state.isThreadRoom,
 			tmid: state.tmid,
@@ -99,7 +118,7 @@ export const MessageRoomProvider = ({ children, ...state }: { children: ReactNod
 		store.setState(snapshot);
 	}, [
 		callbacks,
-		state.handlers,
+		handlers,
 		state.rid,
 		state.isThreadRoom,
 		state.tmid,
