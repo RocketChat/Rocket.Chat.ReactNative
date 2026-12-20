@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 
 import RoomTouch from '../Touch';
 import MessageTouch from '../message/components/Touchable/Touch';
+import { A11yGateContext } from '../message/stores/A11yGate';
 
 jest.mock('react-native-external-keyboard', () => jest.requireActual('react-native-external-keyboard/src/index'));
 
@@ -24,9 +25,11 @@ const renderButton = (kind: 'room' | 'message') => {
 	const onBlur = jest.fn();
 	const Button = kind === 'room' ? RoomTouch : MessageTouch;
 	render(
-		<Button onPress={onPress} onLongPress={onLongPress} onBlur={onBlur}>
-			<Text>Open</Text>
-		</Button>
+		<A11yGateContext.Provider value>
+			<Button onPress={onPress} onLongPress={onLongPress} onBlur={onBlur}>
+				<Text>Open</Text>
+			</Button>
+		</A11yGateContext.Provider>
 	);
 	return { button: screen.getByText('Open'), onPress, onLongPress, onBlur };
 };
