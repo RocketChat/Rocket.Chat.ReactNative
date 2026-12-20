@@ -18,6 +18,7 @@ interface IParentRoom {
 	fname?: string;
 	prid?: string;
 	teamMain?: boolean;
+	joinCodeRequired?: boolean;
 }
 
 const loadParentRoom = async (prid: string): Promise<IParentRoom | null> => {
@@ -36,7 +37,8 @@ const loadParentRoom = async (prid: string): Promise<IParentRoom | null> => {
 		name: room.name,
 		fname: room.fname,
 		prid: room.prid,
-		teamMain: room.teamMain
+		teamMain: room.teamMain,
+		joinCodeRequired: room.joinCodeRequired
 	};
 };
 

@@ -88,6 +88,21 @@ describe('ParentRoomSection', () => {
 		expect(mockGoRoom).toHaveBeenCalledWith({ item: parentRoom, isMasterDetail: false });
 	});
 
+	it('asks for the join code of a protected parent the user has not joined', async () => {
+		mockGetSubscriptionByRoomId.mockResolvedValue(null as any);
+		mockGetRoomInfo.mockResolvedValue({
+			room: { _id: 'parent-rid', t: 'c', name: 'alphabet', joinCodeRequired: true },
+			success: true
+		} as any);
+
+		renderSection('parent-rid');
+		fireEvent.press(await screen.findByTestId('room-actions-parent-room'));
+
+		expect(mockGoRoom).toHaveBeenCalledWith(
+			expect.objectContaining({ item: expect.objectContaining({ rid: 'parent-rid', joinCodeRequired: true }) })
+		);
+	});
+
 	it('stays hidden when the parent room cannot be loaded', async () => {
 		mockGetSubscriptionByRoomId.mockResolvedValue(null as any);
 		mockGetRoomInfo.mockRejectedValue(new Error('error-room-not-found'));
