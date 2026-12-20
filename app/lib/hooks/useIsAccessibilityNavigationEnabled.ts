@@ -1,5 +1,5 @@
 import { useIsScreenReaderEnabled } from './useIsScreenReaderEnabled';
-import { isExternalKeyboardConnected } from '../methods/helpers/externalInput';
+import { useIsExternalKeyboardConnected } from './useIsExternalKeyboardConnected';
 
 /**
  * Accessibility navigation is active when the user drives the UI with a screen reader or a
@@ -8,5 +8,6 @@ import { isExternalKeyboardConnected } from '../methods/helpers/externalInput';
  */
 export const useIsAccessibilityNavigationEnabled = (): boolean => {
 	const isScreenReaderEnabled = useIsScreenReaderEnabled();
-	return isScreenReaderEnabled || isExternalKeyboardConnected();
+	const isKeyboardConnected = useIsExternalKeyboardConnected();
+	return isScreenReaderEnabled || isKeyboardConnected;
 };

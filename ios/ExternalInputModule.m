@@ -6,6 +6,7 @@
 {
   BOOL _hasExternalKeyboard;
   BOOL _hasInitializedKeyboardState;
+  BOOL _hasListeners;
 }
 
 RCT_EXPORT_MODULE(ExternalInput);
@@ -40,16 +41,38 @@ RCT_EXPORT_MODULE(ExternalInput);
   [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
+- (NSArray<NSString *> *)supportedEvents
+{
+  return @[ @"externalKeyboardChanged" ];
+}
+
+- (void)startObserving
+{
+  _hasListeners = YES;
+}
+
+- (void)stopObserving
+{
+  _hasListeners = NO;
+}
+
+- (void)setExternalKeyboardConnected:(BOOL)connected
+{
+  _hasExternalKeyboard = connected;
+  _hasInitializedKeyboardState = YES;
+  if (_hasListeners) {
+    [self sendEventWithName:@"externalKeyboardChanged" body:@(connected)];
+  }
+}
+
 - (void)handleKeyboardDidConnect:(NSNotification *)notification
 {
-  _hasExternalKeyboard = YES;
-  _hasInitializedKeyboardState = YES;
+  [self setExternalKeyboardConnected:YES];
 }
 
 - (void)handleKeyboardDidDisconnect:(NSNotification *)notification
 {
-  _hasExternalKeyboard = NO;
-  _hasInitializedKeyboardState = YES;
+  [self setExternalKeyboardConnected:NO];
 }
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(isExternalKeyboardConnected)

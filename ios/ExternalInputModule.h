@@ -1,3 +1,3 @@
-#import <React/RCTBridgeModule.h>
-@interface ExternalInputModule : NSObject <RCTBridgeModule>
+#import <React/RCTEventEmitter.h>
+@interface ExternalInputModule : RCTEventEmitter
 @end

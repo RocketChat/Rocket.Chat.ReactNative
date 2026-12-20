@@ -298,7 +298,8 @@ jest.mock('./app/lib/native/NativeSSLPinningAndroid', () => ({
 }));
 
 jest.mock('./app/lib/methods/helpers/externalInput', () => ({
-	isExternalKeyboardConnected: jest.fn(() => false)
+	isExternalKeyboardConnected: jest.fn(() => false),
+	subscribeExternalKeyboard: jest.fn(() => () => {})
 }));
 
 jest.mock('react-native-enriched-markdown', () => require('react-native-enriched-markdown/jest'));
