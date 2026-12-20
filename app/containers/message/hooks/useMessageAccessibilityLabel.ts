@@ -13,8 +13,7 @@ import {
 	useThreadData,
 	useThreadPosition
 } from '../stores/MessageStore';
-import { useIsReadReceiptEnabled, useRoomTranslateLanguage } from '../stores/MessageRoomStore';
-import { useSetting } from '~/lib/hooks/useSetting';
+import { useIsReadReceiptEnabled, useRoomTranslateLanguage, useShowRealName } from '../stores/MessageRoomStore';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
 
@@ -34,7 +33,7 @@ const stripMentions = (label: string, mentions: IUserMention[] = [], channels: I
 };
 
 export const useMessageAccessibilityLabel = (): string => {
-	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
+	const useRealName = useShowRealName();
 	const roomTranslateLanguage = useRoomTranslateLanguage();
 	const { attachments, mentions, channels, comment, t: type } = useContentData();
 	const { u: author, role } = useMessageAuthor();

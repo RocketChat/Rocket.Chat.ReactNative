@@ -9,10 +9,12 @@ import {
 	useAutoTranslate,
 	useBlockAction,
 	useIsArchived,
+	useMessageUser,
 	useNavToRoomInfo,
 	useReactionInit,
 	useRoomTranslateLanguage,
 	useShowAttachment,
+	useShowRealName,
 	useTimeFormat
 } from '../MessageRoomStore';
 import { mockedStore } from '~/reducers/mockedStore';
@@ -201,6 +203,53 @@ describe('MessageRoomStore', () => {
 
 		act(() => rerender(wrap(true)));
 		expect(spy).toHaveBeenLastCalledWith(true);
+	});
+
+	describe('message settings', () => {
+		it('follows the real name setting', () => {
+			const spy = jest.fn();
+			const Consumer = () => {
+				spy(useShowRealName());
+				return null;
+			};
+			mockedStore.dispatch(updateSettings('UI_Use_Real_Name', false));
+			render(
+				<Provider store={mockedStore}>
+					<MessageRoomProvider timeFormat='fixed-format'>
+						<Consumer />
+					</MessageRoomProvider>
+				</Provider>
+			);
+			expect(spy).toHaveBeenLastCalledWith(false);
+
+			act(() => {
+				mockedStore.dispatch(updateSettings('UI_Use_Real_Name', true));
+			});
+
+			expect(spy).toHaveBeenLastCalledWith(true);
+		});
+
+		it('does not re-render consumers when an unrelated setting changes', () => {
+			const spy = jest.fn();
+			const Consumer = memo(() => {
+				spy(useMessageUser());
+				return null;
+			});
+			render(
+				<Provider store={mockedStore}>
+					<MessageRoomProvider timeFormat='fixed-format'>
+						<Consumer />
+					</MessageRoomProvider>
+				</Provider>
+			);
+			const callsBefore = spy.mock.calls.length;
+
+			act(() => {
+				mockedStore.dispatch(updateSettings('Katex_Enabled', true));
+			});
+
+			expect(spy.mock.calls.length).toBe(callsBefore);
+		});
 	});
 
 	describe('handlers', () => {

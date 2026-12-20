@@ -10,8 +10,7 @@ import { useTheme } from '~/theme';
 import { type IUrl } from '~/definitions/IUrl';
 import { WidthAwareContext, WidthAwareView } from './WidthAwareView';
 import { useUrls } from '../stores/MessageStore';
-import { useBaseUrl, useMessageUser } from '../stores/MessageRoomStore';
-import { useSetting } from '~/lib/hooks/useSetting';
+import { useBaseUrl, useEmbedLinks, useMessageUser } from '../stores/MessageRoomStore';
 import { useLinkPressHandlers } from '~/lib/hooks/useLinkPressHandlers';
 
 const styles = StyleSheet.create({
@@ -132,7 +131,7 @@ export const UrlImage = ({
 const useImageUrl = (url: IUrl): string | null => {
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
-	const API_Embed = useSetting('API_Embed') as boolean;
+	const API_Embed = useEmbedLinks();
 	const [verifiedImageUrl, setVerifiedImageUrl] = useState<string | null>(null);
 
 	useEffect(() => {
@@ -153,7 +152,7 @@ const useImageUrl = (url: IUrl): string | null => {
 
 const Url = ({ url }: { url: IUrl }) => {
 	const { colors } = useTheme();
-	const API_Embed = useSetting('API_Embed') as boolean;
+	const API_Embed = useEmbedLinks();
 	const imageUrl = useImageUrl(url);
 
 	const { onPress, onLongPress } = useLinkPressHandlers(url.url);
