@@ -1141,6 +1141,70 @@ index 0000000..163e898
 +    }
 +  }
 +}
+diff --git a/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp b/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp
+index 8133045..2539112 100644
+--- a/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp
++++ b/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp
+@@ -1,4 +1,5 @@
+ #include "MarkdownContainerShadowNode.h"
++#include "conversions.h"
+ 
+ #include <cmath>
+ #include <limits>
+@@ -24,6 +25,33 @@ bool sameWidth(Float a, Float b, Float pointScaleFactor) {
+   return std::abs(a - b) * scale < 1;
+ }
+ 
++bool isColorKey(const std::string &name) {
++  constexpr std::string_view suffix = "Color";
++  return name == "color" ||
++         (name.size() > suffix.size() && name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0);
++}
++
++folly::dynamic layoutAffectingProps(const folly::dynamic &value) {
++  if (value.isObject()) {
++    folly::dynamic result = folly::dynamic::object();
++    for (const auto &entry : value.items()) {
++      if (entry.first.isString() && isColorKey(entry.first.getString())) {
++        continue;
++      }
++      result[entry.first] = layoutAffectingProps(entry.second);
++    }
++    return result;
++  }
++  if (value.isArray()) {
++    folly::dynamic result = folly::dynamic::array();
++    for (const auto &item : value) {
++      result.push_back(layoutAffectingProps(item));
++    }
++    return result;
++  }
++  return value;
++}
++
+ } // namespace
+ 
+ void MarkdownContainerShadowNode::setMeasurementsManager(
+@@ -129,9 +157,17 @@ Size MarkdownContainerShadowNode::measureWithSlots(const LayoutContext &layoutCo
+ // Only new props change the rendered markdown. When a parent is cloned, React Native's adoptYogaChild
+ // re-clones its children without new props, and dirtying those clones re-measures every settled message
+ // whenever the list above grows.
+-bool MarkdownContainerShadowNode::shouldNewRevisionDirtyMeasurement(const ShadowNode & /*sourceShadowNode*/,
++bool MarkdownContainerShadowNode::shouldNewRevisionDirtyMeasurement(const ShadowNode &sourceShadowNode,
+                                                                     const ShadowNodeFragment &fragment) const {
+-  return fragment.props != nullptr;
++  if (fragment.props == nullptr) {
++    return false;
++  }
++  if (fragment.props == sourceShadowNode.getProps()) {
++    return false;
++  }
++  const auto &previous = static_cast<const EnrichedMarkdownProps &>(*sourceShadowNode.getProps());
++  const auto &next = static_cast<const EnrichedMarkdownProps &>(*fragment.props);
++  return layoutAffectingProps(toDynamic(previous)) != layoutAffectingProps(toDynamic(next));
+ }
+ 
+ Size MarkdownContainerShadowNode::measureContent(const LayoutContext &layoutContext,
 diff --git a/node_modules/react-native-enriched-markdown/cpp/enrmrkd/enrmrkd.c b/node_modules/react-native-enriched-markdown/cpp/enrmrkd/enrmrkd.c
 index e51807d..e0c2a22 100644
 --- a/node_modules/react-native-enriched-markdown/cpp/enrmrkd/enrmrkd.c
