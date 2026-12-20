@@ -34,6 +34,7 @@ import {
 	useMessageTouchable,
 	useOnLinkPress,
 	useReactions,
+	useMessageId,
 	useRepliedThreadData,
 	useRevealIgnored,
 	useThreadData,
@@ -325,6 +326,65 @@ describe('MessageStore', () => {
 
 			expect(latestValue('reactions')).toEqual([{ emoji: '🎉', usernames: ['bob'] }]);
 			expect(latestValue('author')).toEqual({ u: model.u, alias: model.alias, role: model.role });
+		});
+	});
+
+	describe('database writes', () => {
+		const withStoredFields = (model: FakeModel, raw: Record<string, unknown>) =>
+			Object.assign(model, { _raw: { _status: 'synced', _changed: '', updated_at: 1, ...raw } });
+
+		it('skips a write that changes no stored field', () => {
+			const model = withStoredFields(buildFakeModel(), { msg: 'Hello world' });
+			const { renderCount } = renderMessage(model, { reactions: useReactions });
+			const baseline = renderCount('reactions');
+
+			act(() => {
+				Object.assign((model as any)._raw, { _changed: 'msg', updated_at: 2 });
+				model._emit();
+			});
+
+			expect(renderCount('reactions')).toBe(baseline);
+		});
+
+		it('shows a write that changes a stored field', () => {
+			const model = withStoredFields(buildFakeModel(), { reactions: '[]' });
+			const { latestValue } = renderMessage(model, { reactions: useReactions });
+
+			act(() => {
+				(model as any).reactions = [{ emoji: '🎉', usernames: ['bob'] }];
+				(model as any)._raw.reactions = '[{"emoji":"🎉"}]';
+				model._emit();
+			});
+
+			expect(latestValue('reactions')).toEqual([{ emoji: '🎉', usernames: ['bob'] }]);
+		});
+
+		it('re-renders for a previous message write only when grouping can change', () => {
+			const previous = buildFakeModel({ id: 'prev', u: { _id: 'u1', username: 'alice' } });
+			const item = buildFakeModel({ id: 'msg-1' });
+			const spy = jest.fn();
+			const Probe = () => {
+				spy(useMessageId());
+				return null;
+			};
+			render(
+				<MessageProvider item={item} previousItem={previous}>
+					<Probe />
+				</MessageProvider>
+			);
+			const baseline = spy.mock.calls.length;
+
+			act(() => {
+				(previous as any).reactions = [{ emoji: '🎉', usernames: ['bob'] }];
+				previous._emit();
+			});
+			expect(spy.mock.calls.length).toBe(baseline);
+
+			act(() => {
+				(previous as any).u = { _id: 'u2', username: 'bob' };
+				previous._emit();
+			});
+			expect(spy.mock.calls.length).toBeGreaterThan(baseline);
 		});
 	});
 

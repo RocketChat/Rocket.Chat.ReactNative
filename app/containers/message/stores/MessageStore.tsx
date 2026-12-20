@@ -49,8 +49,6 @@ const createMessageStore = (
 		...initial
 	}));
 
-type MessageStore = ReturnType<typeof createMessageStore>;
-
 const MessageStateContext = createContext<MessageStoreState | null>(null);
 
 const useMessageState = (): MessageStoreState => {
@@ -67,12 +65,46 @@ export const useMessageItem = (): TAnyMessageModel => useMessageStore(s => s.ite
 
 export const useMessageField = <T,>(selector: (item: TAnyMessageModel) => T): T => selector(useMessageState().item);
 
+const RECORD_BOOKKEEPING_FIELDS = new Set(['_status', '_changed', 'updated_at']);
+
+const storedFieldValues = (model: TAnyMessageModel): unknown[] | undefined => {
+	const raw = (model as { _raw?: Record<string, unknown> })._raw;
+	if (!raw) {
+		return undefined;
+	}
+	return Object.keys(raw)
+		.filter(field => !RECORD_BOOKKEEPING_FIELDS.has(field))
+		.map(field => raw[field]);
+};
+
+const groupingFieldValues = (model: TAnyMessageModel): unknown[] => [
+	model.id,
+	model.ts instanceof Date ? model.ts.getTime() : model.ts,
+	model.u?.username,
+	model.groupable,
+	model.tmid,
+	model.t,
+	model.status
+];
+
+const sameValues = (previous: unknown[] | undefined, next: unknown[] | undefined): boolean =>
+	!!previous && !!next && previous.length === next.length && previous.every((value, index) => Object.is(value, next[index]));
+
 // Plain REST objects (no experimentalSubscribe) never emit again after the initial render.
-const subscribeModel = (m: TAnyMessageModel, store: MessageStore, syncLayout: () => void) => {
-	if (typeof m.experimentalSubscribe !== 'function') return undefined;
-	return m.experimentalSubscribe(() => {
-		store.setState(s => ({ tick: s.tick + 1 }));
-		syncLayout();
+const subscribeToChanges = (
+	model: TAnyMessageModel,
+	readValues: (model: TAnyMessageModel) => unknown[] | undefined,
+	onChange: () => void
+) => {
+	if (typeof model.experimentalSubscribe !== 'function') return undefined;
+	let values = readValues(model);
+	return model.experimentalSubscribe(() => {
+		const nextValues = readValues(model);
+		if (sameValues(values, nextValues)) {
+			return;
+		}
+		values = nextValues;
+		onChange();
 	});
 };
 
@@ -122,8 +154,12 @@ export const MessageProvider = ({
 	}, [store, item, previousItem, onPress, onLongPress, threadBadgeColor, isIgnored]);
 
 	useEffect(() => {
-		const unsubscribeItem = subscribeModel(item, store, syncLayout);
-		const unsubscribePrevious = previousItem ? subscribeModel(previousItem, store, syncLayout) : undefined;
+		const onChange = () => {
+			store.setState(s => ({ tick: s.tick + 1 }));
+			syncLayout();
+		};
+		const unsubscribeItem = subscribeToChanges(item, storedFieldValues, onChange);
+		const unsubscribePrevious = previousItem ? subscribeToChanges(previousItem, groupingFieldValues, onChange) : undefined;
 		return () => {
 			unsubscribeItem?.();
 			unsubscribePrevious?.();
