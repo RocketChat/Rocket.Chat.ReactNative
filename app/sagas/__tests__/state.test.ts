@@ -22,12 +22,12 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 	default: jest.fn()
 }));
 
-import { applyMiddleware, createStore } from 'redux';
+import { applyMiddleware, createStore, type AnyAction } from 'redux';
 import createSagaMiddleware from 'redux-saga';
 
 import { APP_STATE } from '~/actions/actionsTypes';
 import { appStart } from '~/actions/app';
-import { loginSuccess } from '~/actions/login';
+import { loginFailure, loginRequest, loginSuccess } from '~/actions/login';
 import { connectSuccess } from '~/actions/connect';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
@@ -151,5 +151,81 @@ describe('state saga — background', () => {
 		await flushSagaMicrotasks();
 
 		expect(setUserPresenceAway).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('state saga — foreground after a failed resume login', () => {
+	const RESUME_TOKEN = 'token-abc';
+	let dispatched: AnyAction[];
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+		jest.clearAllMocks();
+		dispatched = [];
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	function setupStoreWithFailedLogin() {
+		const sagaMiddleware = createSagaMiddleware();
+		const recordActions = () => (next: (action: AnyAction) => AnyAction) => (action: AnyAction) => {
+			dispatched.push(action);
+			return next(action);
+		};
+		const store = createStore(reducers, applyMiddleware(recordActions, sagaMiddleware));
+		sagaMiddleware.run(stateRoot);
+		store.dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
+		store.dispatch(selectServerSuccess({ server: HOST, name: 'open.rocket.chat', version: '6.0.0' }));
+		store.dispatch(loginSuccess({ id: 'user-1', token: RESUME_TOKEN } as any));
+		store.dispatch(connectSuccess());
+		store.dispatch(loginFailure({ error: 'too-many-requests' }));
+		dispatched.length = 0;
+		return store;
+	}
+
+	it('resumes login with the stored token when the socket is alive but the last login failed', async () => {
+		const store = setupStoreWithFailedLogin();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(recoverSocket).toHaveBeenCalledTimes(1);
+		expect(dispatched).toContainEqual(loginRequest({ resume: RESUME_TOKEN }, false));
+	});
+
+	it('leaves the resume login to the connect listener when recovery reopened the socket', async () => {
+		jest.mocked(recoverSocket).mockResolvedValueOnce('reopened');
+		const store = setupStoreWithFailedLogin();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);
+	});
+
+	it('does not request a second login while one is already in flight', async () => {
+		const store = setupStoreWithFailedLogin();
+		store.dispatch(loginRequest({ resume: RESUME_TOKEN }, false));
+		dispatched.length = 0;
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(recoverSocket).not.toHaveBeenCalled();
+		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);
+	});
+
+	it('does not request a login when the user has no stored token', async () => {
+		const store = setupStoreWithFailedLogin();
+		store.dispatch({ type: 'LOGOUT' });
+		dispatched.length = 0;
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(recoverSocket).not.toHaveBeenCalled();
+		expect(dispatched.map(action => action.type)).not.toContain(loginRequest({ resume: RESUME_TOKEN }).type);
 	});
 });
