@@ -25,8 +25,8 @@ Maps which event triggers which workflow.
 
 | Trigger | iOS (TestFlight) | Android (Play Store) |
 |---|---|---|
-| `pr` | Approving `ios_build` builds, uploads and makes the build available to internal testers. Approving `external_users_ios` then sends the same build to the "External Testers" group. | Internal Sharing runs without a gate. Approving `upload_android` uploads to the open testing track, which reaches external testers. |
-| `develop` | Every build goes to the "External Testers" group, with no gate. | Every build goes to the open testing track, with no gate. |
+| `pr` | Approving `ios_build` builds, uploads and makes the build available to internal testers. Approving `external_users_ios` then sends the same build to the "External Testers" group. | Approving `android_build` builds and sends the build to Internal Sharing. Approving `upload_android` then uploads to the open testing track, which reaches external testers. |
+| `develop` | Every build goes to internal testers, then to the "External Testers" group, with no gate. | Every build goes to the open testing track, with no gate. |
 
 ## Re-running
 

@@ -197,18 +197,28 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Distribute iOS
+      - name: Distribute iOS to internal testers
         uses: ./.github/actions/distribute-ios
         with:
-          trigger: ${{ inputs.trigger }}
-          DISTRIBUTE_EXTERNAL: ${{ inputs.trigger == 'develop' }}
+          DISTRIBUTE_EXTERNAL: false
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
           BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
-          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment on PR with TestFlight Info
+        if: ${{ inputs.trigger == 'pr' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
+          BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
+        run: |
+          message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
+
+          gh pr comment "$PR_NUMBER" --body "$message"
 
   distribute-external-hold:
     name: External Testers Hold
@@ -226,16 +236,15 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    needs: [build-ios, upload-ios, distribute-external-hold]
-    if: ${{ always() && needs.distribute-external-hold.result == 'success' }}
+    needs: [build-ios, upload-ios, distribute-ios, distribute-external-hold]
+    if: ${{ always() && needs.distribute-ios.result == 'success' && (needs.distribute-external-hold.result == 'success' || needs.distribute-external-hold.result == 'skipped') }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - name: Distribute iOS
+      - name: Distribute iOS to external testers
         uses: ./.github/actions/distribute-ios
         with:
-          trigger: ${{ inputs.trigger }}
           DISTRIBUTE_EXTERNAL: true
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}

@@ -16,19 +16,13 @@ inputs:
   BUILD_VERSION:
     description: 'CFBundleVersion of the uploaded build'
     required: true
-  REJECT_BUILD_WAITING_FOR_REVIEW:
-    description: 'Expire the build of the same version waiting for or in beta review; true only when this run attempt uploaded the build'
-    required: true
   DISTRIBUTE_EXTERNAL:
     description: 'Send the build to the External Testers group and notify them; otherwise only internal testers get it'
     required: true
-  GITHUB_TOKEN:
-    description: 'GitHub token for commenting'
+  REJECT_BUILD_WAITING_FOR_REVIEW:
+    description: 'With DISTRIBUTE_EXTERNAL, expire the build of the same version waiting for or in beta review; true only when this run attempt uploaded the build'
     required: false
-  trigger:
-    description: 'Trigger for build'
-    required: false
-    default: pr
+    default: 'false'
 
 runs:
   using: "composite"
@@ -58,17 +52,4 @@ runs:
         BUILD_VERSION: ${{ inputs.BUILD_VERSION }}
         DISTRIBUTE_EXTERNAL: ${{ inputs.DISTRIBUTE_EXTERNAL }}
         REJECT_BUILD_WAITING_FOR_REVIEW: ${{ inputs.REJECT_BUILD_WAITING_FOR_REVIEW }}
-      shell: bash
-
-    - name: Comment on PR with TestFlight Info
-      if: ${{ inputs.trigger == 'pr' && inputs.DISTRIBUTE_EXTERNAL != 'true' }}
-      env:
-        GH_TOKEN: ${{ inputs.GITHUB_TOKEN }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        VERSION_NAME: ${{ inputs.VERSION_NAME }}
-        BUILD_VERSION: ${{ inputs.BUILD_VERSION }}
-      run: |
-        message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
-
-        gh pr comment "$PR_NUMBER" --body "$message"
       shell: bash
