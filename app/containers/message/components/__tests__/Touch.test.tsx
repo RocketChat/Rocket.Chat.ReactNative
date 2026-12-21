@@ -24,4 +24,5 @@ it('paints a highlighted message with the neutral surface', () => {
 it('leaves a plain message unpainted', () => {
 	renderTouch();
 	expect(screen.getByTestId('message-touch')).not.toHaveStyle({ backgroundColor: themes.light.surfaceNeutral });
+	expect(screen.getByTestId('message-touch')).not.toHaveStyle({ backgroundColor: themes.light.statusBackgroundWarning2 });
 });

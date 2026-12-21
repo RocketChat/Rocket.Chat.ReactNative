@@ -71,9 +71,9 @@ describe('Markdown integration', () => {
 	});
 
 	it.each([0, false, null, undefined])('shows nothing for the falsy value %p', msg => {
-		const { UNSAFE_queryByType } = render(<Markdown msg={msg as unknown as string} />);
+		const { toJSON } = render(<Markdown msg={msg as unknown as string} />);
 
-		expect(UNSAFE_queryByType(EnrichedMarkdownText)).toBeNull();
+		expect(toJSON()).toBeNull();
 	});
 
 	it('shows a message longer than the parse limit as plain text, like the web client', () => {

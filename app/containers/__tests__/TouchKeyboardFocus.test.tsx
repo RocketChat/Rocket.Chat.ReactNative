@@ -8,9 +8,11 @@ jest.mock('react-native-external-keyboard', () => {
 	return {
 		withKeyboardFocus:
 			(Component: any) =>
-			({ canBeFocused, ...props }: any) => (
+			({ testID, onPress, children }: any) => (
 				<View testID='keyboard-focus'>
-					<Component {...props} />
+					<Component testID={testID} onPress={onPress}>
+						{children}
+					</Component>
 				</View>
 			)
 	};
