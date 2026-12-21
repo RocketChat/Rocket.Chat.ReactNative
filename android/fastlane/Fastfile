@@ -32,19 +32,6 @@ platform :android do
     end
   end
 
-  desc "Upload App to Play Store Internal"
-  lane :beta do
-    upload_to_play_store(
-      package_name: 'chat.rocket.android',
-      track: 'internal',
-      aab: 'app/build/outputs/bundle/release/app-release.aab',
-      skip_upload_metadata: true,
-      skip_upload_changelogs: false,
-      skip_upload_images: true,
-      skip_upload_screenshots: true
-    )
-  end
-
   desc "Upload App to Internal App Sharing"
   lane :internal_app_sharing do
     upload_to_play_store_internal_app_sharing(

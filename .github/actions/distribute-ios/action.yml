@@ -1,5 +1,5 @@
 name: 'Distribute iOS'
-description: 'Waits for App Store Connect to process an uploaded build, then sets its TestFlight changelog and distributes it'
+description: 'Waits for App Store Connect to process an uploaded build, then sets its TestFlight changelog and distributes it to internal or external testers'
 inputs:
   APP_STORE_CONNECT_API_KEY_ID:
     description: 'App Store Connect API Key ID'
@@ -19,9 +19,12 @@ inputs:
   REJECT_BUILD_WAITING_FOR_REVIEW:
     description: 'Expire the build of the same version waiting for or in beta review; true only when this run attempt uploaded the build'
     required: true
+  DISTRIBUTE_EXTERNAL:
+    description: 'Send the build to the External Testers group and notify them; otherwise only internal testers get it'
+    required: true
   GITHUB_TOKEN:
     description: 'GitHub token for commenting'
-    required: true
+    required: false
   trigger:
     description: 'Trigger for build'
     required: false
@@ -30,6 +33,20 @@ inputs:
 runs:
   using: "composite"
   steps:
+    - name: Download changelog
+      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: release-changelog
+        path: .
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
+      with:
+        ruby-version: 2.7.7
+        rubygems: 3.4.22
+        bundler: 2.4.22
+        bundler-cache: true
+
     - name: Fastlane Distribute on TestFlight
       working-directory: ios
       run: bundle exec fastlane ios distribute
@@ -39,12 +56,12 @@ runs:
         APP_STORE_CONNECT_API_KEY_BASE64: ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }}
         VERSION_NAME: ${{ inputs.VERSION_NAME }}
         BUILD_VERSION: ${{ inputs.BUILD_VERSION }}
-        TRIGGER: ${{ inputs.trigger }}
+        DISTRIBUTE_EXTERNAL: ${{ inputs.DISTRIBUTE_EXTERNAL }}
         REJECT_BUILD_WAITING_FOR_REVIEW: ${{ inputs.REJECT_BUILD_WAITING_FOR_REVIEW }}
       shell: bash
 
     - name: Comment on PR with TestFlight Info
-      if: ${{ inputs.trigger == 'pr' }}
+      if: ${{ inputs.trigger == 'pr' && inputs.DISTRIBUTE_EXTERNAL != 'true' }}
       env:
         GH_TOKEN: ${{ inputs.GITHUB_TOKEN }}
         PR_NUMBER: ${{ github.event.pull_request.number }}

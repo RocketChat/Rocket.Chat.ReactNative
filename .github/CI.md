@@ -18,7 +18,15 @@ Maps which event triggers which workflow.
 | `android_build` | [build-android.yml](workflows/build-android.yml) — `build-hold` | Called with `trigger == pr` (i.e. from `build-pr.yml`) |
 | `upload_android` | [build-android.yml](workflows/build-android.yml) — `upload-hold` | Called with `trigger == pr`, after the Android build completes |
 | `ios_build` | [build-ios.yml](workflows/build-ios.yml) — `build-hold` | Called with `trigger == pr` (i.e. from `build-pr.yml`) |
+| `external_users_ios` | [build-ios.yml](workflows/build-ios.yml) — `distribute-external-hold` | Called with `trigger == pr`, after Distribute makes the build available to internal testers |
 | `approve_e2e_testing` | [build-pr.yml](workflows/build-pr.yml) — `e2e-hold` | A `pull_request` run whose diff impacts at least one e2e test (`e2e-shards` sets `should_run == true`). A confident-zero diff skips the whole e2e stage, so no approval fires. |
+
+## Store build testers
+
+| Trigger | iOS (TestFlight) | Android (Play Store) |
+|---|---|---|
+| `pr` | Approving `ios_build` builds, uploads and makes the build available to internal testers. Approving `external_users_ios` then sends the same build to the "External Testers" group. | Internal Sharing runs without a gate. Approving `upload_android` uploads to the open testing track, which reaches external testers. |
+| `develop` | Every build goes to the "External Testers" group, with no gate. | Every build goes to the open testing track, with no gate. |
 
 ## Re-running
 
@@ -26,7 +34,7 @@ Maps which event triggers which workflow.
 - `gh run rerun` refuses a run that is still in progress, and a run waiting on a gate stays in progress. Cancel it first (`gh run cancel <id>`), then re-run it. Once a run has finished, `gh run rerun <id> --failed` re-runs only the failed jobs.
 - A new run that stays queued with no jobs is blocked by an older run on the same branch still waiting on an approval, which holds the concurrency group. `gh run cancel` doesn't release it; `gh api -X POST repos/RocketChat/Rocket.Chat.ReactNative/actions/runs/<old-run-id>/force-cancel` does.
 - `build-develop.yml` has no gates: re-running it rebuilds and uploads store builds. To compare against develop, read its past runs (`gh run list --workflow build-develop.yml`) instead of starting new ones.
-- `android_build`, `upload_android` and `ios_build` sit in the called workflows ([build-android.yml](workflows/build-android.yml), [build-ios.yml](workflows/build-ios.yml)), so searching `build-pr.yml` for `environment:` finds only `approve_e2e_testing`. The table above lists all four.
+- `android_build`, `upload_android`, `ios_build` and `external_users_ios` sit in the called workflows ([build-android.yml](workflows/build-android.yml), [build-ios.yml](workflows/build-ios.yml)), so searching `build-pr.yml` for `environment:` finds only `approve_e2e_testing`. The Manual gates table lists all five.
 
 ## E2E secrets
 

@@ -197,25 +197,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - parallel:
-          - name: Download changelog
-            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-            with:
-              name: release-changelog
-              path: .
-
-          - name: Set up Ruby
-            uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
-            with:
-              ruby-version: 2.7.7
-              rubygems: 3.4.22
-              bundler: 2.4.22
-              bundler-cache: true
-
       - name: Distribute iOS
         uses: ./.github/actions/distribute-ios
         with:
           trigger: ${{ inputs.trigger }}
+          DISTRIBUTE_EXTERNAL: ${{ inputs.trigger == 'develop' }}
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
@@ -223,3 +209,37 @@ jobs:
           BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
           REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  distribute-external-hold:
+    name: External Testers Hold
+    runs-on: ubuntu-latest
+    permissions: {}
+    needs: [distribute-ios]
+    if: ${{ always() && inputs.trigger == 'pr' && needs.distribute-ios.result == 'success' }}
+    environment: external_users_ios
+    steps:
+      - run: echo "Waiting for manual approval..."
+
+  distribute-external-ios:
+    name: Distribute to External Testers
+    # No Ruby 2.7.7 build for ubuntu-26.04: https://github.com/ruby/ruby-builder/releases/tag/toolcache
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    needs: [build-ios, upload-ios, distribute-external-hold]
+    if: ${{ always() && needs.distribute-external-hold.result == 'success' }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Distribute iOS
+        uses: ./.github/actions/distribute-ios
+        with:
+          trigger: ${{ inputs.trigger }}
+          DISTRIBUTE_EXTERNAL: true
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
+          BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
+          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
