@@ -192,7 +192,7 @@ jobs:
       contents: read
       pull-requests: write
     needs: [build-ios, upload-ios]
-    if: ${{ always() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || inputs.trigger == 'pr') }}
+    if: ${{ !cancelled() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || inputs.trigger == 'pr') }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -251,4 +251,4 @@ jobs:
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
           BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
-          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
+          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ inputs.trigger == 'develop' && needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
