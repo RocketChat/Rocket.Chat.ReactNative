@@ -67,9 +67,17 @@ describe('videoThumbnail', () => {
 	it('keeps the frame of a video outside the documents folder in the cache folder', async () => {
 		const pickedVideo = 'file:///tmp/react-native-image-crop-picker/picked.mp4';
 
-		await expect(loadThumbnail(pickedVideo)).resolves.toBe('file:///cache/picked.mp4.thumbnail.jpg');
+		const thumbnail = await loadThumbnail(pickedVideo);
 
-		expect(mockMoveAsync).toHaveBeenCalledWith({ from: 'file:///cache/frame.jpg', to: 'file:///cache/picked.mp4.thumbnail.jpg' });
+		expect(thumbnail).toMatch(/^file:\/\/\/cache\/[0-9a-f]{64}\.thumbnail\.jpg$/);
+		expect(mockMoveAsync).toHaveBeenCalledWith({ from: 'file:///cache/frame.jpg', to: thumbnail });
+	});
+
+	it('gives two picked videos with the same file name their own frames', async () => {
+		const fromFiles = await loadThumbnail('file:///tmp/files/video.mp4');
+		const fromShare = await loadThumbnail('file:///tmp/share/video.mp4');
+
+		expect(fromFiles).not.toBe(fromShare);
 	});
 
 	it('checks the disk and extracts once for concurrent and later callers', async () => {
