@@ -88,7 +88,7 @@ const expectedBigEmojiOnly = (tokens: Root, convertAsciiEmoji: boolean): boolean
 	tokens[0].type === 'BIG_EMOJI' &&
 	tokens[0].value.every(node => showsAsEmoji(node as TEmojiNode, convertAsciiEmoji));
 
-const buildContext = (tokens: Root, convertAsciiEmoji: boolean): ISerializeContext => {
+const buildContext = (tokens: Root, convertAsciiEmoji: boolean, isRTLLayout = false): ISerializeContext => {
 	const userNames = [...collectMentionNames(tokens, 'MENTION_USER')].filter(name => name !== 'all' && name !== 'here');
 	const channelNames = [...collectMentionNames(tokens, 'MENTION_CHANNEL')];
 	return {
@@ -101,7 +101,8 @@ const buildContext = (tokens: Root, convertAsciiEmoji: boolean): ISerializeConte
 		getCustomEmoji: (name: string) => (CUSTOM_EMOJI.has(name) ? ({ name, extension: 'png' } as any) : null),
 		baseUrl: BASE_URL,
 		convertAsciiEmoji,
-		formatShortnameToUnicode: replaceShortnameWithUnicode
+		formatShortnameToUnicode: replaceShortnameWithUnicode,
+		isRTLLayout
 	};
 };
 
@@ -492,7 +493,17 @@ const FRAGMENTS = [
 	'![](https://img.example/é.png)',
 	'![](https://img.example/"q".png)',
 	'![](https://img.example/{x}^.png)',
-	'![](https://img.example/%zz%20.png)'
+	'![](https://img.example/%zz%20.png)',
+	'\r\n',
+	'\r',
+	' \r\n',
+	'مرحبا',
+	'שלום',
+	'ﷺ',
+	'\u{10900}',
+	'\u{1E900}',
+	'\u{1EE00}',
+	'\u200F'
 ];
 
 const shortMessage = fc
@@ -616,6 +627,16 @@ const asMultiset = (targets: TExpectedTarget[]): string =>
 		targets.map(target => `${target.kind} ${target.url}${target.kind === 'image' ? ` alt=${target.alt}` : ''}`).sort()
 	);
 
+// The scripts of bidi class R or AL that FRAGMENTS generates
+const RIGHT_TO_LEFT_SCRIPT = /[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Phoenician}\p{Script=Adlam}]/u;
+
+const plainTextSegmentProblem = (content: string, context: ISerializeContext): string | undefined => {
+	if (context.isRTLLayout) return `a text segment ${JSON.stringify(content)} in a right-to-left layout`;
+	if (RIGHT_TO_LEFT_SCRIPT.test(content)) return `a text segment ${JSON.stringify(content)} holds right-to-left text`;
+	if (content.includes('\r')) return `a text segment ${JSON.stringify(content)} keeps a carriage return`;
+	return undefined;
+};
+
 const checkRoot = async (
 	msg: string,
 	options: Options,
@@ -632,6 +653,8 @@ const checkRoot = async (
 	for (const segment of segments) {
 		if (segment.type === 'text') {
 			renderedText += segment.content;
+			const textProblem = plainTextSegmentProblem(segment.content, context);
+			if (textProblem) problems.push(textProblem);
 			continue;
 		}
 		if (segment.type !== 'markdown') continue;
@@ -674,18 +697,19 @@ const rendersWhatTheParserFound = fc.asyncProperty(
 	sourcedMessage,
 	parseOptions,
 	fc.boolean(),
-	async ([msg, from], options, convertAsciiEmoji) => {
+	fc.boolean(),
+	async ([msg, from], options, convertAsciiEmoji, isRTLLayout) => {
 		const tokens = messageRoot(msg, options, from);
 		const plainText = toPlainTextRoot(msg);
 		if (SKIP_KNOWN) fc.pre(knownFindingsHit(msg, tokens).length === 0);
-		await checkRoot(msg, options, from, tokens, buildContext(tokens, convertAsciiEmoji));
+		await checkRoot(msg, options, from, tokens, buildContext(tokens, convertAsciiEmoji, isRTLLayout));
 		if (JSON.stringify(tokens) !== JSON.stringify(plainText)) {
 			await checkRoot(
 				msg,
 				options,
 				'plain-text fallback (toPlainTextRoot)',
 				plainText,
-				buildContext(plainText, convertAsciiEmoji)
+				buildContext(plainText, convertAsciiEmoji, isRTLLayout)
 			);
 		}
 		return true;
