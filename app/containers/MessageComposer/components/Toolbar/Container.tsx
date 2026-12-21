@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect } from 'react';
+import { type ReactElement, useLayoutEffect } from 'react';
 import { type LayoutChangeEvent, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 
@@ -20,7 +20,7 @@ export const Container = ({
 	const updateFloatingToolbarHeight = useUpdateFloatingToolbarHeight();
 	const forgetFloatingToolbarHeight = useForgetFloatingToolbarHeight();
 
-	useEffect(() => forgetFloatingToolbarHeight, [forgetFloatingToolbarHeight]);
+	useLayoutEffect(() => forgetFloatingToolbarHeight, [forgetFloatingToolbarHeight]);
 
 	const handleLayout = (event: LayoutChangeEvent) => updateFloatingToolbarHeight(event.nativeEvent.layout.height);
 
