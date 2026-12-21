@@ -25,6 +25,7 @@ import database from '~/lib/database';
 import { useMessageComposerApi } from './context';
 import { type IMessageComposerRef } from './interfaces';
 import { sendFileMessage } from '~/lib/methods/sendFileMessage';
+import { getUploadByPath } from '~/lib/database/services/Upload';
 import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { RECORDING_SETTINGS } from '~/lib/constants/audio';
@@ -53,6 +54,10 @@ jest.mock('~/lib/services/restApi', () => ({
 	runSlashCommand: jest.fn(() => Promise.resolve())
 }));
 
+jest.mock('~/lib/database/services/Upload', () => ({
+	...jest.requireActual('~/lib/database/services/Upload'),
+	getUploadByPath: jest.fn(() => Promise.resolve({ id: 'saved-upload' }))
+}));
 jest.mock('~/lib/methods/sendFileMessage', () => ({
 	sendFileMessage: jest.fn(() => Promise.resolve())
 }));
@@ -1009,6 +1014,24 @@ describe('MessageComposer', () => {
 			expect(composerRef.current?.getText()).toBe('');
 			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
 			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
+		});
+
+		test('puts the text, attachment and quote back when the upload failed before it was saved', async () => {
+			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new Error('database write failed'));
+			jest.mocked(getUploadByPath).mockResolvedValueOnce(null);
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			render(
+				<Render forwardedRef={composerRef} action={{ kind: 'quote', messageIds: ['abc'] }}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
+			expect(screen.getByTestId('message-composer-attachment-0')).toBeOnTheScreen();
+			expect(screen.getByTestId('composer-quote-abc')).toBeOnTheScreen();
 		});
 	});
 });

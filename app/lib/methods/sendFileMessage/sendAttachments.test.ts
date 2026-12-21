@@ -3,6 +3,8 @@ import { sendFileMessage } from './index';
 import { type IShareAttachment } from '~/definitions/IAttachment';
 
 jest.mock('./index', () => ({ sendFileMessage: jest.fn(() => Promise.resolve()) }));
+jest.mock('./utils', () => ({ hasSavedUpload: jest.fn((path: string) => Promise.resolve(path !== '/tmp/unsaved.jpg')) }));
+jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
 const base = {
 	rid: 'rid1',
@@ -107,5 +109,21 @@ describe('sendAttachments', () => {
 			base.server,
 			base.user
 		);
+	});
+
+	it('reports only the failed attachments that left no upload to retry', async () => {
+		jest
+			.mocked(sendFileMessage)
+			.mockRejectedValueOnce(new Error('upload failed'))
+			.mockRejectedValueOnce(new Error('database write failed'))
+			.mockResolvedValueOnce();
+		const retryable = attachment({ path: '/tmp/retryable.jpg' });
+		const unsaved = attachment({ path: '/tmp/unsaved.jpg' });
+
+		await expect(sendAttachments({ ...base, attachments: [retryable, unsaved, attachment()] })).resolves.toEqual([unsaved]);
+	});
+
+	it('reports nothing when every attachment was sent', async () => {
+		await expect(sendAttachments({ ...base, attachments: [attachment()] })).resolves.toEqual([]);
 	});
 });

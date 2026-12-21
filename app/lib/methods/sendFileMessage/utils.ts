@@ -14,6 +14,8 @@ export const uploadQueue: { [index: string]: IFileUpload } = {};
 
 export const getUploadPath = (path: string, rid: string) => `${path}-${rid}`;
 
+export const hasSavedUpload = async (path: string, rid: string) => !!(await getUploadByPath(getUploadPath(path, rid)));
+
 export function isUploadActive(path: string, rid: string): boolean {
 	return !!uploadQueue[getUploadPath(path, rid)];
 }

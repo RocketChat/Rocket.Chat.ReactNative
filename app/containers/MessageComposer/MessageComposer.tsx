@@ -19,6 +19,7 @@ import {
 import { type IComposerInput, type IMessageComposerRef } from './interfaces';
 import { EventTypes } from '../EmojiPicker/interfaces';
 import { type IEmoji } from '~/definitions/IEmoji';
+import { type IShareAttachment } from '~/definitions/IAttachment';
 import database from '~/lib/database';
 import { sanitizeLikeString } from '~/lib/database/utils';
 import { withTriggerId } from '~/lib/apps/actions';
@@ -70,7 +71,7 @@ export const MessageComposer = ({
 	const alsoSendThreadToChannel = useAlsoSendThreadToChannel();
 	const { showEmojiKeyboard, showEmojiSearchbar, openEmojiSearchbar, resetKeyboard, keyboardHeight, toolbarHeight } =
 		useEmojiKeyboard();
-	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments } = useMessageComposerApi();
+	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments, addAttachments } = useMessageComposerApi();
 	const recordingAudio = useRecordingAudio();
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
 	const user = useAppSelector(state => getUserSelector(state));
@@ -99,6 +100,14 @@ export const MessageComposer = ({
 		setInput: (...args: Parameters<IMessageComposerRef['setInput']>) => composerInputComponentRef.current.setInput(...args),
 		focus: () => composerInputComponentRef.current.focus()
 	}));
+
+	const restoreUnsavedAttachments = (unsaved: IShareAttachment[], text: string, quotedMessageIds: string[]) => {
+		addAttachments(unsaved);
+		if (unsaved.includes(attachments[0])) {
+			composerInputComponentRef.current.setInput(text);
+			messageActionStore.getState().actions.setQuoteMessageIds(quotedMessageIds);
+		}
+	};
 
 	const handleSendMessage = async () => {
 		if (!rid) return;
@@ -142,18 +151,17 @@ export const MessageComposer = ({
 
 			clearAttachments();
 			messageActionStore.getState().actions.setQuoteMessageIds([]);
-			try {
-				await sendAttachments({
-					attachments,
-					rid,
-					tmid,
-					server,
-					user: { id: user.id, token: user.token },
-					altTextSupported,
-					getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
-				});
-			} catch (e) {
-				log(e);
+			const unsaved = await sendAttachments({
+				attachments,
+				rid,
+				tmid,
+				server,
+				user: { id: user.id, token: user.token },
+				altTextSupported,
+				getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
+			});
+			if (unsaved.length) {
+				restoreUnsavedAttachments(unsaved, textFromInput, quotedMessageIds);
 			}
 			return;
 		}

@@ -3,7 +3,7 @@ import { copyAsync } from 'expo-file-system/legacy';
 
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { cancelUpload, getUploadPath, isUploadActive, uploadQueue } from '../utils';
+import { cancelUpload, getUploadPath, hasSavedUpload, isUploadActive, uploadQueue } from '../utils';
 
 type UploadRow = {
 	id: string;
@@ -123,6 +123,7 @@ describe.each([
 		latestSend().reject({ status: 403 });
 		await expect(first).rejects.toEqual({ status: 403 });
 		expect(mockRows.get(uploadPath)?.error).toBe(true);
+		await expect(hasSavedUpload('file:///tmp/pic.jpg', rid)).resolves.toBe(true);
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 
 		const second = send(rid, file(), undefined, server, user);
@@ -221,4 +222,8 @@ describe.each([
 		await expect(second).resolves.toBeUndefined();
 		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
 	});
+});
+
+it('reports no saved upload for a file that was never sent', async () => {
+	await expect(hasSavedUpload('file:///tmp/never-sent.jpg', rid)).resolves.toBe(false);
 });
