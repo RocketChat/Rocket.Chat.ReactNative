@@ -121,6 +121,11 @@ const ScrubbableSeek = ({ currentTime, duration, peaks, onChangeTime }: TScrubba
 	);
 };
 
-const Seek = ({ loaded = false, ...seek }: ISeek) => (loaded ? <ScrubbableSeek {...seek} /> : <IdleSeek />);
+const Seek = ({ loaded = false, currentTime, duration, peaks, onChangeTime }: ISeek) =>
+	loaded ? (
+		<ScrubbableSeek currentTime={currentTime} duration={duration} peaks={peaks} onChangeTime={onChangeTime} />
+	) : (
+		<IdleSeek />
+	);
 
 export default Seek;
