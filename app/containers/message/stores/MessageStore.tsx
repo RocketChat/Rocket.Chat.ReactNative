@@ -65,7 +65,7 @@ export const useMessageItem = (): TAnyMessageModel => useMessageStore(s => s.ite
 
 export const useMessageField = <T,>(selector: (item: TAnyMessageModel) => T): T => selector(useMessageState().item);
 
-const RECORD_BOOKKEEPING_FIELDS = new Set(['_status', '_changed', 'updated_at']);
+const RECORD_BOOKKEEPING_FIELDS = new Set(['_status', '_changed', '_updated_at']);
 
 const storedFieldValues = (model: TAnyMessageModel): unknown[] | undefined => {
 	const raw = (model as { _raw?: Record<string, unknown> })._raw;

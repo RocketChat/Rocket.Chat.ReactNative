@@ -331,7 +331,7 @@ describe('MessageStore', () => {
 
 	describe('database writes', () => {
 		const withStoredFields = (model: FakeModel, raw: Record<string, unknown>) =>
-			Object.assign(model, { _raw: { _status: 'synced', _changed: '', updated_at: 1, ...raw } });
+			Object.assign(model, { _raw: { _status: 'synced', _changed: '', _updated_at: 1, ...raw } });
 
 		it('skips a write that changes no stored field', () => {
 			const model = withStoredFields(buildFakeModel(), { msg: 'Hello world' });
@@ -339,7 +339,7 @@ describe('MessageStore', () => {
 			const baseline = renderCount('reactions');
 
 			act(() => {
-				Object.assign((model as any)._raw, { _changed: 'msg', updated_at: 2 });
+				Object.assign((model as any)._raw, { _changed: 'msg', _updated_at: 2 });
 				model._emit();
 			});
 
