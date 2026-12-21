@@ -27,10 +27,9 @@ export interface ISerializeContext {
 	baseUrl: string;
 	convertAsciiEmoji: boolean;
 	formatShortnameToUnicode: (shortname: string) => string;
-	isRTLLayout?: boolean;
 }
 
-export type TRenderSegment = { type: 'markdown'; content: string } | { type: 'text'; content: string } | { type: 'linebreak' };
+export type TRenderSegment = { type: 'markdown'; content: string } | { type: 'linebreak' };
 
 const ESCAPE_PATTERN = /[\\`*_{}[\]()#+\-.!|~^$=<>&]/g;
 
@@ -522,46 +521,11 @@ const serializeBlock = (block: TRootBlock, context: IMentionLookupContext): stri
 	}
 };
 
-const plainInlineText = (node: Paragraph['value'][number], context: ISerializeContext): string | undefined => {
-	if (node.type === 'PLAIN_TEXT') {
-		return node.value;
-	}
-	if (node.type === 'EMOJI') {
-		const emoji = resolveEmoji(node, context);
-		return emoji.kind === 'custom' ? undefined : emoji.text;
-	}
-	return undefined;
-};
-
-const RIGHT_TO_LEFT_CHARACTER =
-	/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u200F\u202B\u202E\u2067]|\uD802[\uDC00-\uDFFF]|\uD803[\uDC00-\uDFFF]|\uD83A[\uDC00-\uDFFF]|\uD83B[\uDC00-\uDFFF]/;
-
-const plainParagraphText = (value: Paragraph['value'], context: ISerializeContext): string | undefined => {
-	if (context.isRTLLayout) {
-		return undefined;
-	}
-	const texts = resolveParagraphNodes(value).map(node => plainInlineText(node, context));
-	if (texts.includes(undefined)) {
-		return undefined;
-	}
-	const text = texts.join('');
-	if (RIGHT_TO_LEFT_CHARACTER.test(text)) {
-		return undefined;
-	}
-	return text.replace(/[ \t]*(?:\r\n?|\n)[ \t]*/g, ' ').replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
-};
-
 export const buildRenderSegments = (root: Root, context: ISerializeContext): TRenderSegment[] => {
 	const segmentContext = withMentionLookups(context);
 	return (root as TRootBlock[]).flatMap((block): TRenderSegment[] => {
 		if (block.type === 'LINE_BREAK') {
 			return [{ type: 'linebreak' }];
-		}
-		if (block.type === 'PARAGRAPH') {
-			const text = plainParagraphText(block.value, context);
-			if (text !== undefined) {
-				return text ? [{ type: 'text', content: text }] : [];
-			}
 		}
 		const content = serializeBlock(block, segmentContext);
 		return content ? [{ type: 'markdown', content }] : [];

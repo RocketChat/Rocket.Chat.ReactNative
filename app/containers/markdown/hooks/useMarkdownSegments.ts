@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { I18nManager } from 'react-native';
 import { type Root } from '@rocket.chat/message-parser';
 
 import { type IUserMention, type IUserChannel } from '../interfaces';
@@ -61,8 +60,7 @@ export const useMarkdownSegments = ({
 			getCustomEmoji,
 			baseUrl,
 			convertAsciiEmoji,
-			formatShortnameToUnicode,
-			isRTLLayout: I18nManager.isRTL
+			formatShortnameToUnicode
 		};
 
 		try {

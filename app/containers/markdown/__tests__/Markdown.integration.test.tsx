@@ -48,26 +48,12 @@ describe('Markdown integration', () => {
 
 	it.each([
 		[42, '42'],
-		[1.5, '1.5'],
+		[1.5, '1\\.5'],
 		[true, 'true']
-	])('shows a non-string value %p as its text, like a numeric livechat custom field', (msg, text) => {
-		const { getByText } = render(<Markdown msg={msg as unknown as string} />);
+	])('shows a non-string value %p as its text, like a numeric livechat custom field', (msg, markdown) => {
+		const { UNSAFE_getByType } = render(<Markdown msg={msg as unknown as string} />);
 
-		expect(getByText(text)).toBeTruthy();
-	});
-
-	it('shows plain text without the native markdown view', () => {
-		const { getByText, UNSAFE_queryByType } = render(<Markdown msg='just words, no formatting' />);
-
-		expect(getByText('just words, no formatting')).toBeTruthy();
-		expect(UNSAFE_queryByType(EnrichedMarkdownText)).toBeNull();
-	});
-
-	it('shows plain text with a unicode emoji without the native markdown view', () => {
-		const { getByText, UNSAFE_queryByType } = render(<Markdown msg='nice 😀 work' />);
-
-		expect(getByText('nice 😀 work')).toBeTruthy();
-		expect(UNSAFE_queryByType(EnrichedMarkdownText)).toBeNull();
+		expect(UNSAFE_getByType(EnrichedMarkdownText).props.markdown).toBe(markdown);
 	});
 
 	it.each([0, false, null, undefined])('shows nothing for the falsy value %p', msg => {
@@ -79,8 +65,8 @@ describe('Markdown integration', () => {
 	it('shows a message longer than the parse limit as plain text, like the web client', () => {
 		const msg = `**${'a'.repeat(MESSAGE_MAX_PARSE_LENGTH)}**`;
 
-		const { getByText } = render(<Markdown msg={msg} />);
+		const { UNSAFE_getByType } = render(<Markdown msg={msg} />);
 
-		expect(getByText(msg)).toBeTruthy();
+		expect(UNSAFE_getByType(EnrichedMarkdownText).props.markdown).toBe(`\\*\\*${'a'.repeat(MESSAGE_MAX_PARSE_LENGTH)}\\*\\*`);
 	});
 });
