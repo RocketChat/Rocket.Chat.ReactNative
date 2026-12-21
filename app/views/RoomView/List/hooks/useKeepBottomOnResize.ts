@@ -5,6 +5,7 @@ import { type TListRef } from '~/views/RoomView/definitions';
 
 export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJumpScrolling: () => boolean) => {
 	const latestHeight = useRef<number | null>(null);
+	const coveredHeight = useRef(0);
 	const pendingResize = useRef<{ scroll: number; offset: number } | null>(null);
 	const placedDataKey = useRef<number | null>(null);
 	const isDragging = useRef(false);
@@ -12,12 +13,17 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const isPlaced = () => placedDataKey.current === dataKey;
 
-	const onLayout = (event: LayoutChangeEvent) => {
+	const keepBottomRow = (previousHeight: number | null, height: number | null) => {
 		const list = listRef.current;
-		const previousHeight = latestHeight.current;
-		const height = event.nativeEvent.layout.height;
-		latestHeight.current = height;
-		if (!list || previousHeight == null || !isPlaced() || isDragging.current || isGliding.current || isJumpScrolling()) {
+		if (
+			!list ||
+			previousHeight == null ||
+			height == null ||
+			!isPlaced() ||
+			isDragging.current ||
+			isGliding.current ||
+			isJumpScrolling()
+		) {
 			pendingResize.current = null;
 			return;
 		}
@@ -39,6 +45,20 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 			}
 		};
 		list.scrollToOffset({ offset, animated: false }).then(clearIfLatest, clearIfLatest);
+	};
+
+	const visibleHeight = () => (latestHeight.current == null ? null : latestHeight.current - coveredHeight.current);
+
+	const onLayout = (event: LayoutChangeEvent) => {
+		const previousHeight = visibleHeight();
+		latestHeight.current = event.nativeEvent.layout.height;
+		keepBottomRow(previousHeight, visibleHeight());
+	};
+
+	const onCoveredFooterLayout = (event: LayoutChangeEvent) => {
+		const previousHeight = visibleHeight();
+		coveredHeight.current = event.nativeEvent.layout.height;
+		keepBottomRow(previousHeight, visibleHeight());
 	};
 
 	const onReady = () => {
@@ -65,5 +85,13 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 		isGliding.current = false;
 	};
 
-	return { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd };
+	return {
+		onLayout,
+		onCoveredFooterLayout,
+		onReady,
+		onScrollBeginDrag,
+		onScrollEndDrag,
+		onMomentumScrollBegin,
+		onMomentumScrollEnd
+	};
 };

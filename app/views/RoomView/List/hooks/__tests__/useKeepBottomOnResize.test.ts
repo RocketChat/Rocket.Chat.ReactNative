@@ -157,6 +157,28 @@ describe('useKeepBottomOnResize', () => {
 		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 700, animated: false });
 	});
 
+	it('scrolls by the height a floating composer grew over the list, so the bottom row stays visible', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+
+		place(result.current, 800);
+		result.current.onCoveredFooterLayout(layoutOf(60));
+		result.current.onCoveredFooterLayout(layoutOf(120));
+
+		expect(scrollToOffset).toHaveBeenNthCalledWith(1, { offset: 560, animated: false });
+		expect(scrollToOffset).toHaveBeenNthCalledWith(2, { offset: 620, animated: false });
+	});
+
+	it('scrolls back when the floating composer shrinks', () => {
+		const { result, scrollToOffset, state } = renderKeepBottom({ scroll: 500 });
+
+		place(result.current, 800);
+		result.current.onCoveredFooterLayout(layoutOf(120));
+		state.scroll = 620;
+		result.current.onCoveredFooterLayout(layoutOf(60));
+
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 560, animated: false });
+	});
+
 	it('leaves a jump scroll in flight alone', () => {
 		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 }, () => true);
 

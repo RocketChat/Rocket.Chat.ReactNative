@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { AnimatedLegendList } from '@legendapp/list/reanimated';
 import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RoomListAnchor } from '~modules/room-list-anchor';
 import NavBottomFAB from './NavBottomFAB';
@@ -13,8 +12,8 @@ import { type IListProps } from '~/views/RoomView/definitions';
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 import { QUERY_SIZE, SCROLL_LIMIT } from '../constants';
 import { getJumpPosition } from '../getJumpPosition';
-import { useFloatingComposerOverlap, useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
-import { useComposerSafeAreaDrop } from '~/containers/MessageComposer/hooks/useComposerSafeAreaDrop';
+import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
+import { useComposerCoveredHeight } from '~/containers/MessageComposer/hooks/useComposerCoveredHeight';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
@@ -55,10 +54,7 @@ const List = ({
 	const [estimatedItemSize] = useState(data.length > 1 ? CACHED_HISTORY_ROW_HEIGHT : FIRST_OPEN_ROW_HEIGHT);
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
-	const floatingComposerOverlap = useFloatingComposerOverlap();
-	const { bottom: bottomInset } = useSafeAreaInsets();
-	const safeAreaDrop = useComposerSafeAreaDrop();
-	const composerCoveredHeight = floatingComposerOverlap ? floatingComposerOverlap + bottomInset - safeAreaDrop : 0;
+	const composerCoveredHeight = useComposerCoveredHeight();
 	const topInset = useContext(RoomTopInsetContext);
 	const oldestMessageType = data[0]?.t;
 	const canLoadOlderMessages =
@@ -67,8 +63,15 @@ const List = ({
 		oldestMessageType === MessageTypeLoad.PREVIOUS_CHUNK;
 	const wasScrolledPastLimit = useSharedValue(false);
 	const firstDateVisible = useSharedValue(false);
-	const { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
-		useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
+	const {
+		onLayout,
+		onCoveredFooterLayout,
+		onReady,
+		onScrollBeginDrag,
+		onScrollEndDrag,
+		onMomentumScrollBegin,
+		onMomentumScrollEnd
+	} = useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
 	const { drawDistance, widenAfterFirstPaint, beginDrag } = useDrawDistance(onScrollBeginDrag);
 	const {
 		ts,
@@ -127,7 +130,9 @@ const List = ({
 					style={styles.list}
 					contentContainerStyle={[styles.contentContainer, { paddingTop: topInset }]}
 					scrollIndicatorInsets={{ top: topInset, bottom: composerCoveredHeight }}
-					ListFooterComponent={composerCoveredHeight ? <View style={{ height: composerCoveredHeight }} /> : undefined}
+					ListFooterComponent={
+						<View style={{ height: composerCoveredHeight }} onLayout={isAnchored ? onCoveredFooterLayout : undefined} />
+					}
 					bounces={!canLoadOlderMessages}
 					contentInsetAdjustmentBehavior='never'
 					automaticallyAdjustsScrollIndicatorInsets={false}
