@@ -7,14 +7,14 @@ import { sendCircleSize, TOOLBAR_BUTTON_SIZE } from '~/containers/MessageCompose
 import { useMessageComposerApi } from '~/containers/MessageComposer/context';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
-import { type TColors } from '~/theme';
+import { useTheme } from '~/theme';
 
 export interface IBaseButton {
 	testID: string;
 	accessibilityLabel: string;
 	icon: TIconsName;
 	color?: string;
-	backgroundColor?: string;
+	variant?: 'toolbar' | 'send';
 	onPress(): void;
 }
 
@@ -27,16 +27,17 @@ export const hitSlop = {
 
 const SEND_ICON_SIZE = 18;
 
-export const sendButtonColors = (colors: TColors, bareColor: string) =>
-	hasLiquidGlass ? { color: colors.fontWhite, backgroundColor: colors.buttonBackgroundPrimaryDefault } : { color: bareColor };
-
-export const BaseButton = ({ accessibilityLabel, icon, color, backgroundColor, testID, onPress }: IBaseButton) => {
+export const BaseButton = ({ accessibilityLabel, icon, color, variant = 'toolbar', testID, onPress }: IBaseButton) => {
 	const { setFocused } = useMessageComposerApi();
+	const { colors } = useTheme();
 	const { fontScaleLimited } = useResponsiveLayout();
-	const size = backgroundColor ? sendCircleSize(fontScaleLimited) : TOOLBAR_BUTTON_SIZE * fontScaleLimited;
-	const iconSize = backgroundColor ? SEND_ICON_SIZE : TOOLBAR_BUTTON_SIZE;
-	const fill = backgroundColor
-		? [styles.button, { width: size, height: size, borderRadius: size / 2, backgroundColor }]
+	const sendCircle = variant === 'send' && hasLiquidGlass;
+	const size = sendCircle ? sendCircleSize(fontScaleLimited) : TOOLBAR_BUTTON_SIZE * fontScaleLimited;
+	const fill = sendCircle
+		? [
+				styles.button,
+				{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.buttonBackgroundPrimaryDefault }
+			]
 		: undefined;
 
 	return (
@@ -49,7 +50,11 @@ export const BaseButton = ({ accessibilityLabel, icon, color, backgroundColor, t
 				testID={testID}
 				style={fill}
 				onFocus={() => setFocused(true)}>
-				<CustomIcon name={icon} size={iconSize} color={color} />
+				<CustomIcon
+					name={icon}
+					size={sendCircle ? SEND_ICON_SIZE : TOOLBAR_BUTTON_SIZE}
+					color={sendCircle ? colors.fontWhite : color}
+				/>
 			</View>
 		</BorderlessButton>
 	);

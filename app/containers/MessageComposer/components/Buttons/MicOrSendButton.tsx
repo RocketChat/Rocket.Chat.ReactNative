@@ -15,7 +15,7 @@ import {
 	useMicOrSend
 } from '~/containers/MessageComposer/context';
 import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploadFile';
-import { BaseButton, sendButtonColors } from './BaseButton';
+import { BaseButton } from './BaseButton';
 
 export const MicOrSendButton = (): ReactElement | null => {
 	const rid = useComposerRid();
@@ -74,7 +74,8 @@ export const MicOrSendButton = (): ReactElement | null => {
 				testID='message-composer-send'
 				accessibilityLabel='Send_message'
 				icon='send-filled'
-				{...sendButtonColors(colors, colors.strokeHighlight)}
+				color={colors.strokeHighlight}
+				variant='send'
 			/>
 		);
 	}
