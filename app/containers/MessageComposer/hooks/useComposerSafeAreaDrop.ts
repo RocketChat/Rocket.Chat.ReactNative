@@ -1,11 +1,10 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useComposerSharing } from '../ComposerStore';
 import { restingSafeAreaDrop } from '../constants';
-import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
+import { useIsComposerFloating } from './useIsComposerFloating';
 
 export const useComposerSafeAreaDrop = (): number => {
-	const sharing = useComposerSharing();
+	const floating = useIsComposerFloating();
 	const { bottom } = useSafeAreaInsets();
-	return hasLiquidGlass && !sharing ? restingSafeAreaDrop(bottom) : 0;
+	return floating ? restingSafeAreaDrop(bottom) : 0;
 };
