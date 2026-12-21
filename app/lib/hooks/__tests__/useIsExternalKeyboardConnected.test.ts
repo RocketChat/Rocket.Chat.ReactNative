@@ -10,6 +10,7 @@ jest.mock('../../methods/helpers/externalInput', () => ({
 
 const emitKeyboardChange = (connected: boolean) => {
 	const listener = jest.mocked(subscribeExternalKeyboard).mock.calls.at(-1)?.[0];
+	jest.mocked(isExternalKeyboardConnected).mockReturnValue(connected);
 	act(() => listener?.(connected));
 };
 
@@ -33,6 +34,15 @@ describe('useIsExternalKeyboardConnected', () => {
 
 		emitKeyboardChange(false);
 		expect(result.current).toBe(false);
+	});
+
+	it('picks up a keyboard that connected before it started listening', () => {
+		jest.mocked(subscribeExternalKeyboard).mockImplementationOnce(() => {
+			jest.mocked(isExternalKeyboardConnected).mockReturnValue(true);
+			return () => {};
+		});
+		const { result } = renderHook(() => useIsExternalKeyboardConnected());
+		expect(result.current).toBe(true);
 	});
 
 	it('stops listening on unmount', () => {

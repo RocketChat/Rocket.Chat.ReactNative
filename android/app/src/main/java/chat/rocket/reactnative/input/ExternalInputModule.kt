@@ -32,6 +32,7 @@ class ExternalInputModule(reactContext: ReactApplicationContext) : ReactContextB
     override fun initialize() {
         super.initialize()
         reactApplicationContext.applicationContext.registerComponentCallbacks(configurationCallbacks)
+        lastKnownConnected = isConnected(reactApplicationContext.resources.configuration)
     }
 
     override fun invalidate() {

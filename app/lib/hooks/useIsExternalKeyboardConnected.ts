@@ -1,11 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 
 import { isExternalKeyboardConnected, subscribeExternalKeyboard } from '../methods/helpers/externalInput';
 
-export const useIsExternalKeyboardConnected = (): boolean => {
-	const [connected, setConnected] = useState(isExternalKeyboardConnected);
+const subscribe = (onChange: () => void): (() => void) => subscribeExternalKeyboard(onChange);
 
-	useEffect(() => subscribeExternalKeyboard(setConnected), []);
-
-	return connected;
-};
+export const useIsExternalKeyboardConnected = (): boolean => useSyncExternalStore(subscribe, isExternalKeyboardConnected);
