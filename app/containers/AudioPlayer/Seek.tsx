@@ -1,17 +1,17 @@
-import { I18nManager, type LayoutChangeEvent, Text, View } from 'react-native';
+import { I18nManager, type LayoutChangeEvent, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import { type SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import styles from './styles';
-import { useTheme } from '~/theme';
-import { keepTouchFromMessage, SCROLL_FAIL_OFFSET_Y, SCRUB_ACTIVE_OFFSET_X, SEEK_TAP_MAX_DURATION_MS } from './constants';
+import { SCROLL_FAIL_OFFSET_Y, SCRUB_ACTIVE_OFFSET_X, SEEK_TAP_MAX_DURATION_MS } from './constants';
 import { clamp } from './playbackClock';
 import { formatProgressLabel } from './formatMediaTime';
 import Waveform from '../Waveform';
 import { useSeekAccessibility } from './hooks/useSeekAccessibility';
 import { useShownTime } from './hooks/useShownTime';
 import IdleSeek from './IdleSeek';
+import { SeekTimeLabel, SeekTrack } from './SeekParts';
 
 const NOT_SCRUBBING = -1;
 
@@ -26,8 +26,6 @@ interface ISeek {
 type TScrubbableSeek = Omit<ISeek, 'loaded'>;
 
 const ScrubbableSeek = ({ currentTime, duration, peaks, onChangeTime }: TScrubbableSeek) => {
-	const { colors } = useTheme();
-
 	const { isRTL } = I18nManager;
 	const trackWidth = useSharedValue(1);
 	const scrubProgress = useSharedValue(NOT_SCRUBBING);
@@ -105,18 +103,12 @@ const ScrubbableSeek = ({ currentTime, duration, peaks, onChangeTime }: TScrubba
 		<>
 			<View testID='audio-seek' style={styles.seek} {...seekAccessibility}>
 				<GestureDetector gesture={seekGesture}>
-					<View
-						testID='audio-seek-track'
-						style={styles.seekTrack}
-						onLayout={onLayout}
-						onStartShouldSetResponder={keepTouchFromMessage}>
+					<SeekTrack onLayout={onLayout}>
 						<Waveform peaks={peaks} progress={progress} />
-					</View>
+					</SeekTrack>
 				</GestureDetector>
 			</View>
-			<Text testID='audio-time' numberOfLines={1} style={[styles.timeLabel, { color: colors.fontSecondaryInfo }]}>
-				{formatProgressLabel(shownTime.time, shownTime.duration)}
-			</Text>
+			<SeekTimeLabel label={formatProgressLabel(shownTime.time, shownTime.duration)} />
 		</>
 	);
 };
