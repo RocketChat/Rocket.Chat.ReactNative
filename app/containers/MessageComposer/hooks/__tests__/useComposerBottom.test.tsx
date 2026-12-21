@@ -23,7 +23,7 @@ const composerBottomFor = (keyboard: number, { sharing = false } = {}) => {
 		</ComposerProvider>
 	);
 	const { result } = renderHook(() => useComposerBottom(makeMutable(keyboard)), { wrapper });
-	return { composerBottom: result.current.composerBottom.value, resting: result.current.restingComposerBottom };
+	return result.current.value;
 };
 
 describe('useComposerBottom', () => {
@@ -33,17 +33,19 @@ describe('useComposerBottom', () => {
 	});
 
 	it('rests the floating composer partly into the home indicator area', () => {
-		expect(composerBottomFor(HOME_INDICATOR_INSET)).toEqual({ composerBottom: 20, resting: 20 });
+		expect(composerBottomFor(HOME_INDICATOR_INSET)).toBe(20);
 	});
 
 	it('sits the floating composer right on top of an open keyboard', () => {
-		expect(composerBottomFor(336).composerBottom).toBe(336);
+		expect(composerBottomFor(336)).toBe(336);
+	});
+
+	it('keeps the composer on the safe area without Liquid Glass', () => {
+		mockHasLiquidGlass = false;
+		expect(composerBottomFor(HOME_INDICATOR_INSET)).toBe(HOME_INDICATOR_INSET);
 	});
 
 	it('keeps the share view composer on the safe area', () => {
-		expect(composerBottomFor(HOME_INDICATOR_INSET, { sharing: true })).toEqual({
-			composerBottom: HOME_INDICATOR_INSET,
-			resting: HOME_INDICATOR_INSET
-		});
+		expect(composerBottomFor(HOME_INDICATOR_INSET, { sharing: true })).toBe(HOME_INDICATOR_INSET);
 	});
 });

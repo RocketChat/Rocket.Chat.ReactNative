@@ -5,26 +5,20 @@ import { StyleSheet } from 'react-native';
 import { useTheme } from '~/theme';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useIsComposerFloating } from '../hooks/useIsComposerFloating';
+import { useRestingComposerBottom } from '../hooks/useRestingComposerBottom';
 
 interface IKeyboardSpacerProps {
 	children: ReactNode;
 	filled: boolean;
 	keyboardHeight: SharedValue<number>;
 	composerBottom: SharedValue<number>;
-	restingComposerBottom: number;
 	toolbarHeight: SharedValue<number>;
 }
 
-export const KeyboardSpacer = ({
-	children,
-	filled,
-	keyboardHeight,
-	composerBottom,
-	restingComposerBottom,
-	toolbarHeight
-}: IKeyboardSpacerProps) => {
+export const KeyboardSpacer = ({ children, filled, keyboardHeight, composerBottom, toolbarHeight }: IKeyboardSpacerProps) => {
 	const { colors } = useTheme();
 	const floating = useIsComposerFloating();
+	const restingComposerBottom = useRestingComposerBottom();
 	const backgroundColor = filled || !hasLiquidGlass ? colors.surfaceLight : undefined;
 
 	const heightStyle = useAnimatedStyle(() => ({ height: keyboardHeight.value }));

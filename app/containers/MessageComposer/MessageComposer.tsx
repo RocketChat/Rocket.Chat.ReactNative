@@ -236,7 +236,7 @@ export const MessageComposer = ({
 
 	const showEmojiPicker = showEmojiKeyboard && !showEmojiSearchbar;
 
-	const { composerBottom, restingComposerBottom } = useComposerBottom(keyboardHeight);
+	const composerBottom = useComposerBottom(keyboardHeight);
 
 	const autocompleteStyle = useAnimatedStyle(() => ({
 		bottom: composerBottom.value + contentHeight.value - AUTOCOMPLETE_OVERLAP
@@ -265,7 +265,6 @@ export const MessageComposer = ({
 			<KeyboardSpacer
 				keyboardHeight={keyboardHeight}
 				composerBottom={composerBottom}
-				restingComposerBottom={restingComposerBottom}
 				toolbarHeight={toolbarHeight}
 				filled={showEmojiPicker}>
 				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}

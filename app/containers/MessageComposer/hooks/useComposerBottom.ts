@@ -7,8 +7,5 @@ import { useComposerSafeAreaDrop } from './useComposerSafeAreaDrop';
 export const useComposerBottom = (keyboardHeight: SharedValue<number>) => {
 	const safeAreaDrop = useComposerSafeAreaDrop();
 	const { bottom } = useSafeAreaInsets();
-	const composerBottom = useDerivedValue(
-		() => keyboardHeight.value - currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottom)
-	);
-	return { composerBottom, restingComposerBottom: bottom - safeAreaDrop };
+	return useDerivedValue(() => keyboardHeight.value - currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottom));
 };

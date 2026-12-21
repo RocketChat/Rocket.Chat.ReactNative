@@ -28,7 +28,6 @@ const renderSpacer = ({ filled = false, sharing = false } = {}) =>
 				filled={filled}
 				keyboardHeight={makeMutable(HOME_INDICATOR_INSET)}
 				composerBottom={makeMutable(20)}
-				restingComposerBottom={20}
 				toolbarHeight={makeMutable(0)}>
 				<Text>Emoji picker</Text>
 			</KeyboardSpacer>
