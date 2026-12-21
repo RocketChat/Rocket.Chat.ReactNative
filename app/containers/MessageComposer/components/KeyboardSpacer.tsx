@@ -3,7 +3,6 @@ import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reani
 import { StyleSheet } from 'react-native';
 
 import { useTheme } from '~/theme';
-import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useIsComposerFloating } from '../hooks/useIsComposerFloating';
 import { useRestingComposerBottom } from '../hooks/useRestingComposerBottom';
 
@@ -19,7 +18,7 @@ export const KeyboardSpacer = ({ children, filled, keyboardHeight, composerBotto
 	const { colors } = useTheme();
 	const floating = useIsComposerFloating();
 	const restingComposerBottom = useRestingComposerBottom();
-	const backgroundColor = filled || !hasLiquidGlass ? colors.surfaceLight : undefined;
+	const backgroundColor = filled || !floating ? colors.surfaceLight : undefined;
 
 	const heightStyle = useAnimatedStyle(() => ({ height: keyboardHeight.value }));
 	const listBottomStyle = useAnimatedStyle(() => ({

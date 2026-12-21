@@ -64,10 +64,11 @@ describe('KeyboardSpacer', () => {
 		expect(pickerHost()).toHaveStyle({ position: 'absolute', backgroundColor: themes.light.surfaceLight });
 	});
 
-	it('keeps the space in the layout flow while sharing', () => {
+	it('keeps the space in the layout flow and paints it while sharing', () => {
 		mockHasLiquidGlass = true;
 		renderSpacer({ sharing: true });
 		expect(renderedViews()).toHaveLength(1);
 		expect(pickerHost()).not.toHaveStyle({ position: 'absolute' });
+		expect(pickerHost()).toHaveStyle({ backgroundColor: themes.light.surfaceLight });
 	});
 });
