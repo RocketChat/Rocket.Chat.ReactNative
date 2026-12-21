@@ -1,5 +1,4 @@
 import { type ReactElement } from 'react';
-import { useAnimatedReaction } from 'react-native-reanimated';
 
 import { useFocused, useShowMarkdownToolbar } from '~/containers/MessageComposer/context';
 import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
@@ -12,6 +11,7 @@ import { EmptySpace } from './EmptySpace';
 import { CancelEdit } from '../CancelEdit';
 import { useToolbarExpansion } from '~/containers/MessageComposer/hooks/useToolbarExpansion';
 import { useEmojiKeyboard } from '~/containers/MessageComposer/hooks/useEmojiKeyboard';
+import { useToolbarHeight } from '~/containers/MessageComposer/hooks/useToolbarHeight';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { toolbarRowHeight } from '~/containers/MessageComposer/constants';
 
@@ -25,18 +25,13 @@ export const Toolbar = (): ReactElement | null => {
 		showEmojiKeyboard || showEmojiSearchbar,
 		keyboardProgress
 	);
-	const expandedHeight = toolbarRowHeight(fontScaleLimited);
-
-	useAnimatedReaction(
-		() => {
-			if (showEmojiSearchbar) {
-				return 0;
-			}
-			return showEmojiKeyboard ? expandedHeight : rowHeight.get();
-		},
-		height => toolbarHeight.set(height),
-		[showEmojiSearchbar, showEmojiKeyboard, expandedHeight]
-	);
+	useToolbarHeight({
+		toolbarHeight,
+		rowHeight,
+		expandedHeight: toolbarRowHeight(fontScaleLimited),
+		showEmojiKeyboard,
+		showEmojiSearchbar
+	});
 
 	if (showEmojiSearchbar) {
 		return null;
