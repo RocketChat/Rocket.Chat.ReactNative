@@ -1,20 +1,14 @@
 import { View } from 'react-native';
 
-import i18n from '~/i18n';
 import FlatWaveform from '../Waveform/FlatWaveform';
 import { formatProgressLabel } from './formatMediaTime';
+import { seekBaseAccessibility } from './hooks/useSeekAccessibility';
 import { SeekTimeLabel, SeekTrack } from './SeekParts';
 import styles from './styles';
 
 const IdleSeek = () => (
 	<>
-		<View
-			testID='audio-seek'
-			style={styles.seek}
-			accessible
-			accessibilityRole='adjustable'
-			accessibilityLabel={i18n.t('Audio_position')}
-			accessibilityState={{ disabled: true }}>
+		<View testID='audio-seek' style={styles.seek} {...seekBaseAccessibility()} accessibilityState={{ disabled: true }}>
 			<SeekTrack>
 				<FlatWaveform />
 			</SeekTrack>
