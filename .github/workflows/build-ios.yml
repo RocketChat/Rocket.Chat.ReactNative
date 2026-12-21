@@ -225,7 +225,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     needs: [distribute-ios]
-    if: ${{ always() && inputs.trigger == 'pr' && needs.distribute-ios.result == 'success' }}
+    if: ${{ inputs.trigger == 'pr' }}
     environment: external_users_ios
     steps:
       - run: echo "Waiting for manual approval..."
@@ -237,7 +237,7 @@ jobs:
     permissions:
       contents: read
     needs: [build-ios, upload-ios, distribute-ios, distribute-external-hold]
-    if: ${{ always() && needs.distribute-ios.result == 'success' && (needs.distribute-external-hold.result == 'success' || needs.distribute-external-hold.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.distribute-ios.result == 'success' && (needs.distribute-external-hold.result == 'success' || needs.distribute-external-hold.result == 'skipped') }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
