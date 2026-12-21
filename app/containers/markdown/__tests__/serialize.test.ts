@@ -40,6 +40,12 @@ describe('markdown serialize', () => {
 		expect(buildRenderSegments(parse('   padded words  '), baseContext)).toEqual([{ type: 'text', content: 'padded words' }]);
 	});
 
+	it('keeps an ideographic space at the start of a plain paragraph', () => {
+		expect(buildRenderSegments(parse('\u3000indented line'), baseContext)).toEqual([
+			{ type: 'text', content: '\u3000indented line' }
+		]);
+	});
+
 	it('escapes plain text next to formatting so literal punctuation is not reinterpreted as markdown', () => {
 		expect(serialize('a * b _it_')).toBe('a \\* b _it_');
 	});

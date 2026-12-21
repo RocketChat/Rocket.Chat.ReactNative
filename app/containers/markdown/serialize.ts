@@ -539,8 +539,8 @@ const plainParagraphText = (value: Paragraph['value'], context: ISerializeContex
 	}
 	return texts
 		.join('')
-		.replace(/\s*\n\s*/g, ' ')
-		.trim();
+		.replace(/[ \t]*\n[ \t]*/g, ' ')
+		.replace(/^[ \t]+|[ \t]+$/g, '');
 };
 
 export const buildRenderSegments = (root: Root, context: ISerializeContext): TRenderSegment[] => {
