@@ -11,7 +11,7 @@ jest.mock('../../methods/helpers/externalInput', () => ({
 const emitKeyboardChange = (connected: boolean) => {
 	const listener = jest.mocked(subscribeExternalKeyboard).mock.calls.at(-1)?.[0];
 	jest.mocked(isExternalKeyboardConnected).mockReturnValue(connected);
-	act(() => listener?.(connected));
+	act(() => listener?.());
 };
 
 describe('useIsExternalKeyboardConnected', () => {

@@ -11,12 +11,9 @@ export const isExternalKeyboardConnected = (): boolean => {
 	return Boolean(ExternalInput.isExternalKeyboardConnected());
 };
 
-export const subscribeExternalKeyboard = (listener: (connected: boolean) => void): (() => void) => {
-	if (!ExternalInput) {
-		return () => {};
-	}
-	const subscription = new NativeEventEmitter(NativeModules.ExternalInput).addListener(KEYBOARD_CHANGED_EVENT, connected =>
-		listener(Boolean(connected))
-	);
-	return () => subscription.remove();
+const keyboardEvents = ExternalInput ? new NativeEventEmitter(NativeModules.ExternalInput) : undefined;
+
+export const subscribeExternalKeyboard = (onChange: () => void): (() => void) => {
+	const subscription = keyboardEvents?.addListener(KEYBOARD_CHANGED_EVENT, onChange);
+	return () => subscription?.remove();
 };

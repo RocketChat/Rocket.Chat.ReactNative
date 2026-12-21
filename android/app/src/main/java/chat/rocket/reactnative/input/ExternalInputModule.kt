@@ -9,17 +9,12 @@ import com.facebook.react.modules.core.DeviceEventManagerModule
 
 class ExternalInputModule(reactContext: ReactApplicationContext) : ReactContextBaseJavaModule(reactContext) {
 
-    private var lastKnownConnected = isConnected(reactContext.resources.configuration)
-
     private val configurationCallbacks = object : ComponentCallbacks {
         override fun onConfigurationChanged(newConfig: Configuration) {
-            val connected = isConnected(newConfig)
-            if (connected == lastKnownConnected) return
-            lastKnownConnected = connected
             if (reactApplicationContext.hasActiveReactInstance()) {
                 reactApplicationContext
                     .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-                    .emit(KEYBOARD_CHANGED_EVENT, connected)
+                    .emit(KEYBOARD_CHANGED_EVENT, isConnected(newConfig))
             }
         }
 
@@ -32,7 +27,6 @@ class ExternalInputModule(reactContext: ReactApplicationContext) : ReactContextB
     override fun initialize() {
         super.initialize()
         reactApplicationContext.applicationContext.registerComponentCallbacks(configurationCallbacks)
-        lastKnownConnected = isConnected(reactApplicationContext.resources.configuration)
     }
 
     override fun invalidate() {
