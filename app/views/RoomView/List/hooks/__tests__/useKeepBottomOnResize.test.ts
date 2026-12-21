@@ -160,23 +160,33 @@ describe('useKeepBottomOnResize', () => {
 	it('scrolls by the height a floating composer grew over the list, so the bottom row stays visible', () => {
 		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
 
-		place(result.current, 800);
+		result.current.onReady();
 		result.current.onCoveredFooterLayout(layoutOf(60));
 		result.current.onCoveredFooterLayout(layoutOf(120));
 
-		expect(scrollToOffset).toHaveBeenNthCalledWith(1, { offset: 560, animated: false });
-		expect(scrollToOffset).toHaveBeenNthCalledWith(2, { offset: 620, animated: false });
+		expect(scrollToOffset).toHaveBeenCalledTimes(1);
+		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 560, animated: false });
 	});
 
 	it('scrolls back when the floating composer shrinks', () => {
 		const { result, scrollToOffset, state } = renderKeepBottom({ scroll: 500 });
 
-		place(result.current, 800);
+		result.current.onReady();
 		result.current.onCoveredFooterLayout(layoutOf(120));
-		state.scroll = 620;
+		state.scroll = 600;
 		result.current.onCoveredFooterLayout(layoutOf(60));
 
-		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 560, animated: false });
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 540, animated: false });
+	});
+
+	it('leaves the composer growth to the list while it follows the end', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500, isFollowingEnd: true });
+
+		result.current.onReady();
+		result.current.onCoveredFooterLayout(layoutOf(60));
+		result.current.onCoveredFooterLayout(layoutOf(120));
+
+		expect(scrollToOffset).not.toHaveBeenCalled();
 	});
 
 	it('leaves a jump scroll in flight alone', () => {

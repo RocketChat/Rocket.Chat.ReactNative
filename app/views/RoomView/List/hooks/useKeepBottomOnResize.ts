@@ -5,7 +5,7 @@ import { type TListRef } from '~/views/RoomView/definitions';
 
 export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJumpScrolling: () => boolean) => {
 	const latestHeight = useRef<number | null>(null);
-	const coveredHeight = useRef(0);
+	const coveredHeight = useRef<number | null>(null);
 	const pendingResize = useRef<{ scroll: number; offset: number } | null>(null);
 	const placedDataKey = useRef<number | null>(null);
 	const isDragging = useRef(false);
@@ -13,21 +13,13 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const isPlaced = () => placedDataKey.current === dataKey;
 
-	const keepBottomRow = (previousHeight: number | null, height: number | null) => {
+	const keepBottomRow = (viewportLoss: number | null) => {
 		const list = listRef.current;
-		if (
-			!list ||
-			previousHeight == null ||
-			height == null ||
-			!isPlaced() ||
-			isDragging.current ||
-			isGliding.current ||
-			isJumpScrolling()
-		) {
+		if (!list || viewportLoss == null || !isPlaced() || isDragging.current || isGliding.current || isJumpScrolling()) {
 			pendingResize.current = null;
 			return;
 		}
-		if (previousHeight === height) {
+		if (viewportLoss === 0) {
 			return;
 		}
 		const { isFollowingEnd, isWithinMaintainScrollAtEndThreshold, scroll } = list.getState();
@@ -36,7 +28,7 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 			return;
 		}
 		const previousOffset = pendingResize.current?.scroll === scroll ? pendingResize.current.offset : scroll;
-		const offset = previousOffset + previousHeight - height;
+		const offset = previousOffset + viewportLoss;
 		const resize = { scroll, offset };
 		pendingResize.current = resize;
 		const clearIfLatest = () => {
@@ -47,18 +39,16 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 		list.scrollToOffset({ offset, animated: false }).then(clearIfLatest, clearIfLatest);
 	};
 
-	const visibleHeight = () => (latestHeight.current == null ? null : latestHeight.current - coveredHeight.current);
-
 	const onLayout = (event: LayoutChangeEvent) => {
-		const previousHeight = visibleHeight();
+		const previousHeight = latestHeight.current;
 		latestHeight.current = event.nativeEvent.layout.height;
-		keepBottomRow(previousHeight, visibleHeight());
+		keepBottomRow(previousHeight == null ? null : previousHeight - latestHeight.current);
 	};
 
 	const onCoveredFooterLayout = (event: LayoutChangeEvent) => {
-		const previousHeight = visibleHeight();
+		const previousCover = coveredHeight.current;
 		coveredHeight.current = event.nativeEvent.layout.height;
-		keepBottomRow(previousHeight, visibleHeight());
+		keepBottomRow(previousCover == null ? null : coveredHeight.current - previousCover);
 	};
 
 	const onReady = () => {

@@ -130,9 +130,7 @@ const List = ({
 					style={styles.list}
 					contentContainerStyle={[styles.contentContainer, { paddingTop: topInset }]}
 					scrollIndicatorInsets={{ top: topInset, bottom: composerCoveredHeight }}
-					ListFooterComponent={
-						<View style={{ height: composerCoveredHeight }} onLayout={isAnchored ? onCoveredFooterLayout : undefined} />
-					}
+					ListFooterComponent={<View style={{ height: composerCoveredHeight }} onLayout={onCoveredFooterLayout} />}
 					bounces={!canLoadOlderMessages}
 					contentInsetAdjustmentBehavior='never'
 					automaticallyAdjustsScrollIndicatorInsets={false}
