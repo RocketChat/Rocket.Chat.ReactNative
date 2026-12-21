@@ -46,6 +46,23 @@ describe('markdown serialize', () => {
 		]);
 	});
 
+	it('drops the carriage return of CRLF line endings from plain paragraphs', () => {
+		expect(buildRenderSegments(parse('hello\r\nworld'), baseContext)).toEqual([
+			{ type: 'text', content: 'hello' },
+			{ type: 'text', content: 'world' }
+		]);
+	});
+
+	it('leaves a paragraph with right-to-left text to markdown so it aligns by its own direction', () => {
+		expect(buildRenderSegments(parse('مرحبا بالعالم'), baseContext)).toEqual([{ type: 'markdown', content: 'مرحبا بالعالم' }]);
+	});
+
+	it('leaves plain paragraphs to markdown in a right-to-left layout', () => {
+		expect(buildRenderSegments(parse('hello world'), { ...baseContext, isRTLLayout: true })).toEqual([
+			{ type: 'markdown', content: 'hello world' }
+		]);
+	});
+
 	it('escapes plain text next to formatting so literal punctuation is not reinterpreted as markdown', () => {
 		expect(serialize('a * b _it_')).toBe('a \\* b _it_');
 	});

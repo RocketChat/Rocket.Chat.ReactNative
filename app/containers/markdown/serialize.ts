@@ -27,6 +27,7 @@ export interface ISerializeContext {
 	baseUrl: string;
 	convertAsciiEmoji: boolean;
 	formatShortnameToUnicode: (shortname: string) => string;
+	isRTLLayout?: boolean;
 }
 
 export type TRenderSegment = { type: 'markdown'; content: string } | { type: 'text'; content: string } | { type: 'linebreak' };
@@ -532,15 +533,22 @@ const plainInlineText = (node: Paragraph['value'][number], context: ISerializeCo
 	return undefined;
 };
 
+const RIGHT_TO_LEFT_CHARACTER =
+	/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]|\uD802[\uDC00-\uDFFF]|\uD803[\uDC00-\uDFFF]|\uD83A[\uDC00-\uDFFF]|\uD83B[\uDC00-\uDFFF]/;
+
 const plainParagraphText = (value: Paragraph['value'], context: ISerializeContext): string | undefined => {
+	if (context.isRTLLayout) {
+		return undefined;
+	}
 	const texts = resolveParagraphNodes(value).map(node => plainInlineText(node, context));
 	if (texts.includes(undefined)) {
 		return undefined;
 	}
-	return texts
-		.join('')
-		.replace(/[ \t]*\n[ \t]*/g, ' ')
-		.replace(/^[ \t]+|[ \t]+$/g, '');
+	const text = texts.join('');
+	if (RIGHT_TO_LEFT_CHARACTER.test(text)) {
+		return undefined;
+	}
+	return text.replace(/[ \t]*(?:\r\n?|\n)[ \t]*/g, ' ').replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
 };
 
 export const buildRenderSegments = (root: Root, context: ISerializeContext): TRenderSegment[] => {
