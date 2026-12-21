@@ -22,10 +22,6 @@ RCT_EXPORT_MODULE(ExternalInput);
 {
   self = [super init];
   if (self) {
-    GCKeyboard *coalescedKeyboard = [GCKeyboard coalescedKeyboard];
-    _hasExternalKeyboard = coalescedKeyboard != nil;
-    _hasInitializedKeyboardState = YES;
-
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(handleKeyboardDidConnect:)
                                                  name:GCKeyboardDidConnectNotification
@@ -34,6 +30,9 @@ RCT_EXPORT_MODULE(ExternalInput);
                                              selector:@selector(handleKeyboardDidDisconnect:)
                                                  name:GCKeyboardDidDisconnectNotification
                                                object:nil];
+
+    _hasExternalKeyboard = [GCKeyboard coalescedKeyboard] != nil;
+    _hasInitializedKeyboardState = YES;
   }
   return self;
 }
