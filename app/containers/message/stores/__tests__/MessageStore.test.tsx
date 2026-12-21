@@ -144,7 +144,7 @@ const MsgValueReporter = ({ spy }: { spy: jest.Mock }) => {
 // MessageRoomProvider, so the probe needs both providers mounted.
 const renderDerived = (
 	item: TAnyMessageModel,
-	useHook: (row: Parameters<typeof useMessageSeparators>[0]) => unknown,
+	useHook: (lastSeen?: Date | null) => unknown,
 	{
 		previousItem,
 		lastSeen,
@@ -153,7 +153,7 @@ const renderDerived = (
 ) => {
 	const spy = jest.fn();
 	const Probe = () => {
-		spy(useHook({ item, previousItem, lastSeen }));
+		spy(useHook(lastSeen));
 		return null;
 	};
 	render(
@@ -690,7 +690,7 @@ describe('MessageStore', () => {
 			const previousItem = buildFakeModel({ id: 'p0', ts: prevTs });
 			const spy = jest.fn();
 			const Probe = ({ lastSeen }: { lastSeen: Date | null }) => {
-				spy(useMessageSeparators({ item: model, previousItem, lastSeen }));
+				spy(useMessageSeparators(lastSeen));
 				return null;
 			};
 			const wrap = (lastSeen: Date | null) => (

@@ -18,8 +18,8 @@ interface IMessageContainerProps {
 	isPreview?: boolean;
 }
 
-const MessageSeparators = (row: Pick<IMessageContainerProps, 'item' | 'previousItem' | 'lastSeen'>) => {
-	const { dateSeparator, showUnreadSeparator } = useMessageSeparators(row);
+const MessageSeparators = ({ lastSeen }: Pick<IMessageContainerProps, 'lastSeen'>) => {
+	const { dateSeparator, showUnreadSeparator } = useMessageSeparators(lastSeen);
 	return <MessageSeparator ts={dateSeparator} unread={showUnreadSeparator} />;
 };
 
@@ -33,7 +33,7 @@ const MessageContainer = (props: IMessageContainerProps) => {
 			onLongPress={props.onLongPress}
 			threadBadgeColor={props.threadBadgeColor}
 			isIgnored={props.isIgnored}>
-			{withSeparators ? <MessageSeparators item={item} previousItem={previousItem} lastSeen={lastSeen} /> : null}
+			{withSeparators ? <MessageSeparators lastSeen={lastSeen} /> : null}
 			<MessageTouchable isPreview={props.isPreview} highlighted={props.highlighted} />
 		</MessageProvider>
 	);

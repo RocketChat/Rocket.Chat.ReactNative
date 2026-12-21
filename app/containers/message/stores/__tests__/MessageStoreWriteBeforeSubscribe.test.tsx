@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { Provider } from 'react-redux';
@@ -81,5 +81,26 @@ describe('MessageProvider writes that land before it subscribes', () => {
 
 		expect(previousItem._raw.status).toBe(messagesStatus.ERROR);
 		expect(screen.getByTestId('shown')).toHaveTextContent('header');
+	});
+
+	it('renders a row once when its previous message changes after an earlier write', () => {
+		const item = buildStoredModel({ id: 'm1', msg: 'old text' });
+		const renders = jest.fn();
+		const CountRenders = () => {
+			renders(useMessageField(message => message.msg));
+			return null;
+		};
+		const tree = (previousItem: StoredModel) => (
+			<MessageProvider item={item} previousItem={previousItem}>
+				<CountRenders />
+			</MessageProvider>
+		);
+		const { rerender } = render(tree(buildStoredModel({ id: 'p0' })));
+		act(() => item.write({ msg: 'new text' }));
+		renders.mockClear();
+
+		rerender(tree(buildStoredModel({ id: 'p1' })));
+
+		expect(renders).toHaveBeenCalledTimes(1);
 	});
 });

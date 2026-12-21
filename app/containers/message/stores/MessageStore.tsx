@@ -57,9 +57,9 @@ const useMessageState = (): MessageStoreState => {
 	return state;
 };
 
-const useMessageStore = <T,>(selector: (state: MessageStoreState) => T): T => selector(useMessageState());
+const useFromMessageState = <T,>(selector: (state: MessageStoreState) => T): T => selector(useMessageState());
 
-export const useMessageItem = (): TAnyMessageModel => useMessageStore(s => s.item);
+export const useMessageItem = (): TAnyMessageModel => useFromMessageState(s => s.item);
 
 export const useMessageField = <T,>(selector: (item: TAnyMessageModel) => T): T => selector(useMessageState().item);
 
@@ -134,9 +134,7 @@ export const MessageProvider = ({
 	const ignored = isIgnored ?? false;
 	const [, countChange] = useReducer((count: number) => count + 1, 0);
 	const [manualUnignored, setManualUnignored] = useState(false);
-	const [ignoredWhenRevealed, setIgnoredWhenRevealed] = useState(ignored);
-	if (ignoredWhenRevealed !== ignored) {
-		setIgnoredWhenRevealed(ignored);
+	if (!ignored && manualUnignored) {
 		setManualUnignored(false);
 	}
 	const reveal = useCallback(() => setManualUnignored(true), []);
@@ -144,20 +142,22 @@ export const MessageProvider = ({
 	const renderedItemValues = useMemo(() => storedFieldValues(item), [item]);
 	const renderedPreviousValues = useMemo(() => (previousItem ? groupingFieldValues(previousItem) : undefined), [previousItem]);
 
+	useEffect(
+		() =>
+			subscribeToChanges(item, storedFieldValues, renderedItemValues, () => {
+				countChange();
+				syncLayout();
+			}),
+		[item, renderedItemValues, syncLayout]
+	);
+
 	useEffect(() => {
-		const onChange = () => {
+		if (!previousItem) return undefined;
+		return subscribeToChanges(previousItem, groupingFieldValues, renderedPreviousValues, () => {
 			countChange();
 			syncLayout();
-		};
-		const unsubscribeItem = subscribeToChanges(item, storedFieldValues, renderedItemValues, onChange);
-		const unsubscribePrevious = previousItem
-			? subscribeToChanges(previousItem, groupingFieldValues, renderedPreviousValues, onChange)
-			: undefined;
-		return () => {
-			unsubscribeItem?.();
-			unsubscribePrevious?.();
-		};
-	}, [item, previousItem, renderedItemValues, renderedPreviousValues, syncLayout]);
+		});
+	}, [previousItem, renderedPreviousValues, syncLayout]);
 
 	const state = { item, previousItem, isIgnored: ignored, manualUnignored, reveal, onPress, onLongPress, threadBadgeColor };
 	return <MessageStateContext.Provider value={state}>{children}</MessageStateContext.Provider>;
@@ -168,31 +168,31 @@ export const useReactions = (): TAnyMessageModel['reactions'] => useMessageField
 export const useUrls = (): TAnyMessageModel['urls'] => useMessageField(item => item.urls);
 
 export const useBlocks = (): Pick<TAnyMessageModel, 'blocks' | 'id'> =>
-	useMessageStore(s => ({ blocks: s.item.blocks, id: s.item.id }));
+	useFromMessageState(s => ({ blocks: s.item.blocks, id: s.item.id }));
 
 export const useDiscussion = (): Pick<TAnyMessageModel, 'dcount' | 'dlm'> =>
-	useMessageStore(s => ({ dcount: s.item.dcount, dlm: s.item.dlm }));
+	useFromMessageState(s => ({ dcount: s.item.dcount, dlm: s.item.dlm }));
 
 export const useThreadData = (): Pick<TAnyMessageModel, 'tcount' | 'tlm' | 'tmid' | 'id'> =>
-	useMessageStore(s => ({ tcount: s.item.tcount, tlm: s.item.tlm, tmid: s.item.tmid, id: s.item.id }));
+	useFromMessageState(s => ({ tcount: s.item.tcount, tlm: s.item.tlm, tmid: s.item.tmid, id: s.item.id }));
 
 export const useRepliedThreadData = (): Pick<TAnyMessageModel, 'tmid' | 'tmsg' | 'id'> =>
-	useMessageStore(s => ({ tmid: s.item.tmid, tmsg: s.item.tmsg, id: s.item.id }));
+	useFromMessageState(s => ({ tmid: s.item.tmid, tmsg: s.item.tmsg, id: s.item.id }));
 
 export const useMessageAuthor = (): Pick<TAnyMessageModel, 'u' | 'alias' | 'role'> =>
-	useMessageStore(s => ({ u: s.item.u, alias: s.item.alias, role: s.item.role }));
+	useFromMessageState(s => ({ u: s.item.u, alias: s.item.alias, role: s.item.role }));
 
 export const useIsOwnMessage = (): boolean => {
-	const author = useMessageStore(s => s.item.u);
+	const author = useFromMessageState(s => s.item.u);
 	const user = useMessageUser();
 	return author?._id === user?.id;
 };
 
 export const useAvatar = (): Pick<TAnyMessageModel, 'avatar' | 'emoji'> =>
-	useMessageStore(s => ({ avatar: s.item.avatar, emoji: s.item.emoji }));
+	useFromMessageState(s => ({ avatar: s.item.avatar, emoji: s.item.emoji }));
 
 export const useContentData = (): Pick<TAnyMessageModel, 'mentions' | 'channels' | 'comment' | 'attachments' | 't'> =>
-	useMessageStore(s => ({
+	useFromMessageState(s => ({
 		mentions: s.item.mentions,
 		channels: s.item.channels,
 		comment: s.item.comment,
@@ -201,22 +201,15 @@ export const useContentData = (): Pick<TAnyMessageModel, 'mentions' | 'channels'
 	}));
 
 export const useInfoData = (): Pick<TAnyMessageModel, 't' | 'comment'> =>
-	useMessageStore(s => ({ t: s.item.t, comment: s.item.comment }));
+	useFromMessageState(s => ({ t: s.item.t, comment: s.item.comment }));
 
 export const useAttachments = (): TAnyMessageModel['attachments'] => useMessageField(item => item.attachments);
 
 export const useMessageHeaderMeta = (): Pick<TAnyMessageModel, 'ts' | 'unread' | 'pinned' | 't'> =>
-	useMessageStore(s => ({ ts: s.item.ts, unread: s.item.unread, pinned: s.item.pinned, t: s.item.t }));
+	useFromMessageState(s => ({ ts: s.item.ts, unread: s.item.unread, pinned: s.item.pinned, t: s.item.t }));
 
-export const useMessageSeparators = ({
-	item,
-	previousItem,
-	lastSeen = null
-}: {
-	item: TAnyMessageModel;
-	previousItem?: TAnyMessageModel;
-	lastSeen?: Date | null;
-}): TMessageSeparators => useMessageStore(() => getMessageSeparators(previousItem, item, lastSeen));
+export const useMessageSeparators = (lastSeen: Date | null = null): TMessageSeparators =>
+	useFromMessageState(s => getMessageSeparators(s.previousItem, s.item, lastSeen));
 
 const computeIsHeader = (
 	prev: TAnyMessageModel | undefined,
@@ -249,14 +242,14 @@ const computeIsHeader = (
 export const useMessageGrouping = (): boolean => {
 	const broadcast = useBroadcast();
 	const Message_GroupingPeriod = useMessageGroupingPeriod();
-	return useMessageStore(s =>
+	return useFromMessageState(s =>
 		computeIsHeader(s.previousItem, s.item, !!broadcast, Message_GroupingPeriod, s.item.status === messagesStatus.ERROR)
 	);
 };
 
 export const useThreadPosition = (): { isThreadReply: boolean; isThreadSequential: boolean } => {
 	const isThreadRoom = useIsThreadRoom();
-	return useMessageStore(s => {
+	return useFromMessageState(s => {
 		if (isThreadRoom) {
 			return { isThreadReply: false, isThreadSequential: false };
 		}
@@ -271,7 +264,7 @@ export const useThreadPosition = (): { isThreadReply: boolean; isThreadSequentia
 };
 
 export const useMessageStatus = (): { hasError: boolean; isTemp: boolean } =>
-	useMessageStore(s => ({
+	useFromMessageState(s => ({
 		hasError: s.item.status === messagesStatus.ERROR,
 		isTemp: s.item.status === messagesStatus.TEMP || s.item.status === messagesStatus.ERROR
 	}));
@@ -299,7 +292,7 @@ const autoTranslateLanguageFor = (
 export const useTranslateLanguage = (): string | undefined => {
 	const roomTranslateLanguage = useRoomTranslateLanguage();
 	const user = useMessageUser();
-	return useMessageStore(s => autoTranslateLanguageFor(s.item, user?.username, roomTranslateLanguage));
+	return useFromMessageState(s => autoTranslateLanguageFor(s.item, user?.username, roomTranslateLanguage));
 };
 
 export interface IAttachmentDescription {
@@ -325,7 +318,7 @@ export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttac
 export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTranslated: boolean } => {
 	const user = useMessageUser();
 	const roomTranslateLanguage = useRoomTranslateLanguage();
-	return useMessageStore(s => {
+	return useFromMessageState(s => {
 		let messageText = s.item.msg;
 		let isTranslated = false;
 		const language = autoTranslateLanguageFor(s.item, user?.username, roomTranslateLanguage);
@@ -341,7 +334,7 @@ export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTran
 export const useMarkdownData = (): Pick<TAnyMessageModel, 'msg' | 'md' | 'mentions' | 'channels'> => {
 	const { messageText, isTranslated } = useMessageText();
 	const isE2EMessage = useIsE2EMessage();
-	const { md, mentions, channels } = useMessageStore(s => ({
+	const { md, mentions, channels } = useFromMessageState(s => ({
 		md: s.item.md,
 		mentions: s.item.mentions,
 		channels: s.item.channels
@@ -349,18 +342,18 @@ export const useMarkdownData = (): Pick<TAnyMessageModel, 'msg' | 'md' | 'mentio
 	return { msg: messageText, md: isE2EMessage || isTranslated ? undefined : md, mentions, channels };
 };
 
-export const useThreadBadgeColor = (): string | undefined => useMessageStore(s => s.threadBadgeColor);
+export const useThreadBadgeColor = (): string | undefined => useFromMessageState(s => s.threadBadgeColor);
 
-export const useMessageIgnored = (): boolean => useMessageStore(s => (s.manualUnignored ? false : s.isIgnored));
+export const useMessageIgnored = (): boolean => useFromMessageState(s => (s.manualUnignored ? false : s.isIgnored));
 
-export const useRevealIgnored = (): (() => void) => useMessageStore(s => s.reveal);
+export const useRevealIgnored = (): (() => void) => useFromMessageState(s => s.reveal);
 
 // Single source of truth for pressability, shared by the Touch gate, long-press guard and
 // press guard. longPressable drops encrypted messages (tap can still open a thread; the action
 // sheet is suppressed); revealsIgnored is tappable ∧ isIgnored (a tap reveals instead of pressing).
 export const useMessageTouchable = (): { tappable: boolean; longPressable: boolean; revealsIgnored: boolean } => {
 	const archived = useIsArchived();
-	return useMessageStore(({ item, isIgnored, manualUnignored }) => {
+	return useFromMessageState(({ item, isIgnored, manualUnignored }) => {
 		const tappable =
 			!archived &&
 			!isInfoMessage(item) &&
@@ -375,7 +368,7 @@ export const useMessageTouchable = (): { tappable: boolean; longPressable: boole
 export const useMessageLongPress = (): (() => void) => {
 	const item = useMessageItem();
 	const { longPressable } = useMessageTouchable();
-	const onLongPress = useMessageStore(s => s.onLongPress);
+	const onLongPress = useFromMessageState(s => s.onLongPress);
 	return () => {
 		if (!longPressable) {
 			return;
@@ -400,7 +393,7 @@ export const useOnLinkPress = (): ((link: string) => void) => {
 export const useMessagePress = (): (() => void) => {
 	const item = useMessageItem();
 	const isThreadRoom = useIsThreadRoom();
-	const onPress = useMessageStore(s => s.onPress);
+	const onPress = useFromMessageState(s => s.onPress);
 	const onThreadPress = useOnThreadPress();
 	const onDiscussionPress = useOnDiscussionPress();
 	const closeEmojiAndAction = useCloseEmojiAndAction();
