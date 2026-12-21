@@ -57,6 +57,15 @@ describe('markdown serialize', () => {
 		expect(buildRenderSegments(parse('مرحبا بالعالم'), baseContext)).toEqual([{ type: 'markdown', content: 'مرحبا بالعالم' }]);
 	});
 
+	it.each(['\u200F', '\u202B', '\u202E', '\u2067'])(
+		'leaves a paragraph with the right-to-left control %p to markdown',
+		control => {
+			expect(buildRenderSegments(parse(`${control}hello world`), baseContext)).toEqual([
+				{ type: 'markdown', content: `${control}hello world` }
+			]);
+		}
+	);
+
 	it('leaves plain paragraphs to markdown in a right-to-left layout', () => {
 		expect(buildRenderSegments(parse('hello world'), { ...baseContext, isRTLLayout: true })).toEqual([
 			{ type: 'markdown', content: 'hello world' }

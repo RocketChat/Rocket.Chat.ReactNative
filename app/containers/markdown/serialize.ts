@@ -534,7 +534,7 @@ const plainInlineText = (node: Paragraph['value'][number], context: ISerializeCo
 };
 
 const RIGHT_TO_LEFT_CHARACTER =
-	/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]|\uD802[\uDC00-\uDFFF]|\uD803[\uDC00-\uDFFF]|\uD83A[\uDC00-\uDFFF]|\uD83B[\uDC00-\uDFFF]/;
+	/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u200F\u202B\u202E\u2067]|\uD802[\uDC00-\uDFFF]|\uD803[\uDC00-\uDFFF]|\uD83A[\uDC00-\uDFFF]|\uD83B[\uDC00-\uDFFF]/;
 
 const plainParagraphText = (value: Paragraph['value'], context: ISerializeContext): string | undefined => {
 	if (context.isRTLLayout) {
