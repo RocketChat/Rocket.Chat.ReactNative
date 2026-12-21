@@ -1,8 +1,17 @@
 'use no memo';
 
 import { useSyncLayout } from '@legendapp/list/react-native';
-import { createContext, use, useEffect, useLayoutEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { createStore, useStore } from 'zustand';
+import {
+	createContext,
+	use,
+	useCallback,
+	useEffect,
+	useMemo,
+	useReducer,
+	useState,
+	type ReactElement,
+	type ReactNode
+} from 'react';
 import { Keyboard } from 'react-native';
 import { type Root } from '@rocket.chat/message-parser';
 
@@ -28,7 +37,6 @@ import {
 } from './MessageRoomStore';
 
 type MessageStoreState = {
-	tick: number;
 	item: TAnyMessageModel;
 	previousItem?: TAnyMessageModel;
 	isIgnored: boolean;
@@ -38,16 +46,6 @@ type MessageStoreState = {
 	onLongPress?: (item: TAnyMessageModel) => void;
 	threadBadgeColor?: string;
 };
-
-const createMessageStore = (
-	initial: Pick<MessageStoreState, 'item' | 'previousItem' | 'isIgnored' | 'onPress' | 'onLongPress' | 'threadBadgeColor'>
-) =>
-	createStore<MessageStoreState>(set => ({
-		tick: 0,
-		manualUnignored: false,
-		reveal: () => set({ manualUnignored: true }),
-		...initial
-	}));
 
 const MessageStateContext = createContext<MessageStoreState | null>(null);
 
@@ -94,11 +92,12 @@ const sameValues = (previous: unknown[] | undefined, next: unknown[] | undefined
 const subscribeToChanges = (
 	model: TAnyMessageModel,
 	readValues: (model: TAnyMessageModel) => unknown[] | undefined,
+	renderedValues: unknown[] | undefined,
 	onChange: () => void
 ) => {
 	if (typeof model.experimentalSubscribe !== 'function') return undefined;
-	let values = readValues(model);
-	return model.experimentalSubscribe(() => {
+	let values = renderedValues;
+	const unsubscribe = model.experimentalSubscribe(() => {
 		const nextValues = readValues(model);
 		if (sameValues(values, nextValues)) {
 			return;
@@ -106,6 +105,12 @@ const subscribeToChanges = (
 		values = nextValues;
 		onChange();
 	});
+	const valuesAtSubscribe = readValues(model);
+	if (!sameValues(values, valuesAtSubscribe)) {
+		values = valuesAtSubscribe;
+		onChange();
+	}
+	return unsubscribe;
 };
 
 export const MessageProvider = ({
@@ -126,47 +131,35 @@ export const MessageProvider = ({
 	children: ReactNode;
 }): ReactElement => {
 	const syncLayout = useSyncLayout();
-	const [store] = useState(() =>
-		createMessageStore({ item, previousItem, isIgnored: isIgnored ?? false, onPress, onLongPress, threadBadgeColor })
-	);
+	const ignored = isIgnored ?? false;
+	const [, countChange] = useReducer((count: number) => count + 1, 0);
+	const [manualUnignored, setManualUnignored] = useState(false);
+	const [ignoredWhenRevealed, setIgnoredWhenRevealed] = useState(ignored);
+	if (ignoredWhenRevealed !== ignored) {
+		setIgnoredWhenRevealed(ignored);
+		setManualUnignored(false);
+	}
+	const reveal = useCallback(() => setManualUnignored(true), []);
 
-	useLayoutEffect(() => {
-		const current = store.getState();
-		const ignored = isIgnored ?? false;
-		if (
-			current.item !== item ||
-			current.previousItem !== previousItem ||
-			current.onPress !== onPress ||
-			current.onLongPress !== onLongPress ||
-			current.threadBadgeColor !== threadBadgeColor ||
-			current.isIgnored !== ignored
-		) {
-			store.setState({
-				item,
-				previousItem,
-				onPress,
-				onLongPress,
-				threadBadgeColor,
-				isIgnored: ignored,
-				manualUnignored: current.isIgnored === ignored && current.manualUnignored
-			});
-		}
-	}, [store, item, previousItem, onPress, onLongPress, threadBadgeColor, isIgnored]);
+	const renderedItemValues = useMemo(() => storedFieldValues(item), [item]);
+	const renderedPreviousValues = useMemo(() => (previousItem ? groupingFieldValues(previousItem) : undefined), [previousItem]);
 
 	useEffect(() => {
 		const onChange = () => {
-			store.setState(s => ({ tick: s.tick + 1 }));
+			countChange();
 			syncLayout();
 		};
-		const unsubscribeItem = subscribeToChanges(item, storedFieldValues, onChange);
-		const unsubscribePrevious = previousItem ? subscribeToChanges(previousItem, groupingFieldValues, onChange) : undefined;
+		const unsubscribeItem = subscribeToChanges(item, storedFieldValues, renderedItemValues, onChange);
+		const unsubscribePrevious = previousItem
+			? subscribeToChanges(previousItem, groupingFieldValues, renderedPreviousValues, onChange)
+			: undefined;
 		return () => {
 			unsubscribeItem?.();
 			unsubscribePrevious?.();
 		};
-	}, [item, previousItem, store, syncLayout]);
+	}, [item, previousItem, renderedItemValues, renderedPreviousValues, syncLayout]);
 
-	const state = useStore(store);
+	const state = { item, previousItem, isIgnored: ignored, manualUnignored, reveal, onPress, onLongPress, threadBadgeColor };
 	return <MessageStateContext.Provider value={state}>{children}</MessageStateContext.Provider>;
 };
 
