@@ -2,6 +2,8 @@
 #import <GameController/GameController.h>
 #import <stdarg.h>
 
+static NSString *const KeyboardChangedEvent = @"externalKeyboardChanged";
+
 @implementation ExternalInputModule
 {
   BOOL _hasExternalKeyboard;
@@ -43,12 +45,13 @@ RCT_EXPORT_MODULE(ExternalInput);
 
 - (NSArray<NSString *> *)supportedEvents
 {
-  return @[ @"externalKeyboardChanged" ];
+  return @[ KeyboardChangedEvent ];
 }
 
 - (void)startObserving
 {
   _hasListeners = YES;
+  [self sendEventWithName:KeyboardChangedEvent body:nil];
 }
 
 - (void)stopObserving
@@ -61,7 +64,7 @@ RCT_EXPORT_MODULE(ExternalInput);
   _hasExternalKeyboard = connected;
   _hasInitializedKeyboardState = YES;
   if (_hasListeners) {
-    [self sendEventWithName:@"externalKeyboardChanged" body:@(connected)];
+    [self sendEventWithName:KeyboardChangedEvent body:nil];
   }
 }
 

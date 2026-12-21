@@ -14,7 +14,7 @@ class ExternalInputModule(reactContext: ReactApplicationContext) : ReactContextB
             if (reactApplicationContext.hasActiveReactInstance()) {
                 reactApplicationContext
                     .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-                    .emit(KEYBOARD_CHANGED_EVENT, isConnected(newConfig))
+                    .emit(KEYBOARD_CHANGED_EVENT, null)
             }
         }
 
