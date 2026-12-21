@@ -93,21 +93,23 @@ type Handlers = Partial<IUseRoomMessageHandlersResult>;
 
 const LIVE_CALLBACK_NAMES = ['jumpToMessage', 'closeEmojiAndAction', 'reactionInit', 'errorActionsShow'] as const;
 
-const HANDLER_NAMES = [
-	'blockAction',
-	'navToRoomInfo',
-	'handleEnterCall',
-	'onDiscussionPress',
-	'onThreadPress',
-	'onEncryptedPress',
-	'showAttachment',
-	'onReactionPress',
-	'onReactionLongPress',
-	'replyBroadcast',
-	'fetchThreadName',
-	'toggleFollowThread',
-	'onAnswerButtonPress'
-] as const satisfies readonly (keyof IUseRoomMessageHandlersResult)[];
+const HANDLER_NAME_SET: Record<keyof IUseRoomMessageHandlersResult, true> = {
+	blockAction: true,
+	navToRoomInfo: true,
+	handleEnterCall: true,
+	onDiscussionPress: true,
+	onThreadPress: true,
+	onEncryptedPress: true,
+	showAttachment: true,
+	onReactionPress: true,
+	onReactionLongPress: true,
+	replyBroadcast: true,
+	fetchThreadName: true,
+	toggleFollowThread: true,
+	onAnswerButtonPress: true
+};
+
+const HANDLER_NAMES = Object.keys(HANDLER_NAME_SET) as (keyof IUseRoomMessageHandlersResult)[];
 
 type AnyFunction = (...args: any[]) => any;
 
