@@ -68,5 +68,5 @@ export const useToolbarExpansion = (focused: boolean, showingPicker: boolean, pr
 	});
 	const rowHeight = useDerivedValue(() => height * expansion.get());
 
-	return { style, rowHeight };
+	return { style, rowHeight, expandedHeight: height };
 };

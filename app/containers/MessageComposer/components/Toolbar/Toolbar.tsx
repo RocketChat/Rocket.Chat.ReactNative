@@ -12,23 +12,20 @@ import { CancelEdit } from '../CancelEdit';
 import { useToolbarExpansion } from '~/containers/MessageComposer/hooks/useToolbarExpansion';
 import { useEmojiKeyboard } from '~/containers/MessageComposer/hooks/useEmojiKeyboard';
 import { useToolbarHeight } from '~/containers/MessageComposer/hooks/useToolbarHeight';
-import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
-import { toolbarRowHeight } from '~/containers/MessageComposer/constants';
 
 export const Toolbar = (): ReactElement | null => {
 	const focused = useFocused();
 	const { showEmojiKeyboard, showEmojiSearchbar, keyboardProgress, toolbarHeight } = useEmojiKeyboard();
 	const showMarkdownToolbar = useShowMarkdownToolbar();
-	const { fontScaleLimited } = useResponsiveLayout();
-	const { style: expansionStyle, rowHeight } = useToolbarExpansion(
-		focused,
-		showEmojiKeyboard || showEmojiSearchbar,
-		keyboardProgress
-	);
+	const {
+		style: expansionStyle,
+		rowHeight,
+		expandedHeight
+	} = useToolbarExpansion(focused, showEmojiKeyboard || showEmojiSearchbar, keyboardProgress);
 	useToolbarHeight({
 		toolbarHeight,
 		rowHeight,
-		expandedHeight: toolbarRowHeight(fontScaleLimited),
+		expandedHeight,
 		showEmojiKeyboard,
 		showEmojiSearchbar
 	});
