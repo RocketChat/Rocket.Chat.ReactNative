@@ -5,8 +5,6 @@ import { type ViewStyle } from 'react-native';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useTheme } from '~/theme';
 
-export { hasLiquidGlass };
-
 const styles = {
 	banner: {
 		marginHorizontal: 12,

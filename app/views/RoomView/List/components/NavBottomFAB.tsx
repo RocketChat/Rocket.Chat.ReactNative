@@ -2,7 +2,8 @@ import { type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CustomIcon } from '~/containers/CustomIcon';
-import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
+import { GlassSurface } from '~/containers/GlassSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useTheme } from '~/theme';
 import Touch from '~/containers/Touch';
 import { EDGE_DISTANCE } from '../constants';
