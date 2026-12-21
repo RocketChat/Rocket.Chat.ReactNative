@@ -1,35 +1,35 @@
 import { type ReactNode } from 'react';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '~/theme';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
-import { currentSafeAreaDrop } from '../constants';
-import { useComposerSafeAreaDrop } from '../hooks/useComposerSafeAreaDrop';
 import { useIsComposerFloating } from '../hooks/useIsComposerFloating';
 
 interface IKeyboardSpacerProps {
 	children: ReactNode;
 	filled: boolean;
 	keyboardHeight: SharedValue<number>;
+	composerBottom: SharedValue<number>;
+	restingComposerBottom: number;
 	toolbarHeight: SharedValue<number>;
 }
 
-export const KeyboardSpacer = ({ children, filled, keyboardHeight, toolbarHeight }: IKeyboardSpacerProps) => {
+export const KeyboardSpacer = ({
+	children,
+	filled,
+	keyboardHeight,
+	composerBottom,
+	restingComposerBottom,
+	toolbarHeight
+}: IKeyboardSpacerProps) => {
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
 	const floating = useIsComposerFloating();
-	const safeAreaDrop = useComposerSafeAreaDrop();
 	const backgroundColor = filled || !hasLiquidGlass ? colors.surfaceLight : undefined;
 
 	const heightStyle = useAnimatedStyle(() => ({ height: keyboardHeight.value }));
 	const listBottomStyle = useAnimatedStyle(() => ({
-		height:
-			Math.max(keyboardHeight.value - bottom, 0) +
-			toolbarHeight.value +
-			safeAreaDrop -
-			currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottom)
+		height: composerBottom.value - restingComposerBottom + toolbarHeight.value
 	}));
 
 	if (!floating) {

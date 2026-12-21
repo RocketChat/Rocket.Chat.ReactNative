@@ -3,27 +3,22 @@ import { type LayoutChangeEvent, StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { useUpdateFloatingComposerHeight } from '../ComposerStore';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { currentSafeAreaDrop } from '../constants';
-import { useComposerSafeAreaDrop } from '../hooks/useComposerSafeAreaDrop';
 import { useIsComposerFloating } from '../hooks/useIsComposerFloating';
 
 interface IComposerSlotProps {
 	children: ReactNode;
 	composerHeight: SharedValue<number>;
-	keyboardHeight: SharedValue<number>;
+	composerBottom: SharedValue<number>;
 }
 
-export const ComposerSlot = ({ children, composerHeight, keyboardHeight }: IComposerSlotProps) => {
+export const ComposerSlot = ({ children, composerHeight, composerBottom }: IComposerSlotProps) => {
 	const floating = useIsComposerFloating();
 	const updateFloatingComposerHeight = useUpdateFloatingComposerHeight();
-	const safeAreaDrop = useComposerSafeAreaDrop();
-	const { bottom: bottomInset } = useSafeAreaInsets();
 
 	useEffect(() => () => updateFloatingComposerHeight(0), [updateFloatingComposerHeight]);
 
 	const aboveKeyboardStyle = useAnimatedStyle(() => ({
-		bottom: keyboardHeight.value - currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottomInset)
+		bottom: composerBottom.value
 	}));
 
 	const handleLayout = (event: LayoutChangeEvent) => {

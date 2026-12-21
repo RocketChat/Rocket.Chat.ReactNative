@@ -1,6 +1,5 @@
 import { type ReactElement, type Ref, useRef, useImperativeHandle } from 'react';
 import { AccessibilityInfo, findNodeHandle } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBackHandler } from '@react-native-community/hooks';
 import { useIsFocused } from '@react-navigation/native';
 import { Q } from '@nozbe/watermelondb';
@@ -9,7 +8,7 @@ import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useComposerRid, useComposerSharing, useComposerStoreApi, useComposerTmid } from './ComposerStore';
 import { useMessageActionKind, useMessageActionStoreApi } from '../message/stores/MessageActionStore';
 import { Autocomplete } from './components/Autocomplete/Autocomplete';
-import { currentSafeAreaDrop, MIN_HEIGHT } from './constants';
+import { MIN_HEIGHT } from './constants';
 import {
 	MessageInnerContext,
 	useAlsoSendThreadToChannel,
@@ -31,7 +30,7 @@ import { lastGlyphLength } from './helpers/lastGlyphLength';
 import useShortnameToUnicode from '~/lib/hooks/useShortnameToUnicode';
 import { useCloseKeyboardWhenOrientationChanges } from './hooks/useCloseKeyboardWhenOrientationChanges';
 import { useEmojiKeyboard } from './hooks/useEmojiKeyboard';
-import { useComposerSafeAreaDrop } from './hooks/useComposerSafeAreaDrop';
+import { useComposerBottom } from './hooks/useComposerBottom';
 import EmojiPicker from '../EmojiPicker';
 import { MessageComposerContent } from './components/MessageComposerContent';
 import { KeyboardSpacer } from './components/KeyboardSpacer';
@@ -65,8 +64,6 @@ export const MessageComposer = ({
 	const rid = useComposerRid();
 	const tmid = useComposerTmid();
 	const sharing = useComposerSharing();
-	const safeAreaDrop = useComposerSafeAreaDrop();
-	const { bottom: bottomInset } = useSafeAreaInsets();
 	const composerStore = useComposerStoreApi();
 	const messageActionStore = useMessageActionStoreApi();
 	const actionKind = useMessageActionKind();
@@ -239,12 +236,10 @@ export const MessageComposer = ({
 
 	const showEmojiPicker = showEmojiKeyboard && !showEmojiSearchbar;
 
+	const { composerBottom, restingComposerBottom } = useComposerBottom(keyboardHeight);
+
 	const autocompleteStyle = useAnimatedStyle(() => ({
-		bottom:
-			keyboardHeight.value +
-			contentHeight.value -
-			AUTOCOMPLETE_OVERLAP -
-			currentSafeAreaDrop(safeAreaDrop, keyboardHeight.value, bottomInset)
+		bottom: composerBottom.value + contentHeight.value - AUTOCOMPLETE_OVERLAP
 	}));
 
 	return (
@@ -257,7 +252,7 @@ export const MessageComposer = ({
 				closeEmojiKeyboardAndAction,
 				focus: focusComposerInput
 			}}>
-			<ComposerSlot composerHeight={contentHeight} keyboardHeight={keyboardHeight}>
+			<ComposerSlot composerHeight={contentHeight} composerBottom={composerBottom}>
 				<MessageComposerContent
 					recordingAudio={recordingAudio}
 					action={actionKind}
@@ -267,7 +262,12 @@ export const MessageComposer = ({
 					{children}
 				</MessageComposerContent>
 			</ComposerSlot>
-			<KeyboardSpacer keyboardHeight={keyboardHeight} toolbarHeight={toolbarHeight} filled={showEmojiPicker}>
+			<KeyboardSpacer
+				keyboardHeight={keyboardHeight}
+				composerBottom={composerBottom}
+				restingComposerBottom={restingComposerBottom}
+				toolbarHeight={toolbarHeight}
+				filled={showEmojiPicker}>
 				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
 			</KeyboardSpacer>
 			<Autocomplete

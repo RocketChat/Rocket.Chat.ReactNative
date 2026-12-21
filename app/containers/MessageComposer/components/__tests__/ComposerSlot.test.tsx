@@ -16,12 +16,12 @@ jest.mock('~/lib/methods/helpers/deviceInfo', () =>
 const FloatingHeight = () => <Text testID='floating-height'>{useFloatingComposerOverlap()}</Text>;
 
 const composerHeight = makeMutable(0);
-const keyboardHeight = makeMutable(34);
+const composerBottom = makeMutable(20);
 
 const renderSlot = ({ sharing = false, mounted = true } = {}) => (
 	<ComposerProvider roomTitle='room' rid='rid' sharing={sharing}>
 		{mounted ? (
-			<ComposerSlot composerHeight={composerHeight} keyboardHeight={keyboardHeight}>
+			<ComposerSlot composerHeight={composerHeight} composerBottom={composerBottom}>
 				<View testID='composer' />
 			</ComposerSlot>
 		) : null}
