@@ -113,6 +113,18 @@ const subscribeToChanges = (
 	return unsubscribe;
 };
 
+const useRecordChanges = (
+	record: TAnyMessageModel | undefined,
+	readValues: (model: TAnyMessageModel) => unknown[] | undefined,
+	onChange: () => void
+) => {
+	const renderedValues = useMemo(() => (record ? readValues(record) : undefined), [record, readValues]);
+	useEffect(
+		() => (record ? subscribeToChanges(record, readValues, renderedValues, onChange) : undefined),
+		[record, readValues, renderedValues, onChange]
+	);
+};
+
 export const MessageProvider = ({
 	item,
 	previousItem,
@@ -139,25 +151,12 @@ export const MessageProvider = ({
 	}
 	const reveal = useCallback(() => setManualUnignored(true), []);
 
-	const renderedItemValues = useMemo(() => storedFieldValues(item), [item]);
-	const renderedPreviousValues = useMemo(() => (previousItem ? groupingFieldValues(previousItem) : undefined), [previousItem]);
-
-	useEffect(
-		() =>
-			subscribeToChanges(item, storedFieldValues, renderedItemValues, () => {
-				countChange();
-				syncLayout();
-			}),
-		[item, renderedItemValues, syncLayout]
-	);
-
-	useEffect(() => {
-		if (!previousItem) return undefined;
-		return subscribeToChanges(previousItem, groupingFieldValues, renderedPreviousValues, () => {
-			countChange();
-			syncLayout();
-		});
-	}, [previousItem, renderedPreviousValues, syncLayout]);
+	const onRecordChange = useCallback(() => {
+		countChange();
+		syncLayout();
+	}, [syncLayout]);
+	useRecordChanges(item, storedFieldValues, onRecordChange);
+	useRecordChanges(previousItem, groupingFieldValues, onRecordChange);
 
 	const state = { item, previousItem, isIgnored: ignored, manualUnignored, reveal, onPress, onLongPress, threadBadgeColor };
 	return <MessageStateContext.Provider value={state}>{children}</MessageStateContext.Provider>;
