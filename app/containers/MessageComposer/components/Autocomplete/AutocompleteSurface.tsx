@@ -6,10 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '~/theme';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
+import { GLASS_CORNER_RADIUS, GLASS_MARGIN } from '~/containers/MessageComposer/constants';
 import { useStyle } from './styles';
-
-const SIDE_MARGIN = 8;
-const GLASS_CORNER_RADIUS = 24;
 
 interface IAutocompleteSurfaceProps {
 	children: ReactNode;
@@ -21,7 +19,7 @@ export const AutocompleteSurface = ({ children, positionStyle, backgroundColor }
 	const { theme } = useTheme();
 	const [styles] = useStyle();
 	const insets = useSafeAreaInsets();
-	const sides = { left: insets.left || SIDE_MARGIN, right: insets.right || SIDE_MARGIN };
+	const sides = { left: insets.left || GLASS_MARGIN, right: insets.right || GLASS_MARGIN };
 
 	if (hasLiquidGlass) {
 		return (
