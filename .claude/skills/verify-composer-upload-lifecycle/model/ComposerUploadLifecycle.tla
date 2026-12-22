@@ -27,7 +27,7 @@ outcomes == <<delivered, deliveredText, cancelled, sentAfterCancel>>
 composer == <<composerFile, composerText>>
 upload == <<record, recordText, queueOwner>>
 
-\* app/lib/database/model/Upload.js:15-51, app/lib/database/schema/app.js:236-248: no msg column, and asPlain() has no msg
+\* app/lib/database/model/Upload.ts:9-49, app/lib/database/schema/app.ts:236-248: no msg column, and asPlain() has no msg
 RecordKeepsText == FALSE
 
 \* app/containers/MessageComposer/MessageComposer.tsx:163-165: only a file whose upload record was not saved comes back

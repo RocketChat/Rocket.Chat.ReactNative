@@ -15,8 +15,8 @@ metadata:
     - app/lib/methods/sendFileMessage/sendAttachments.ts
     - app/lib/methods/sendFileMessage/utils.ts
     - app/lib/methods/sendFileMessage/sendFileMessageV2.ts
-    - app/lib/database/model/Upload.js
-    - app/lib/database/schema/app.js
+    - app/lib/database/model/Upload.ts
+    - app/lib/database/schema/app.ts
     - app/lib/database/services/Upload.ts
     - app/views/RoomView/components/UploadProgress.tsx
     - app/views/ShareView/index.tsx
@@ -71,7 +71,7 @@ From the repo root:
 .claude/skills/verify-composer-upload-lifecycle/check.sh
 ```
 
-It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 222 distinct states and `ReturnedFileText` has 42. The run takes about 6 seconds, and up to 52 with a cold cache.
+It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 218 distinct states and `ReturnedFileText` has 42. The run takes about 6 seconds, and up to 52 with a cold cache.
 
 ## Open finding
 
@@ -132,7 +132,7 @@ Read every model result with `/statechart`, on a copy of `model/` in `.scratch/`
 
 ## Coverage record
 
-Sync commit: `d2d754528daee88ad24855ccba1f8023dd6a44d1`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
+Sync commit: `b47fa326bfa1bab64a6bd47d38ffb5b000e196b2`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
 
 | Part of the check                                    | Code                                                                                                                                                                                  |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -141,7 +141,7 @@ Sync commit: `d2d754528daee88ad24855ccba1f8023dd6a44d1`. Move it forward only af
 | `FindUploadRecord`, `CreateUploadRecord`             | `createUploadRecord` and `persistUploadError` in `app/lib/methods/sendFileMessage/utils.ts`                                                                                           |
 | `UploadStarts`, `ServerAccepts`, `UploadFails`       | `sendFileMessageV2`, `isUploadCancelled` and `endUpload`                                                                                                                              |
 | `CancelUpload`, `TapTryAgain`                        | `cancelUpload`; `deleteUpload`, `handleCancelUpload` and `tryAgain` in `app/views/RoomView/components/UploadProgress.tsx`                                                             |
-| `RecordKeepsText`                                    | `app/lib/database/model/Upload.js` and the `uploads` table in `app/lib/database/schema/app.js`                                                                                        |
+| `RecordKeepsText`                                    | `app/lib/database/model/Upload.ts` and the `uploads` table in `app/lib/database/schema/app.ts`                                                                                        |
 | `StartRecording`, `EndRecording`                     | `MicOrSendButton.tsx`, `MessageComposerContent.tsx` and `cancelRecording` in `RecordAudio.tsx`                                                                                        |
 | `FileReturns`                                        | `useReturnUnsavedAttachments`; `requestQuote` in `MessageActionStore.tsx`                                                                                                             |
 | `CancelEdit`, `StartReacting`, `CloseReactionPicker` | the edit effect in `ComposerInput.tsx`; `onReactionInit` and `onEditCancel` in `app/views/RoomView/hooks/useMessageActions.tsx`; `onReactionClose` in `useReactionActions.ts`         |
