@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { type BaseProps } from '@react-native-community/datetimepicker';
 
@@ -39,14 +39,12 @@ const styles = StyleSheet.create({
 	}
 });
 
-export const parseTime = (time?: string): Date | undefined => {
-	const match = time?.match(TIME_PATTERN);
+export const parseTime = (time?: unknown): Date | undefined => {
+	const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null;
 	if (!match) {
 		return undefined;
 	}
-	const date = new Date();
-	date.setHours(Number(match[1]), Number(match[2]), 0, 0);
-	return date;
+	return new Date(2000, 0, 1, Number(match[1]), Number(match[2]), 0, 0);
 };
 
 export const toTimeValue = (date: Date): string => dayjs(date).format('HH:mm');
@@ -72,10 +70,17 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const [prevValue, setPrevValue] = useState(value);
 	const placeholder = element?.placeholder;
 
-	if (value !== prevValue) {
+	const confirmed = useRef(selected);
+	const pendingPicks = useRef(0);
+
+	if (!Object.is(value, prevValue)) {
 		setPrevValue(value);
 		setSelected(parseTime(value));
 	}
+
+	useEffect(() => {
+		confirmed.current = parseTime(value);
+	}, [value]);
 
 	const hidePicker = () => onShow(false);
 
@@ -87,11 +92,15 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		if (!date || isCancel) {
 			return;
 		}
-		const previous = selected;
 		setSelected(date);
+		pendingPicks.current += 1;
 		action({ value: toTimeValue(date) }).then(ok => {
-			if (ok === false) {
-				setSelected(previous);
+			pendingPicks.current -= 1;
+			if (ok !== false) {
+				confirmed.current = date;
+			}
+			if (pendingPicks.current === 0) {
+				setSelected(confirmed.current);
 			}
 		});
 	};
