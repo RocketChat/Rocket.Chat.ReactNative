@@ -42,4 +42,4 @@ The Swift arithmetic is copied into `openRoom` (`publishOverlap` and `resizeView
 
 Anchored windows (JavaScript corrects those, the native anchor is off), the Swift code itself, a composer change during a drag or a glide (the list skips it on purpose), Android, real frame timing, and how layout events for the composer and the toolbar are combined into the overlap.
 
-Last confirmed to describe the code at commit `b20c7bbf58`.
+Last confirmed to describe the code at commit `786a701840`.
