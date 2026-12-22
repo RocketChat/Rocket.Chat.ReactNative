@@ -70,6 +70,7 @@ describe('ShareLocationSheet send', () => {
 
 		expect(onClose).toHaveBeenCalledTimes(1);
 		expect(mockLog).toHaveBeenCalledWith(error);
+		expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(mockLog.mock.invocationCallOrder[0]);
 	});
 
 	it('sends when the room can still share', async () => {
@@ -105,5 +106,45 @@ describe('ShareLocationSheet send', () => {
 		expect(mockSendMessage).not.toHaveBeenCalled();
 		expect(mockLog).toHaveBeenCalledWith(error);
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	describe('the room check outlives the sheet', () => {
+		const deferredCheck = () => {
+			let resolve: (value: boolean) => void = () => undefined;
+			const promise = new Promise<boolean>(res => {
+				resolve = res;
+			});
+			return { promise, resolve };
+		};
+
+		it.each([true, false])('Cancel during the check sends nothing and closes once (check resolves %p)', async result => {
+			const check = deferredCheck();
+			const { onClose } = renderSheet(() => check.promise);
+			await flushPromises();
+
+			fireEvent.press(screen.getByText('Share'));
+			fireEvent.press(screen.getByText('Cancel'));
+			await act(async () => {
+				check.resolve(result);
+			});
+
+			expect(mockSendMessage).not.toHaveBeenCalled();
+			expect(onClose).toHaveBeenCalledTimes(1);
+		});
+
+		it('sends nothing when the sheet unmounted during the check', async () => {
+			const check = deferredCheck();
+			const { onClose } = renderSheet(() => check.promise);
+			await flushPromises();
+
+			fireEvent.press(screen.getByText('Share'));
+			screen.unmount();
+			await act(async () => {
+				check.resolve(true);
+			});
+
+			expect(mockSendMessage).not.toHaveBeenCalled();
+			expect(onClose).not.toHaveBeenCalled();
+		});
 	});
 });

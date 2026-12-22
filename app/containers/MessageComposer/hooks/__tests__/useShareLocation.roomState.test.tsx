@@ -52,9 +52,12 @@ const deferred = <T,>() => {
 
 const currentRid: { value: string | undefined } = { value: 'rid' };
 
+const setupStore: { current?: ReturnType<typeof createMockedStore> } = {};
+
 const setup = (options: { key?: string } = {}) => {
 	const key = 'key' in options ? options.key : 'KEY';
 	const store = createMockedStore();
+	setupStore.current = store;
 	store.dispatch(setUser({ id: 'abc', username: 'rocket.cat', name: 'Rocket Cat' } as any));
 	store.dispatch(updateSettings('MapView_Enabled', true));
 	store.dispatch(updateSettings('MapView_GMapsAPIKey', key as string));
@@ -160,7 +163,10 @@ describe('useShareLocation room state', () => {
 			await result.current.shareLocation();
 		});
 
-		expect(alertSpy.mock.calls[0][0]).toBe('Location access needed');
+		expect(alertSpy.mock.calls[0].slice(0, 2)).toEqual([
+			'Location access needed',
+			'Turn on location services to share your location.'
+		]);
 	});
 
 	it('is off, and does nothing, without a room id', async () => {
@@ -220,5 +226,75 @@ describe('useShareLocation room state', () => {
 			roomA.resolve(null);
 		});
 		expect(result.current.canShareLocation).toBe(true);
+	});
+
+	describe('a tap that outlives its menu', () => {
+		const shareable = { encrypted: false, federated: false };
+
+		it('opens no sheet if the composer unmounted while the room check was pending', async () => {
+			const check = deferred<typeof shareable>();
+			mockGetSubscription.mockResolvedValueOnce(shareable).mockReturnValueOnce(check.promise);
+			const { result, unmount } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+			const tap = result.current.shareLocation();
+			unmount();
+			check.resolve(shareable);
+			await tap;
+
+			expect(mockShowActionSheet).not.toHaveBeenCalled();
+		});
+
+		it('opens no sheet for the previous room after switching rooms during the check', async () => {
+			const check = deferred<typeof shareable>();
+			mockGetSubscription.mockResolvedValue(shareable);
+			mockGetSubscription.mockResolvedValueOnce(shareable).mockReturnValueOnce(check.promise);
+			const { result, rerender } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+			let tap: Promise<void> = Promise.resolve();
+			act(() => {
+				tap = result.current.shareLocation();
+			});
+			currentRid.value = 'room-b';
+			rerender({});
+			await act(async () => {
+				check.resolve(shareable);
+				await tap;
+			});
+
+			expect(mockShowActionSheet).not.toHaveBeenCalled();
+		});
+
+		it.each([
+			['MapView_Enabled turned off', 'MapView_Enabled', false],
+			['the key cleared', 'MapView_GMapsAPIKey', '']
+		])('opens no sheet from a menu built before %s', async (_name, setting, value) => {
+			mockGetSubscription.mockResolvedValue(shareable);
+			const { result } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+			const staleShare = result.current.shareLocation;
+
+			act(() => {
+				setupStore.current?.dispatch(updateSettings(setting as any, value as any));
+			});
+			await act(async () => {
+				await staleShare();
+			});
+
+			expect(mockShowActionSheet).not.toHaveBeenCalled();
+		});
+
+		it('opens one sheet for a double tap', async () => {
+			mockGetSubscription.mockResolvedValue(shareable);
+			const { result } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+			await act(async () => {
+				await Promise.all([result.current.shareLocation(), result.current.shareLocation()]);
+			});
+
+			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
+		});
 	});
 });
