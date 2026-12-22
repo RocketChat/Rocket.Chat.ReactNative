@@ -245,14 +245,38 @@ describe('getFilePath', () => {
 		expect(first).toMatch(/\/charts\/today-[0-9a-f]{12}\.png$/);
 	});
 
-	it('keeps the unhashed cache file for workspace uploads served from the CDN prefix', () => {
-		mockSettings.CDN_PREFIX = 'https://cdn.server.com';
+	it('gives workspace urls outside uploads that share their last two path segments their own cache file', () => {
+		const first = getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://server.com/api/apps/a/charts/t.png' });
+		const second = getFilePath({
+			type: 'image',
+			mimeType: 'image/png',
+			urlToCache: 'https://server.com/api/apps/b/charts/t.png'
+		});
+		expect(second).not.toBe(first);
+	});
+
+	it('keeps the unhashed cache file for an upload on any origin, whatever the settings say', () => {
+		const paths = [{}, { Site_Url: 'https://site.server.com', CDN_PREFIX: 'https://cdn.server.com' }].flatMap(settings => {
+			Object.assign(mockSettings, settings);
+			try {
+				return ['https://site.server.com', 'https://cdn.server.com', 'https://server.com/sub'].map(origin =>
+					getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: `${origin}/file-upload/abc/photo.jpg` })
+				);
+			} finally {
+				Object.keys(mockSettings).forEach(key => delete mockSettings[key]);
+			}
+		});
+		paths.forEach(path => expect(path).toMatch(/\/abc\/photo\.jpg$/));
+	});
+
+	it('names an external file the same whether or not the settings have loaded', () => {
+		const url = 'https://site.server.com/x/a.jpg';
+		const before = getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: url });
+		mockSettings.Site_Url = 'https://site.server.com';
 		try {
-			expect(
-				getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: 'https://cdn.server.com/file-upload/abc/photo.jpg' })
-			).toMatch(/\/abc\/photo\.jpg$/);
+			expect(getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: url })).toBe(before);
 		} finally {
-			delete mockSettings.CDN_PREFIX;
+			delete mockSettings.Site_Url;
 		}
 	});
 

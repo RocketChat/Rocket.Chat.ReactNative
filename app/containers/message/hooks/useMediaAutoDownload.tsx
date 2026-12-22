@@ -15,7 +15,7 @@ import {
 	type TDownloadState
 } from '~/lib/methods/handleMediaDownload';
 import { emitter } from '~/lib/methods/helpers/emitter';
-import { formatAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import { getAttachmentDownloadUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import { useBaseUrl, useMessageUser } from '../stores/MessageRoomStore';
 import { useMessageId } from '../stores/MessageStore';
 
@@ -37,8 +37,6 @@ const getFileProperty = (file: IAttachment, fileType: MediaTypes, property: 'url
 		return file[`${fileType}_${property}`];
 	}
 };
-
-const isLocalFile = (uri?: string | null) => !!uri?.startsWith('file://');
 
 const getOriginalURL = (file: IAttachment): string | null => {
 	if (file.image_url) {
@@ -84,20 +82,22 @@ export const useMediaAutoDownload = ({
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
 	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, 'to-download');
-	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(null);
+	const [isDecrypted, setIsDecrypted] = useState(false);
 	const [localFile, setLocalFile] = useState<{ from: string | null; uri: string } | null>(null);
 	const originalUrl = getOriginalURL(file);
 	const localTitleLink = localFile && localFile.from === originalUrl ? localFile.uri : undefined;
-	const currentFile =
-		fileOverrides || localTitleLink ? { ...file, ...fileOverrides, title_link: localTitleLink ?? file.title_link } : file;
-	const storedUrl = isLocalFile(file.title_link) ? undefined : file.title_link;
-	const url = formatAttachmentUrl(
-		storedUrl || getFileProperty(currentFile, fileType, 'url'),
-		user.id,
-		user.token,
-		baseUrl,
-		originalUrl
-	);
+	const currentFile: IAttachment =
+		isDecrypted || localTitleLink
+			? { ...file, e2e: isDecrypted ? 'done' : file.e2e, title_link: localTitleLink ?? file.title_link }
+			: file;
+	const url = getAttachmentDownloadUrl({
+		titleLink: file.title_link,
+		mediaUrl: getFileProperty(file, fileType, 'url'),
+		originalUrl,
+		userId: user.id,
+		token: user.token,
+		server: baseUrl
+	});
 	const isEncrypted = currentFile.e2e === 'pending';
 	const needsChecksum = isEncrypted || (!!file.encryption && currentFile.e2e !== 'done');
 	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
@@ -158,7 +158,7 @@ export const useMediaAutoDownload = ({
 
 	const setDecrypted = () => {
 		if (isEncrypted) {
-			setFileOverrides(prev => ({ ...prev, e2e: 'done' }));
+			setIsDecrypted(true);
 		}
 	};
 

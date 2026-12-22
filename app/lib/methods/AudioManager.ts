@@ -165,8 +165,8 @@ class AudioManagerClass {
 		if (!message.attachments) {
 			return;
 		}
-		const { audio_url: audioUrl, audio_type: audioType } = message.attachments[0];
-		const uri = getFilePathAudio({ audioUrl, audioType });
+		const { audio_url: audioUrl, audio_type: audioType, title_link: titleLink } = message.attachments[0];
+		const uri = getFilePathAudio({ audioUrl, audioType, titleLink });
 		if (!uri) {
 			return;
 		}

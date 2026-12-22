@@ -16,7 +16,6 @@ import { getThreadMessageById } from '../database/services/ThreadMessage';
 import database from '../database';
 import { getThreadById } from '../database/services/Thread';
 import { headers } from './helpers/fetch';
-import { isWorkspaceUrl } from './helpers/formatAttachmentUrl';
 
 export type MediaTypes = 'audio' | 'image' | 'video';
 export type TDownloadState = 'to-download' | 'loading' | 'downloaded';
@@ -127,12 +126,12 @@ export const getFilePath = ({
 	const folderPath = getFolderPath(urlToCache);
 	const urlWithoutQueryString = urlToCache.split('?')[0];
 	const filename = sanitizeFileName(getFilename({ type, mimeType, url: urlWithoutQueryString }));
-	const queryHash = getQueryHash(urlToCache);
-	if (!queryHash) {
+	const urlHash = getUrlHash(urlToCache);
+	if (!urlHash) {
 		return `${folderPath}${filename}`;
 	}
 	const extensionIndex = filename.lastIndexOf('.');
-	return `${folderPath}${filename.substring(0, extensionIndex)}-${queryHash}${filename.substring(extensionIndex)}`;
+	return `${folderPath}${filename.substring(0, extensionIndex)}-${urlHash}${filename.substring(extensionIndex)}`;
 };
 
 const AUTH_QUERY_PARAMS = ['rc_token', 'rc_uid'];
@@ -146,12 +145,15 @@ const decodeQueryPart = (part: string) => {
 	}
 };
 
-// URLs that differ only in the query (e.g. chart?c=1 and chart?c=2) must not share a cached file.
-// The cache folder and filename come from the last two path segments, which identify a workspace upload
-// but not an external url (a.com/x/img.png and b.com/x/img.png), so an external url hashes its location too.
-const getQueryHash = (url: string): string => {
+const UPLOAD_PATH = /\/file-upload\/[^/]+\/[^/]+$/;
+
+// The cache folder and filename come from the url's last two path segments. Only an upload
+// (/file-upload/<id>/<name>) is unique by those; any other url (a.com/x/img.png and b.com/x/img.png,
+// /apps/a/charts/t.png and /apps/b/charts/t.png) hashes its location, and urls that differ only in the
+// query (chart?c=1 and chart?c=2) hash the query.
+const getUrlHash = (url: string): string => {
 	const [location, ...query] = url.split('#')[0].split('?');
-	const external = !isWorkspaceUrl(location, store.getState().server.server);
+	const isUpload = UPLOAD_PATH.test(location);
 	const params = query
 		.join('?')
 		.split('&')
@@ -161,10 +163,10 @@ const getQueryHash = (url: string): string => {
 			return [decodeQueryPart(key), decodeQueryPart(value.join('='))];
 		})
 		.filter(([key]) => !AUTH_QUERY_PARAMS.includes(key));
-	if (!params.length && !external) {
+	if (!params.length && isUpload) {
 		return '';
 	}
-	return sha256(JSON.stringify(external ? [location, params] : params)).substring(0, 12);
+	return sha256(JSON.stringify(isUpload ? params : [location, params])).substring(0, 12);
 };
 
 const getFolderPath = (fileUrl: string) => {
