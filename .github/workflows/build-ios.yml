@@ -192,7 +192,7 @@ jobs:
       contents: read
       pull-requests: write
     needs: [build-ios, upload-ios]
-    if: ${{ !cancelled() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || inputs.trigger == 'pr') }}
+    if: ${{ always() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || (inputs.trigger == 'pr' && !cancelled())) }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -237,7 +237,7 @@ jobs:
     permissions:
       contents: read
     needs: [build-ios, upload-ios, distribute-ios, distribute-external-hold]
-    if: ${{ !cancelled() && needs.distribute-ios.result == 'success' && (needs.distribute-external-hold.result == 'success' || needs.distribute-external-hold.result == 'skipped') }}
+    if: ${{ always() && needs.distribute-ios.result == 'success' && (inputs.trigger == 'develop' || (needs.distribute-external-hold.result == 'success' && !cancelled())) }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1

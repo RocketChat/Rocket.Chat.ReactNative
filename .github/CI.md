@@ -25,7 +25,7 @@ Maps which event triggers which workflow.
 
 | Trigger | iOS (TestFlight) | Android (Play Store) |
 |---|---|---|
-| `pr` | Approving `ios_build` builds, uploads and makes the build available to internal testers. Approving `external_users_ios` then sends the same build to the "External Testers" group. | Approving `android_build` builds and sends the build to Internal Sharing. Approving `upload_android` then uploads to the open testing track, which reaches external testers. The PR build replaces develop's open testing release until the next develop upload. |
+| `pr` | Approving `ios_build` builds, uploads and makes the build available to internal testers. Approving `external_users_ios` then sends the same build to the "External Testers" group. If another build of the same version is in beta review, that job fails; re-run it once the review ends. A later develop build expires a PR build still in beta review, for internal testers too. | Approving `android_build` builds and sends the build to Internal Sharing. Approving `upload_android` then uploads to the open testing track, which reaches external testers. The PR build replaces develop's open testing release until the next develop upload. If develop uploaded a newer build before the approval, Play rejects the PR upload and the PR needs a new build. |
 | `develop` | Every build goes to internal testers, then to the "External Testers" group, with no gate. | Every build goes to the open testing track, with no gate. |
 
 ## Re-running
