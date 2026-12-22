@@ -47,7 +47,7 @@ const PARAGRAPH = new RegExp(String.raw`<p\b${TAG_BODY}>([\s\S]*?)(?:<\/p\s*>|$)
 const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\b${TAG_BODY}>`, 'gi');
 const UNFINISHED_TAG = new RegExp(String.raw`<(?:[a-z/!?]${TAG_BODY}(?:=\s*(?:"[^"]*|'[^']*))?)?$`, 'i');
 const HIGH_SURROGATE_AT_END = /[\ud800-\udbff]$/;
-const ENTITY_AT_END = /&#?\w*$/;
+const ENTITY_AT_END = /&#?\w{0,32}$/;
 
 const cutHtml = (html: string): string => {
 	const cut = html.slice(0, MAX_OEMBED_HTML_LENGTH);

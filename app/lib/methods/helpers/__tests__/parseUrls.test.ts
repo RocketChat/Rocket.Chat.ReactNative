@@ -326,7 +326,15 @@ describe('parseUrls function', () => {
 		['a lone <', `<p>${'a'.repeat(4996)}<b>c</b></p>`, `${'a'.repeat(4996)}c`],
 		['a quoted attribute holding >', `<p>${'a'.repeat(4980)} <a title="Tom > Jerry">c</a></p>`, `${'a'.repeat(4980)} c`],
 		['an entity right after a tag', `<p>${'a'.repeat(4990)} <b>&quot;c&quot;</b></p>`, `${'a'.repeat(4990)} "c"`],
-		['an emoji', `<p>${'a'.repeat(4996)}🚀🚀</p>`, `${'a'.repeat(4996)}🚀🚀`]
+		['an emoji', `<p>${'a'.repeat(4996)}🚀🚀</p>`, `${'a'.repeat(4996)}🚀🚀`],
+		['a hex entity', `<p>${'a'.repeat(4996)}&#x1F680;</p>`, `${'a'.repeat(4996)}🚀`],
+		['a decimal entity', `<p>${'a'.repeat(4993)}&#123;</p>`, `${'a'.repeat(4993)}{`],
+		['a named entity before its semicolon', `<p>${'a'.repeat(4993)}&amp;</p>`, `${'a'.repeat(4993)}&`],
+		[
+			'a quoted attribute holding > further from the cut',
+			`<p>${'a'.repeat(4978)} <a title="Tom > Jerry">c</a></p>`,
+			`${'a'.repeat(4978)} c`
+		]
 	])('keeps %s cut by the oEmbed html length cap without leaving markup', (_, oembedHtml, sourceText) => {
 		const { description = '' } = parseMeta({ oembedHtml });
 		const visibleText = sourceText.trim();
@@ -347,7 +355,10 @@ describe('parseUrls function', () => {
 			`<p>${'a '.repeat(2490)}Q&A<a href="https://t.co/x">link</a></p>`,
 			`${'a '.repeat(2490)}Q&A`
 		],
-		['a < that starts no tag', `<p>1 <b and more</p><div>${'y'.repeat(6000)}</div>`, '1 <b and more'],
+		['a < that starts no tag', `<p>1 < 2</p><div>${'y'.repeat(6000)}</div>`, '1 < 2'],
+		['a < that starts an unfinished tag', `<p>1 <b and more</p><div>${'y'.repeat(6000)}</div>`, '1 <b and more'],
+		['an & word right before the cut', `<p>${'a'.repeat(4992)} AT&T more</p>`, `${'a'.repeat(4992)} AT&T`],
+		['the text before an & and a long word', `<p>intro Q&${'a'.repeat(6000)}</p>`, `intro Q&${'a'.repeat(4980)}`],
 		[
 			'an apostrophe in an unquoted attribute',
 			`<div>Hi</div><img alt=Don't src=x.png><div>${'a '.repeat(2500)}</div>`,
@@ -361,7 +372,8 @@ describe('parseUrls function', () => {
 		['an unquoted attribute with an apostrophe', "<div>Hi</div><script data-x=don't>var secret = 1;</script>"],
 		['an unclosed double quote', '<div>Hi</div><script src="x>var secret = 1;</script>'],
 		['an unclosed single quote', "<div>Hi</div><style media='x>.secret{}"],
-		['an unclosed comment', '<div>Hi</div><!-- var secret = 1;']
+		['an unclosed comment', '<div>Hi</div><!-- var secret = 1;'],
+		['an unfinished open tag', '<div>Hi</div><script src=x']
 	])('hides a script, style or comment opened with %s in the oEmbed html', (_, oembedHtml) => {
 		expect(parseMeta({ oembedHtml }).description).toBe('Hi');
 	});
@@ -389,6 +401,9 @@ describe('parseUrls function', () => {
 			'Hi there Second para'
 		],
 		['a comment opener inside a quoted attribute', '<p>One</p><a title="<!--">x</a><p>Two</p>', 'One Two'],
+		['a single quoted attribute', "<p>One <a title='x>y'>y</a></p>", 'One y'],
+		['an unfinished tag at its end', '<div>1 <b', '1 <b'],
+		['exactly the length cap', `<div>${'a'.repeat(4992)} <b`, `${'a'.repeat(4992)} <b`],
 		['a < inside a quoted attribute', '<iframe title="Love </3"></iframe><div>After</div>', 'After'],
 		['a raw & as its last word', '<div>Ask me</div> Q&A', 'Ask me Q&A'],
 		[
