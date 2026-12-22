@@ -109,8 +109,8 @@ describe('countImplicitSubmissionFields', () => {
 		expect(countImplicitSubmissionFields([{ type: 'input', elements: [{ type: 'datepicker', actionId: 'a' }] }])).toBe(0);
 	});
 
-	it('does not read the element of an actions block as a field', () => {
-		expect(countImplicitSubmissionFields([{ type: 'actions', element: { type: 'datepicker', actionId: 'a' } }])).toBe(0);
+	it('counts the element of an actions block like any other block element', () => {
+		expect(countImplicitSubmissionFields([{ type: 'actions', element: { type: 'datepicker', actionId: 'a' } }])).toBe(1);
 	});
 
 	it('counts the element of a non-input block that has one', () => {
@@ -121,7 +121,7 @@ describe('countImplicitSubmissionFields', () => {
 		expect(countImplicitSubmissionFields([actions([null as unknown as object, { type: 'datepicker', actionId: 'a' }])])).toBe(1);
 	});
 
-	it('counts an element only once when a block has both element and accessory', () => {
+	it('counts both the element and the accessory of one block', () => {
 		expect(
 			countImplicitSubmissionFields([
 				{
