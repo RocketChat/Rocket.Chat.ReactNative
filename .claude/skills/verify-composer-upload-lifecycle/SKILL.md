@@ -5,6 +5,7 @@ metadata:
   covers:
     - app/containers/MessageComposer/MessageComposer.tsx
     - app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts
+    - app/containers/MessageComposer/context.tsx
     - app/containers/MessageComposer/hooks/useAutoSaveDraft.ts
     - app/containers/MessageComposer/components/Buttons/MicOrSendButton.tsx
     - app/containers/MessageComposer/components/ComposerInput.tsx
@@ -21,7 +22,7 @@ metadata:
     - app/lib/database/services/Upload.ts
     - app/views/RoomView/components/UploadProgress.tsx
     - app/views/ShareView/index.tsx
-  check: $SKILL_DIR/check-open-findings.sh
+  check: $SKILL_DIR/check.sh
 ---
 
 # Verify the composer upload lifecycle
@@ -76,27 +77,7 @@ From the repo root:
 .claude/skills/verify-composer-upload-lifecycle/check.sh
 ```
 
-It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 218 distinct states and `ReturnedFileText` has 2344. The run takes about 6 seconds, and up to 52 with a cold cache.
-
-## Open findings
-
-### A Draft Message erases a returned caption and quote
-
-`DraftLoadKeepsCaptionAndQuote` breaks in the model and in two replays. `ComposerInput` loads the draft each time it mounts, and `useReturnUnsavedAttachments` puts the caption and quote back before that load ends. The draft then replaces both. Path: 1. you send a file with a caption and a quote; 2. you quote another message; 3. you start recording audio, which saves a draft with only the other quote; 4. saving the upload fails; 5. you delete the recording, and the caption and quote come back; 6. the draft loads. An edit that is open when the recording ends delays the load until the edit ends, with the same result.
-
-`metadata.check` fails while this is open. When it is fixed, set `ReturnWaitsForDraft` to TRUE in `ReturnedFileText.tla`, or change `DraftLoads` when the fix is another one.
-
-### The second returned file replaces the caption of the first
-
-`ReturnedCaptionsKeepEachOther` breaks in the model and in two replays. `useReturnUnsavedAttachments` calls `setInput` for each returned file, and `setInput` replaces the text. Path: 1. you send a file with a caption; 2. you send a second file with another caption; 3. saving the first upload fails and the file comes back with its caption; 4. saving the second fails, and its caption replaces the first. The next Send posts the first file with the second caption. A second file without a caption clears the first caption the same way.
-
-`metadata.check` fails while this is open. When it is fixed, set `ReturnKeepsOtherCaptions` to TRUE in `ReturnedFileText.tla`, or change `PutBack` when the fix is another one. The draft finding can also break this rule, so it holds in the model only when both are fixed.
-
-### A failed upload loses its caption and quote
-
-`TypedTextNeverLost` still breaks for a file whose upload was saved and then failed: the uploads table has no `msg`, so Try again posts the file without its caption and quote. `check.sh` fails on it once in the model and in two replays (the Room composer and ShareView).
-
-`metadata.check` runs `check-open-findings.sh`, which passes only while exactly those three lines fail. Never add a line to it for a finding that is waiting for its fix. When the finding is fixed, set `RecordKeepsText` or `FailedUploadReturnsText` in the model, point `metadata.check` back at `check.sh` and delete `check-open-findings.sh`.
+It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 218 distinct states and `ReturnedFileText` has 2242. The run takes about 19 seconds, and up to 52 with a cold cache.
 
 ## Reading a line
 
@@ -109,7 +90,7 @@ It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest
 
 Mutants, each on the fixed model:
 
-- `text-not-saved` (`TypedTextNeverLost`): the upload record has no `msg`, as at the sync commit. Path: 1. you tap Send; 2. the send looks for a saved upload; 3. the upload is saved; 4. the upload fails. The text is nowhere, so Try again cannot send it.
+- `text-not-saved` (`TypedTextNeverLost`): the upload record has no `msg`. Path: 1. you tap Send; 2. the send looks for a saved upload; 3. the upload is saved; 4. the upload fails. The text is nowhere, so Try again cannot send it.
 - `file-cleared-after-quote` (`ReturnedFileIsNowhereElse`): `clearAttachments()` runs after `await prepareQuoteMessage`, as before the double tap was fixed. Path: 1. you tap Send with a quote; 2. you tap Send again; 3. both quote links are ready; 4. both sends find no saved upload; 5. the first send saves it; 6. the second save fails, because the record exists; 7. the file comes back to the composer while the first send uploads it.
 - `second-create-ignored` (`TypedTextNeverLost`): the second save is treated as "already uploading" instead of closing the double tap. When the second tap saves first, the first tap is dropped with the text it carries. This is not a fix.
 - `return-during-edit` (`TypedTextNeverLost`): the file comes back during the edit, and the input clears itself when the edit ends. Path: 1. you tap Send; 2. the send looks for a saved upload; 3. you start editing a message; 4. saving the upload fails; 5. the file comes back; 6. the edit ends and its text is gone.
@@ -121,8 +102,8 @@ Mutants on the `ReturnedFileText` model, one per thing the file must wait for, a
 
 - `return-during-recording` (`RecordingKeepsCaptionAndQuote`): the text goes to the input's ref, which is null while recording, so it throws before the quote returns.
 - `return-during-message-edit` (`EditKeepsCaptionAndQuote`): `requestQuote` ignores the quote, and the end of the edit clears the caption.
-- `return-before-draft-loads` (`DraftLoadKeepsCaptionAndQuote`): the text returns while the draft is still loading, as in the open finding.
-- `second-return-replaces-caption` (`ReturnedCaptionsKeepEachOther`): the caption of the second returned file replaces the first, as in the open finding.
+- `return-before-draft-loads` (`DraftLoadKeepsCaptionAndQuote`): the text returns while the draft is still loading; the draft then replaces both. Path: 1. you send a file with a caption and a quote; 2. you quote another message; 3. you start recording audio, which saves a draft with only the other quote; 4. saving the upload fails; 5. you delete the recording, and the caption and quote come back; 6. the draft loads.
+- `second-return-replaces-caption` (`ReturnedCaptionsKeepEachOther`): the caption of the second returned file replaces the first, because `setInput` replaces the text. The next Send posts the first file with the second caption.
 - `return-during-reaction` (`ReactionPickerKeepsCaptionAndQuote`): `requestQuote` ignores the quote.
 
 ## Updating the model for a fix
@@ -135,7 +116,7 @@ Five operators at the top of the model describe the code. Change the one that th
 - `ReturnWaitsForEdit`: TRUE while `useReturnUnsavedAttachments` holds a returned file until the edit ends.
 - `SecondCreateReturnsFile`: FALSE when a create that fails because the record exists no longer throws `UploadNotSavedError`.
 
-At the top of `ReturnedFileText.tla`, `ReturnWaitsForRecording`, `ReturnWaitsForEdit` and `ReturnWaitsForReaction` mirror `isComposerBusy` in `useReturnUnsavedAttachments`. `ReturnWaitsForDraft` is TRUE when a returned file also waits for the draft load. The file, its caption and its quote are held together, in the order the files came back.
+At the top of `ReturnedFileText.tla`, `ReturnWaitsForRecording`, `ReturnWaitsForEdit` and `ReturnWaitsForReaction` mirror `isComposerBusy` in `useReturnUnsavedAttachments`. `ReturnWaitsForDraft` mirrors `draftLoaded` there: `ComposerInput` sets it once its draft has loaded and clears it when it unmounts. `ReturnKeepsOtherCaptions` is TRUE while a returned caption is added to the text in the input. The file, its caption and its quote are held together, in the order the files came back.
 
 ## Is it a bug or a modeling error?
 
@@ -154,7 +135,7 @@ Read every model result with `/statechart`, on a copy of `model/` in `.scratch/`
 
 ## Coverage record
 
-Sync commit: `b47fa326bfa1bab64a6bd47d38ffb5b000e196b2`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
+Sync commit: `bbea456abb1ee34023139e4d9c5892946d8ce289`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
 
 | Part of the check                                    | Code                                                                                                                                                                                  |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

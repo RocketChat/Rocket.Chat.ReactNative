@@ -26,11 +26,11 @@ ReturnWaitsForRecording == TRUE
 ReturnWaitsForEdit == TRUE
 ReturnWaitsForReaction == TRUE
 
-\* TRUE when a returned file also waits for the Draft Message that components/ComposerInput.tsx loads when it mounts
-ReturnWaitsForDraft == FALSE
+\* setDraftLoaded in components/ComposerInput.tsx: a returned file also waits for the Draft Message that loads when the input mounts
+ReturnWaitsForDraft == TRUE
 
-\* setInput in components/ComposerInput.tsx replaces the text, so the caption of each returned file replaces the one before it.
-ReturnKeepsOtherCaptions == FALSE
+\* TRUE when the caption of a returned file is added to the text in the input instead of replacing it
+ReturnKeepsOtherCaptions == TRUE
 
 NoDraft == [captions |-> {}, quotes |-> {}]
 

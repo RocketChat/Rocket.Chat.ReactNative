@@ -27,8 +27,8 @@ outcomes == <<delivered, deliveredText, cancelled, sentAfterCancel>>
 composer == <<composerFile, composerText>>
 upload == <<record, recordText, queueOwner>>
 
-\* app/lib/database/model/Upload.ts:9-49, app/lib/database/schema/app.ts:236-248: no msg column, and asPlain() has no msg
-RecordKeepsText == FALSE
+\* app/lib/database/model/Upload.ts and app/lib/database/schema/app.ts: the msg column, which asPlain() returns
+RecordKeepsText == TRUE
 
 \* app/containers/MessageComposer/MessageComposer.tsx:163-165: only a file whose upload record was not saved comes back
 FailedUploadReturnsText == FALSE
@@ -105,7 +105,8 @@ FindUploadRecord(r) ==
          \* sendFileMessage/utils.ts:95-101: the stored record is reset and reused
          ELSE /\ stage' = [stage EXCEPT ![r] = "preparing"]
               /\ record' = "uploading"
-  /\ UNCHANGED <<hasQuote, editing, composer, recordText, queueOwner, carriesText, outcomes>>
+  /\ recordText' = IF stage'[r] = "preparing" THEN RecordKeepsText /\ carriesText[r] ELSE recordText
+  /\ UNCHANGED <<hasQuote, editing, composer, queueOwner, carriesText, outcomes>>
 
 \* sendFileMessage/utils.ts:103-122; when it throws, persistUploadError (sendFileMessageV2.ts:103) marks the record that another send saved
 CreateUploadRecord(r, writes) ==
