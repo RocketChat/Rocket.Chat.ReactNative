@@ -29,13 +29,14 @@ const WIDTH = 390;
 const VIEWPORT = 700;
 const OVERLAP = 64;
 const FRAME = 24;
+const FRAME_MS = 17;
 
-const rows = Array.from({ length: ROWS }, (_, index) => ({ id: `row-${index}` })) as TAnyMessageModel[];
+const rowsUpTo = (count: number) => Array.from({ length: count }, (_, index) => ({ id: `row-${index}` })) as TAnyMessageModel[];
 const layoutOf = (height: number) => ({ nativeEvent: { layout: { x: 0, y: 0, width: WIDTH, height } } });
 
 type NativeEvent =
 	| { kind: 'scroll'; offset: number; content: number; viewport: number }
-	| { kind: 'viewport' | 'footer'; height: number };
+	| { kind: 'viewport' | 'content' | 'footer'; height: number };
 
 const flattened = (style: any): any => Object.assign({}, ...[style].flat(Infinity).filter(Boolean));
 const ancestorWithLayout = (node: any) => {
@@ -53,8 +54,8 @@ const openRoom = async () => {
 		store = useComposerStoreApi();
 		return null;
 	};
-	const native = { offset: 0, viewport: VIEWPORT, cover: 0, events: [] as NativeEvent[], commands: [] as number[] };
-	const content = () => ROWS * ROW + LIST_PADDING + native.cover;
+	const native = { rows: ROWS, offset: 0, viewport: VIEWPORT, cover: 0, events: [] as NativeEvent[], commands: [] as number[] };
+	const content = () => native.rows * ROW + LIST_PADDING + native.cover;
 	const maxOffset = () => Math.max(0, content() - native.viewport);
 	const emitScroll = () =>
 		native.events.push({ kind: 'scroll', offset: native.offset, content: content(), viewport: native.viewport });
@@ -77,6 +78,8 @@ const openRoom = async () => {
 					fireEvent.scroll(list(), scrollEvent(event));
 				} else if (event.kind === 'viewport') {
 					fireEvent(list(), 'layout', layoutOf(event.height));
+				} else if (event.kind === 'content') {
+					fireEvent(list(), 'contentSizeChange', WIDTH, event.height);
 				} else {
 					ancestorWithLayout(footer()).props.onLayout(layoutOf(event.height));
 					footer().props.onLayout(layoutOf(event.height));
@@ -96,7 +99,7 @@ const openRoom = async () => {
 		const { height } = flattened(footer().props.style);
 		if (height !== native.cover) {
 			native.cover = height;
-			native.events.push({ kind: 'footer', height });
+			native.events.push({ kind: 'content', height: content() }, { kind: 'footer', height });
 		}
 		const coverGrowth = anchor().coveredHeight - previousCover;
 		if (anchor().enabled && coverGrowth) {
@@ -134,12 +137,12 @@ const openRoom = async () => {
 		await settle();
 	};
 
-	render(
+	const room = () => (
 		<ComposerProvider roomTitle='room' sharing={false}>
 			<StoreReader />
 			<List
 				listRef={listRef}
-				data={rows}
+				data={rowsUpTo(native.rows)}
 				dataKey={0}
 				extraData={null}
 				renderItem={({ item }) => (
@@ -155,6 +158,7 @@ const openRoom = async () => {
 			/>
 		</ComposerProvider>
 	);
+	render(room());
 	const measureRows = () =>
 		screen.queryAllByText(/^row-/).forEach(row => {
 			act(() => ancestorWithLayout(row).props.onLayout(layoutOf(ROW)));
@@ -175,9 +179,19 @@ const openRoom = async () => {
 	publishOverlap(OVERLAP);
 	await settle();
 
+	const receiveMessage = async () => {
+		native.rows += 1;
+		screen.rerender(room());
+		await act(async () => {
+			await jest.advanceTimersByTimeAsync(FRAME_MS);
+		});
+		native.events.push({ kind: 'content', height: content() });
+	};
+
 	return {
 		native,
 		publishOverlap,
+		receiveMessage,
 		resizeViewport,
 		deliverEvents,
 		runCommands,
@@ -261,6 +275,47 @@ describe('the bottom row stays above the composer in the live room', () => {
 			room.runCommands();
 			await room.settle();
 			expect(room.distanceFromEnd()).toBe(800);
+		}
+	);
+
+	type Room = Awaited<ReturnType<typeof openRoom>>;
+	type Step = (room: Room, next: number) => unknown;
+	const messageArrives: Step = room => room.receiveMessage();
+	const composerChanges: Step = (room, next) => room.publishOverlap(next);
+	const scrollCommandRuns: Step = room => room.runCommands();
+	const footerLayoutArrives: Step = room => room.deliverEvents();
+	const javaScriptCatchesUp: Step = room => room.settle();
+	const followOrders = [
+		{
+			order: 'the scroll to a new message has finished before the composer changes',
+			steps: [messageArrives, scrollCommandRuns, javaScriptCatchesUp, composerChanges]
+		},
+		{
+			order: 'the scroll to a new message runs just before the composer changes and JavaScript hears both together',
+			steps: [messageArrives, scrollCommandRuns, composerChanges]
+		},
+		{
+			order: 'the composer changes before the scroll to a new message runs',
+			steps: [messageArrives, composerChanges, scrollCommandRuns]
+		},
+		{
+			order: 'a message arrives after the composer changes and before the footer layout reaches JavaScript',
+			steps: [composerChanges, messageArrives]
+		},
+		{
+			order: 'a message arrives after the footer layout reaches JavaScript',
+			steps: [composerChanges, footerLayoutArrives, messageArrives]
+		}
+	];
+	it.each(followOrders.flatMap(follow => overlaps.map(change => ({ ...follow, ...change }))))(
+		'when the list follows the end, the overlap goes $overlap -> $next and $order',
+		async ({ steps, overlap, next }) => {
+			const room = await openRoom();
+			room.publishOverlap(overlap);
+			await room.settle();
+			for (const step of steps) await step(room, next);
+			await room.settle();
+			expect(room.distanceFromEnd()).toBe(0);
 		}
 	);
 
