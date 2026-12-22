@@ -22,7 +22,7 @@ import { useDrawDistance } from '../hooks/useDrawDistance';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const getRowType = (_: unknown, index: number) => (index === 0 ? 'first' : 'message');
-const maintainLiveTail = { on: { dataChange: true, footerLayout: true, itemLayout: true, layout: false } } as const;
+const maintainLiveTail = { on: { dataChange: true, footerLayout: false, itemLayout: true, layout: false } } as const;
 const FIRST_DATE_BOTTOM = 32;
 const CACHED_HISTORY_ROW_HEIGHT = isIOS ? 80 : 56;
 const FIRST_OPEN_ROW_HEIGHT = 56;
@@ -71,7 +71,7 @@ const List = ({
 		onScrollEndDrag,
 		onMomentumScrollBegin,
 		onMomentumScrollEnd
-	} = useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
+	} = useKeepBottomOnResize({ listRef, dataKey, isAnchored, isJumpScrolling });
 	const { drawDistance, widenAfterFirstPaint, beginDrag } = useDrawDistance(onScrollBeginDrag);
 	const {
 		ts,
@@ -111,7 +111,7 @@ const List = ({
 	return (
 		<View style={styles.list}>
 			{isIOS && data.length > 0 ? <StatusBarScrollToTop listRef={listRef} onDragStart={onDragStart} /> : null}
-			<RoomListAnchor style={styles.list} enabled={!isAnchored}>
+			<RoomListAnchor style={styles.list} enabled={!isAnchored} coveredHeight={composerCoveredHeight}>
 				<AnimatedLegendList
 					accessibilityElementsHidden={isAutocompleteVisible}
 					importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
@@ -120,7 +120,7 @@ const List = ({
 					ref={listRef}
 					data={data}
 					dataKey={dataKey}
-					onLayout={isAnchored ? onLayout : undefined}
+					onLayout={onLayout}
 					onReady={onReady}
 					onLoad={widenAfterFirstPaint}
 					extraData={extraData}
@@ -136,7 +136,9 @@ const List = ({
 					automaticallyAdjustsScrollIndicatorInsets={false}
 					alignItemsAtEnd
 					initialScrollAtEnd={!isAnchored}
-					initialScrollIndex={targetIndex >= 0 ? { index: targetIndex, ...getJumpPosition(topInset) } : undefined}
+					initialScrollIndex={
+						targetIndex >= 0 ? { index: targetIndex, ...getJumpPosition(topInset, composerCoveredHeight) } : undefined
+					}
 					showImmediately
 					recycleItems={false}
 					maintainScrollAtEnd={isAnchored ? false : maintainLiveTail}

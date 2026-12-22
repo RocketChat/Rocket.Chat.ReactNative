@@ -3,7 +3,14 @@ import { type LayoutChangeEvent } from 'react-native';
 
 import { type TListRef } from '~/views/RoomView/definitions';
 
-export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJumpScrolling: () => boolean) => {
+interface IKeepBottomOnResizeInput {
+	listRef: TListRef;
+	dataKey: number;
+	isAnchored: boolean;
+	isJumpScrolling: () => boolean;
+}
+
+export const useKeepBottomOnResize = ({ listRef, dataKey, isAnchored, isJumpScrolling }: IKeepBottomOnResizeInput) => {
 	const latestHeight = useRef<number | null>(null);
 	const coveredHeight = useRef<number | null>(null);
 	const pendingResize = useRef<{ scroll: number; offset: number } | null>(null);
@@ -15,7 +22,8 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const keepBottomRow = (viewportLoss: number | null) => {
 		const list = listRef.current;
-		if (!list || viewportLoss == null || !isPlaced() || isDragging.current || isGliding.current || isJumpScrolling()) {
+		const isMoving = isDragging.current || isGliding.current || isJumpScrolling();
+		if (!isAnchored || !list || viewportLoss == null || !isPlaced() || isMoving) {
 			pendingResize.current = null;
 			return;
 		}
