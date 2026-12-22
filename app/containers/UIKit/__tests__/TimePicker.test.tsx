@@ -1,0 +1,455 @@
+import { ActivityIndicator } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { BlockContext } from '@rocket.chat/ui-kit';
+
+import dayjs from '~/lib/dayjs';
+import { themes } from '~/lib/constants/colors';
+import { TimePicker, parseTime, toTimeValue } from '../TimePicker';
+import { type IElement } from '../interfaces';
+
+let mockIsAndroid = false;
+jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
+	...jest.requireActual('~/lib/methods/helpers/deviceInfo'),
+	get isAndroid() {
+		return mockIsAndroid;
+	}
+}));
+
+const VALUE_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
+const pad = (n: number) => String(n).padStart(2, '0');
+const at = (hour: number, minute: number) => new Date(2024, 2, 10, hour, minute, 0, 0);
+const setEvent = (date: Date) => ({
+	type: 'set',
+	nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
+});
+const dismissEvent = (date: Date) => ({
+	type: 'dismissed',
+	nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
+});
+const neutralEvent = (date: Date) => ({
+	type: 'neutralButtonPressed',
+	nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
+});
+
+describe('UIKit TimePicker helpers', () => {
+	test('P1/P2: toTimeValue and parseTime round-trip every minute of the day', () => {
+		for (let hour = 0; hour < 24; hour += 1) {
+			for (let minute = 0; minute < 60; minute += 1) {
+				const expected = `${pad(hour)}:${pad(minute)}`;
+				expect(toTimeValue(at(hour, minute))).toBe(expected);
+				expect(expected).toMatch(VALUE_FORMAT);
+
+				const forms = [expected, `${hour}:${pad(minute)}`, `${pad(hour)}:${pad(minute)}:00`, `${pad(hour)}:${pad(minute)}:59`];
+				forms.forEach(form => {
+					const parsed = parseTime(form);
+					expect(parsed).toBeInstanceOf(Date);
+					expect(parsed?.getHours()).toBe(hour);
+					expect(parsed?.getMinutes()).toBe(minute);
+					expect(parsed?.getSeconds()).toBe(0);
+					expect(parsed?.getMilliseconds()).toBe(0);
+				});
+				const roundTrip = parseTime(toTimeValue(at(hour, minute)));
+				expect(roundTrip?.getHours()).toBe(hour);
+				expect(roundTrip?.getMinutes()).toBe(minute);
+			}
+		}
+	});
+
+	test('P2: parseTime rejects every out-of-range hour and minute', () => {
+		for (let hour = 24; hour <= 99; hour += 1) {
+			expect(parseTime(`${hour}:00`)).toBeUndefined();
+			expect(parseTime(`${hour}:30:00`)).toBeUndefined();
+		}
+		for (let minute = 60; minute <= 99; minute += 1) {
+			expect(parseTime(`09:${minute}`)).toBeUndefined();
+			expect(parseTime(`9:${minute}:00`)).toBeUndefined();
+		}
+	});
+
+	test.each([
+		[''],
+		[' 09:30'],
+		['09:30 '],
+		['9'],
+		['09:3'],
+		['0930'],
+		['ab:cd'],
+		['-1:00'],
+		['09:30:60'],
+		['09:30:6'],
+		['009:30'],
+		['09:30:'],
+		['09:30:15:00'],
+		['09-30'],
+		['Invalid Date'],
+		[undefined]
+	])('P2: parseTime(%p) gives no time', input => {
+		expect(parseTime(input)).toBeUndefined();
+	});
+
+	test('P1: toTimeValue uses the local wall-clock time, never UTC', () => {
+		expect(toTimeValue(new Date(2024, 0, 1, 0, 0))).toBe('00:00');
+		expect(toTimeValue(new Date(2024, 0, 1, 23, 59))).toBe('23:59');
+		expect(toTimeValue(new Date(2024, 6, 1, 9, 5, 59, 999))).toBe('09:05');
+	});
+});
+
+const baseElement = (overrides: Record<string, unknown> = {}) =>
+	({
+		type: 'time_picker',
+		actionId: 'when',
+		...overrides
+	}) as unknown as IElement;
+
+const renderPicker = ({
+	element = baseElement(),
+	action = jest.fn().mockResolvedValue(true),
+	context = BlockContext.FORM,
+	loading = false,
+	value = '',
+	error = '',
+	language = 'en'
+}: Partial<{
+	element: IElement;
+	action: jest.Mock;
+	context: BlockContext;
+	loading: boolean;
+	value: string;
+	error: string;
+	language: string;
+}> = {}) => {
+	const props = { element, language, action, context, loading, value, error };
+	const view = render(<TimePicker {...props} />);
+	return {
+		action,
+		...view,
+		rerenderWith: (next: Partial<typeof props>) => view.rerender(<TimePicker {...props} {...next} />)
+	};
+};
+
+const openPicker = (id = 'when') => fireEvent.press(screen.getByTestId(`uikit-time-picker-${id}`));
+const pick = async (event: object, date: Date, id = 'when') =>
+	act(async () => {
+		fireEvent(screen.getByTestId(`uikit-time-picker-${id}-native`), 'onChange', event, date);
+	});
+
+describe('UIKit TimePicker', () => {
+	beforeEach(() => {
+		mockIsAndroid = false;
+	});
+
+	describe('field', () => {
+		test('AC1: renders a tappable button field with a clock icon', () => {
+			renderPicker();
+
+			const field = screen.getByTestId('uikit-time-picker-when');
+			expect(field).toBeOnTheScreen();
+			expect(field.props.accessibilityRole).toBe('button');
+			expect(screen.UNSAFE_queryAllByProps({ name: 'clock' }).length).toBeGreaterThan(0);
+		});
+
+		test('AC2: shows the initialTime formatted for the locale', () => {
+			renderPicker({
+				element: baseElement({ initialTime: '09:30' }),
+				value: '09:30'
+			});
+
+			expect(screen.getByText('9:30 AM')).toBeOnTheScreen();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
+		});
+
+		test('AC2: shows the stored value in a 24-hour locale as 14:05', () => {
+			const previous = dayjs.locale();
+			dayjs.locale('pt-br');
+			try {
+				renderPicker({
+					element: baseElement(),
+					value: '14:05',
+					language: 'pt-BR'
+				});
+				expect(screen.getByText('14:05')).toBeOnTheScreen();
+			} finally {
+				dayjs.locale(previous);
+			}
+		});
+
+		test('AC2: shows the placeholder when there is no time', () => {
+			renderPicker({
+				element: baseElement({
+					placeholder: { type: 'plain_text', text: 'Pick a time' }
+				})
+			});
+
+			expect(screen.getByText('Pick a time')).toBeOnTheScreen();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Pick a time');
+		});
+
+		test('edge: no placeholder and no time gives an empty field that is still tappable', () => {
+			renderPicker();
+
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('');
+			expect(screen.UNSAFE_queryAllByProps({ name: 'clock' }).length).toBeGreaterThan(0);
+			openPicker();
+			expect(screen.getByTestId('uikit-time-picker-when-native')).toBeOnTheScreen();
+		});
+
+		test.each([['25:00'], ['12:60'], ['abc'], ['']])('edge: invalid time %p shows the placeholder, never Invalid Date', bad => {
+			renderPicker({
+				element: baseElement({
+					initialTime: bad,
+					placeholder: { type: 'plain_text', text: 'Pick a time' }
+				}),
+				value: bad
+			});
+
+			expect(screen.getByText('Pick a time')).toBeOnTheScreen();
+			expect(screen.queryByText(/Invalid/)).toBeNull();
+		});
+
+		test.each([['25:00'], ['12:60'], ['abc'], ['']])('edge: invalid time %p without placeholder shows an empty label', bad => {
+			renderPicker({
+				element: baseElement({ initialTime: bad }),
+				value: bad
+			});
+
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('');
+			expect(screen.queryByText(/Invalid/)).toBeNull();
+		});
+
+		test('edge: a time with seconds shows only hours and minutes', () => {
+			renderPicker({
+				element: baseElement({ initialTime: '09:30:15' }),
+				value: '09:30:15'
+			});
+
+			expect(screen.getByText('9:30 AM')).toBeOnTheScreen();
+		});
+
+		test('edge: a single-digit hour is shown as that time', () => {
+			renderPicker({
+				element: baseElement({ initialTime: '9:05' }),
+				value: '9:05'
+			});
+
+			expect(screen.getByText('9:05 AM')).toBeOnTheScreen();
+		});
+
+		test('edge: a changed value prop (modal.update) replaces the shown time', () => {
+			const { rerenderWith } = renderPicker({ value: '09:30' });
+			expect(screen.getByText('9:30 AM')).toBeOnTheScreen();
+
+			rerenderWith({ value: '18:45' });
+
+			expect(screen.getByText('6:45 PM')).toBeOnTheScreen();
+			expect(screen.queryByText('9:30 AM')).toBeNull();
+		});
+
+		test('edge: loading replaces the clock icon with an activity indicator', () => {
+			renderPicker({ loading: true });
+
+			expect(screen.UNSAFE_queryByType(ActivityIndicator)).not.toBeNull();
+			expect(screen.UNSAFE_queryAllByProps({ name: 'clock' })).toHaveLength(0);
+		});
+
+		test('edge: not loading shows no activity indicator', () => {
+			renderPicker({ loading: false });
+
+			expect(screen.UNSAFE_queryByType(ActivityIndicator)).toBeNull();
+		});
+
+		test('edge: error colours the shown time as danger', () => {
+			renderPicker({
+				element: baseElement({ initialTime: '09:30' }),
+				value: '09:30',
+				error: 'Required'
+			});
+
+			const style = screen.getByText('9:30 AM').props.style;
+			expect(JSON.stringify(style)).toContain(themes.light.fontDanger);
+		});
+
+		test('edge: a missing actionId is treated as an empty id', () => {
+			renderPicker({ element: baseElement({ actionId: undefined }) });
+
+			expect(screen.getByTestId('uikit-time-picker-')).toBeOnTheScreen();
+		});
+	});
+
+	describe('native picker', () => {
+		test('AC3: is hidden until the field is tapped', () => {
+			renderPicker();
+
+			expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
+		});
+
+		test('AC3: tapping the field shows the native picker in time mode', () => {
+			renderPicker({ value: '09:30' });
+
+			openPicker();
+
+			expect(screen.getByTestId('uikit-time-picker-when-native')).toBeOnTheScreen();
+			expect(screen.UNSAFE_getByType(DateTimePicker).props.mode).toBe('time');
+		});
+
+		test('AC3: the native picker starts on the shown time', () => {
+			renderPicker({ value: '09:30' });
+
+			openPicker();
+
+			const picked = screen.UNSAFE_getByType(DateTimePicker).props.value as Date;
+			expect(picked.getHours()).toBe(9);
+			expect(picked.getMinutes()).toBe(30);
+		});
+	});
+
+	describe('picking', () => {
+		test.each([
+			['14:05', at(14, 5)],
+			['00:00', at(0, 0)],
+			['23:59', at(23, 59)],
+			['09:05', at(9, 5)]
+		])('AC4/AC6/P1: confirming %s sends exactly that zero-padded value once and shows it', async (expected, date) => {
+			const { action } = renderPicker({ value: '08:15' });
+			openPicker();
+
+			await pick(setEvent(date), date);
+
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(action).toHaveBeenCalledWith({ value: expected });
+			expect(expected).toMatch(VALUE_FORMAT);
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe(dayjs(date).format('LT'));
+		});
+
+		test('AC4/P1: seconds and milliseconds of the picked date never reach the value', async () => {
+			const { action } = renderPicker();
+			openPicker();
+			const date = new Date(2024, 5, 30, 7, 3, 59, 999);
+
+			await pick(setEvent(date), date);
+
+			expect(action).toHaveBeenCalledWith({ value: '07:03' });
+		});
+
+		test('P1: sends the local wall-clock time of a date near a day boundary, never UTC', async () => {
+			const { action } = renderPicker();
+			openPicker();
+			const date = new Date(2024, 11, 31, 23, 30);
+
+			await pick(setEvent(date), date);
+
+			expect(action).toHaveBeenCalledWith({ value: '23:30' });
+		});
+
+		test('P3: a failed action restores the previous time', async () => {
+			const action = jest.fn().mockResolvedValue(false);
+			renderPicker({ value: '09:30', action });
+			openPicker();
+
+			await pick(setEvent(at(14, 5)), at(14, 5));
+
+			expect(action).toHaveBeenCalledWith({ value: '14:05' });
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
+		});
+
+		test('P3: a failed action with no previous time goes back to the placeholder', async () => {
+			const action = jest.fn().mockResolvedValue(false);
+			renderPicker({
+				element: baseElement({
+					placeholder: { type: 'plain_text', text: 'Pick a time' }
+				}),
+				action
+			});
+			openPicker();
+
+			await pick(setEvent(at(14, 5)), at(14, 5));
+
+			expect(screen.getByText('Pick a time')).toBeOnTheScreen();
+		});
+
+		test('edge: on iOS every wheel stop sends a value and the picker stays open', async () => {
+			mockIsAndroid = false;
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			await pick(setEvent(at(10, 0)), at(10, 0));
+			await pick(setEvent(at(10, 1)), at(10, 1));
+
+			expect(action).toHaveBeenNthCalledWith(1, { value: '10:00' });
+			expect(action).toHaveBeenNthCalledWith(2, { value: '10:01' });
+			expect(screen.getByTestId('uikit-time-picker-when-native')).toBeOnTheScreen();
+		});
+
+		test('edge: on Android a confirmed pick sends once and hides the picker', async () => {
+			mockIsAndroid = true;
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			await pick(setEvent(at(14, 5)), at(14, 5));
+
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(action).toHaveBeenCalledWith({ value: '14:05' });
+			expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
+		});
+
+		test('AC7/P3: cancelling the Android dialog sends nothing, keeps the time and hides the picker', async () => {
+			mockIsAndroid = true;
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			await pick(dismissEvent(at(9, 30)), at(9, 30));
+
+			expect(action).not.toHaveBeenCalled();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
+			expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
+		});
+
+		test('AC7/P3: a dismissal that carries only a timestamp sends nothing', async () => {
+			mockIsAndroid = true;
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			await act(async () => {
+				fireEvent(screen.getByTestId('uikit-time-picker-when-native'), 'onChange', dismissEvent(at(3, 3)));
+			});
+
+			expect(action).not.toHaveBeenCalled();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
+		});
+
+		test('AC7: cancelling with no previous time keeps the field empty', async () => {
+			mockIsAndroid = true;
+			const { action } = renderPicker();
+			openPicker();
+
+			await pick(dismissEvent(at(12, 0)), at(12, 0));
+
+			expect(action).not.toHaveBeenCalled();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('');
+		});
+
+		test('P3: the Android neutral button is ignored like a dismissal', async () => {
+			mockIsAndroid = true;
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			await pick(neutralEvent(at(11, 11)), at(11, 11));
+
+			expect(action).not.toHaveBeenCalled();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
+		});
+
+		test('P3: a pick after a cancel still sends exactly once', async () => {
+			mockIsAndroid = true;
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+			await pick(dismissEvent(at(9, 30)), at(9, 30));
+
+			openPicker();
+			await pick(setEvent(at(16, 20)), at(16, 20));
+
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(action).toHaveBeenCalledWith({ value: '16:20' });
+		});
+	});
+});

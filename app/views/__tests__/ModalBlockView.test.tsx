@@ -20,9 +20,11 @@ jest.mock(
 );
 
 let mockBlockAction: (action: { actionId: string; value: unknown; blockId: string }) => Promise<void>;
+let mockBlockState: (state: { actionId: string; value: unknown; blockId: string }) => void;
 jest.mock('~/containers/UIKit/MessageBlock', () => ({
-	ModalBlockWithContext: ({ action }: { action: typeof mockBlockAction }) => {
+	ModalBlockWithContext: ({ action, state }: { action: typeof mockBlockAction; state: typeof mockBlockState }) => {
 		mockBlockAction = action;
+		mockBlockState = state;
 		return null;
 	}
 }));
@@ -121,6 +123,70 @@ describe('ModalBlockView', () => {
 			'radio-block': { radio: 'b' },
 			'select-block': { select: 'c' },
 			'empty-block': { empty: '' }
+		});
+	});
+
+	it('AC5/P4: submits the initialTime of a time_picker untouched by the user and omits one without initialTime', async () => {
+		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+		const input = (blockId: string, element: object) => ({
+			type: 'input',
+			blockId,
+			label: { type: 'plain_text', text: blockId },
+			element
+		});
+		renderHeader(
+			mockNavigation(),
+			modalData('trigger-1', [
+				input('time-block', {
+					type: 'time_picker',
+					actionId: 'time',
+					initialTime: '08:15'
+				}),
+				input('none-block', { type: 'time_picker', actionId: 'none' })
+			])
+		);
+
+		await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+		expect(jest.mocked(triggerSubmitView).mock.calls.at(-1)![0].payload.view.state).toEqual({ 'time-block': { time: '08:15' } });
+	});
+
+	it('AC4/P4: submits a time picked in a time_picker through the block state', async () => {
+		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+		renderHeader(
+			mockNavigation(),
+			modalData('trigger-1', [
+				{
+					type: 'input',
+					blockId: 'time-block',
+					label: { type: 'plain_text', text: 'time-block' },
+					element: {
+						type: 'time_picker',
+						actionId: 'time',
+						initialTime: '08:15'
+					}
+				},
+				{
+					type: 'input',
+					blockId: 'other-block',
+					label: { type: 'plain_text', text: 'other-block' },
+					element: { type: 'time_picker', actionId: 'other', initialTime: '07:00' }
+				}
+			])
+		);
+
+		await act(async () =>
+			mockBlockState({
+				blockId: 'time-block',
+				actionId: 'time',
+				value: '14:05'
+			})
+		);
+		await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+		expect(jest.mocked(triggerSubmitView).mock.calls.at(-1)![0].payload.view.state).toEqual({
+			'time-block': { time: '14:05' },
+			'other-block': { other: '07:00' }
 		});
 	});
 
