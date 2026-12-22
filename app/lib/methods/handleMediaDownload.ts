@@ -16,6 +16,7 @@ import { getThreadMessageById } from '../database/services/ThreadMessage';
 import database from '../database';
 import { getThreadById } from '../database/services/Thread';
 import { headers } from './helpers/fetch';
+import { isWorkspaceUrl } from './helpers/formatAttachmentUrl';
 
 export type MediaTypes = 'audio' | 'image' | 'video';
 export type TDownloadState = 'to-download' | 'loading' | 'downloaded';
@@ -146,9 +147,13 @@ const decodeQueryPart = (part: string) => {
 };
 
 // URLs that differ only in the query (e.g. chart?c=1 and chart?c=2) must not share a cached file.
+// The cache folder and filename come from the last two path segments, which identify a workspace upload
+// but not an external url (a.com/x/img.png and b.com/x/img.png), so an external url hashes its location too.
 const getQueryHash = (url: string): string => {
-	const query = url.split('#')[0].split('?').slice(1).join('?');
+	const [location, ...query] = url.split('#')[0].split('?');
+	const external = !isWorkspaceUrl(location, store.getState().server.server);
 	const params = query
+		.join('?')
 		.split('&')
 		.filter(Boolean)
 		.map(param => {
@@ -156,10 +161,10 @@ const getQueryHash = (url: string): string => {
 			return [decodeQueryPart(key), decodeQueryPart(value.join('='))];
 		})
 		.filter(([key]) => !AUTH_QUERY_PARAMS.includes(key));
-	if (!params.length) {
+	if (!params.length && !external) {
 		return '';
 	}
-	return sha256(JSON.stringify(params)).substring(0, 12);
+	return sha256(JSON.stringify(external ? [location, params] : params)).substring(0, 12);
 };
 
 const getFolderPath = (fileUrl: string) => {

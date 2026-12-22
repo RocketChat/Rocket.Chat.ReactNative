@@ -33,8 +33,9 @@ jest.mock('../database/services/ThreadMessage', () => ({
 	getThreadMessageById: jest.fn()
 }));
 
+const mockSettings: Record<string, string> = {};
 jest.mock('../store/auxStore', () => ({
-	store: { getState: () => ({ server: { server: 'https://server.com' } }) }
+	store: { getState: () => ({ server: { server: 'https://server.com' }, settings: mockSettings }) }
 }));
 
 describe('getFilePath', () => {
@@ -87,6 +88,26 @@ describe('getFilePath', () => {
 		const encoded = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?x=a%26b' });
 		const separate = getFilePath({ type: 'image', urlToCache: 'https://quickchart.io/chart?x=a&b' });
 		expect(encoded).not.toBe(separate);
+	});
+
+	it('gives external urls that share their last two path segments their own cache file', () => {
+		const first = getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://a.com/charts/today.png' });
+		const otherOrigin = getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://b.com/charts/today.png' });
+		const otherPath = getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://a.com/v2/charts/today.png' });
+		expect(otherOrigin).not.toBe(first);
+		expect(otherPath).not.toBe(first);
+		expect(first).toMatch(/\/charts\/today-[0-9a-f]{12}\.png$/);
+	});
+
+	it('keeps the unhashed cache file for workspace uploads served from the CDN prefix', () => {
+		mockSettings.CDN_PREFIX = 'https://cdn.server.com';
+		try {
+			expect(
+				getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: 'https://cdn.server.com/file-upload/abc/photo.jpg' })
+			).toMatch(/\/abc\/photo\.jpg$/);
+		} finally {
+			delete mockSettings.CDN_PREFIX;
+		}
 	});
 
 	it('keeps the extension last when the query adds a hash', () => {

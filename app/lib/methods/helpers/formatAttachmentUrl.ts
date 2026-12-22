@@ -24,6 +24,18 @@ const getCdnPrefix = (): string => {
 	return cdnPrefix && getOrigin(cdnPrefix) ? cdnPrefix : '';
 };
 
+// Origins that serve the workspace's own files: the server, its CDN prefix and its Site_Url.
+export const isWorkspaceUrl = (url: string, server: string): boolean => {
+	const { Site_Url: siteUrl } = store.getState().settings;
+	const workspaceOrigins = [
+		getOrigin(server),
+		getOrigin(getCdnPrefix()),
+		getOrigin((siteUrl as string | undefined) ?? '')
+	].filter(Boolean);
+	const origin = getOrigin(url);
+	return !!origin && workspaceOrigins.includes(origin);
+};
+
 export const formatAttachmentUrl = (
 	attachmentUrl: string | undefined,
 	userId: string,
@@ -38,23 +50,15 @@ export const formatAttachmentUrl = (
 		return attachmentUrl;
 	}
 
-	const { FileUpload_ProtectFiles: protectFiles, Site_Url: siteUrl } = store.getState().settings;
+	const { FileUpload_ProtectFiles: protectFiles } = store.getState().settings;
 	const cdnPrefix = getCdnPrefix();
-	const trustedOrigins = [getOrigin(server), getOrigin(cdnPrefix), getOrigin((siteUrl as string | undefined) ?? '')].filter(
-		Boolean
-	);
-	const isTrusted = (url: string) => {
-		const origin = getOrigin(url);
-		return !!origin && trustedOrigins.includes(origin);
-	};
 
 	const isAbsolute = /^https?:\/\//i.test(attachmentUrl);
-	const originalOrigin = originalUrl ? getOrigin(originalUrl) : null;
-	if (isAbsolute && originalUrl && originalOrigin && !trustedOrigins.includes(originalOrigin)) {
+	if (isAbsolute && originalUrl && getOrigin(originalUrl) && !isWorkspaceUrl(originalUrl, server)) {
 		return encodeAttachmentUrl(originalUrl);
 	}
 	const url = isAbsolute ? attachmentUrl : `${cdnPrefix || server}/${attachmentUrl.replace(/^\/+/, '')}`;
-	if (!isTrusted(url)) {
+	if (!isWorkspaceUrl(url, server)) {
 		return encodeAttachmentUrl(url);
 	}
 	return protectFiles ? setParamInUrl({ url, token, userId }) : encodeAttachmentUrl(url);
