@@ -8,13 +8,16 @@ import { themes } from '~/lib/constants/colors';
 import { TimePicker, parseTime, toTimeValue } from '../TimePicker';
 import { type IElement } from '../interfaces';
 
-let mockIsAndroid = false;
 jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
+	__esModule: true,
 	...jest.requireActual('~/lib/methods/helpers/deviceInfo'),
-	get isAndroid() {
-		return mockIsAndroid;
-	}
+	isAndroid: false
 }));
+
+const deviceInfoMock = jest.requireMock('~/lib/methods/helpers/deviceInfo');
+const setAndroid = (value: boolean) => {
+	deviceInfoMock.isAndroid = value;
+};
 
 const VALUE_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -136,7 +139,7 @@ const pick = async (event: object, date: Date, id = 'when') =>
 
 describe('UIKit TimePicker', () => {
 	beforeEach(() => {
-		mockIsAndroid = false;
+		setAndroid(false);
 	});
 
 	describe('field', () => {
@@ -368,7 +371,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('edge: on iOS every wheel stop sends a value and the picker stays open', async () => {
-			mockIsAndroid = false;
+			setAndroid(false);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
@@ -381,7 +384,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('edge: on Android a confirmed pick sends once and hides the picker', async () => {
-			mockIsAndroid = true;
+			setAndroid(true);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
@@ -393,7 +396,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('AC7/P3: cancelling the Android dialog sends nothing, keeps the time and hides the picker', async () => {
-			mockIsAndroid = true;
+			setAndroid(true);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
@@ -405,7 +408,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('AC7/P3: a dismissal that carries only a timestamp sends nothing', async () => {
-			mockIsAndroid = true;
+			setAndroid(true);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
@@ -418,7 +421,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('AC7: cancelling with no previous time keeps the field empty', async () => {
-			mockIsAndroid = true;
+			setAndroid(true);
 			const { action } = renderPicker();
 			openPicker();
 
@@ -429,7 +432,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('P3: the Android neutral button is ignored like a dismissal', async () => {
-			mockIsAndroid = true;
+			setAndroid(true);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
@@ -440,7 +443,7 @@ describe('UIKit TimePicker', () => {
 		});
 
 		test('P3: a pick after a cancel still sends exactly once', async () => {
-			mockIsAndroid = true;
+			setAndroid(true);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 			await pick(dismissEvent(at(9, 30)), at(9, 30));
