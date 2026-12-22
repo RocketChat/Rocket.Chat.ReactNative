@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useState } from 'react';
 
 import { type IShareAttachment } from '~/definitions/IAttachment';
 import { useMessageActionKind, useMessageActionStoreApi } from '~/containers/message/stores/MessageActionStore';
-import { useMessageComposerApi, useRecordingAudio } from '../context';
+import { useDraftLoaded, useMessageComposerApi, useRecordingAudio } from '../context';
 import { type IComposerInput } from '../interfaces';
 
 interface IUnsavedSend {
@@ -15,9 +15,10 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 	const [unsavedSends, setUnsavedSends] = useState<IUnsavedSend[]>([]);
 	const { addAttachments } = useMessageComposerApi();
 	const recordingAudio = useRecordingAudio();
+	const draftLoaded = useDraftLoaded();
 	const actionKind = useMessageActionKind();
 	const messageActionStore = useMessageActionStoreApi();
-	const isComposerBusy = recordingAudio || actionKind === 'edit' || actionKind === 'react';
+	const isComposerBusy = recordingAudio || !draftLoaded || actionKind === 'edit' || actionKind === 'react';
 
 	useEffect(() => {
 		if (isComposerBusy || !unsavedSends.length) {
@@ -25,8 +26,9 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 		}
 		unsavedSends.forEach(({ attachments, text, quotedMessageIds }) => {
 			addAttachments(attachments);
-			if (text !== undefined) {
-				composerInputRef.current.setInput(text);
+			if (text) {
+				const { getText, setInput } = composerInputRef.current;
+				setInput([getText(), text].filter(Boolean).join('\n'));
 			}
 			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);
 		});

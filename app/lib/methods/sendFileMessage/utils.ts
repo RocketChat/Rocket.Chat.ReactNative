@@ -100,6 +100,7 @@ export const createUploadRecord = async ({
 				await uploadRecord?.update(u => {
 					u.error = false;
 					u.progress = 0;
+					u.msg = fileInfo.msg;
 				});
 			});
 		}

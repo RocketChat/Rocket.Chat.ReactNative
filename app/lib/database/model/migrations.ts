@@ -383,6 +383,15 @@ export default schemaMigrations({
 					columns: [{ name: 'name', type: 'string', isOptional: true }]
 				})
 			]
+		},
+		{
+			toVersion: 33,
+			steps: [
+				addColumns({
+					table: 'uploads',
+					columns: [{ name: 'msg', type: 'string', isOptional: true }]
+				})
+			]
 		}
 	]
 });

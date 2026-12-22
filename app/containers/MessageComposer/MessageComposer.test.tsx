@@ -1031,6 +1031,31 @@ describe('MessageComposer', () => {
 			expect(screen.getByTestId('composer-quote-abc')).toBeOnTheScreen();
 		});
 
+		test('adds the caption of a returned file to the text typed after sending it', async () => {
+			let failSave: (error: unknown) => void = () => {};
+			(sendFileMessage as jest.Mock).mockImplementationOnce(
+				() =>
+					new Promise((_resolve, reject) => {
+						failSave = reject;
+					})
+			);
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			render(
+				<Render forwardedRef={composerRef}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'newer text');
+
+			act(() => failSave(new UploadNotSavedError(new Error('database write failed'))));
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('newer text\ncaption'));
+		});
+
 		test.each<[string, TMessageActionState]>([
 			['without a quote', null],
 			['with a quote', { kind: 'quote', messageIds: ['abc'] }]
