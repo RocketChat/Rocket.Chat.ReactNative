@@ -31,7 +31,6 @@ export const sendCircleSize = (iconScale: number) => TOOLBAR_BUTTON_SIZE * iconS
 export const toolbarRowHeight = (iconScale: number) =>
 	(hasLiquidGlass ? sendCircleSize(iconScale) : TOOLBAR_BUTTON_SIZE * iconScale) + TOOLBAR_PADDING * 2;
 export const GLASS_MARGIN = 8;
-export const GLASS_CORNER_RADIUS = 24;
 const SYSTEM_BAR_SAFE_AREA_OVERLAP = 6;
 
 export const restingSafeAreaDrop = (bottomInset: number) => Math.min(bottomInset, GLASS_MARGIN + SYSTEM_BAR_SAFE_AREA_OVERLAP);

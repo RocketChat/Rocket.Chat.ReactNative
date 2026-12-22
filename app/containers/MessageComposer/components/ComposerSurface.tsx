@@ -1,10 +1,10 @@
 import { type ReactNode } from 'react';
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import { GlassView } from 'expo-glass-effect';
 
+import { GlassSurface } from '~/containers/GlassSurface';
 import { useTheme } from '~/theme';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
-import { GLASS_CORNER_RADIUS, GLASS_MARGIN } from '../constants';
+import { GLASS_MARGIN } from '../constants';
 
 interface IComposerSurfaceProps {
 	children: ReactNode;
@@ -14,18 +14,14 @@ interface IComposerSurfaceProps {
 }
 
 export const ComposerSurface = ({ children, contentStyle, highlightColor, testID }: IComposerSurfaceProps) => {
-	const { colors, theme } = useTheme();
+	const { colors } = useTheme();
 
 	if (hasLiquidGlass) {
 		return (
 			<View testID={testID} style={styles.floating}>
-				<GlassView
-					glassEffectStyle='regular'
-					colorScheme={theme === 'light' ? 'light' : 'dark'}
-					tintColor={highlightColor}
-					style={[styles.glass, contentStyle]}>
+				<GlassSurface shape='card' tintColor={highlightColor} style={contentStyle}>
 					{children}
-				</GlassView>
+				</GlassSurface>
 			</View>
 		);
 	}
@@ -47,9 +43,6 @@ const styles = StyleSheet.create({
 	floating: {
 		paddingHorizontal: GLASS_MARGIN,
 		paddingVertical: GLASS_MARGIN
-	},
-	glass: {
-		borderRadius: GLASS_CORNER_RADIUS
 	},
 	bar: {
 		borderTopWidth: 1
