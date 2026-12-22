@@ -135,6 +135,8 @@ const attachment = {
 	path: 'file:///tmp/photo.jpg',
 	canUpload: true
 } as IShareAttachment;
+const secondCaption = 'another caption';
+const secondAttachment = { ...attachment, filename: 'second.jpg', path: 'file:///tmp/second.jpg' } as IShareAttachment;
 const uploadPath = getUploadPath(attachment.path, rid);
 
 const settle = async () => {
@@ -179,15 +181,20 @@ const storedUpload = async (database: Database) => {
 	return upload;
 };
 
-const AttachOnce = ({ files }: { files: IShareAttachment[] }) => {
+type SendState = 'idle' | 'pending' | 'returned';
+type AddAttachments = (files: IShareAttachment[]) => void;
+
+const AttachmentsApi = ({ apiRef }: { apiRef: { current: AddAttachments } }) => {
 	const { addAttachments } = useMessageComposerApi();
-	useEffect(() => addAttachments(files.splice(0)), [addAttachments, files]);
+	useEffect(() => {
+		apiRef.current = addAttachments;
+	}, [addAttachments, apiRef]);
 	return null;
 };
 
 const renderRoom = async ({ hasQuote }: { hasQuote: boolean }) => {
 	const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
-	const files = [attachment];
+	const addAttachmentsRef: { current: AddAttachments } = { current: () => {} };
 	const editRequest = jest.fn(async (_edit: object) => messageActionStore.getState().actions.clear());
 	const messageActionStore = createMessageActionStore(hasQuote ? { kind: 'quote', messageIds: [quotedMessageId] } : undefined);
 	render(
@@ -204,7 +211,7 @@ const renderRoom = async ({ hasQuote }: { hasQuote: boolean }) => {
 					<MessageComposerContainer ref={composerRef}>
 						<>
 							<ComposerAttachments />
-							<AttachOnce files={files} />
+							<AttachmentsApi apiRef={addAttachmentsRef} />
 						</>
 					</MessageComposerContainer>
 				</ComposerProvider>
@@ -212,9 +219,13 @@ const renderRoom = async ({ hasQuote }: { hasQuote: boolean }) => {
 		</Provider>
 	);
 	await settle();
-	fireEvent.changeText(screen.getByTestId('message-composer-input'), caption);
-	await settle();
-	return { composerRef, messageActionStore, editRequest };
+	const compose = async (file: IShareAttachment, text: string) => {
+		act(() => addAttachmentsRef.current([file]));
+		fireEvent.changeText(screen.getByTestId('message-composer-input'), text);
+		await settle();
+	};
+	await compose(attachment, caption);
+	return { composerRef, messageActionStore, editRequest, compose };
 };
 
 const composerHasFile = () => screen.queryByTestId('message-composer-attachment-0') !== null;
@@ -393,9 +404,15 @@ const createUnsavedSend = async (database: Database) => {
 			subscription._raw.id = rid;
 		})
 	);
-	database.get('uploads').create = async () => {
+	const uploads = database.get<TUploadModel>('uploads');
+	const saveUpload = uploads.create.bind(uploads);
+	let canSaveUploads = false;
+	uploads.create = async build => {
 		await mockGates.pass('create');
-		throw new Error('database write failed');
+		if (!canSaveUploads) {
+			throw new Error('database write failed');
+		}
+		return saveUpload(build);
 	};
 	const subscriptions = database.get<TSubscriptionModel>('subscriptions');
 	const findSubscription = subscriptions.find.bind(subscriptions);
@@ -404,12 +421,15 @@ const createUnsavedSend = async (database: Database) => {
 		return findSubscription(id);
 	};
 	mockGates.held.add('create');
-	const { composerRef, messageActionStore, editRequest } = await renderRoom({ hasQuote: true });
-	let send: 'idle' | 'pending' | 'returned' = 'idle';
+	const { composerRef, messageActionStore, editRequest, compose } = await renderRoom({ hasQuote: true });
+	let send: SendState = 'idle';
+	let secondSend: SendState = 'idle';
 	const observations: object[] = [];
 
 	const isRecording = () => screen.queryByTestId('message-composer-delete-audio') !== null;
-	const captionInInput = () => !isRecording() && composerRef.current?.getText() === caption;
+	const inInput = (text: string) => !isRecording() && composerRef.current?.getText().includes(text) === true;
+	const captionInInput = () => inInput(caption);
+	const captions = () => [captionInInput() && 'first', inInput(secondCaption) && 'second'].filter(Boolean);
 	const quotes = () => {
 		const { action } = messageActionStore.getState();
 		const messageIds = action?.kind === 'quote' ? action.messageIds : [];
@@ -421,12 +441,18 @@ const createUnsavedSend = async (database: Database) => {
 			state: {
 				hasQuote: true,
 				send,
+				secondSend,
 				recording: isRecording(),
 				action: messageActionStore.getState().action?.kind ?? 'none',
 				quotes: quotes(),
-				captionInInput: captionInInput()
+				captions: captions()
 			}
 		});
+	const failNextUploadSave = async () => {
+		expect(mockGates.waiting.create).toHaveLength(1);
+		mockGates.waiting.create.splice(0).forEach(resume => resume());
+		await settle();
+	};
 	const press = async (testID: string) => {
 		fireEvent.press(screen.getByTestId(testID));
 		await settle();
@@ -447,11 +473,29 @@ const createUnsavedSend = async (database: Database) => {
 			observe('TapSend');
 		},
 		fileReturns: async () => {
-			expect(mockGates.waiting.create).toHaveLength(1);
-			mockGates.waiting.create.splice(0).forEach(resume => resume());
-			await settle();
+			await failNextUploadSave();
 			send = 'returned';
 			observe('FileReturns');
+		},
+		tapSendAgain: async (text: string) => {
+			await compose(secondAttachment, text);
+			await press('message-composer-send');
+			secondSend = 'pending';
+			observe('TapSendAgain');
+		},
+		secondFileReturns: async () => {
+			await failNextUploadSave();
+			secondSend = 'returned';
+			observe('SecondFileReturns');
+		},
+		sendEverythingInComposer: async () => {
+			canSaveUploads = true;
+			mockGates.held.clear();
+			for (let taps = 0; taps < 2 && composerHasFile(); taps += 1) {
+				await press('message-composer-send');
+				mockUploads.splice(0).forEach(({ accept }) => accept());
+				await settle();
+			}
 		},
 		quoteAnother: async () => {
 			messageActionStore.getState().actions.requestQuote(otherQuotedMessageId);
@@ -662,6 +706,15 @@ describe('recorded runs', () => {
 		await run.draftLoads();
 		saveTrace('returned-before-the-draft-loads', run.observations);
 	});
+
+	it('two-files-returned', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.tapSendAgain(secondCaption);
+		await run.fileReturns();
+		await run.secondFileReturns();
+		saveTrace('two-files-returned', run.observations);
+	});
 });
 
 describe('replays', () => {
@@ -785,6 +838,30 @@ describe('replays', () => {
 		await run.endRecording();
 		await run.cancelEdit();
 		expect(run.composerContents()).toEqual({ file: true, caption: true, quote: true });
+	});
+
+	it('ReturnedCaptionsKeepEachOther: two files that were not saved come back, and sending what is in the composer sends both captions', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.tapSendAgain(secondCaption);
+		await run.fileReturns();
+		await run.secondFileReturns();
+		await run.sendEverythingInComposer();
+		expect({
+			files: mockPostedMessages.length,
+			firstCaption: posted(caption),
+			secondCaption: posted(secondCaption)
+		}).toEqual({ files: 2, firstCaption: true, secondCaption: true });
+	});
+
+	it('ReturnedCaptionsKeepEachOther without a second caption: two files that were not saved come back, and sending what is in the composer sends the caption of the first', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.tapSendAgain('');
+		await run.fileReturns();
+		await run.secondFileReturns();
+		await run.sendEverythingInComposer();
+		expect({ files: mockPostedMessages.length, firstCaption: posted(caption) }).toEqual({ files: 2, firstCaption: true });
 	});
 
 	it('TypedTextNeverLost in ShareView: a failed upload keeps the quote for Try again, or gives it back to the Room', async () => {

@@ -30,7 +30,7 @@ The promise: a file you send, and the text and quote you typed with it, end in e
 
 One script runs three checks:
 
-- **Model.** `model/ComposerUploadLifecycle.tla` is a TLA+ model of one file and up to three sends of it: `tap1`, `tap2` and `retry` (Try again). everystate checks each rule in every order of steps. `model/ReturnedFileText.tla` is a second, smaller model: one file whose upload is never saved, and what the user does in the composer before it comes back.
+- **Model.** `model/ComposerUploadLifecycle.tla` is a TLA+ model of one file and up to three sends of it: `tap1`, `tap2` and `retry` (Try again). everystate checks each rule in every order of steps. `model/ReturnedFileText.tla` is a second model: a file whose upload is never saved, a second file sent the same way, and what the user does in the composer before they come back.
 - **Recorded runs.** `harness/composerUploadLifecycle.verify.tsx` renders the real `MessageComposer` and `UploadProgress` over a real WatermelonDB (the LokiJS adapter) and drives each run step by step. `everystate conform` checks that each run is a behavior of its model (`TRACES` and `RETURN_TRACES` in `check.sh`).
 - **Replays.** The same harness replays each bug path on the real code and asserts only what the user sees or the server receives. A replay does not care how a fix works.
 
@@ -44,14 +44,15 @@ One script runs three checks:
 
 `ReturnedFileText.tla` has its own rules. They look only at the moment after the file came back and the user's other activity ended:
 
-| Rule                                 | Plain sentence                                                                                                                                  | Harm when broken                                                                                                              |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `RecordingKeepsCaptionAndQuote`      | A file that was never saved comes back while you record audio, and its caption and quote are in the composer once the recording ends.           | The photo comes back alone. The caption and the quote are gone.                                                               |
-| `EditKeepsCaptionAndQuote`           | A file that was never saved comes back while you edit a message, and its caption and quote are in the composer once you cancel the edit.        | The photo comes back alone. The caption and the quote are gone.                                                               |
-| `ReactionPickerKeepsCaptionAndQuote` | A file that was never saved comes back while the reaction picker is open, and its caption and quote are in the composer once the picker closes. | The photo comes back without its quote, so it is sent as a plain message.                                                     |
-| `DraftLoadKeepsCaptionAndQuote`      | A file that was never saved comes back, and its caption and quote are still in the composer once the Draft Message has loaded.                  | You quote another message, record audio and delete the recording. The photo is there, but its caption and its quote are gone. |
+| Rule                                 | Plain sentence                                                                                                                                  | Harm when broken                                                                                                                 |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `RecordingKeepsCaptionAndQuote`      | A file that was never saved comes back while you record audio, and its caption and quote are in the composer once the recording ends.           | The photo comes back alone. The caption and the quote are gone.                                                                  |
+| `EditKeepsCaptionAndQuote`           | A file that was never saved comes back while you edit a message, and its caption and quote are in the composer once you cancel the edit.        | The photo comes back alone. The caption and the quote are gone.                                                                  |
+| `ReactionPickerKeepsCaptionAndQuote` | A file that was never saved comes back while the reaction picker is open, and its caption and quote are in the composer once the picker closes. | The photo comes back without its quote, so it is sent as a plain message.                                                        |
+| `DraftLoadKeepsCaptionAndQuote`      | A file that was never saved comes back, and its caption and quote are still in the composer once the Draft Message has loaded.                  | You quote another message, record audio and delete the recording. The photo is there, but its caption and its quote are gone.    |
+| `ReturnedCaptionsKeepEachOther`      | Two files that were never saved come back, and the captions of both are in the composer.                                                        | You send two photos, one after the other. Both come back with only the second caption, and the first photo is then sent with it. |
 
-The first three look at runs where no Draft Message was put into the composer. `DraftLoadKeepsCaptionAndQuote` looks at the runs where one was, so together they cover every run.
+The first three look at runs where no Draft Message was put into the composer. `DraftLoadKeepsCaptionAndQuote` looks at the runs where one was, so together they cover every run. These four look at the caption of the file that came back last; `ReturnedCaptionsKeepEachOther` looks at both captions.
 
 The checker also checks for deadlock.
 
@@ -75,7 +76,7 @@ From the repo root:
 .claude/skills/verify-composer-upload-lifecycle/check.sh
 ```
 
-It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 218 distinct states and `ReturnedFileText` has 467. The run takes about 6 seconds, and up to 52 with a cold cache.
+It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 218 distinct states and `ReturnedFileText` has 2344. The run takes about 6 seconds, and up to 52 with a cold cache.
 
 ## Open findings
 
@@ -84,6 +85,12 @@ It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest
 `DraftLoadKeepsCaptionAndQuote` breaks in the model and in two replays. `ComposerInput` loads the draft each time it mounts, and `useReturnUnsavedAttachments` puts the caption and quote back before that load ends. The draft then replaces both. Path: 1. you send a file with a caption and a quote; 2. you quote another message; 3. you start recording audio, which saves a draft with only the other quote; 4. saving the upload fails; 5. you delete the recording, and the caption and quote come back; 6. the draft loads. An edit that is open when the recording ends delays the load until the edit ends, with the same result.
 
 `metadata.check` fails while this is open. When it is fixed, set `ReturnWaitsForDraft` to TRUE in `ReturnedFileText.tla`, or change `DraftLoads` when the fix is another one.
+
+### The second returned file replaces the caption of the first
+
+`ReturnedCaptionsKeepEachOther` breaks in the model and in two replays. `useReturnUnsavedAttachments` calls `setInput` for each returned file, and `setInput` replaces the text. Path: 1. you send a file with a caption; 2. you send a second file with another caption; 3. saving the first upload fails and the file comes back with its caption; 4. saving the second fails, and its caption replaces the first. The next Send posts the first file with the second caption. A second file without a caption clears the first caption the same way.
+
+`metadata.check` fails while this is open. When it is fixed, set `ReturnKeepsOtherCaptions` to TRUE in `ReturnedFileText.tla`, or change `PutBack` when the fix is another one. The draft finding can also break this rule, so it holds in the model only when both are fixed.
 
 ### A failed upload loses its caption and quote
 
@@ -110,11 +117,12 @@ Mutants, each on the fixed model:
 - `unsaved-file-dropped` (`FileNeverLost`): a file whose upload was not saved is not given back.
 - `failed-upload-not-kept` (`FileNeverLost`): a failed upload leaves no record.
 
-Mutants on the `ReturnedFileText` model, one per thing the file must wait for:
+Mutants on the `ReturnedFileText` model, one per thing the file must wait for, and one for a second returned file:
 
 - `return-during-recording` (`RecordingKeepsCaptionAndQuote`): the text goes to the input's ref, which is null while recording, so it throws before the quote returns.
 - `return-during-message-edit` (`EditKeepsCaptionAndQuote`): `requestQuote` ignores the quote, and the end of the edit clears the caption.
 - `return-before-draft-loads` (`DraftLoadKeepsCaptionAndQuote`): the text returns while the draft is still loading, as in the open finding.
+- `second-return-replaces-caption` (`ReturnedCaptionsKeepEachOther`): the caption of the second returned file replaces the first, as in the open finding.
 - `return-during-reaction` (`ReactionPickerKeepsCaptionAndQuote`): `requestQuote` ignores the quote.
 
 ## Updating the model for a fix
@@ -127,7 +135,7 @@ Five operators at the top of the model describe the code. Change the one that th
 - `ReturnWaitsForEdit`: TRUE while `useReturnUnsavedAttachments` holds a returned file until the edit ends.
 - `SecondCreateReturnsFile`: FALSE when a create that fails because the record exists no longer throws `UploadNotSavedError`.
 
-At the top of `ReturnedFileText.tla`, `ReturnWaitsForRecording`, `ReturnWaitsForEdit` and `ReturnWaitsForReaction` mirror `isComposerBusy` in `useReturnUnsavedAttachments`. `ReturnWaitsForDraft` is TRUE when a returned file also waits for the draft load. The file, its caption and its quote are held together.
+At the top of `ReturnedFileText.tla`, `ReturnWaitsForRecording`, `ReturnWaitsForEdit` and `ReturnWaitsForReaction` mirror `isComposerBusy` in `useReturnUnsavedAttachments`. `ReturnWaitsForDraft` is TRUE when a returned file also waits for the draft load. The file, its caption and its quote are held together, in the order the files came back.
 
 ## Is it a bug or a modeling error?
 
@@ -140,7 +148,7 @@ Read every model result with `/statechart`, on a copy of `model/` in `.scratch/`
 - An edit starts only while a send runs and the composer has no text of the user. The edit ends with a clear input.
 - A step of the model is one database write or one wait in the code. The server accepting the file and the record being destroyed are one step.
 - The harness replaces `Encryption.encryptFile`, `FileUpload`, `fetch`, `getPermalinkMessage` and the message lookup. LokiJS rejects a second record with the same id, as SQLite does (`"id" primary key` and a plain `insert`), and WatermelonDB adds a record to its cache only after the adapter accepts the batch.
-- `ReturnedFileText.tla` has one Send, and its upload is never saved. The user types nothing else, may quote one other message before the file returns, and removes no quote. The recording ends with a delete, and the edit with Cancel. Saving the edit ends it the same way as Cancel, and a replay checks that the saved edit does not take the returned file. Sending the recording is not modeled.
+- `ReturnedFileText.tla` has one Send of a file with a caption and maybe a quote, and one more Send of a second file with only a caption. Neither upload is saved. The second Send happens before the first file returns. The model gives the second file a caption; a replay covers one without. The user types nothing else, may quote one other message before the file returns, and removes no quote. The recording ends with a delete, and the edit with Cancel. Saving the edit ends it the same way as Cancel, and a replay checks that the saved edit does not take the returned file. Sending the recording is not modeled.
 - The draft model relies on WatermelonDB: the Subscription is in `RecordCache`, so the draft loads before the next tap, and `Database.batch` keeps a failed write on the cached record, so a load never sees an older draft than the last one saved. The replay reads the real database; the recorded run holds the load back to observe the step before it.
 - Not covered: leaving the Room while a send runs, a newer draft or the text of an active edit overwritten when a file comes back, files with `canUpload: false`, batches of several files, `sendFileMessage` for servers below 6.10, the share extension, encryption, and an app restart during an upload.
 
@@ -157,11 +165,12 @@ Sync commit: `b47fa326bfa1bab64a6bd47d38ffb5b000e196b2`. Move it forward only af
 | `CancelUpload`, `TapTryAgain`                        | `cancelUpload`; `deleteUpload`, `handleCancelUpload` and `tryAgain` in `app/views/RoomView/components/UploadProgress.tsx`                                                             |
 | `RecordKeepsText`                                    | `app/lib/database/model/Upload.ts` and the `uploads` table in `app/lib/database/schema/app.ts`                                                                                        |
 | `StartRecording`, `EndRecording`                     | `MicOrSendButton.tsx`, `MessageComposerContent.tsx` and `cancelRecording` in `RecordAudio.tsx`                                                                                        |
-| `FileReturns`                                        | `useReturnUnsavedAttachments`; `requestQuote` in `MessageActionStore.tsx`                                                                                                             |
+| `FileReturns`, `SecondFileReturns`, `PutBack`        | `useReturnUnsavedAttachments`; `requestQuote` in `MessageActionStore.tsx`                                                                                                             |
 | `CancelEdit`, `StartReacting`, `CloseReactionPicker` | the edit effect in `ComposerInput.tsx`; `onReactionInit` and `onEditCancel` in `app/views/RoomView/hooks/useMessageActions.tsx`; `onReactionClose` in `useReactionActions.ts`         |
 | `SavedDraft`, `SaveDraft`                            | `serializeDraft` and `saveDraft` in `app/containers/MessageComposer/hooks/useAutoSaveDraft.ts`                                                                                        |
 | `DraftLoads`                                         | `setDraftMessage` in `app/containers/MessageComposer/components/ComposerInput.tsx`; `loadDraftMessage`                                                                                |
 | `QuoteAnother`                                       | `requestQuote` in `MessageActionStore.tsx`                                                                                                                                            |
+| `TapSendAgain`                                       | `handleSendMessage` in `MessageComposer.tsx`, after a second file is attached                                                                                                         |
 | ShareView replay                                     | `send` and `returnComposerContents` in `app/views/ShareView/index.tsx`                                                                                                                |
 
 After a change that did not run this check, use `/maintain-formal-verification-skill`.
