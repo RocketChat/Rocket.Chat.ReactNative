@@ -18,7 +18,7 @@
 			"app/views/SelectedUsersView/**",
 			"app/views/CreateChannelView/**",
 			"app/views/RoomInfoView/**",
-			"app/sagas/createChannel.js"
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -26,10 +26,10 @@
 		"dependsOn": [
 			"app/views/RoomView/**",
 			"app/views/RoomsListView/**",
-			"app/sagas/deepLinking.js",
-			"app/sagas/room.js",
-			"app/sagas/login.js",
-			"app/sagas/rooms.js"
+			"app/sagas/deepLinking.ts",
+			"app/sagas/room.ts",
+			"app/sagas/login.tsx",
+			"app/sagas/rooms.ts"
 		]
 	},
 	{
@@ -43,8 +43,8 @@
 			"app/views/WorkspaceView/**",
 			"app/views/RegisterView/**",
 			"app/views/RoomsListView/**",
-			"app/sagas/login.js",
-			"app/sagas/rooms.js",
+			"app/sagas/login.tsx",
+			"app/sagas/rooms.ts",
 			"app/sagas/selectServer.ts",
 			"app/lib/services/connect.ts"
 		]
@@ -72,9 +72,9 @@
 			"app/views/ShareView/**",
 			"app/views/RoomsListView/**",
 			"app/views/ThreadMessagesView/**",
-			"app/sagas/login.js",
-			"app/sagas/rooms.js",
-			"app/sagas/inviteLinks.js"
+			"app/sagas/login.tsx",
+			"app/sagas/rooms.ts",
+			"app/sagas/inviteLinks.ts"
 		]
 	},
 	{
@@ -84,15 +84,15 @@
 			"app/views/WorkspaceView/**",
 			"app/views/RegisterView/**",
 			"app/views/RoomsListView/**",
-			"app/sagas/login.js",
-			"app/sagas/rooms.js",
+			"app/sagas/login.tsx",
+			"app/sagas/rooms.ts",
 			"app/sagas/selectServer.ts",
 			"app/lib/services/connect.ts"
 		]
 	},
 	{
 		"test": "e2e/tests/assorted/display-perf.e2e.ts",
-		"dependsOn": ["app/views/DisplayPrefsView.tsx", "app/views/RoomsListView/**", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/DisplayPrefsView.tsx", "app/views/RoomsListView/**", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/assorted/i18n.e2e.ts",
@@ -100,7 +100,7 @@
 	},
 	{
 		"test": "e2e/tests/assorted/in-app-notification.e2e.ts",
-		"dependsOn": ["app/views/RoomsListView/**", "app/containers/InAppNotification/**", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/RoomsListView/**", "app/containers/InAppNotification/**", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/assorted/join-from-directory.e2e.ts",
@@ -108,11 +108,11 @@
 	},
 	{
 		"test": "e2e/tests/assorted/join-protected-room.e2e.ts",
-		"dependsOn": ["app/views/RoomView/**", "app/sagas/room.js", "app/sagas/inviteLinks.js"]
+		"dependsOn": ["app/views/RoomView/**", "app/sagas/room.ts", "app/sagas/inviteLinks.ts"]
 	},
 	{
 		"test": "e2e/tests/assorted/join-public-room.e2e.ts",
-		"dependsOn": ["app/views/RoomActionsView/**", "app/views/RoomView/**", "app/sagas/room.js", "app/sagas/inviteLinks.js"]
+		"dependsOn": ["app/views/RoomActionsView/**", "app/views/RoomView/**", "app/sagas/room.ts", "app/sagas/inviteLinks.ts"]
 	},
 	{
 		"test": "e2e/tests/assorted/profile.e2e.ts",
@@ -131,9 +131,9 @@
 			"app/lib/biometricTrustStore/**",
 			"app/lib/native/NativeBiometricEnrollment.ts",
 			"app/definitions/IBiometricTrustStore.ts",
-			"app/sagas/init.js",
-			"app/sagas/deepLinking.js",
-			"app/sagas/login.js",
+			"app/sagas/init.ts",
+			"app/sagas/deepLinking.ts",
+			"app/sagas/login.tsx",
 			"android/app/src/main/java/chat/rocket/reactnative/biometric/**"
 		]
 	},
@@ -171,9 +171,9 @@
 			"app/views/NewMessageView/**",
 			"app/views/SelectedUsersView/**",
 			"app/views/E2EEToggleRoomView/**",
-			"app/sagas/room.js",
-			"app/sagas/encryption.js",
-			"app/sagas/createChannel.js"
+			"app/sagas/room.ts",
+			"app/sagas/encryption.ts",
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -182,23 +182,23 @@
 	},
 	{
 		"test": "e2e/tests/keyboardNavigation/keyboard-navigation-onboarding.e2e.ts",
-		"dependsOn": ["app/views/NewServerView/**", "app/views/LoginView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/NewServerView/**", "app/views/LoginView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/keyboardNavigation/keyboard-navigation-room.e2e.ts",
-		"dependsOn": ["app/views/RoomView/**", "app/sagas/room.js"]
+		"dependsOn": ["app/views/RoomView/**", "app/sagas/room.ts"]
 	},
 	{
 		"test": "e2e/tests/onboarding/change-password.e2e.ts",
-		"dependsOn": ["app/views/RoomsListView/**", "app/views/ChangePasswordView/**", "app/sagas/login.js", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/RoomsListView/**", "app/views/ChangePasswordView/**", "app/sagas/login.tsx", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/onboarding/forgot-password.e2e.ts",
-		"dependsOn": ["app/views/ForgotPasswordView.tsx", "app/views/LoginView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/ForgotPasswordView.tsx", "app/views/LoginView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/legal.e2e.ts",
-		"dependsOn": ["app/views/LegalView.tsx", "app/views/LoginView/**", "app/views/RegisterView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/LegalView.tsx", "app/views/LoginView/**", "app/views/RegisterView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/login/cas-login.e2e.ts",
@@ -206,19 +206,19 @@
 			"app/views/LoginView/**",
 			"app/views/AuthenticationWebView.tsx",
 			"app/containers/LoginServices/**",
-			"app/sagas/login.js",
-			"app/sagas/deepLinking.js",
+			"app/sagas/login.tsx",
+			"app/sagas/deepLinking.ts",
 			"app/lib/methods/helpers/parseSamlOrCasRedirect.ts",
 			"app/lib/methods/helpers/parseDeepLinking.ts"
 		]
 	},
 	{
 		"test": "e2e/tests/onboarding/login/invalid-credentials.e2e.ts",
-		"dependsOn": ["app/views/LoginView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/LoginView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/login/login.e2e.ts",
-		"dependsOn": ["app/views/LoginView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/LoginView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/login/saml-login.e2e.ts",
@@ -226,35 +226,35 @@
 			"app/views/LoginView/**",
 			"app/views/AuthenticationWebView.tsx",
 			"app/containers/LoginServices/**",
-			"app/sagas/login.js",
-			"app/sagas/deepLinking.js",
+			"app/sagas/login.tsx",
+			"app/sagas/deepLinking.ts",
 			"app/lib/methods/helpers/parseSamlOrCasRedirect.ts",
 			"app/lib/methods/helpers/parseDeepLinking.ts"
 		]
 	},
 	{
 		"test": "e2e/tests/onboarding/register/create-account.e2e.ts",
-		"dependsOn": ["app/views/RegisterView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/RegisterView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/register/email-used.e2e.ts",
-		"dependsOn": ["app/views/RegisterView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/RegisterView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/register/username-used.e2e.ts",
-		"dependsOn": ["app/views/RegisterView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/RegisterView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/roomslist.e2e.ts",
-		"dependsOn": ["app/views/RoomsListView/**", "app/sagas/login.js", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/RoomsListView/**", "app/sagas/login.tsx", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/onboarding/server-history.e2e.ts",
-		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/servers-history-small-screen.e2e.ts",
-		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/workspace/client-certificate.e2e.ts",
@@ -263,25 +263,25 @@
 			"app/lib/methods/helpers/sslPinning.ts",
 			"app/lib/native/NativeSSLPinningAndroid.ts",
 			"app/sagas/selectServer.ts",
-			"app/sagas/init.js",
-			"app/sagas/login.js"
+			"app/sagas/init.ts",
+			"app/sagas/login.tsx"
 		]
 	},
 	{
 		"test": "e2e/tests/onboarding/workspace/invalid-workspace.e2e.ts",
-		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/onboarding/workspace/valid-workspace.e2e.ts",
-		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.js"]
+		"dependsOn": ["app/views/NewServerView/**", "app/sagas/login.tsx"]
 	},
 	{
 		"test": "e2e/tests/room/create-dm-group.e2e.ts",
 		"dependsOn": [
 			"app/views/NewMessageView/**",
 			"app/views/SelectedUsersView/**",
-			"app/sagas/messages.js",
-			"app/sagas/createChannel.js"
+			"app/sagas/messages.ts",
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -290,8 +290,8 @@
 			"app/views/NewMessageView/**",
 			"app/views/SelectedUsersView/**",
 			"app/views/CreateChannelView/**",
-			"app/sagas/messages.js",
-			"app/sagas/createChannel.js"
+			"app/sagas/messages.ts",
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -303,8 +303,8 @@
 			"app/views/RoomActionsView/**",
 			"app/views/RoomInfoView/**",
 			"app/views/DiscussionsView/**",
-			"app/sagas/room.js",
-			"app/sagas/createDiscussion.js"
+			"app/sagas/room.ts",
+			"app/sagas/createDiscussion.ts"
 		]
 	},
 	{
@@ -314,12 +314,12 @@
 			"app/containers/MessageComposer/**",
 			"app/containers/MessageActions/**",
 			"app/lib/database/services/Message.ts",
-			"app/sagas/room.js"
+			"app/sagas/room.ts"
 		]
 	},
 	{
 		"test": "e2e/tests/room/ignoreuser.e2e.ts",
-		"dependsOn": ["app/views/RoomInfoView/**", "app/views/ReportUserView/**", "app/views/RoomActionsView/**", "app/sagas/room.js"]
+		"dependsOn": ["app/views/RoomInfoView/**", "app/views/ReportUserView/**", "app/views/RoomActionsView/**", "app/sagas/room.ts"]
 	},
 	{
 		"test": "e2e/tests/room/jump-to-message.e2e.ts",
@@ -327,12 +327,12 @@
 			"app/views/RoomView/**",
 			"app/views/SearchMessagesView/**",
 			"app/views/ThreadMessagesView/**",
-			"app/sagas/room.js"
+			"app/sagas/room.ts"
 		]
 	},
 	{
 		"test": "e2e/tests/room/mark-as-unread.e2e.ts",
-		"dependsOn": ["app/views/RoomsListView/**", "app/containers/MessageActions/**", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/RoomsListView/**", "app/containers/MessageActions/**", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/room/messages-received-while-offline.e2e.ts",
@@ -342,7 +342,7 @@
 			"app/lib/methods/loadMissedMessages.ts",
 			"app/lib/methods/subscriptions/room.ts",
 			"app/lib/methods/subscribeRooms.ts",
-			"app/sagas/rooms.js",
+			"app/sagas/rooms.ts",
 			"app/views/RoomView/**"
 		]
 	},
@@ -352,12 +352,12 @@
 			"app/views/RoomView/**",
 			"app/containers/message/components/RightIcons/MessageError.tsx",
 			"app/lib/methods/sendMessage.ts",
-			"app/sagas/messages.js"
+			"app/sagas/messages.ts"
 		]
 	},
 	{
 		"test": "e2e/tests/room/message-markdown-click.e2e.ts",
-		"dependsOn": ["app/views/RoomView/**", "app/containers/markdown/**", "app/sagas/room.js"]
+		"dependsOn": ["app/views/RoomView/**", "app/containers/markdown/**", "app/sagas/room.ts"]
 	},
 	{
 		"test": "e2e/tests/room/reaction-list-scroll-to-last-user.e2e.ts",
@@ -369,7 +369,7 @@
 			"app/views/RoomView/**",
 			"app/containers/MessageComposer/**",
 			"app/containers/MessageActions/**",
-			"app/sagas/room.js"
+			"app/sagas/room.ts"
 		]
 	},
 	{
@@ -398,7 +398,7 @@
 			"app/views/MessagesView/**",
 			"app/views/NotificationPreferencesView/**",
 			"app/views/SelectedUsersView/**",
-			"app/sagas/room.js"
+			"app/sagas/room.ts"
 		]
 	},
 	{
@@ -407,11 +407,11 @@
 	},
 	{
 		"test": "e2e/tests/room/room-last-message-thread-50-plus.e2e.ts",
-		"dependsOn": ["app/views/RoomView/**", "app/sagas/room.js"]
+		"dependsOn": ["app/views/RoomView/**", "app/sagas/room.ts"]
 	},
 	{
 		"test": "e2e/tests/room/room.e2e.ts",
-		"dependsOn": ["app/views/RoomView/**", "app/views/RoomInfoView/**", "app/sagas/room.js", "app/sagas/messages.js"]
+		"dependsOn": ["app/views/RoomView/**", "app/views/RoomInfoView/**", "app/sagas/room.ts", "app/sagas/messages.ts"]
 	},
 	{
 		"test": "e2e/tests/room/search-member.e2e.ts",
@@ -419,11 +419,11 @@
 	},
 	{
 		"test": "e2e/tests/room/search.e2e.ts",
-		"dependsOn": ["app/views/RoomsListView/**", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/RoomsListView/**", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/room/servers-list-small-screen.e2e.ts",
-		"dependsOn": ["app/views/NewServerView/**", "app/views/RoomsListView/**", "app/sagas/login.js", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/NewServerView/**", "app/views/RoomsListView/**", "app/sagas/login.tsx", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/room/share-message.e2e.ts",
@@ -431,11 +431,11 @@
 	},
 	{
 		"test": "e2e/tests/room/threads.e2e.ts",
-		"dependsOn": ["app/views/RoomView/**", "app/views/ThreadMessagesView/**", "app/sagas/room.js"]
+		"dependsOn": ["app/views/RoomView/**", "app/views/ThreadMessagesView/**", "app/sagas/room.ts"]
 	},
 	{
 		"test": "e2e/tests/room/unread-badge.e2e.ts",
-		"dependsOn": ["app/views/RoomsListView/**", "app/sagas/rooms.js"]
+		"dependsOn": ["app/views/RoomsListView/**", "app/sagas/rooms.ts"]
 	},
 	{
 		"test": "e2e/tests/share-extension/share-extension-deeplink.e2e.ts",
@@ -445,7 +445,7 @@
 			"app/views/SelectServerView.tsx",
 			"app/views/NewServerView/**",
 			"app/views/RoomsListView/**",
-			"app/sagas/deepLinking.js",
+			"app/sagas/deepLinking.ts",
 			"android/app/src/main/java/chat/rocket/reactnative/share/**",
 			"ios/ShareRocketChatRN/**"
 		]
@@ -458,8 +458,8 @@
 			"app/views/CreateChannelView/**",
 			"app/views/NewMessageView/**",
 			"app/views/SelectedUsersView/**",
-			"app/sagas/room.js",
-			"app/sagas/createChannel.js"
+			"app/sagas/room.ts",
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -471,8 +471,8 @@
 			"app/views/RoomInfoView/**",
 			"app/views/RoomInfoEditView/**",
 			"app/views/RoomActionsView/**",
-			"app/sagas/room.js",
-			"app/sagas/createChannel.js"
+			"app/sagas/room.ts",
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -486,8 +486,8 @@
 			"app/views/SelectedUsersView/**",
 			"app/views/SelectListView/**",
 			"app/views/CreateChannelView/**",
-			"app/sagas/room.js",
-			"app/sagas/createChannel.js"
+			"app/sagas/room.ts",
+			"app/sagas/createChannel.ts"
 		]
 	},
 	{
@@ -510,7 +510,7 @@
 			"app/views/RoomView/services/blockAction.ts",
 			"app/lib/services/appsApiFetch.ts",
 			"app/lib/services/connect.ts",
-			"app/sagas/login.js",
+			"app/sagas/login.tsx",
 			"app/lib/methods/subscriptions/rooms.ts"
 		]
 	}

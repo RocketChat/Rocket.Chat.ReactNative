@@ -8,6 +8,8 @@ import mergeSubscriptionsRooms from '~/lib/methods/helpers/mergeSubscriptionsRoo
 import { type ISubscription } from '~/definitions/ISubscription';
 import rooms from '../rooms';
 
+type RoomSync = Awaited<ReturnType<typeof getRooms>>;
+
 const mockBatch = jest.fn();
 const mockRecords = new Map<string, ReturnType<typeof makeCollection>>();
 
@@ -49,9 +51,13 @@ it('refreshes Subscriptions and last Messages using the first update and skips t
 	] as ISubscription[];
 	jest.mocked(mergeSubscriptionsRooms).mockResolvedValue(incomingSubscriptions);
 	jest.mocked(getRooms).mockResolvedValue([
-		{ update: [], remove: [{ _id: 'sub-deleted', roles: [], _updatedAt: '2026-12-15T01:00:00.000Z' }], success: true },
+		{
+			update: [],
+			remove: [{ _id: 'sub-deleted', _updatedAt: '2026-12-15T01:00:00.000Z' } as RoomSync[0]['remove'][number]],
+			success: true
+		},
 		{ update: [], remove: [], success: true }
-	] as Awaited<ReturnType<typeof getRooms>>);
+	] as RoomSync);
 
 	const storedSubscription = {
 		_id: 'sub-existing',

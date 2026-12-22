@@ -3,16 +3,12 @@ import { type Action } from 'redux';
 import { type IUser } from '../definitions/IUser';
 import * as types from './actionsTypes';
 
-interface ICredentials {
-	resume: string;
-	user: string;
-	password: string;
-}
+type TLoginCredentials = { resume: string; user?: never; password?: never } | { resume?: never; user: string; password: string };
 
 interface ILoginRequest extends Action {
-	credentials: any;
+	credentials: TLoginCredentials;
 	logoutOnError?: boolean;
-	registerCustomFields?: any;
+	registerCustomFields?: Record<string, string>;
 }
 
 interface ILoginSuccess extends Action {
@@ -20,7 +16,7 @@ interface ILoginSuccess extends Action {
 }
 
 interface ILoginFailure extends Action {
-	err: Partial<IUser>;
+	err: Record<string, unknown>;
 }
 
 interface ILogout extends Action {
@@ -54,9 +50,9 @@ export type TActionsLogin = ILoginRequest &
 	ISetLocalAuthenticated;
 
 export function loginRequest(
-	credentials: Partial<ICredentials>,
+	credentials: TLoginCredentials,
 	logoutOnError?: boolean,
-	registerCustomFields?: any
+	registerCustomFields?: Record<string, string>
 ): ILoginRequest {
 	return {
 		type: types.LOGIN.REQUEST,
@@ -73,7 +69,7 @@ export function loginSuccess(user: Partial<IUser>): ILoginSuccess {
 	};
 }
 
-export function loginFailure(err: Record<string, any>): ILoginFailure {
+export function loginFailure(err: Record<string, unknown>): ILoginFailure {
 	return {
 		type: types.LOGIN.FAILURE,
 		err

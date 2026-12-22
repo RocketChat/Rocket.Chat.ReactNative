@@ -89,7 +89,7 @@ for (const p of staleGlobals) {
 // anchored in a dependsOn glob (domain) or listed in runAllWhenChanged (global).
 const coveredByGlob = new Set(fg.sync(allDependsOn, { cwd: ROOT }));
 const runAllSet = new Set(runAll);
-const decoupledFiles = fg.sync(['app/sagas/*.{js,ts}', 'app/stacks/*.tsx', 'app/stacks/*/index.tsx'], {
+const decoupledFiles = fg.sync(['app/sagas/*.{js,ts,tsx}', 'app/stacks/*.tsx', 'app/stacks/*/index.tsx'], {
 	cwd: ROOT,
 	ignore: ['**/__tests__/**']
 });
