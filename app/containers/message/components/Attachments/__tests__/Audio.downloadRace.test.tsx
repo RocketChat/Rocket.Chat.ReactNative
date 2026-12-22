@@ -62,7 +62,7 @@ it('keeps the workspace url when a retry fails after an earlier download finishe
 	await waitFor(() => expect(last().downloadState).toBe('loading'));
 	act(() => last().onPlayButtonPress());
 	expect(last().downloadState).toBe('to-download');
-	act(() => last().onPlayButtonPress());
+	await act(async () => last().onPlayButtonPress());
 	expect(last().downloadState).toBe('loading');
 	await act(async () => d1.resolve('file:///local/a.m4a'));
 	await act(async () => d2.reject());

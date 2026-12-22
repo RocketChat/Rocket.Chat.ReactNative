@@ -81,12 +81,74 @@ interface IResolvedMention {
 	url?: string;
 }
 
-const resolveUserMention = (mention: string, context: ISerializeContext): IResolvedMention => {
+interface IMentionLookupContext extends ISerializeContext {
+	findUserMention?: (name: string) => IUserMention | undefined;
+	findChannelMention?: (name: string) => IUserChannel | undefined;
+}
+
+const findUserMention = (mentions: IUserMention[] | undefined, name: string) =>
+	mentions?.find(candidate => candidate && (candidate.username === name || candidate.name === name));
+
+const findChannelMention = (channels: IUserChannel[] | undefined, name: string) =>
+	channels?.find(candidate => candidate.name === name);
+
+const MIN_MENTION_METADATA_FOR_INDEX = 64;
+const LOOKUPS_BEFORE_MENTION_INDEX = 8;
+
+const createMentionLookup = <TMention extends { name?: string }>(
+	mentions: TMention[],
+	findMention: (mentions: TMention[], name: string) => TMention | undefined,
+	getUsername?: (mention: TMention) => string | undefined
+) => {
+	let lookups = 0;
+	let nextIndex = 0;
+	let index: Map<string, TMention> | undefined;
+
+	return (name: string) => {
+		if (lookups < LOOKUPS_BEFORE_MENTION_INDEX) {
+			lookups += 1;
+			return findMention(mentions, name);
+		}
+
+		index ??= new Map();
+		while (!index.has(name) && nextIndex < mentions.length) {
+			const candidate = mentions[nextIndex];
+			nextIndex += 1;
+			if (!candidate) {
+				continue;
+			}
+			const username = getUsername?.(candidate);
+			if (username !== undefined && !index.has(username)) {
+				index.set(username, candidate);
+			}
+			if (candidate.name !== undefined && !index.has(candidate.name)) {
+				index.set(candidate.name, candidate);
+			}
+		}
+		return index.get(name);
+	};
+};
+
+const withMentionLookups = (context: ISerializeContext): IMentionLookupContext => {
+	const { mentions, channels } = context;
+	const manyUsers = mentions && mentions.length >= MIN_MENTION_METADATA_FOR_INDEX;
+	const manyChannels = channels && channels.length >= MIN_MENTION_METADATA_FOR_INDEX;
+	if (!manyUsers && !manyChannels) {
+		return context;
+	}
+	return {
+		...context,
+		findUserMention: manyUsers ? createMentionLookup(mentions, findUserMention, candidate => candidate.username) : undefined,
+		findChannelMention: manyChannels ? createMentionLookup(channels, findChannelMention) : undefined
+	};
+};
+
+const resolveUserMention = (mention: string, context: IMentionLookupContext): IResolvedMention => {
 	const prefix = context.mentionsWithAtSymbol ? '@' : '';
 	if (mention === 'all' || mention === 'here') {
 		return { text: prefix + mention, url: buildUserLink(mention) };
 	}
-	const found = context.mentions?.find(candidate => candidate && (candidate.username === mention || candidate.name === mention));
+	const found = context.findUserMention ? context.findUserMention(mention) : findUserMention(context.mentions, mention);
 	if (!found) {
 		return { text: `@${mention}` };
 	}
@@ -95,8 +157,10 @@ const resolveUserMention = (mention: string, context: ISerializeContext): IResol
 	return { text: prefix + (label ?? mention), url: buildUserLink(found._id, kind) };
 };
 
-const resolveChannelMention = (hashtag: string, context: ISerializeContext): IResolvedMention => {
-	const channel = context.channels?.find(candidate => candidate.name === hashtag);
+const resolveChannelMention = (hashtag: string, context: IMentionLookupContext): IResolvedMention => {
+	const channel = context.findChannelMention
+		? context.findChannelMention(hashtag)
+		: findChannelMention(context.channels, hashtag);
 	if (!channel?._id) {
 		return { text: `#${hashtag}` };
 	}
@@ -295,7 +359,7 @@ const firstCharsAfter = (parts: string[]): (string | undefined)[] => {
 	return nextChars;
 };
 
-const serializeInline = (inlines: Inlines[], context: ISerializeContext, scope = TOP_LEVEL_SCOPE): string => {
+const serializeInline = (inlines: Inlines[], context: IMentionLookupContext, scope = TOP_LEVEL_SCOPE): string => {
 	const nodes = withoutDroppedLinks(inlines);
 	const parts = nodes.map(node => serializeInlineNode(node, context, scope));
 	const nextChars = firstCharsAfter(parts);
@@ -310,7 +374,7 @@ const serializeMentionInScope = (mention: IResolvedMention, scope: IInlineScope)
 	return mention.url && !scope.insideBold ? `**${text}**` : text;
 };
 
-const serializeInlineNode = (node: Inlines, context: ISerializeContext, scope: IInlineScope): string => {
+const serializeInlineNode = (node: Inlines, context: IMentionLookupContext, scope: IInlineScope): string => {
 	switch (node.type) {
 		case 'PLAIN_TEXT':
 			return escapePlainText(node.value);
@@ -366,7 +430,7 @@ const resolveParagraphNodes = (value: Paragraph['value']): Paragraph['value'] =>
 	return value.slice(1);
 };
 
-const serializeParagraphValue = (value: Paragraph['value'], context: ISerializeContext): string =>
+const serializeParagraphValue = (value: Paragraph['value'], context: IMentionLookupContext): string =>
 	withoutLeadingIndent(serializeInline(resolveParagraphNodes(value), context));
 
 const indentLines = (text: string, width: number): string => {
@@ -383,7 +447,7 @@ const listItemMarker = (list: NestedList, index: number): string =>
 const taskCheckbox = (list: NestedList, index: number): string =>
 	list.type === 'TASKS' ? `[${list.value[index].status ? 'x' : ' '}] ` : '';
 
-const serializeList = (list: NestedList, context: ISerializeContext): string =>
+const serializeList = (list: NestedList, context: IMentionLookupContext): string =>
 	list.value
 		.map((item, index) => {
 			const marker = listItemMarker(list, index);
@@ -406,10 +470,10 @@ const tableAlignmentMarker = (cell: TableCell): string => {
 	}
 };
 
-const serializeTableRow = (cells: TableCell[], context: ISerializeContext): string =>
+const serializeTableRow = (cells: TableCell[], context: IMentionLookupContext): string =>
 	`| ${cells.map(cell => serializeInline(cell.value, context)).join(' | ')} |`;
 
-const serializeTable = ({ value: { header, rows } }: Table, context: ISerializeContext): string =>
+const serializeTable = ({ value: { header, rows } }: Table, context: IMentionLookupContext): string =>
 	[
 		serializeTableRow(header, context),
 		`| ${header.map(tableAlignmentMarker).join(' | ')} |`,
@@ -418,7 +482,7 @@ const serializeTable = ({ value: { header, rows } }: Table, context: ISerializeC
 
 type TRootBlock = Root[number];
 
-const serializeBlock = (block: TRootBlock, context: ISerializeContext): string => {
+const serializeBlock = (block: TRootBlock, context: IMentionLookupContext): string => {
 	switch (block.type) {
 		case 'BIG_EMOJI':
 			return block.value.map(emojiBlock => serializeEmoji(emojiBlock, context)).join('');
@@ -457,11 +521,13 @@ const serializeBlock = (block: TRootBlock, context: ISerializeContext): string =
 	}
 };
 
-export const buildRenderSegments = (root: Root, context: ISerializeContext): TRenderSegment[] =>
-	(root as TRootBlock[]).flatMap((block): TRenderSegment[] => {
+export const buildRenderSegments = (root: Root, context: ISerializeContext): TRenderSegment[] => {
+	const segmentContext = withMentionLookups(context);
+	return (root as TRootBlock[]).flatMap((block): TRenderSegment[] => {
 		if (block.type === 'LINE_BREAK') {
 			return [{ type: 'linebreak' }];
 		}
-		const content = serializeBlock(block, context);
+		const content = serializeBlock(block, segmentContext);
 		return content ? [{ type: 'markdown', content }] : [];
 	});
+};

@@ -20,14 +20,14 @@ jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
 	useMediaAutoDownload: jest.fn(() => ({
 		status: 'downloaded',
 		onPress: jest.fn(),
-		url: 'https://open.rocket.chat/image.png',
+		fileUri: 'file:///local/image.png',
 		isEncrypted: false
 	}))
 }));
 
-const mockMessageImage = jest.fn((_props: any) => null);
+const mockMessageImage = jest.fn((_props: { uri: string; encrypted?: boolean }) => null);
 jest.mock('../Attachments/Image/Image', () => ({
-	MessageImage: (props: any) => mockMessageImage(props)
+	MessageImage: (props: { uri: string; encrypted?: boolean }) => mockMessageImage(props)
 }));
 const { useMediaAutoDownload: mockedUseMediaAutoDownload } = jest.requireMock('~/containers/message/hooks/useMediaAutoDownload');
 
@@ -119,5 +119,11 @@ describe('ImageContainer', () => {
 
 		expect(button.props.accessibilityLabel).toBe('Image without description');
 		expect(button.props.accessibilityRole).toBe('imagebutton');
+	});
+
+	it('renders the file uri from the download hook', () => {
+		renderImageContainer();
+
+		expect(mockMessageImage).toHaveBeenLastCalledWith(expect.objectContaining({ uri: 'file:///local/image.png' }));
 	});
 });

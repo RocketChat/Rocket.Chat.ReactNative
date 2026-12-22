@@ -1,4 +1,15 @@
-import { getFilePath, getFilename, persistMessage } from './handleMediaDownload';
+import * as FileSystem from 'expo-file-system/legacy';
+
+import {
+	cancelDownload,
+	downloadMediaFile,
+	getFilePath,
+	getFilename,
+	isDownloadActive,
+	persistMessage
+} from './handleMediaDownload';
+import { emitter } from './helpers/emitter';
+import { Encryption } from '../encryption';
 import database from '../database';
 import { getMessageById } from '../database/services/Message';
 import { getThreadById } from '../database/services/Thread';
@@ -37,6 +48,141 @@ const mockSettings: Record<string, string> = {};
 jest.mock('../store/auxStore', () => ({
 	store: { getState: () => ({ server: { server: 'https://server.com' }, settings: mockSettings }) }
 }));
+
+jest.mock('../encryption', () => ({
+	Encryption: { addFileToDecryptFileQueue: jest.fn() }
+}));
+
+jest.mock('expo-file-system/legacy', () => ({
+	...jest.requireActual('expo-file-system/legacy'),
+	createDownloadResumable: jest.fn()
+}));
+
+describe('downloadMediaFile', () => {
+	const downloadUrl = 'https://server.com/file-upload/abc/image.png';
+	const mockCreateDownloadResumable = FileSystem.createDownloadResumable as jest.Mock;
+	const listener = jest.fn();
+	let consoleError: jest.SpyInstance;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		emitter.on(`downloadMedia${downloadUrl}`, listener);
+		consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		emitter.off(`downloadMedia${downloadUrl}`, listener);
+		consoleError.mockRestore();
+	});
+
+	it.each([
+		['is cancelled', () => Promise.resolve(undefined)],
+		['fails', () => Promise.reject(new Error('network'))]
+	])('tells hooks waiting on the download when it %s', async (_name, downloadAsync) => {
+		mockCreateDownloadResumable.mockReturnValue({ downloadAsync });
+
+		await expect(downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl })).rejects.toBeUndefined();
+
+		expect(listener).toHaveBeenCalledWith('');
+	});
+
+	it('fails without saving the file when the decrypted file does not match its checksum', async () => {
+		mockCreateDownloadResumable.mockReturnValue({ downloadAsync: () => Promise.resolve({ uri: 'file:///cache/image.png' }) });
+		(Encryption.addFileToDecryptFileQueue as jest.Mock).mockResolvedValue(null);
+		const encryption = { key: { k: 'key' }, iv: 'iv' } as Parameters<typeof downloadMediaFile>[0]['encryption'];
+
+		await expect(
+			downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl, encryption, originalChecksum: 'sha' })
+		).rejects.toBeUndefined();
+
+		expect(listener).toHaveBeenCalledWith('');
+		expect(listener).not.toHaveBeenCalledWith('file:///cache/image.png');
+		expect(getMessageById).not.toHaveBeenCalled();
+	});
+
+	it('looks up the message and announces an encrypted file once it is decrypted', async () => {
+		mockCreateDownloadResumable.mockReturnValue({ downloadAsync: () => Promise.resolve({ uri: 'file:///cache/image.png' }) });
+		(Encryption.addFileToDecryptFileQueue as jest.Mock).mockResolvedValue('file:///cache/image.png');
+		const encryption = { key: { k: 'key' }, iv: 'iv' } as Parameters<typeof downloadMediaFile>[0]['encryption'];
+
+		await expect(
+			downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl, encryption, originalChecksum: 'sha' })
+		).resolves.toBe('file:///cache/image.png');
+
+		expect(Encryption.addFileToDecryptFileQueue).toHaveBeenCalledWith('m1', 'file:///cache/image.png', encryption, 'sha');
+		expect(getMessageById).toHaveBeenCalledWith('m1');
+		expect(listener).toHaveBeenCalledWith('file:///cache/image.png');
+		expect(listener).not.toHaveBeenCalledWith('');
+	});
+
+	it('stops counting a download as active as soon as it is cancelled', async () => {
+		const cancel = deferred();
+		mockCreateDownloadResumable.mockReturnValue({
+			downloadAsync: () => new Promise(() => {}),
+			cancelAsync: () => cancel.promise
+		});
+		downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+		expect(isDownloadActive(downloadUrl)).toBe(true);
+
+		const cancelling = cancelDownload(downloadUrl);
+		expect(isDownloadActive(downloadUrl)).toBe(false);
+		cancel.resolve();
+		await cancelling;
+	});
+
+	it('lets a download started after a cancel report when the cancelled one completes late', async () => {
+		const cancelled = deferred();
+		mockCreateDownloadResumable
+			.mockReturnValueOnce({
+				downloadAsync: () => cancelled.promise.then(() => ({ uri: 'file:///cache/old.png' })),
+				cancelAsync: () => Promise.resolve()
+			})
+			.mockReturnValueOnce({ downloadAsync: () => new Promise(() => {}) });
+		const first = downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+		await cancelDownload(downloadUrl);
+		downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+
+		cancelled.resolve();
+		await first;
+		expect(listener).not.toHaveBeenCalled();
+		expect(isDownloadActive(downloadUrl)).toBe(true);
+	});
+
+	it('tells hooks waiting on a cancelled download when it settles with no newer download', async () => {
+		const cancelled = deferred();
+		mockCreateDownloadResumable.mockReturnValue({
+			downloadAsync: () => cancelled.promise.then(() => undefined),
+			cancelAsync: () => Promise.resolve()
+		});
+		const download = downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl }).catch(() => undefined);
+		await flush();
+		await cancelDownload(downloadUrl);
+
+		cancelled.resolve();
+		await download;
+		expect(listener).toHaveBeenCalledWith('');
+	});
+
+	it('keeps a download started after a cancel active when the cancelled one settles', async () => {
+		const cancelled = deferred();
+		mockCreateDownloadResumable
+			.mockReturnValueOnce({ downloadAsync: () => cancelled.promise.then(() => undefined), cancelAsync: () => Promise.resolve() })
+			.mockReturnValueOnce({ downloadAsync: () => new Promise(() => {}) });
+		const first = downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl }).catch(() => undefined);
+		await flush();
+		await cancelDownload(downloadUrl);
+		downloadMediaFile({ messageId: 'm1', type: 'image', downloadUrl });
+		await flush();
+
+		cancelled.resolve();
+		await first;
+		expect(isDownloadActive(downloadUrl)).toBe(true);
+		expect(listener).not.toHaveBeenCalledWith('');
+	});
+});
 
 describe('getFilePath', () => {
 	it('derives the cache filename from the unencoded url', () => {

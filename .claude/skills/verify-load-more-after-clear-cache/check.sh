@@ -45,9 +45,9 @@ ANCHORS=(
 	"app/lib/methods/getMoreMessages.ts|return loadMessagesForRoom({"
 	"app/lib/methods/getMoreMessages.ts|return loadNextMessages({"
 	"app/lib/methods/clearCache.ts|await db.write(() => db.unsafeResetDatabase());"
-	"app/sagas/room.js|const requestChan = yield actionChannel(types.ROOM.HISTORY_REQUEST);"
-	"app/sagas/room.js|const loaderItem = yield getMessageById(loaderId);"
-	"app/sagas/room.js|yield getMoreMessages({ rid, t, tmid, loaderItem });"
+	"app/sagas/room.ts|const requestChan = yield* actionChannel<IRoomHistoryRequest>(types.ROOM.HISTORY_REQUEST);"
+	"app/sagas/room.ts|const loaderItem = yield* call(getMessageById, loaderId);"
+	"app/sagas/room.ts|yield getMoreMessages({ rid, t, loaderItem });"
 )
 
 WATERMELON_DATABASE="$REPO_ROOT/node_modules/@nozbe/watermelondb/Database/index.js"

@@ -24,7 +24,7 @@ export interface IServerRequestAction extends Action {
 }
 
 interface IServerInit extends Action {
-	previousServer: string;
+	previousServer: string | null;
 }
 
 export type TActionServer = ISelectServerAction & ISelectServerSuccess & IServerRequestAction & IServerInit & IServerFailure;
@@ -101,7 +101,7 @@ export function serverFailure(failureMessage?: string): IServerFailure {
 	};
 }
 
-export function serverInitAdd(previousServer: string): IServerInit {
+export function serverInitAdd(previousServer: string | null): IServerInit {
 	return {
 		type: SERVER.INIT_ADD,
 		previousServer

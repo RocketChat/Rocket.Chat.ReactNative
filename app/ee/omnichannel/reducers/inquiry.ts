@@ -1,11 +1,11 @@
-import { type IOmnichannelRoom } from '~/definitions/IRoom';
+import { type TQueuedInquiry } from '../actions/inquiry';
 import { type TApplicationActions } from '~/definitions/redux';
 import { INQUIRY } from '~/actions/actionsTypes';
 
 export interface IInquiry {
 	enabled: boolean;
-	queued: IOmnichannelRoom[];
-	error: any;
+	queued: TQueuedInquiry[];
+	error: unknown;
 }
 
 export const initialState: IInquiry = {
@@ -14,7 +14,7 @@ export const initialState: IInquiry = {
 	error: {}
 };
 
-function upsertInquiry(queue: IOmnichannelRoom[], inquiry: IOmnichannelRoom) {
+function upsertInquiry(queue: TQueuedInquiry[], inquiry: TQueuedInquiry) {
 	const queued = queue.slice();
 	let found = false;
 	for (let index = 0; index < queued.length; index += 1) {

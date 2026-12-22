@@ -4,7 +4,6 @@
 		"module": "esnext",
 		"moduleResolution": "bundler",
 		"jsx": "react-native",
-		"allowJs": true,
 		"noEmit": true,
 		"strict": true,
 		"noUnusedLocals": true,

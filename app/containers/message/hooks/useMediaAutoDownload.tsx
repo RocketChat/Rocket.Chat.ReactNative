@@ -1,7 +1,9 @@
-import { useEffect, useReducer, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
+import { Encryption } from '~/lib/encryption';
+import { useLiveRef } from '~/lib/hooks/useLiveRef';
 import { isImageBase64 } from '~/lib/methods/isImageBase64';
 import { fetchAutoDownloadEnabled } from '~/lib/methods/autoDownloadPreference';
 import {
@@ -97,10 +99,21 @@ export const useMediaAutoDownload = ({
 		originalUrl
 	);
 	const isEncrypted = currentFile.e2e === 'pending';
+	const needsChecksum = isEncrypted || (!!file.encryption && currentFile.e2e !== 'done');
+	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
+	const isMounted = useRef(true);
+	const hasTriedDownload = useRef(false);
+	const latestDownload = useRef(0);
 
 	const resumeDownload = () => {
+		if (!isMounted.current) {
+			return;
+		}
+		hasTriedDownload.current = true;
+		latestDownload.current += 1;
 		dispatchDownloadEvent('download_started');
-		emitter.on(`downloadMedia${url}`, downloadMediaListener);
+		emitter.off(`downloadMedia${url}`, onDownloadEvent);
+		emitter.on(`downloadMedia${url}`, onDownloadEvent);
 	};
 
 	const tryAutoDownload = async () => {
@@ -114,6 +127,8 @@ export const useMediaAutoDownload = ({
 	const download = async () => {
 		const mimeType = getFileProperty(currentFile, fileType, 'type');
 		const originalChecksum = file.hashes?.sha256;
+		hasTriedDownload.current = true;
+		const thisDownload = ++latestDownload.current;
 		try {
 			dispatchDownloadEvent('download_started');
 			const uri = await downloadMediaFile({
@@ -124,10 +139,15 @@ export const useMediaAutoDownload = ({
 				encryption: file.encryption,
 				originalChecksum
 			});
+			if (thisDownload !== latestDownload.current) {
+				return;
+			}
 			setDecrypted();
 			updateCurrentFile(uri);
 		} catch (e) {
-			dispatchDownloadEvent('download_failed');
+			if (thisDownload === latestDownload.current) {
+				dispatchDownloadEvent('download_failed');
+			}
 		}
 	};
 
@@ -148,21 +168,41 @@ export const useMediaAutoDownload = ({
 			mimeType: getFileProperty(currentFile, fileType, 'type'),
 			urlToCache: url
 		});
-		if (result?.exists && !isEncrypted) {
-			updateCurrentFile(result.uri);
+		if (!result?.exists) {
+			return false;
 		}
-		return result?.exists;
+		if (!needsChecksum) {
+			updateCurrentFile(result.uri);
+			return true;
+		}
+		const checksum = file.hashes?.sha256;
+		if (!checksum || isDownloadActive(url) || !(await Encryption.fileMatchesChecksum(result.uri, checksum))) {
+			return false;
+		}
+		setDecrypted();
+		updateCurrentFile(result.uri);
+		return true;
 	};
 
 	const downloadMediaListener = (uri: string) => {
+		if (!uri) {
+			dispatchDownloadEvent('download_failed');
+			return;
+		}
+		if (file.encryption && file.hashes?.sha256) {
+			setDecrypted();
+		}
 		updateCurrentFile(uri);
 	};
+	const latestDownloadListener = useLiveRef(downloadMediaListener);
+	const onDownloadEvent = useCallback((uri: string) => latestDownloadListener.current(uri), [latestDownloadListener]);
 
 	useEffect(() => {
+		isMounted.current = true;
 		const handleCache = async () => {
 			if (url) {
-				const isCached = await checkCache();
-				if (isCached) {
+				cacheCheck.current = checkCache();
+				if (await cacheCheck.current) {
 					return;
 				}
 				if (isDownloadActive(url)) {
@@ -179,9 +219,24 @@ export const useMediaAutoDownload = ({
 		}
 
 		return () => {
-			emitter.off(`downloadMedia${url}`, downloadMediaListener);
+			isMounted.current = false;
+			emitter.off(`downloadMedia${url}`, onDownloadEvent);
 		};
 	}, []);
+
+	const downloadAfterCacheCheck = async () => {
+		cacheCheck.current = cacheCheck.current.then(
+			isCached => isCached || ((!hasTriedDownload.current || needsChecksum) && checkCache())
+		);
+		if (await cacheCheck.current) {
+			return;
+		}
+		if (isDownloadActive(url)) {
+			resumeDownload();
+			return;
+		}
+		await download();
+	};
 
 	const onPress = () => {
 		if (status === 'loading') {
@@ -190,7 +245,7 @@ export const useMediaAutoDownload = ({
 			return;
 		}
 		if (status === 'to-download') {
-			download();
+			downloadAfterCacheCheck();
 			return;
 		}
 		if (!showAttachment || !currentFile.title_link || isEncrypted) {

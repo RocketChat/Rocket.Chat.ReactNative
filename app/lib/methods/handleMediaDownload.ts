@@ -229,13 +229,14 @@ export function isDownloadActive(messageUrl: string): boolean {
 
 export async function cancelDownload(messageUrl: string): Promise<void> {
 	const downloadKey = mediaDownloadKey(messageUrl);
-	if (!isEmpty(downloadQueue[downloadKey])) {
+	const download = downloadQueue[downloadKey];
+	if (!isEmpty(download)) {
+		delete downloadQueue[downloadKey];
 		try {
-			await downloadQueue[downloadKey].cancelAsync();
+			await download.cancelAsync();
 		} catch {
 			// Do nothing
 		}
-		delete downloadQueue[downloadKey];
 	}
 }
 
@@ -297,34 +298,49 @@ export function downloadMediaFile({
 }): Promise<string> {
 	return new Promise(async (resolve, reject) => {
 		let downloadKey = '';
+		let download: FileSystem.DownloadResumable | undefined;
+		const emitResult = (uri: string) => {
+			if (!downloadQueue[downloadKey] || downloadQueue[downloadKey] === download) {
+				emitter.emit(`downloadMedia${downloadUrl}`, uri);
+			}
+		};
 		try {
 			const path = getFilePath({ type, mimeType, urlToCache: downloadUrl });
 			if (!path) {
 				return reject();
 			}
 			downloadKey = mediaDownloadKey(downloadUrl);
-			downloadQueue[downloadKey] = FileSystem.createDownloadResumable(downloadUrl, path, {
+			download = FileSystem.createDownloadResumable(downloadUrl, path, {
 				headers: headers as Record<string, string>
 			});
-			const result = await downloadQueue[downloadKey].downloadAsync();
+			downloadQueue[downloadKey] = download;
+			const result = await download.downloadAsync();
 
 			if (!result) {
+				emitResult('');
 				return reject();
 			}
 
 			if (encryption && originalChecksum) {
-				await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);
+				const decryptedUri = await Encryption.addFileToDecryptFileQueue(messageId, result.uri, encryption, originalChecksum);
+				if (!decryptedUri) {
+					emitResult('');
+					return reject();
+				}
 			}
 
 			await persistMessage(messageId, !!encryption);
 
-			emitter.emit(`downloadMedia${downloadUrl}`, result.uri);
+			emitResult(result.uri);
 			return resolve(result.uri);
 		} catch (e) {
 			console.error(e);
+			emitResult('');
 			return reject();
 		} finally {
-			delete downloadQueue[downloadKey];
+			if (downloadQueue[downloadKey] === download) {
+				delete downloadQueue[downloadKey];
+			}
 		}
 	});
 }

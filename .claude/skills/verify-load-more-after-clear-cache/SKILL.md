@@ -1,6 +1,6 @@
 ---
 name: verify-load-more-after-clear-cache
-description: Model-checks how a load-more history request (watchHistoryRequests in app/sagas/room.js, getMoreMessages, loadMessagesForRoom and loadNextMessages with a loaderItem) writes its page through updateMessages, over every order of the server answer, Clear cache resetting the database (clearCache), a room sync after the reset that may store a load-more row with the same id again, a stream message or missed-messages sync that destroys the row, and a second request for the same row; then checks that recorded runs of the real updateMessages follow the model. Use before merging a change to updateMessages, the history loaders, clearCache or the history saga, or when messages loaded through "Load older"/"Load newer" show up after Clear cache without their load-more row, "Load newer" joins old messages and the Room jumps to the newest message, or a load-more row is destroyed twice or never.
+description: Model-checks how a load-more history request (watchHistoryRequests in app/sagas/room.ts, getMoreMessages, loadMessagesForRoom and loadNextMessages with a loaderItem) writes its page through updateMessages, over every order of the server answer, Clear cache resetting the database (clearCache), a room sync after the reset that may store a load-more row with the same id again, a stream message or missed-messages sync that destroys the row, and a second request for the same row; then checks that recorded runs of the real updateMessages follow the model. Use before merging a change to updateMessages, the history loaders, clearCache or the history saga, or when messages loaded through "Load older"/"Load newer" show up after Clear cache without their load-more row, "Load newer" joins old messages and the Room jumps to the newest message, or a load-more row is destroyed twice or never.
 metadata:
   covers:
     - app/lib/methods/updateMessages.ts
@@ -8,7 +8,7 @@ metadata:
     - app/lib/methods/loadNextMessages.ts
     - app/lib/methods/getMoreMessages.ts
     - app/lib/methods/clearCache.ts
-    - app/sagas/room.js
+    - app/sagas/room.ts
   check: $SKILL_DIR/check.sh
 ---
 
@@ -122,7 +122,7 @@ Then:
 | `app/lib/methods/loadMessagesForRoom.ts`: `load` (the write guarded by `!args.loaderItem`), `loadMessagesForRoom`                                       | `ServerAnswers`, `UpdateMessages`, `RoomResyncQueued`, `RoomResyncWrites`               | the `updateMessages` arguments of a page or resync |
 | `app/lib/methods/loadNextMessages.ts`: `loadNextMessages` (both `updateMessages` calls)                                                                 | `ServerAnswers` (`page`, `emptyNextChunk`), `UpdateMessages`                            | the `updateMessages` arguments of both answers     |
 | `app/lib/methods/getMoreMessages.ts`: `getMoreMessages`                                                                                                 | `HistoryRequested`                                                                      | `historyRequested`                                 |
-| `app/sagas/room.js`: `watchHistoryRequests`                                                                                                             | `HistoryRequested` (requires the row stored)                                            | `historyRequested`                                 |
+| `app/sagas/room.ts`: `watchHistoryRequests`                                                                                                             | `HistoryRequested` (requires the row stored)                                            | `historyRequested`                                 |
 | `app/lib/methods/clearCache.ts`: `clearCache`; `@nozbe/watermelondb` `Database.unsafeResetDatabase` (`_abortPendingWork`)                               | `ClearCacheStarts`, `UnsafeResetDatabase`, `queue`                                      | `clearCacheStarts`, the fake `unsafeResetDatabase` |
 
-Sync commit: `4dcb17973d`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `f88b337072`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
