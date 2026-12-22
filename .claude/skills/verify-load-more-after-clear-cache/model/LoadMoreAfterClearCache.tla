@@ -53,7 +53,7 @@ Init ==
 
 HistoryRequested(r) ==
   /\ stage[r] = "idle"
-  /\ loaderStored                                  \* app/sagas/room.js:22-24
+  /\ loaderStored                                  \* app/sagas/room.ts:36-40
   /\ stage' = [stage EXCEPT ![r] = "fetching"]
   /\ UNCHANGED <<loaderStored, loaderRemovals, queue, answer, clearCacheTapped, resetDone,
                  resyncQueued, otherQueued, ghosts>>

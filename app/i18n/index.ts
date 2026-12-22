@@ -156,7 +156,7 @@ const translations = LANGUAGES.reduce((ret, item) => {
 	return ret;
 }, {} as ITranslations);
 
-export const setLanguage = (l: string) => {
+export const setLanguage = (l?: string) => {
 	if (!l) {
 		return;
 	}

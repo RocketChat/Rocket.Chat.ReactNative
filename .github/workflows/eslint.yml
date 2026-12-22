@@ -22,7 +22,7 @@ jobs:
         run: pnpm exec oxlint
 
       - name: Run TypeScript
-        run: pnpm exec tsc
+        run: pnpm exec tsrs
 
       - name: Run Tests
         run: pnpm test

@@ -11,6 +11,7 @@ Read CONTEXT.md.
 ## Commands
 
 ```bash
+npm install -g corepack    # First-time per machine: Node 25+ no longer bundles corepack
 corepack enable            # First-time per machine: activates the pinned pnpm version
 bundle install             # First-time per worktree: gems vendor into vendor/bundle; pod-install fails with Bundler::GemNotFound without it
 pnpm pod-install           # Required before any iOS build
@@ -30,4 +31,4 @@ Everything else is a standard `package.json` script.
 
 ## Continuous Integration
 
-CI triggers and manual gates: see `.github/README.md`.
+CI triggers and manual gates: see `.github/CI.md`.

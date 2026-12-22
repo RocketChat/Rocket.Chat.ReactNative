@@ -27,7 +27,7 @@ Object.keys(icons).forEach((icon)=> {
 mappedIcons = `${mappedIcons.slice(0, -2) }\n};\n`;
 
 // write file
-fs.writeFile('app/containers/CustomIcon/mappedIcons.js', mappedIcons, 'utf8', function (err) {
+fs.writeFile('app/containers/CustomIcon/mappedIcons.ts', mappedIcons, 'utf8', function (err) {
 	if (err) {
 		console.log('An error occurred while writing Object to File.');
 		console.log(err);

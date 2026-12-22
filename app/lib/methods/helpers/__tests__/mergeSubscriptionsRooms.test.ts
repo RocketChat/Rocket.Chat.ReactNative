@@ -1,6 +1,7 @@
-import { type IServerRoom } from '~/definitions/IRoom';
 import { type IServerSubscription } from '~/definitions/ISubscription';
 import mergeSubscriptionsRooms, { merge } from '../mergeSubscriptionsRooms';
+
+type RoomSync = Parameters<typeof mergeSubscriptionsRooms>;
 
 jest.mock('~/lib/database', () => ({
 	active: { get: () => ({ query: () => ({ fetch: async () => [] }) }) }
@@ -31,11 +32,11 @@ describe('mergeSubscriptionsRooms', () => {
 			{ _id: 'sub-1', rid: 'room-1', name: 'general' },
 			{ _id: 'sub-2', rid: 'room-2', name: 'support', avatarETag: 'stored-avatar' },
 			{ _id: 'sub-3', rid: 'room-3', name: 'random' }
-		] as IServerSubscription[];
+		] as RoomSync[0]['update'];
 		const rooms = [
 			{ _id: 'room-3', avatarETag: 'random-avatar' },
 			{ _id: 'room-1', avatarETag: 'general-avatar' }
-		] as IServerRoom[];
+		] as RoomSync[1]['update'];
 
 		const mergedSubscriptions = await mergeSubscriptionsRooms(
 			{ update: subscriptions, remove: [], success: true },
@@ -54,11 +55,11 @@ describe('mergeSubscriptionsRooms', () => {
 			{ _id: 'sub-1', rid: 'room-1', name: 'general' },
 			{ _id: 'sub-2', rid: 'room-1', name: 'general' },
 			{ _id: 'sub-3', rid: 'room-1', name: 'general' }
-		] as IServerSubscription[];
+		] as RoomSync[0]['update'];
 		const rooms = [
 			{ _id: 'room-1', avatarETag: 'first-avatar' },
 			{ _id: 'room-1', avatarETag: 'second-avatar' }
-		] as IServerRoom[];
+		] as RoomSync[1]['update'];
 
 		const mergedSubscriptions = await mergeSubscriptionsRooms(
 			{ update: subscriptions, remove: [], success: true },
