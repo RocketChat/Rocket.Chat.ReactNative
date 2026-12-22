@@ -774,4 +774,80 @@ describe('useMediaAutoDownload', () => {
 			expect(result.current.currentFile.title_link).toBe('file://downloaded');
 		});
 	});
+
+	describe('when the media url changes in place', () => {
+		const IMAGE_A = 'https://open.rocket.chat/a.png';
+		const IMAGE_B = 'https://open.rocket.chat/b.png';
+
+		beforeEach(() => {
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://a' });
+		});
+
+		it('stops returning the previous local file once the image url changes', async () => {
+			const { result, rerender } = renderMediaHook({ file: { image_url: IMAGE_A } });
+			await waitFor(() => expect(result.current.fileUri).toBe('file://a'));
+
+			rerender({ file: { image_url: IMAGE_B } });
+
+			expect(result.current.url).toBe(IMAGE_B);
+			expect(result.current.fileUri).toBe(IMAGE_B);
+		});
+
+		it('keeps the local file when only the metadata changes', async () => {
+			const { result, rerender } = renderMediaHook({ file: { image_url: IMAGE_A, title: 'a.png' } });
+			await waitFor(() => expect(result.current.fileUri).toBe('file://a'));
+
+			rerender({ file: { image_url: IMAGE_A, title: 'renamed.png' } });
+
+			expect(result.current.fileUri).toBe('file://a');
+		});
+
+		it('opens the new image, not the previous local file, when pressed after the url changes', async () => {
+			const showAttachment = jest.fn();
+			const { result, rerender } = renderMediaHook({ file: { image_url: IMAGE_A }, showAttachment });
+			await waitFor(() => expect(result.current.fileUri).toBe('file://a'));
+
+			rerender({ file: { image_url: IMAGE_B }, showAttachment });
+			result.current.onPress();
+
+			expect(result.current.currentFile.title_link).toBeUndefined();
+			expect(showAttachment).not.toHaveBeenCalledWith(expect.objectContaining({ title_link: 'file://a' }));
+		});
+	});
+
+	describe('url from the stored title_link', () => {
+		it('treats a title_link as local only when it starts with file://', () => {
+			const remote = 'https://open.rocket.chat/file-upload/x/a.png?redirect=file://y';
+			const { result } = renderMediaHook({ file: { image_url: URL, title_link: remote } });
+			expect(result.current.url).toBe(remote);
+		});
+
+		it('builds url from the stored title_link, not from the downloaded file', async () => {
+			const remote = 'https://open.rocket.chat/file-upload/x/original.png';
+			mockGetMediaCache.mockResolvedValue({ exists: true, uri: 'file://cache' });
+			const { result } = renderMediaHook({ file: { image_url: URL, title_link: remote } });
+			await waitFor(() => expect(result.current.status).toBe('downloaded'));
+			expect(result.current.url).toBe(remote);
+			expect(result.current.fileUri).toBe('file://cache');
+		});
+	});
+
+	it('keeps the workspace url when a retry fails after an earlier download finished late', async () => {
+		mockFetchAutoDownloadEnabled.mockReturnValue(true);
+		const first = deferred<string>();
+		const retry = deferred<string>();
+		mockDownloadMediaFile.mockReturnValueOnce(first.promise).mockReturnValueOnce(retry.promise);
+		const { result } = renderMediaHook({ file: { audio_url: '/file-upload/x/a.m4a', audio_type: 'audio/mp4' } });
+		await waitFor(() => expect(result.current.status).toBe('loading'));
+
+		act(() => result.current.onPress());
+		expect(result.current.status).toBe('to-download');
+		await act(async () => result.current.onPress());
+		expect(result.current.status).toBe('loading');
+		await act(async () => first.resolve('file:///local/a.m4a'));
+		await act(async () => retry.reject(new Error('failed')));
+
+		expect(result.current.status).toBe('to-download');
+		expect(result.current.fileUri).not.toBe('file:///local/a.m4a');
+	});
 });
