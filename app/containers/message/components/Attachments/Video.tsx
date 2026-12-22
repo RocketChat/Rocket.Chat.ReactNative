@@ -22,7 +22,7 @@ import { useMessageId } from '~/containers/message/stores/MessageStore';
 import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
-import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
+import { useLocalVideoThumbnail } from '~/lib/hooks/useLocalVideoThumbnail';
 
 const SUPPORTED_TYPES = ['video/quicktime', 'video/mp4', ...(isIOS ? [] : ['video/3gp', 'video/mkv'])];
 const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);
@@ -122,7 +122,7 @@ const StatusIndicator = ({
 const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const { colors } = useTheme();
 	const messageId = useMessageId();
-	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }), messageId);
+	const thumbnailUri = useLocalVideoThumbnail(getThumbnailSource({ status, encrypted, file }), messageId);
 	const frameStyle = [styles.frame, { borderColor: colors.strokeLight }];
 
 	return (
