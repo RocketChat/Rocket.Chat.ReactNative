@@ -4,7 +4,6 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { StackActions, useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { encryptionSetBanner } from '../actions/encryption';
 import Button from '../containers/Button';
@@ -21,6 +20,8 @@ import UserPreferences from '../lib/methods/userPreferences';
 import { type E2ESaveYourPasswordStackParamList } from '../stacks/types';
 import { useTheme } from '../theme';
 import sharedStyles from './Styles';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
+import { useNativeHeaderContentFill } from '~/lib/hooks/useNativeHeaderContentFill';
 
 const styles = StyleSheet.create({
 	container: {
@@ -65,7 +66,7 @@ const E2ESaveYourPasswordView = () => {
 	const dispatch = useDispatch();
 	const [password, setPassword] = useState('');
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const { minHeight, bottomPadding, onLayout, contentInsetAdjustmentBehavior } = useNativeHeaderContentFill(0);
 
 	useLayoutEffect(() => {
 		navigation.setOptions({
@@ -103,12 +104,18 @@ const E2ESaveYourPasswordView = () => {
 	};
 
 	return (
-		<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='e2e-save-password-view'>
+		<SafeAreaView style={{ backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }} testID='e2e-save-password-view'>
 			<ScrollView
 				{...scrollPersistTaps}
 				style={sharedStyles.container}
-				contentContainerStyle={[sharedStyles.containerScrollView, { flexGrow: 1, paddingBottom: bottom }]}>
-				<View style={[styles.container, { backgroundColor: colors.surfaceRoom }]}>
+				contentInsetAdjustmentBehavior={contentInsetAdjustmentBehavior}
+				onLayout={onLayout}
+				contentContainerStyle={[
+					sharedStyles.containerScrollView,
+					minHeight ? { minHeight } : { flexGrow: 1 },
+					{ paddingBottom: bottomPadding }
+				]}>
+				<View style={styles.container}>
 					<View style={{ flex: 1, gap: 64 }}>
 						<Text style={[styles.warning, { color: colors.fontDanger }]}>{I18n.t('Save_Your_Encryption_Password_warning')}</Text>
 						<View style={styles.content}>

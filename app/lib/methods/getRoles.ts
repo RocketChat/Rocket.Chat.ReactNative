@@ -9,6 +9,7 @@ import { removeRoles, setRoles as setRolesAction, updateRoles } from '~/actions/
 import { type TRoleModel } from '~/definitions/IRole';
 import sdk from '../services/sdk';
 import protectedFunction from './helpers/protectedFunction';
+import { partitionCatalogUpdates } from './helpers/partitionCatalogUpdates';
 
 export async function setRoles(): Promise<void> {
 	const db = database.active;
@@ -23,13 +24,14 @@ interface IRolesChanged {
 		args: {
 			type: string;
 			_id: string;
+			name?: string;
 			description: string;
 		}[];
 	};
 }
 
 export async function onRolesChanged(ddpMessage: IRolesChanged): Promise<void> {
-	const { type, _id, description } = ddpMessage.fields.args[0];
+	const { type, _id, name, description } = ddpMessage.fields.args[0];
 	if (/changed/.test(type)) {
 		const db = database.active;
 		const rolesCollection = db.get('roles');
@@ -39,12 +41,15 @@ export async function onRolesChanged(ddpMessage: IRolesChanged): Promise<void> {
 				await db.write(async () => {
 					await roleRecord.update(u => {
 						u.description = description;
+						if (name) {
+							u.name = name;
+						}
 					});
 				});
 			} else {
 				await db.write(async () => {
 					await rolesCollection.create(post => {
-						post._raw = sanitizedRaw({ id: _id, description }, rolesCollection.schema);
+						post._raw = sanitizedRaw({ id: _id, name, description }, rolesCollection.schema);
 					});
 				});
 			}
@@ -87,12 +92,10 @@ export function getRoles(): Promise<void> {
 					const rolesCollections = db.get('roles');
 					const allRolesRecords = await rolesCollections.query().fetch();
 
-					// filter roles
-					const filteredRolesToCreate = roles.filter(i1 => !allRolesRecords.find(i2 => i1._id === i2.id));
-					const filteredRolesToUpdate = allRolesRecords.filter(i1 => roles.find(i2 => i1.id === i2._id));
+					const { toCreate, toUpdate } = partitionCatalogUpdates(allRolesRecords, roles);
 
 					// Create
-					const rolesToCreate = filteredRolesToCreate.map(role =>
+					const rolesToCreate = toCreate.map(role =>
 						rolesCollections.prepareCreate(
 							protectedFunction((r: TRoleModel) => {
 								r._raw = sanitizedRaw({ id: role._id }, rolesCollections.schema);
@@ -102,14 +105,13 @@ export function getRoles(): Promise<void> {
 					);
 
 					// Update
-					const rolesToUpdate = filteredRolesToUpdate.map(role => {
-						const newRole = roles.find(r => r._id === role.id);
-						return role.prepareUpdate(
+					const rolesToUpdate = toUpdate.map(({ record, changes }) =>
+						record.prepareUpdate(
 							protectedFunction((r: TRoleModel) => {
-								Object.assign(r, newRole);
+								Object.assign(r, changes);
 							})
-						);
-					});
+						)
+					);
 
 					const allRecords: Model[] = [...rolesToCreate, ...rolesToUpdate];
 

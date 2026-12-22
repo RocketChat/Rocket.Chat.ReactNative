@@ -1,6 +1,6 @@
 import { Q } from '@nozbe/watermelondb';
 import { type NativeStackNavigationOptions } from '@react-navigation/native-stack';
-import { Alert, FlatList, Keyboard, PixelRatio } from 'react-native';
+import { AccessibilityInfo, Alert, FlatList, Keyboard, PixelRatio } from 'react-native';
 import { connect } from 'react-redux';
 import { type EdgeInsets, withSafeAreaInsets } from 'react-native-safe-area-context';
 import { type SearchBarCommands } from 'react-native-screens';
@@ -25,7 +25,7 @@ import { BASE_ROW_HEIGHT, BASE_ROW_HEIGHT_CONDENSED } from '../lib/hooks/useResp
 import I18n from '../i18n';
 import { type IHeaderAction } from '~/lib/methods/helpers/navigation/headerActions';
 import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
-import { nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import database from '../lib/database';
 import { CustomIcon } from '../containers/CustomIcon';
 import RoomItem from '../containers/RoomItem';
@@ -245,7 +245,6 @@ class TeamChannelsView extends Component<ITeamChannelsViewProps, ITeamChannelsVi
 		};
 		const titleOptions: NativeStackNavigationOptions = hasNativeHeaderBar
 			? {
-					...translucentHeader,
 					headerTitle: getRoomTitle(team),
 					headerSubtitle: team.topic,
 					onHeaderTitlePress: () => this.goRoomActionsView()
@@ -528,6 +527,7 @@ class TeamChannelsView extends Component<ITeamChannelsViewProps, ITeamChannelsVi
 		}
 
 		if (options.length === 0) {
+			AccessibilityInfo.announceForAccessibilityWithOptions(I18n.t('No_actions_available'), { queue: true });
 			return;
 		}
 		showActionSheet({ options });
@@ -552,7 +552,7 @@ class TeamChannelsView extends Component<ITeamChannelsViewProps, ITeamChannelsVi
 				showLastMessage={StoreLastMessage}
 				onPress={this.onPressItem}
 				width={width}
-				onLongPress={this.showChannelActions}
+				onShowActions={this.showChannelActions}
 				useRealName={useRealName}
 				getRoomTitle={getRoomTitle}
 				getRoomAvatar={getRoomAvatar}

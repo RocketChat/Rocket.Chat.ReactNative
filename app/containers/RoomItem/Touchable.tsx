@@ -15,6 +15,9 @@ import { toggleFav } from '~/lib/methods/toggleFav';
 import { toggleRead } from '~/lib/methods/toggleRead';
 import { hideRoom } from '~/lib/methods/hideRoom';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+
+const pressAnimation = isIOS ? { in: 0, out: 100, tap: { out: 550 }, longPress: { out: 100 } } : undefined;
 
 const rubberband = (overshoot: number, dimension: number, constant = 0.55) => {
 	'worklet';
@@ -87,16 +90,23 @@ const Touchable = ({
 		close();
 	};
 
-	const guardTouch = (action?: () => void) => () => {
+	const consumeSwipePress = () => {
+		'worklet';
 		if (rowOffSet.get() !== 0) {
-			close();
-			return;
+			settleSwipeRow(row, 0);
+			return true;
 		}
-		if (touchClosedOtherRow.get() || runOnUISync(closeOpenSwipeItem, rid)) {
+		if (touchClosedOtherRow.get()) {
 			touchClosedOtherRow.set(false);
-			return;
+			return true;
 		}
-		action?.();
+		return closeOpenSwipeItem(rid);
+	};
+
+	const guardTouch = (action?: () => void) => () => {
+		if (!runOnUISync(consumeSwipePress)) {
+			action?.();
+		}
 	};
 
 	const handlePress = guardTouch(onPress);
@@ -170,6 +180,7 @@ const Touchable = ({
 				) : null}
 				<Animated.View style={animatedStyles}>
 					<Touch
+						animationDuration={pressAnimation}
 						onPress={handlePress}
 						onLongPress={handleLongPress}
 						style={{

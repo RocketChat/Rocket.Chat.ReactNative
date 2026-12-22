@@ -139,7 +139,7 @@ const MsgValueReporter = ({ spy }: { spy: jest.Mock }) => {
 // MessageRoomProvider, so the probe needs both providers mounted.
 const renderDerived = (
 	item: TAnyMessageModel,
-	useHook: () => unknown,
+	useHook: (row: Parameters<typeof useMessageSeparators>[0]) => unknown,
 	{
 		previousItem,
 		lastSeen,
@@ -148,13 +148,13 @@ const renderDerived = (
 ) => {
 	const spy = jest.fn();
 	const Probe = () => {
-		spy(useHook());
+		spy(useHook({ item, previousItem, lastSeen }));
 		return null;
 	};
 	render(
 		<Provider store={mockedStore}>
 			<MessageRoomProvider {...(config ?? {})}>
-				<MessageProvider item={item} previousItem={previousItem} lastSeen={lastSeen}>
+				<MessageProvider item={item} previousItem={previousItem}>
 					<Probe />
 				</MessageProvider>
 			</MessageRoomProvider>
@@ -304,7 +304,6 @@ describe('MessageStore', () => {
 			const model = buildFakeModel();
 			const { latestValue } = renderMessage(model, { content: useContentData });
 			expect(latestValue('content')).toEqual({
-				md: model.md,
 				mentions: model.mentions,
 				channels: model.channels,
 				comment: model.comment,
@@ -649,15 +648,15 @@ describe('MessageStore', () => {
 			const model = buildFakeModel({ ts });
 			const previousItem = buildFakeModel({ id: 'p0', ts: prevTs });
 			const spy = jest.fn();
-			const Probe = () => {
-				spy(useMessageSeparators());
+			const Probe = ({ lastSeen }: { lastSeen: Date | null }) => {
+				spy(useMessageSeparators({ item: model, previousItem, lastSeen }));
 				return null;
 			};
 			const wrap = (lastSeen: Date | null) => (
 				<Provider store={mockedStore}>
 					<MessageRoomProvider>
-						<MessageProvider item={model} previousItem={previousItem} lastSeen={lastSeen}>
-							<Probe />
+						<MessageProvider item={model} previousItem={previousItem}>
+							<Probe lastSeen={lastSeen} />
 						</MessageProvider>
 					</MessageRoomProvider>
 				</Provider>
@@ -670,7 +669,9 @@ describe('MessageStore', () => {
 			const { rerender } = render(wrap(null));
 			expect(latest()).toEqual({ dateSeparator: null, showUnreadSeparator: false });
 
+			spy.mockClear();
 			act(() => rerender(wrap(new Date('2024-01-01T09:30:00Z'))));
+			expect(spy.mock.calls[0][0]).toEqual({ dateSeparator: null, showUnreadSeparator: true });
 			expect(latest()).toEqual({ dateSeparator: null, showUnreadSeparator: true });
 		});
 

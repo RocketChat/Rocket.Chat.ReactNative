@@ -1,49 +1,67 @@
-import { Host, Picker, Text } from '@expo/ui/swift-ui';
-import { labelsHidden, offset, pickerStyle, tag, tint } from '@expo/ui/swift-ui/modifiers';
+import { type MenuAction, MenuView, type NativeActionEvent } from '@react-native-menu/menu';
+import { type AccessibilityProps, StyleSheet, Text, View } from 'react-native';
 
+import { CustomIcon } from '~/containers/CustomIcon';
+import { rowStyles } from '~/containers/NativeListRow/styles';
 import { useTheme } from '~/theme';
-import NativeListItem from '../native/components/Item';
 import { useIsNativeList } from '../native/context';
+import { useNativeListRowMinHeight } from '../native/hooks/useNativeListRowMinHeight';
+import nativeListStyles from '../native/styles';
 import { type IListPicker } from './ListPicker';
 
-const MENU_BUTTON_CONTENT_INSET = 12;
+const CHEVRON_SIZE = 16;
+
+const styles = StyleSheet.create({
+	value: {
+		flexShrink: 1,
+		marginLeft: 'auto',
+		fontSize: 17
+	}
+});
 
 const ListPicker = <T extends string>({ children, title, testID, options, selection, onSelectionChange }: IListPicker<T>) => {
 	const { colors } = useTheme();
 	const isNativeList = useIsNativeList();
+	const minHeight = useNativeListRowMinHeight();
 
 	if (!isNativeList) {
 		return children;
 	}
 
+	const selectedLabel = options.find(option => option.value === selection)?.label ?? '';
+	const actions: MenuAction[] = options.map((option, index) => ({
+		id: String(index),
+		title: option.label,
+		state: option.value === selection ? 'on' : 'off'
+	}));
+	const selectAction = ({ nativeEvent }: NativeActionEvent) => {
+		const chosen = options[Number(nativeEvent.event)];
+		if (chosen) {
+			onSelectionChange(chosen.value);
+		}
+	};
+	const rowAccessibility: AccessibilityProps = {
+		accessibilityRole: 'button',
+		accessibilityLabel: title,
+		accessibilityValue: { text: selectedLabel }
+	};
+
 	return (
-		<NativeListItem
-			item={{
-				title,
-				translateTitle: false,
-				right: () => (
-					<Host matchContents>
-						<Picker
-							testID={testID}
-							selection={selection}
-							onSelectionChange={onSelectionChange}
-							label={<Text>{title}</Text>}
-							modifiers={[
-								pickerStyle('menu'),
-								labelsHidden(),
-								tint(colors.fontSecondaryInfo),
-								offset({ x: MENU_BUTTON_CONTENT_INSET })
-							]}>
-							{options.map(option => (
-								<Text key={option.value} testID={option.testID} modifiers={[tag(option.value)]}>
-									{option.label}
-								</Text>
-							))}
-						</Picker>
-					</Host>
-				)
-			}}
-		/>
+		<MenuView
+			actions={actions}
+			onPressAction={selectAction}
+			shouldOpenOnLongPress={false}
+			preferredMenuElementOrder='fixed'
+			testID={testID}
+			{...rowAccessibility}>
+			<View style={[rowStyles.row, nativeListStyles.row, { minHeight }]}>
+				<Text style={[rowStyles.title, nativeListStyles.title, { color: colors.fontDefault }]}>{title}</Text>
+				<Text numberOfLines={1} style={[styles.value, { color: colors.fontSecondaryInfo }]}>
+					{selectedLabel}
+				</Text>
+				<CustomIcon name='chevron-down' size={CHEVRON_SIZE} color={colors.fontSecondaryInfo} />
+			</View>
+		</MenuView>
 	);
 };
 

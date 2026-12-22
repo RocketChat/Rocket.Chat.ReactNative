@@ -11,15 +11,17 @@ import { useAutoTranslate, useIsThreadRoom } from '~/containers/message/stores/M
 
 export type TContentVariant = 'info' | 'ignored' | 'encrypted' | 'preview' | 'markdown' | null;
 
-export const usePreviewMessage = (): string | undefined => {
+const useContentText = () => {
 	const { messageText } = useMessageText();
 	const attachments = useAttachments();
 	const { autoTranslateLanguage } = useAutoTranslate();
 
-	return (
-		messageText || (attachments?.length ? getPreviewMessageFromAttachment(attachments[0], autoTranslateLanguage) : undefined)
-	);
+	const previewMessage =
+		messageText || (attachments?.length ? getPreviewMessageFromAttachment(attachments[0], autoTranslateLanguage) : undefined);
+	return { messageText, previewMessage };
 };
+
+export const usePreviewMessage = () => useContentText().previewMessage;
 
 export const useContentVariant = (isInfoProp?: boolean): TContentVariant => {
 	const isInfoMessage = useIsInfoMessage();
@@ -27,8 +29,7 @@ export const useContentVariant = (isInfoProp?: boolean): TContentVariant => {
 	const isEncrypted = useIsEncrypted();
 	const { tmid } = useThreadData();
 	const isThreadRoom = useIsThreadRoom();
-	const { messageText } = useMessageText();
-	const previewMessage = usePreviewMessage();
+	const { messageText, previewMessage } = useContentText();
 
 	if (isInfoProp ?? isInfoMessage) {
 		return 'info';

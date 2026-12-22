@@ -36,7 +36,7 @@
 		"pnpm-lock.yaml",
 		".storybook/",
 		"app/i18n/locales/",
-		"app/containers/CustomIcon/mappedIcons.js",
+		"app/containers/CustomIcon/mappedIcons.ts",
 		"app/containers/CustomIcon/selection.json"
 	]
 }

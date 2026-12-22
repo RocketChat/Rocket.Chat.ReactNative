@@ -4,7 +4,6 @@
 		"module": "esnext",
 		"moduleResolution": "bundler",
 		"jsx": "react-native",
-		"allowJs": true,
 		"noEmit": true,
 		"strict": true,
 		"noUnusedLocals": true,
@@ -21,7 +20,8 @@
 			"~/*": ["./app/*"],
 			"~/scripts/*": ["./scripts/*"],
 			"~/.rnstorybook/*": ["./.rnstorybook/*"],
-			"~e2e/*": ["./e2e/*"]
+			"~e2e/*": ["./e2e/*"],
+			"~modules/*": ["./modules/*"]
 		}
 	},
 	"exclude": ["node_modules", "__mocks__", "**/.worktrees/**", ".claude"]
