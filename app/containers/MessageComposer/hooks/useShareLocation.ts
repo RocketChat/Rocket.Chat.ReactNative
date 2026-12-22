@@ -1,4 +1,4 @@
-import { createElement, useEffect, useState } from 'react';
+import { createElement, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import * as Location from 'expo-location';
 
@@ -66,21 +66,40 @@ export const useShareLocation = () => {
 	const apiKey = useSetting('MapView_GMapsAPIKey') as string | undefined;
 	const subscription = useRoomSubscription(rid);
 
-	const canShareLocation = mapViewEnabled && !!apiKey?.trim() && isShareableRoom(subscription);
+	const mapReady = mapViewEnabled && !!apiKey?.trim();
+	const canShareLocation = mapReady && isShareableRoom(subscription);
+	const live = useRef<{ rid?: string; mapReady: boolean }>({ mapReady: false });
+	const pending = useRef(false);
+
+	useEffect(() => {
+		live.current = { rid, mapReady };
+		return () => {
+			live.current = { mapReady: false };
+		};
+	}, [rid, mapReady]);
 
 	const shareLocation = async () => {
-		if (!rid) {
+		if (!rid || pending.current) {
 			return;
 		}
+		const isCurrent = () => live.current.rid === rid && live.current.mapReady;
+		pending.current = true;
 		try {
-			if (!(await canShareInRoom(rid))) {
+			if (!isCurrent() || !(await canShareInRoom(rid))) {
 				return;
 			}
-			if (!(await Location.hasServicesEnabledAsync())) {
+			const servicesEnabled = await Location.hasServicesEnabledAsync();
+			if (!isCurrent()) {
+				return;
+			}
+			if (!servicesEnabled) {
 				Alert.alert(I18n.t('Location_access_needed'), I18n.t('Location_services_disabled'));
 				return;
 			}
 			const permission = await resolveForegroundPermission();
+			if (!isCurrent()) {
+				return;
+			}
 			if (permission.granted) {
 				showActionSheet({
 					children: createElement(ShareLocationSheet, {
@@ -99,7 +118,11 @@ export const useShareLocation = () => {
 			}
 		} catch (error) {
 			log(error);
-			Alert.alert(I18n.t('Could_not_get_location'));
+			if (isCurrent()) {
+				Alert.alert(I18n.t('Could_not_get_location'));
+			}
+		} finally {
+			pending.current = false;
 		}
 	};
 

@@ -97,6 +97,22 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShar
 	const [imageFailed, setImageFailed] = useState(false);
 	const [sharing, setSharing] = useState(false);
 	const sharingRef = useRef(false);
+	const openRef = useRef(true);
+
+	useEffect(() => {
+		openRef.current = true;
+		return () => {
+			openRef.current = false;
+		};
+	}, []);
+
+	const close = () => {
+		if (!openRef.current) {
+			return;
+		}
+		openRef.current = false;
+		onClose();
+	};
 
 	const handleShare = async () => {
 		if (sharingRef.current || !position) {
@@ -106,25 +122,28 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShar
 		setSharing(true);
 		try {
 			if (canShare && !(await canShare())) {
-				onClose();
+				close();
 				return;
 			}
 		} catch (error) {
 			log(error);
-			onClose();
+			close();
+			return;
+		}
+		if (!openRef.current) {
 			return;
 		}
 		sendMessage(rid, '', tmid, user, {
 			location: { type: 'Point', coordinates: [position.longitude, position.latitude] }
 		}).catch(log);
-		onClose();
+		close();
 	};
 
 	if (failed) {
 		return (
 			<View style={styles.container}>
 				<Text style={[styles.message, { color: colors.fontDefault }]}>{I18n.t('Could_not_get_location')}</Text>
-				<Button title={I18n.t('Cancel')} type='secondary' onPress={onClose} />
+				<Button title={I18n.t('Cancel')} type='secondary' onPress={close} />
 			</View>
 		);
 	}
@@ -159,7 +178,7 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShar
 				</View>
 			)}
 			<Button title={I18n.t('Share')} onPress={handleShare} disabled={sharing} />
-			<Button title={I18n.t('Cancel')} type='secondary' onPress={onClose} />
+			<Button title={I18n.t('Cancel')} type='secondary' onPress={close} />
 		</View>
 	);
 };

@@ -72,6 +72,15 @@ async function sendMessageCall(message: any) {
 	return changeMessageStatus(_id, messagesStatus.ERROR, tmid);
 }
 
+const encryptOutgoingMessage = async (message: IMessage): Promise<IMessage | undefined> => {
+	const encrypted = await Encryption.encryptMessage(message);
+	// The location field is never encrypted, so it must not go out in an E2E message.
+	if (encrypted?.location && encrypted.t === E2E_MESSAGE_TYPE) {
+		return undefined;
+	}
+	return encrypted;
+};
+
 export async function resendMessage(message: TMessageModel, tmid?: string) {
 	const db = database.active;
 	try {
@@ -80,7 +89,7 @@ export async function resendMessage(message: TMessageModel, tmid?: string) {
 				m.status = messagesStatus.TEMP;
 			});
 		});
-		const m = await Encryption.encryptMessage({
+		const m = await encryptOutgoingMessage({
 			_id: message.id,
 			rid: message.subscription ? message.subscription.id : '',
 			msg: message.msg,
@@ -115,7 +124,7 @@ export async function sendMessage(
 		const threadMessagesCollection = db.get('thread_messages');
 		const messageId = random(17);
 
-		const message = await Encryption.encryptMessage({
+		const message = await encryptOutgoingMessage({
 			_id: messageId,
 			rid,
 			msg,
