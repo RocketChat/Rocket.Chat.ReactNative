@@ -52,6 +52,8 @@ export interface Block {
 	optional?: boolean;
 	elements?: IElement[];
 }
+export type TDispatchAction = 'on_character_entered' | 'on_item_selected' | 'on_enter_pressed';
+
 export interface IElement {
 	type: string;
 	placeholder?: IText;
@@ -66,6 +68,7 @@ export interface IElement {
 	appId?: string;
 	blockId?: string;
 	multiline?: boolean;
+	dispatchActionConfig?: TDispatchAction[];
 	icon?: string;
 	variant?: 'default' | 'danger' | 'secondary' | 'warning';
 	framed?: boolean;

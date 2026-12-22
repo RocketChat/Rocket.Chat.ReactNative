@@ -10,7 +10,7 @@ import EventEmitter from '../lib/methods/helpers/events';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
-import { getInitialValue, textParser } from '../containers/UIKit/utils';
+import { countImplicitSubmissionFields, getInitialValue, textParser } from '../containers/UIKit/utils';
 import { type MasterDetailInsideStackParamList } from '../stacks/MasterDetailStack/types';
 import { ContainerTypes, ModalActions, type TModalAction } from '../containers/UIKit/interfaces';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
@@ -287,6 +287,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		const { values } = this;
 		const { view } = data;
 		const { blocks } = view;
+		const submitOnEnter = countImplicitSubmissionFields(blocks) === 1 ? this.submit : undefined;
 		// Key must change when block structure changes so the tree remounts and hook count matches.
 		// Kept stable when only form values change (typing) so the input keeps focus.
 		const modalKey = `${data.viewId}-${blocks.length}-${blocks
@@ -307,6 +308,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 										errors={errors}
 										language={language}
 										values={values}
+										submitOnEnter={submitOnEnter}
 									/>
 								</MessageProvider>
 							</MessageRoomProvider>

@@ -14,7 +14,7 @@ import {
 import Markdown, { MarkdownPreview } from '../markdown';
 import Button from './Button';
 import { FormTextInput } from '../TextInput/FormTextInput';
-import { textParser, useBlockContext } from './utils';
+import { KitContext, textParser, useBlockContext } from './utils';
 import { themes } from '~/lib/constants/colors';
 import sharedStyles from '~/views/Styles';
 import { Divider } from './Divider';
@@ -251,8 +251,29 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 	}
 
 	plainInput(element: IElement, context: BlockContext): ReactElement {
-		const [{ loading, value, error }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
-		const { multiline, actionId, placeholder } = element;
+		const [{ loading, value, error, setLoading }, action] = useBlockContext(
+			{ ...element, actionId: element.actionId || '' },
+			context
+		);
+		const { action: blockAction, viewId, submitOnEnter } = useContext(KitContext);
+		const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
+		let onSubmitEditing: (() => void) | undefined;
+		if (!multiline) {
+			if (dispatchActionConfig?.includes('on_enter_pressed')) {
+				onSubmitEditing = async () => {
+					setLoading(true);
+					try {
+						await blockAction({ blockId, appId, actionId, value, viewId });
+					} catch {
+						// ignored, as useBlockContext does
+					} finally {
+						setLoading(false);
+					}
+				};
+			} else if (submitOnEnter) {
+				onSubmitEditing = () => submitOnEnter();
+			}
+		}
 		return (
 			<FormTextInput
 				key={actionId}
@@ -261,6 +282,7 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 				multiline={multiline}
 				loading={loading}
 				onChangeText={text => action({ value: text })}
+				onSubmitEditing={onSubmitEditing}
 				inputStyle={multiline && styles.multiline}
 				containerStyle={styles.input}
 				value={value}

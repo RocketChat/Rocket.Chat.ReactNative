@@ -10,6 +10,24 @@ export const textParser = ([{ text }]: IText[]) => text;
 export const getInitialValue = ({ initialValue, initialOption }: Pick<IElement, 'initialValue' | 'initialOption'>) =>
 	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
 
+const IMPLICIT_SUBMISSION_TYPES = ['datepicker', 'time_picker'];
+
+const isImplicitSubmissionField = (element: any) =>
+	element?.type === 'plain_text_input' ? !element.multiline : IMPLICIT_SUBMISSION_TYPES.includes(element?.type);
+
+export const countImplicitSubmissionFields = (blocks?: unknown): number => {
+	if (!Array.isArray(blocks)) return 0;
+	let count = 0;
+	for (const block of blocks) {
+		const candidates: any[] = [];
+		if (block?.element) candidates.push(block.element);
+		if (block?.type === 'actions' && Array.isArray(block.elements)) candidates.push(...block.elements);
+		if (block?.accessory) candidates.push(block.accessory);
+		count += candidates.filter(isImplicitSubmissionField).length;
+	}
+	return count;
+};
+
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),
 	state: console.log,
