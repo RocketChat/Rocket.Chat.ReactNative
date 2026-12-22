@@ -69,7 +69,7 @@ export const useShareLocation = () => {
 	const mapReady = mapViewEnabled && !!apiKey?.trim();
 	const canShareLocation = mapReady && isShareableRoom(subscription);
 	const live = useRef<{ rid?: string; mapReady: boolean }>({ mapReady: false });
-	const pending = useRef(false);
+	const pendingRid = useRef<string | undefined>(undefined);
 
 	useEffect(() => {
 		live.current = { rid, mapReady };
@@ -79,11 +79,11 @@ export const useShareLocation = () => {
 	}, [rid, mapReady]);
 
 	const shareLocation = async () => {
-		if (!rid || pending.current) {
+		if (!rid || pendingRid.current === rid) {
 			return;
 		}
 		const isCurrent = () => live.current.rid === rid && live.current.mapReady;
-		pending.current = true;
+		pendingRid.current = rid;
 		try {
 			if (!isCurrent() || !(await canShareInRoom(rid))) {
 				return;
@@ -122,7 +122,9 @@ export const useShareLocation = () => {
 				Alert.alert(I18n.t('Could_not_get_location'));
 			}
 		} finally {
-			pending.current = false;
+			if (pendingRid.current === rid) {
+				pendingRid.current = undefined;
+			}
 		}
 	};
 
