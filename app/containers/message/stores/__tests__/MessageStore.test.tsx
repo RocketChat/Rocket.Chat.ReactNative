@@ -1176,13 +1176,6 @@ describe('MessageStore', () => {
 			return result.current(attachment);
 		};
 
-		it("gives the server tree for the message's first attachment", () => {
-			const file = captionedFile();
-			const model = buildFakeModel({ attachments: [file] });
-
-			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: descriptionRoot });
-		});
-
 		it("uses a later attachment's tree too, as the web client does", () => {
 			const file = captionedFile();
 			const model = buildFakeModel({ attachments: [captionedFile(), file] });

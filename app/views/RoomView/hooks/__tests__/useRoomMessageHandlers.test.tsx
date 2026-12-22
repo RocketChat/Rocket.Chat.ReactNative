@@ -202,6 +202,19 @@ describe('useRoomMessageHandlers', () => {
 			expect(goRoom).toHaveBeenCalledTimes(1);
 		});
 
+		it('opens the discussion again on a press after the navigation failed', async () => {
+			mockGetRoomInfo.mockResolvedValue({ rid: 'disc1', name: 'disc', t: 'p' });
+			jest.mocked(goRoom).mockRejectedValueOnce(new Error('navigation failed'));
+			const { result } = renderRoomMessageHandlers();
+
+			await expect(result.current.onDiscussionPress('disc1')).rejects.toThrow('navigation failed');
+			await act(async () => {
+				await result.current.onDiscussionPress('disc1');
+			});
+
+			expect(goRoom).toHaveBeenCalledTimes(2);
+		});
+
 		it('opens the discussion only once on a double tap', async () => {
 			mockGetRoomInfo.mockResolvedValue({ rid: 'disc1', name: 'disc', t: 'p' });
 			let finishNavigation!: () => void;
