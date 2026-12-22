@@ -1,6 +1,6 @@
 import { Text } from 'react-native';
 import { type ReactTestRendererJSON } from 'react-test-renderer';
-import { makeMutable } from 'react-native-reanimated';
+import { makeMutable, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { render, screen } from '@testing-library/react-native';
 
@@ -21,21 +21,33 @@ jest.mock('~/theme', () => ({
 
 const HOME_INDICATOR_INSET = 34;
 
-const renderSpacer = ({ filled = false, sharing = false } = {}) =>
+const KEYBOARD_HEIGHT = 336;
+const TOOLBAR_HEIGHT = 48;
+
+const renderSpacer = ({
+	pickerOpen = false,
+	sharing = false,
+	keyboardHeight = HOME_INDICATOR_INSET,
+	composerBottom = 20,
+	toolbarHeight = 0
+} = {}) =>
 	render(
 		<ComposerProvider roomTitle='room' rid='rid' sharing={sharing}>
 			<KeyboardSpacer
-				filled={filled}
-				keyboardHeight={makeMutable(HOME_INDICATOR_INSET)}
-				composerBottom={makeMutable(20)}
-				toolbarHeight={makeMutable(0)}>
-				<Text>Emoji picker</Text>
+				keyboardHeight={makeMutable(keyboardHeight)}
+				composerBottom={makeMutable(composerBottom)}
+				toolbarHeight={makeMutable(toolbarHeight)}>
+				{pickerOpen ? <Text>Emoji picker</Text> : null}
 			</KeyboardSpacer>
 		</ComposerProvider>
 	);
 
 const renderedViews = () => [screen.toJSON()].flat() as ReactTestRendererJSON[];
 const pickerHost = () => renderedViews().at(-1);
+const spaceTakenFromList = () => {
+	const [listBottomStyle] = jest.mocked(useAnimatedStyle).mock.calls.at(-1)!;
+	return listBottomStyle();
+};
 
 describe('KeyboardSpacer', () => {
 	beforeEach(() => {
@@ -66,8 +78,27 @@ describe('KeyboardSpacer', () => {
 
 	it('paints the overlay while the emoji picker fills it under the glass composer', () => {
 		mockHasLiquidGlass = true;
-		renderSpacer({ filled: true });
+		renderSpacer({ pickerOpen: true });
 		expect(pickerHost()).toHaveStyle({ position: 'absolute', backgroundColor: themes.light.surfaceLight });
+	});
+
+	it('keeps the emoji picker clear of the side safe areas in landscape', () => {
+		mockHasLiquidGlass = true;
+		jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, right: 59, left: 62, bottom: HOME_INDICATOR_INSET });
+		renderSpacer({ pickerOpen: true });
+		expect(pickerHost()).toHaveStyle({ left: 0, right: 0, paddingLeft: 62, paddingRight: 59 });
+	});
+
+	it('takes no space from the list while the floating composer rests without a toolbar', () => {
+		mockHasLiquidGlass = true;
+		renderSpacer();
+		expect(spaceTakenFromList()).toEqual({ height: 0 });
+	});
+
+	it('takes the raised composer and its toolbar from the list while the keyboard is open', () => {
+		mockHasLiquidGlass = true;
+		renderSpacer({ keyboardHeight: KEYBOARD_HEIGHT, composerBottom: KEYBOARD_HEIGHT, toolbarHeight: TOOLBAR_HEIGHT });
+		expect(spaceTakenFromList()).toEqual({ height: KEYBOARD_HEIGHT - 20 + TOOLBAR_HEIGHT });
 	});
 
 	it('keeps the space in the layout flow and paints it while sharing', () => {

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '~/theme';
 import { useIsComposerFloating } from '../hooks/useIsComposerFloating';
@@ -8,17 +9,17 @@ import { useRestingComposerBottom } from '../hooks/useRestingComposerBottom';
 
 interface IKeyboardSpacerProps {
 	children: ReactNode;
-	filled: boolean;
 	keyboardHeight: SharedValue<number>;
 	composerBottom: SharedValue<number>;
 	toolbarHeight: SharedValue<number>;
 }
 
-export const KeyboardSpacer = ({ children, filled, keyboardHeight, composerBottom, toolbarHeight }: IKeyboardSpacerProps) => {
+export const KeyboardSpacer = ({ children, keyboardHeight, composerBottom, toolbarHeight }: IKeyboardSpacerProps) => {
 	const { colors } = useTheme();
 	const floating = useIsComposerFloating();
+	const { left, right } = useSafeAreaInsets();
 	const restingComposerBottom = useRestingComposerBottom();
-	const backgroundColor = filled || !floating ? colors.surfaceLight : undefined;
+	const backgroundColor = children || !floating ? colors.surfaceLight : undefined;
 
 	const heightStyle = useAnimatedStyle(() => ({ height: keyboardHeight.value }));
 	const listBottomStyle = useAnimatedStyle(() => ({
@@ -32,7 +33,9 @@ export const KeyboardSpacer = ({ children, filled, keyboardHeight, composerBotto
 	return (
 		<>
 			<Animated.View style={listBottomStyle} />
-			<Animated.View pointerEvents='box-none' style={[styles.overlay, heightStyle, { backgroundColor }]}>
+			<Animated.View
+				pointerEvents='box-none'
+				style={[styles.overlay, heightStyle, { backgroundColor, paddingLeft: left, paddingRight: right }]}>
 				{children}
 			</Animated.View>
 		</>

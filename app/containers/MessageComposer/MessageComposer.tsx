@@ -271,11 +271,7 @@ export const MessageComposer = ({
 					{children}
 				</MessageComposerContent>
 			</ComposerSlot>
-			<KeyboardSpacer
-				keyboardHeight={keyboardHeight}
-				composerBottom={composerBottom}
-				toolbarHeight={toolbarHeight}
-				filled={showEmojiPicker}>
+			<KeyboardSpacer keyboardHeight={keyboardHeight} composerBottom={composerBottom} toolbarHeight={toolbarHeight}>
 				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
 			</KeyboardSpacer>
 			<Autocomplete

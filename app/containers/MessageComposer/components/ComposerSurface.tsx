@@ -18,7 +18,7 @@ export const ComposerSurface = ({ children, contentStyle, highlightColor, testID
 
 	if (hasLiquidGlass) {
 		return (
-			<View testID={testID} style={styles.floating}>
+			<View testID={testID} pointerEvents='box-none' style={styles.floating}>
 				<GlassSurface shape='card' tintColor={highlightColor} style={contentStyle}>
 					{children}
 				</GlassSurface>

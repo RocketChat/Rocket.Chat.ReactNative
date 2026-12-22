@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { type LayoutChangeEvent, StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useUpdateFloatingComposerHeight } from '../ComposerStore';
 import { useIsComposerFloating } from '../hooks/useIsComposerFloating';
@@ -13,6 +14,7 @@ interface IComposerSlotProps {
 
 export const ComposerSlot = ({ children, composerHeight, composerBottom }: IComposerSlotProps) => {
 	const floating = useIsComposerFloating();
+	const { left, right } = useSafeAreaInsets();
 	const updateFloatingComposerHeight = useUpdateFloatingComposerHeight();
 
 	useEffect(() => () => updateFloatingComposerHeight(0), [updateFloatingComposerHeight]);
@@ -30,7 +32,10 @@ export const ComposerSlot = ({ children, composerHeight, composerBottom }: IComp
 	};
 
 	return (
-		<Animated.View style={floating ? [styles.floating, aboveKeyboardStyle] : undefined} onLayout={handleLayout}>
+		<Animated.View
+			pointerEvents='box-none'
+			style={floating ? [styles.floating, { left, right }, aboveKeyboardStyle] : undefined}
+			onLayout={handleLayout}>
 			{children}
 		</Animated.View>
 	);
@@ -39,8 +44,6 @@ export const ComposerSlot = ({ children, composerHeight, composerBottom }: IComp
 const styles = StyleSheet.create({
 	floating: {
 		position: 'absolute',
-		left: 0,
-		right: 0,
 		zIndex: 1
 	}
 });

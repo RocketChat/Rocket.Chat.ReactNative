@@ -73,6 +73,11 @@ describe('ComposerSurface', () => {
 			expect(queryGlass().props.colorScheme).toBe(scheme);
 		});
 
+		it('lets scrolls that start in the margin around the card reach the messages behind it', () => {
+			renderSurface();
+			expect(screen.getByTestId('message-composer').props.pointerEvents).toBe('box-none');
+		});
+
 		it('tints the glass with the highlight color', () => {
 			renderSurface(themes.light.statusBackgroundWarning2);
 			expect(queryGlass().props.tintColor).toBe(themes.light.statusBackgroundWarning2);

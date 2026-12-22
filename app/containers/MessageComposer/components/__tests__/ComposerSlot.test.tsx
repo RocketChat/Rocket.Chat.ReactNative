@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { makeMutable } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { ComposerSlot } from '../ComposerSlot';
@@ -35,6 +36,7 @@ const layoutSlot = (height: number) =>
 describe('ComposerSlot', () => {
 	beforeEach(() => {
 		composerHeight.value = 0;
+		jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, right: 0, left: 0, bottom: 0 });
 	});
 
 	it('keeps the composer in the layout flow without Liquid Glass', () => {
@@ -53,6 +55,19 @@ describe('ComposerSlot', () => {
 		expect(screen.root).toHaveStyle({ position: 'absolute', left: 0, right: 0 });
 		expect(composerHeight.value).toBe(64);
 		expect(screen.getByTestId('floating-height')).toHaveTextContent('64');
+	});
+
+	it('keeps the floating composer clear of the side safe areas in landscape', () => {
+		mockHasLiquidGlass = true;
+		jest.mocked(useSafeAreaInsets).mockReturnValue({ top: 0, right: 59, left: 62, bottom: 20 });
+		render(renderSlot());
+		expect(screen.root).toHaveStyle({ left: 62, right: 59 });
+	});
+
+	it('lets scrolls that start beside the composer card reach the messages behind it', () => {
+		mockHasLiquidGlass = true;
+		render(renderSlot());
+		expect(screen.root.props.pointerEvents).toBe('box-none');
 	});
 
 	it('stacks the floating composer above the keyboard space views rendered after it', () => {
