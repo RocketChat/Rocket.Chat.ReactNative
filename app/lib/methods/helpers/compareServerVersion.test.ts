@@ -29,5 +29,6 @@ describe('compareServerVersion', () => {
 	it('handles partial and pre-release version strings via semver coercion', () => {
 		expect(compareServerVersion('7.0', 'greaterThanOrEqualTo', '7.0.0')).toBe(true);
 		expect(compareServerVersion('7.1.0-rc.1', 'greaterThan', '7.0.0')).toBe(true);
+		expect(compareServerVersion('7.0.0', 'greaterThan', '7.0.0-rc.1')).toBe(false);
 	});
 });
