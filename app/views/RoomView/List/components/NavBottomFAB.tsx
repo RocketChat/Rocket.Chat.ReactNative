@@ -29,10 +29,10 @@ const styles = StyleSheet.create({
 interface INavBottomFAB {
 	visible: boolean;
 	onPress: () => void;
-	bottomInset?: number;
+	bottomInset: number;
 }
 
-const NavBottomFAB = ({ visible, onPress, bottomInset = 0 }: INavBottomFAB): ReactElement | null => {
+const NavBottomFAB = ({ visible, onPress, bottomInset }: INavBottomFAB): ReactElement | null => {
 	const { colors } = useTheme();
 
 	if (!visible) {

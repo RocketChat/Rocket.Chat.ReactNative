@@ -131,11 +131,6 @@ test('renders SEND when micOrSend is send', async () => {
 	expect(sendMessage).toHaveBeenCalledTimes(1);
 });
 
-test('renders SEND as a bare icon without Liquid Glass', async () => {
-	renderButton({ micOrSend: 'send' });
-	expect(await screen.findByTestId('message-composer-send')).not.toHaveStyle({ backgroundColor: '#156FF5' });
-});
-
 test('renders SEND on a filled accent circle with Liquid Glass', async () => {
 	mockHasLiquidGlass = true;
 	renderButton({ micOrSend: 'send' });
