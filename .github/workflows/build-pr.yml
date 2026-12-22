@@ -43,7 +43,6 @@ jobs:
         with:
           name: release-changelog
           path: changelog.txt
-          retention-days: 30
 
   android-build-store:
     name: Build Android
