@@ -45,6 +45,11 @@ const resolveForegroundPermission = async () => {
 	return Location.requestForegroundPermissionsAsync();
 };
 
+const isShareableRoom = (subscription: TSubscriptionModel | null) =>
+	!!subscription && !subscription.encrypted && !subscription.federated;
+
+const canShareInRoom = async (rid: string) => isShareableRoom(await getSubscriptionByRoomId(rid));
+
 const alertPermissionDenied = () => {
 	Alert.alert(I18n.t('Location_access_needed'), I18n.t('Go_to_your_device_settings_and_allow_location'), [
 		{ text: I18n.t('Cancel'), style: 'cancel' },
@@ -61,14 +66,16 @@ export const useShareLocation = () => {
 	const apiKey = useSetting('MapView_GMapsAPIKey') as string | undefined;
 	const subscription = useRoomSubscription(rid);
 
-	const canShareLocation =
-		mapViewEnabled && !!apiKey?.trim() && !!subscription && !subscription.encrypted && !subscription.federated;
+	const canShareLocation = mapViewEnabled && !!apiKey?.trim() && isShareableRoom(subscription);
 
 	const shareLocation = async () => {
 		if (!rid) {
 			return;
 		}
 		try {
+			if (!(await canShareInRoom(rid))) {
+				return;
+			}
 			if (!(await Location.hasServicesEnabledAsync())) {
 				Alert.alert(I18n.t('Location_access_needed'), I18n.t('Location_services_disabled'));
 				return;
@@ -76,7 +83,13 @@ export const useShareLocation = () => {
 			const permission = await resolveForegroundPermission();
 			if (permission.granted) {
 				showActionSheet({
-					children: createElement(ShareLocationSheet, { rid, tmid, user, onClose: hideActionSheet }),
+					children: createElement(ShareLocationSheet, {
+						rid,
+						tmid,
+						user,
+						onClose: hideActionSheet,
+						canShare: () => canShareInRoom(rid)
+					}),
 					hasCancel: false
 				});
 				return;
@@ -86,6 +99,7 @@ export const useShareLocation = () => {
 			}
 		} catch (error) {
 			log(error);
+			Alert.alert(I18n.t('Could_not_get_location'));
 		}
 	};
 

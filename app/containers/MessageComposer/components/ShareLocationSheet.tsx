@@ -86,9 +86,10 @@ type TShareLocationSheetProps = {
 	tmid?: string;
 	user: Partial<Pick<IUser, 'id' | 'username' | 'name'>>;
 	onClose: () => void;
+	canShare?: () => Promise<boolean>;
 };
 
-export const ShareLocationSheet = ({ rid, tmid, user, onClose }: TShareLocationSheetProps) => {
+export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShareLocationSheetProps) => {
 	const { colors } = useTheme();
 	const baseUrl = useAppSelector(state => state.server.server);
 	const apiKey = ((useSetting('MapView_GMapsAPIKey') as string | undefined) ?? '').trim();
@@ -104,12 +105,18 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose }: TShareLocationS
 		sharingRef.current = true;
 		setSharing(true);
 		try {
-			await sendMessage(rid, '', tmid, user, {
-				location: { type: 'Point', coordinates: [position.longitude, position.latitude] }
-			});
+			if (canShare && !(await canShare())) {
+				onClose();
+				return;
+			}
 		} catch (error) {
 			log(error);
+			onClose();
+			return;
 		}
+		sendMessage(rid, '', tmid, user, {
+			location: { type: 'Point', coordinates: [position.longitude, position.latitude] }
+		}).catch(log);
 		onClose();
 	};
 

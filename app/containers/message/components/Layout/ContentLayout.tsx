@@ -4,6 +4,7 @@ import Urls from '../Urls';
 import { Location } from '../Location';
 import { WidthAwareView } from '../WidthAwareView';
 import { useLocation } from '~/containers/message/stores/MessageStore';
+import { getLocationCoordinates } from '~/lib/methods/helpers/location';
 import type { useContentLayout } from './useContentLayout';
 
 export const ContentLayout = ({ attachments, variant }: Pick<ReturnType<typeof useContentLayout>, 'attachments' | 'variant'>) => {
@@ -15,7 +16,7 @@ export const ContentLayout = ({ attachments, variant }: Pick<ReturnType<typeof u
 			<ContentByVariant variant={variant} />
 			{attachments?.length ? <Attachments attachments={attachments} /> : null}
 			<Urls />
-			{location ? (
+			{getLocationCoordinates(location) ? (
 				<WidthAwareView>
 					<Location />
 				</WidthAwareView>
