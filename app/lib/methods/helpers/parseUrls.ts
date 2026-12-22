@@ -39,7 +39,7 @@ const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^"'<>])*`;
 const TAG = String.raw`<[a-z/!?]${TAG_BODY}>`;
 const HIDDEN_TAG = 'script|style|noscript|template';
 const HIDDEN_BLOCK_OR_TAG = new RegExp(
-	String.raw`<!--[\s\S]*?(?:-->|$)|<(${HIDDEN_TAG})(?![\w-])[^>]*(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)|(${TAG})`,
+	String.raw`<!--[\s\S]*?(?:-->|$)|<(${HIDDEN_TAG})(?![\w-])(?:=\s*(?:"[^"]*"|'[^']*')|[^>])*(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)|(${TAG})`,
 	'gi'
 );
 const ANY_TAG = new RegExp(TAG, 'gi');
@@ -69,8 +69,7 @@ const removeCutTag = (markup: string): string => {
 
 const getOembedText = (html = ''): string => {
 	const isCut = html.length > MAX_OEMBED_HTML_LENGTH;
-	const visibleMarkup = removeHiddenBlocks(isCut ? cutHtml(html) : html);
-	const markup = isCut ? removeCutTag(visibleMarkup) : visibleMarkup;
+	const markup = isCut ? removeCutTag(removeHiddenBlocks(cutHtml(html))) : removeHiddenBlocks(html);
 	const paragraphs = Array.from(markup.matchAll(PARAGRAPH), ([, content]) => content);
 	const text = (paragraphs.length ? paragraphs.join(' ') : markup).replace(BLOCK_TAG, ' ').replace(ANY_TAG, '');
 	return decodeEntities(text).replace(/\s+/g, ' ').trim();
