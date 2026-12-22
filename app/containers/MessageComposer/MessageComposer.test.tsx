@@ -17,7 +17,7 @@ import { type IShareAttachment } from '~/definitions/IAttachment';
 import { colors } from '~/lib/constants/colors';
 import { type ComposerState } from './ComposerStore';
 import { ComposerProvider } from './ComposerStore';
-import { MessageActionProvider } from '../message/stores/MessageActionStore';
+import { createMessageActionStore, MessageActionProvider, type TMessageActionStore } from '../message/stores/MessageActionStore';
 import * as EmojiKeyboardHook from './hooks/useEmojiKeyboard';
 import { initStore } from '~/lib/store/auxStore';
 import { searchRemote } from '~/lib/methods/search';
@@ -129,16 +129,18 @@ const initialContext = {
 const Render = ({
 	context,
 	action,
+	actionStore,
 	children,
 	forwardedRef
 }: {
 	context?: Partial<ComposerState>;
 	action?: TMessageActionState;
+	actionStore?: TMessageActionStore;
 	children?: ReactElement;
 	forwardedRef?: RefObject<IMessageComposerRef | null>;
 }) => (
 	<Provider store={mockedStore}>
-		<MessageActionProvider initialAction={action}>
+		<MessageActionProvider store={actionStore} initialAction={action}>
 			<ComposerProvider {...initialContext} {...context}>
 				<MessageComposerContainer ref={forwardedRef}>
 					<>
@@ -1027,6 +1029,36 @@ describe('MessageComposer', () => {
 			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
 			expect(screen.getByTestId('message-composer-attachment-0')).toBeOnTheScreen();
 			expect(screen.getByTestId('composer-quote-abc')).toBeOnTheScreen();
+		});
+
+		test.each<[string, TMessageActionState]>([
+			['without a quote', null],
+			['with a quote', { kind: 'quote', messageIds: ['abc'] }]
+		])('keeps the text of a returned file sent %s when an edit started during the send', async (_name, action) => {
+			let failSave: (error: unknown) => void = () => {};
+			(sendFileMessage as jest.Mock).mockImplementationOnce(
+				() =>
+					new Promise((_resolve, reject) => {
+						failSave = reject;
+					})
+			);
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			const messageActionStore = createMessageActionStore(action);
+			render(
+				<Render forwardedRef={composerRef} actionStore={messageActionStore}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+
+			act(() => messageActionStore.getState().actions.requestEditing('messageId'));
+			act(() => failSave(new UploadNotSavedError(new Error('database write failed'))));
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
+			expect(messageActionStore.getState().action).toEqual({ kind: 'edit', messageId: 'messageId' });
 		});
 	});
 });

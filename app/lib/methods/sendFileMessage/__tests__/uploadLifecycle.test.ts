@@ -230,7 +230,7 @@ describe.each([
 		const failure = await send(rid, file(), undefined, server, user).catch((error: unknown) => error);
 
 		expect(failure).toBeInstanceOf(UploadNotSavedError);
-		expect(failure).toHaveProperty('originalError', databaseError);
+		expect(failure).toHaveProperty('cause', databaseError);
 		expect(mockRows.has(uploadPath)).toBe(false);
 	});
 

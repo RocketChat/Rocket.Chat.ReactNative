@@ -15,8 +15,8 @@ export const uploadQueue: { [index: string]: IFileUpload } = {};
 export const getUploadPath = (path: string, rid: string) => `${path}-${rid}`;
 
 export class UploadNotSavedError extends Error {
-	constructor(readonly originalError: unknown) {
-		super('Upload failed before it was saved');
+	constructor(cause: unknown) {
+		super('Upload failed before it was saved', { cause });
 		this.name = 'UploadNotSavedError';
 	}
 }

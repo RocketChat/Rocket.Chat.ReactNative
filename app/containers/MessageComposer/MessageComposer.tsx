@@ -105,7 +105,7 @@ export const MessageComposer = ({
 		addAttachments(unsaved);
 		if (unsaved.includes(attachments[0])) {
 			composerInputComponentRef.current.setInput(text);
-			messageActionStore.getState().actions.setQuoteMessageIds(quotedMessageIds);
+			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);
 		}
 	};
 
@@ -143,14 +143,15 @@ export const MessageComposer = ({
 		}
 
 		if (attachments.length) {
+			clearAttachments();
+			messageActionStore.getState().actions.setQuoteMessageIds([]);
+
 			let quotedMessage: string | undefined;
 
 			if (quotedMessageIds.length) {
 				quotedMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);
 			}
 
-			clearAttachments();
-			messageActionStore.getState().actions.setQuoteMessageIds([]);
 			const unsaved = await sendAttachments({
 				attachments,
 				rid,

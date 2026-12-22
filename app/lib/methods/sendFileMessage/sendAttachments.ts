@@ -63,8 +63,7 @@ export const sendAttachments = async ({
 		if (result.status === 'fulfilled') {
 			return false;
 		}
-		const unsaved = result.reason instanceof UploadNotSavedError;
-		log(unsaved ? result.reason.originalError : result.reason);
-		return unsaved;
+		log(result.reason);
+		return result.reason instanceof UploadNotSavedError;
 	});
 };
