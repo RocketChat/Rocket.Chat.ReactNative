@@ -330,7 +330,9 @@ describe('parseUrls function', () => {
 		['a hex entity', `<p>${'a'.repeat(4996)}&#x1F680;</p>`, `${'a'.repeat(4996)}🚀`],
 		['a decimal entity', `<p>${'a'.repeat(4993)}&#123;</p>`, `${'a'.repeat(4993)}{`],
 		['a named entity before its semicolon', `<p>${'a'.repeat(4993)}&amp;</p>`, `${'a'.repeat(4993)}&`],
-		['a single quoted attribute', `<p>${'a'.repeat(4980)} <a title='${'b '.repeat(30)}'>c</a></p>`, `${'a'.repeat(4980)} c`]
+		['a single quoted attribute', `<p>${'a'.repeat(4980)} <a title='${'b '.repeat(30)}'>c</a></p>`, `${'a'.repeat(4980)} c`],
+		['a closing tag', `<p>${'a'.repeat(4995)}</p><div>more</div>`, 'a'.repeat(4995)],
+		['a comment', `<div>${'a'.repeat(4993)}<!-- c --></div>`, 'a'.repeat(4993)]
 	])('keeps %s cut by the oEmbed html length cap without leaving markup', (_, oembedHtml, sourceText) => {
 		const { description = '' } = parseMeta({ oembedHtml });
 		const visibleText = sourceText.trim();
@@ -355,7 +357,17 @@ describe('parseUrls function', () => {
 		['a < that starts an unfinished tag', `<p>1 <b and more</p><div>${'y'.repeat(6000)}</div>`, '1 <b and more'],
 		['an & word right before the cut', `<p>${'a'.repeat(4992)} AT&T more</p>`, `${'a'.repeat(4992)} AT&T`],
 		['the text before an & and a long word', `<p>intro Q&${'a'.repeat(6000)}</p>`, `intro Q&${'a'.repeat(4980)}`],
-		['an & word followed by a # at the cut', `<p>${'a'.repeat(4993)} Q&A#1 more</p>`, `${'a'.repeat(4993)} Q&A`]
+		['an & word followed by a # at the cut', `<p>${'a'.repeat(4993)} Q&A#1 more</p>`, `${'a'.repeat(4993)} Q&A`],
+		[
+			'the text after a script holding an open quote',
+			`<p>Hi</p><script>s='<b title="'</script><p>${'v '.repeat(3000)}</p>`,
+			`Hi ${'v '.repeat(100)}`
+		],
+		[
+			'the text after a script with an apostrophe in an unquoted attribute',
+			"<div>Hi</div><script data-x=don't>var a='x'</script><p>Visible</p>",
+			'Visible'
+		]
 	])('keeps %s untouched when the oEmbed html is cut', (_, oembedHtml, text) => {
 		const { description = '' } = parseMeta({ oembedHtml });
 		expect(description.slice(0, text.length)).toBe(text);
@@ -368,7 +380,9 @@ describe('parseUrls function', () => {
 		['an unclosed comment', '<div>Hi</div><!-- var secret = 1;'],
 		['an unfinished open tag', '<div>Hi</div><script src=x'],
 		['a quoted attribute holding a closing script tag', '<div>Hi</div><script x="a></script>">var secret = 1;</script>'],
-		['a quoted attribute holding a closing style tag', "<div>Hi</div><style x='a></style>'>.secret{}</style>"]
+		['a quoted attribute holding a closing style tag', "<div>Hi</div><style x='a></style>'>.secret{}</style>"],
+		['a space before a quoted attribute', '<div>Hi</div><script x= "a></script>">var secret = 1;</script>'],
+		['a line break before a quoted attribute', "<div>Hi</div><style x=\n'a></style>'>.secret{}</style>"]
 	])('hides a script, style or comment opened with %s in the oEmbed html', (_, oembedHtml) => {
 		expect(parseMeta({ oembedHtml }).description).toBe('Hi');
 	});
