@@ -32,7 +32,9 @@ export const KeyboardSpacer = ({ children, filled, keyboardHeight, composerBotto
 	return (
 		<>
 			<Animated.View style={listBottomStyle} />
-			<Animated.View style={[styles.overlay, heightStyle, { backgroundColor }]}>{children}</Animated.View>
+			<Animated.View pointerEvents='box-none' style={[styles.overlay, heightStyle, { backgroundColor }]}>
+				{children}
+			</Animated.View>
 		</>
 	);
 };

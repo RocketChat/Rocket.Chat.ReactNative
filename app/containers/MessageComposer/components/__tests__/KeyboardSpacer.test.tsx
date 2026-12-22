@@ -58,6 +58,12 @@ describe('KeyboardSpacer', () => {
 		expect(pickerHost()).not.toHaveStyle({ backgroundColor: themes.light.surfaceLight });
 	});
 
+	it('lets scrolls that start in the safe area reach the messages behind the overlay', () => {
+		mockHasLiquidGlass = true;
+		renderSpacer();
+		expect(pickerHost()?.props.pointerEvents).toBe('box-none');
+	});
+
 	it('paints the overlay while the emoji picker fills it under the glass composer', () => {
 		mockHasLiquidGlass = true;
 		renderSpacer({ filled: true });
