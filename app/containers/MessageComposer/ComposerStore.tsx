@@ -5,33 +5,27 @@ import { type StoreApi } from 'zustand';
 import { type IMessage } from '~/definitions/IMessage';
 import { type IMessageEditAttachment } from '~/definitions/IAttachment';
 
-export type ComposerState = {
+export type TComposerExternalState = {
 	roomTitle: string;
 	rid?: string;
 	t?: string;
 	tmid?: string;
 	sharing?: boolean;
-	isAutocompleteVisible: boolean;
-	floatingComposerOverlap: number;
 	editCancel?: () => void;
 	editRequest?: (message: Pick<IMessage, 'id' | 'msg' | 'rid'> & { attachments?: IMessageEditAttachment[] }) => Promise<void>;
 	onRemoveQuoteMessage?: (messageId: string) => void;
 	onSendMessage?: (message?: string, tshow?: boolean) => void;
+};
+
+export type ComposerState = TComposerExternalState & {
+	isAutocompleteVisible: boolean;
+	floatingComposerOverlap: number;
 	updateAutocompleteVisible: (updatedAutocompleteVisible: boolean) => void;
 	updateFloatingComposerHeight: (height: number) => void;
 	updateFloatingToolbarHeight: (height: number) => void;
 	forgetFloatingToolbarHeight: () => void;
 };
 
-export type TComposerExternalState = Omit<
-	ComposerState,
-	| 'isAutocompleteVisible'
-	| 'updateAutocompleteVisible'
-	| 'floatingComposerOverlap'
-	| 'updateFloatingComposerHeight'
-	| 'updateFloatingToolbarHeight'
-	| 'forgetFloatingToolbarHeight'
->;
 export type ComposerStore = StoreApi<ComposerState>;
 
 export const createComposerStore = (initial: TComposerExternalState) =>

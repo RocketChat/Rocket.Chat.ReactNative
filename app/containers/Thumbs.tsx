@@ -27,12 +27,7 @@ const compactStyles = StyleSheet.create({
 	item: {
 		marginRight: 12
 	},
-	removeButton: {
-		width: 22,
-		height: 22,
-		borderRadius: 11
-	},
-	removeView: {
+	remove: {
 		width: 22,
 		height: 22,
 		borderRadius: 11
@@ -117,7 +112,6 @@ interface IThumbs {
 	attachments: IShareAttachment[];
 	onPress(item: IShareAttachment): void;
 	onRemove(item: IShareAttachment): void;
-	style?: StyleProp<ViewStyle>;
 	contentContainerStyle?: StyleProp<ViewStyle>;
 	testID?: string;
 	getAccessibilityLabel?: (item: IShareAttachment, index: number) => string | undefined;
@@ -158,7 +152,7 @@ const Thumb = ({
 					hitSlop={BUTTON_HIT_SLOP}
 					style={[
 						styles.removeButton,
-						compact && compactStyles.removeButton,
+						compact && compactStyles.remove,
 						{ backgroundColor: colors.fontDefault, borderColor: colors.surfaceHover }
 					]}
 					activeOpacity={1}
@@ -167,7 +161,7 @@ const Thumb = ({
 					accessibilityLabel={removeAccessibilityLabel}
 					accessibilityHint={removeAccessibilityHint}
 					testID={removeTestID}>
-					<View style={[styles.removeView, compact && compactStyles.removeView, { borderColor: colors.surfaceHover }]}>
+					<View style={[styles.removeView, compact && compactStyles.remove, { borderColor: colors.surfaceHover }]}>
 						<CustomIcon name='close' color={colors.surfaceRoom} size={compact ? 12 : 14} />
 					</View>
 				</RectButton>
@@ -183,7 +177,6 @@ const Thumbs = ({
 	attachments,
 	onPress,
 	onRemove,
-	style,
 	contentContainerStyle,
 	testID,
 	getAccessibilityLabel,
@@ -217,7 +210,7 @@ const Thumbs = ({
 				/>
 			)}
 			showsHorizontalScrollIndicator={false}
-			style={[styles.list, compact && compactStyles.list, style]}
+			style={[styles.list, compact && compactStyles.list]}
 			contentContainerStyle={contentContainerStyle}
 			testID={testID}
 		/>

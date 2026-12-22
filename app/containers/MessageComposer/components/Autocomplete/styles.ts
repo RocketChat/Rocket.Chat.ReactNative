@@ -1,13 +1,13 @@
 import sharedStyles from '~/views/Styles';
 import { useTheme } from '~/theme';
 
-const MAX_HEIGHT = 216;
+export const AUTOCOMPLETE_MAX_HEIGHT = 216;
 
 export const useStyle = () => {
 	const { colors } = useTheme();
 	const styles = {
 		root: {
-			maxHeight: MAX_HEIGHT,
+			maxHeight: AUTOCOMPLETE_MAX_HEIGHT,
 			backgroundColor: colors.surfaceNeutral,
 			position: 'absolute',
 			borderRadius: 4,

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GLASS_CORNER_RADIUS, GlassSurface } from '~/containers/GlassSurface';
 import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { GLASS_MARGIN } from '~/containers/MessageComposer/constants';
-import { useStyle } from './styles';
+import { AUTOCOMPLETE_MAX_HEIGHT, useStyle } from './styles';
 
 interface IAutocompleteSurfaceProps {
 	children: ReactNode;
@@ -39,7 +39,7 @@ export const AutocompleteSurface = ({ children, positionStyle, backgroundColor }
 const glassStyles = StyleSheet.create({
 	root: {
 		position: 'absolute',
-		maxHeight: 216
+		maxHeight: AUTOCOMPLETE_MAX_HEIGHT
 	},
 	clip: {
 		borderRadius: GLASS_CORNER_RADIUS,
