@@ -1034,7 +1034,7 @@ describe('MessageComposer', () => {
 		test.each<[string, TMessageActionState]>([
 			['without a quote', null],
 			['with a quote', { kind: 'quote', messageIds: ['abc'] }]
-		])('keeps the text of a returned file sent %s when an edit started during the send', async (_name, action) => {
+		])('returns a file sent %s with its text and quote once an edit started during the send ends', async (_name, action) => {
 			let failSave: (error: unknown) => void = () => {};
 			(sendFileMessage as jest.Mock).mockImplementationOnce(
 				() =>
@@ -1057,8 +1057,15 @@ describe('MessageComposer', () => {
 			act(() => messageActionStore.getState().actions.requestEditing('messageId'));
 			act(() => failSave(new UploadNotSavedError(new Error('database write failed'))));
 
-			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
+			await act(async () => {});
+			expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
 			expect(messageActionStore.getState().action).toEqual({ kind: 'edit', messageId: 'messageId' });
+
+			act(() => messageActionStore.getState().actions.clear());
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
+			expect(screen.getByTestId('message-composer-attachment-0')).toBeOnTheScreen();
+			expect(messageActionStore.getState().action).toEqual(action);
 		});
 	});
 });

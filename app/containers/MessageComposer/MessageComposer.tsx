@@ -19,7 +19,6 @@ import {
 import { type IComposerInput, type IMessageComposerRef } from './interfaces';
 import { EventTypes } from '../EmojiPicker/interfaces';
 import { type IEmoji } from '~/definitions/IEmoji';
-import { type IShareAttachment } from '~/definitions/IAttachment';
 import database from '~/lib/database';
 import { sanitizeLikeString } from '~/lib/database/utils';
 import { withTriggerId } from '~/lib/apps/actions';
@@ -32,6 +31,7 @@ import useShortnameToUnicode from '~/lib/hooks/useShortnameToUnicode';
 import { useCloseKeyboardWhenOrientationChanges } from './hooks/useCloseKeyboardWhenOrientationChanges';
 import { useEmojiKeyboard } from './hooks/useEmojiKeyboard';
 import { useComposerBottom } from './hooks/useComposerBottom';
+import { useReturnUnsavedAttachments } from './hooks/useReturnUnsavedAttachments';
 import EmojiPicker from '../EmojiPicker';
 import { MessageComposerContent } from './components/MessageComposerContent';
 import { KeyboardSpacer } from './components/KeyboardSpacer';
@@ -71,13 +71,14 @@ export const MessageComposer = ({
 	const alsoSendThreadToChannel = useAlsoSendThreadToChannel();
 	const { showEmojiKeyboard, showEmojiSearchbar, openEmojiSearchbar, resetKeyboard, keyboardHeight, toolbarHeight } =
 		useEmojiKeyboard();
-	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments, addAttachments } = useMessageComposerApi();
+	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments } = useMessageComposerApi();
 	const recordingAudio = useRecordingAudio();
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
 	const user = useAppSelector(state => getUserSelector(state));
 	const server = useAppSelector(state => state.server.server);
 	const altTextSupported = useAltTextSupported();
 	const attachments = useComposerAttachments();
+	const returnUnsavedAttachments = useReturnUnsavedAttachments(composerInputComponentRef);
 
 	const isFocused = useIsFocused();
 
@@ -100,14 +101,6 @@ export const MessageComposer = ({
 		setInput: (...args: Parameters<IMessageComposerRef['setInput']>) => composerInputComponentRef.current.setInput(...args),
 		focus: () => composerInputComponentRef.current.focus()
 	}));
-
-	const restoreUnsavedAttachments = (unsaved: IShareAttachment[], text: string, quotedMessageIds: string[]) => {
-		addAttachments(unsaved);
-		if (unsaved.includes(attachments[0])) {
-			composerInputComponentRef.current.setInput(text);
-			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);
-		}
-	};
 
 	const handleSendMessage = async () => {
 		if (!rid) return;
@@ -162,7 +155,12 @@ export const MessageComposer = ({
 				getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
 			});
 			if (unsaved.length) {
-				restoreUnsavedAttachments(unsaved, textFromInput, quotedMessageIds);
+				const carriedText = unsaved.includes(attachments[0]);
+				returnUnsavedAttachments({
+					attachments: unsaved,
+					text: carriedText ? textFromInput : undefined,
+					quotedMessageIds: carriedText ? quotedMessageIds : []
+				});
 			}
 			return;
 		}

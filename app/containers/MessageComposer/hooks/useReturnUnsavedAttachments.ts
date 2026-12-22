@@ -1,0 +1,37 @@
+import { type RefObject, useEffect, useState } from 'react';
+
+import { type IShareAttachment } from '~/definitions/IAttachment';
+import { useMessageActionKind, useMessageActionStoreApi } from '~/containers/message/stores/MessageActionStore';
+import { useMessageComposerApi, useRecordingAudio } from '../context';
+import { type IComposerInput } from '../interfaces';
+
+interface IUnsavedSend {
+	attachments: IShareAttachment[];
+	text?: string;
+	quotedMessageIds: string[];
+}
+
+export const useReturnUnsavedAttachments = (composerInputRef: RefObject<IComposerInput>) => {
+	const [unsavedSends, setUnsavedSends] = useState<IUnsavedSend[]>([]);
+	const { addAttachments } = useMessageComposerApi();
+	const recordingAudio = useRecordingAudio();
+	const actionKind = useMessageActionKind();
+	const messageActionStore = useMessageActionStoreApi();
+	const isComposerBusy = recordingAudio || actionKind === 'edit' || actionKind === 'react';
+
+	useEffect(() => {
+		if (isComposerBusy || !unsavedSends.length) {
+			return;
+		}
+		unsavedSends.forEach(({ attachments, text, quotedMessageIds }) => {
+			addAttachments(attachments);
+			if (text !== undefined) {
+				composerInputRef.current.setInput(text);
+			}
+			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);
+		});
+		setUnsavedSends([]);
+	}, [isComposerBusy, unsavedSends, addAttachments, composerInputRef, messageActionStore]);
+
+	return (unsavedSend: IUnsavedSend) => setUnsavedSends(sends => [...sends, unsavedSend]);
+};
