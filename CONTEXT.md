@@ -20,7 +20,7 @@ Terms whose meaning here is not obvious from their name, and traps the code does
 - **Status** (`status`), exactly one at a time: **Sent** (`0`; not proof of delivery), **Temp** (`1`, local, unconfirmed), **Error** (`2`)
 - **Pinned** (important for the whole Room) and **Starred** (visible only to that user) are independent of Status and of each other
 - **Ignored User**: a User the current user hid in one Room (`room.ignored`). **Ignored Message**: theirs; placeholder, revealed per Message on tap. _Avoid:_ Muted
-- **Message Preview**: Message rendered outside its Room (search, pinned, share extension, notifications); no interactions, reactions, or thread context
+- **Message Preview**: Message rendered with `isPreview`, as in the Forward Message screen. Search results and pinned Messages are not previews: they can be tapped or long-pressed
 - **Grouped Message**: continues a same-author run within `Message_GroupingPeriod`, so it has no **Message Header**. The Header is derived from the adjacent older Message (author, time, status, thread)
 - **Message Action**: exactly **Quote** (one or more Messages), **Edit** (one own Message), or **React** (one Message). Replying is not one. **Message Action State** is the active one and its targets, owned by the per-Room MessageActionStore
 - **Positional State**: RoomView (`useJumpToMessage`) decides, resolves the anchor and requests; the List component scrolls and renders the highlight
@@ -31,7 +31,7 @@ Terms whose meaning here is not obvious from their name, and traps the code does
 - **Chunk**: contiguous run of Messages synced locally. **Gap**: Messages on the server but not local, between Chunks
 - **Loader Row**: placeholder Message record marking a Gap; when it becomes visible it triggers a server fetch. **Older Loader**: types `MORE`, `PREVIOUS_CHUNK`. **Newer Loader**: `NEXT_CHUNK`. _Avoid:_ Load more
 - **Room History**: older Messages fetched on demand (`roomHistoryRequest`). _Avoid:_ Message history
-- **Jump to Message**: re-position the Room view onto a target, fetching a surrounding Chunk (`loadSurroundingMessages`) bracketed by Older and Newer Loaders
+- **Jump to Message**: re-position the Room view onto a target. A target from the server outside the Message Window needs a surrounding Chunk (`loadSurroundingMessages`), with an Older or Newer Loader on each side that has more Messages
 
 ## Timestamp Trust Boundary
 
@@ -88,6 +88,6 @@ Reactions and the frequently used table store emoji by name, never glyph. An unr
 
 - **Unread fields** on a Subscription: Unread (count), User Mentions (`@mentioned` me), Group Mentions (`@all`/`@here`), Tunread (Thread IDs with unread replies), Alert (unread mentions or activity)
 - **Room types `'e2e'` and `'thread'`** in the `SubscriptionType` enum are FIXME-marked flags, not room types
-- **`isThreadReply`** is a rendering position: the first Thread Message of a run shown in the parent Room, with the "in reply to" header
+- **`isThreadReply`** is a rendering position: the first Thread Message of a run shown in the parent Room, with the "in reply to" header. False when there is no older Message above it, or when that Message is its Thread Parent
 - **Preview**: Message Preview (`isPreview`) vs `PreviewContent` (compact Thread Message body in the parent Room)
 - **Muted**: a moderator mute removes send permission (`user-muted`/`mute_unmute` System Messages); an Ignored User is a personal filter
