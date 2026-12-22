@@ -5,7 +5,7 @@ Terms whose meaning here is not obvious from their name, and traps the code does
 ## Rooms
 
 - **Room**: server-side conversation container (name, type, settings). Types: **Channel** `'c'` (public), **Group** `'p'` (private), **Direct Message** `'d'`, **Omnichannel Room** `'l'`. _Avoid:_ Chat, conversation
-- **Subscription**: a user's relationship to a Room, holding per-user state (unread count, favorite, muted, open); never a **DDP Subscription**. _Avoid:_ Membership, room entry
+- **Subscription**: a user's relationship to a Room, holding per-user state (unread count, favorite, open); never a **DDP Subscription**. _Avoid:_ Membership, room entry
 - **Room Membership**: exactly one of **Subscribed Room** (Subscription exists, status not `invited`), **Invited** (status `invited`, not yet accepted), or **Preview Mode** (no Subscription; Room data comes from navigation params or a REST lookup, until the user joins). _Avoid:_ Joined flag
 - **Thread**: branched conversation spawned from one Message, identified by `tmid`. **Thread Message**: a Message with `tmid`. **Thread Parent**: the Message it points at. _Avoid:_ Reply chain, thread reply, thread root
 - **Discussion**: a full Room spawned from a parent Room, identified by `prid`. _Avoid:_ Sub-room
@@ -22,7 +22,7 @@ Terms whose meaning here is not obvious from their name, and traps the code does
 - **Ignored User**: a User the current user hid in one Room (`room.ignored`). **Ignored Message**: theirs; placeholder, revealed per Message on tap. _Avoid:_ Muted
 - **Message Preview**: Message rendered with `isPreview`, as in the Forward Message screen. Search results and pinned Messages are not previews: they can be tapped or long-pressed
 - **Grouped Message**: continues a same-author run within `Message_GroupingPeriod`, so it has no **Message Header**. The Header is derived from the adjacent older Message (author, time, status, thread)
-- **Message Action**: exactly **Quote** (one or more Messages), **Edit** (one own Message), or **React** (one Message). Replying is not one. **Message Action State** is the active one and its targets, owned by the per-Room MessageActionStore
+- **Message Action**: exactly **Quote** (one or more Messages), **Edit** (one Message the user may edit: their own, or anyone's with the edit permission), or **React** (one Message). Replying is not one. **Message Action State** is the active one and its targets, owned by the per-Room MessageActionStore
 - **Positional State**: RoomView (`useJumpToMessage`) decides, resolves the anchor and requests; the List component scrolls and renders the highlight
 
 ## Message Loading
@@ -31,7 +31,7 @@ Terms whose meaning here is not obvious from their name, and traps the code does
 - **Chunk**: contiguous run of Messages synced locally. **Gap**: Messages on the server but not local, between Chunks
 - **Loader Row**: placeholder Message record marking a Gap; when it becomes visible it triggers a server fetch. **Older Loader**: types `MORE`, `PREVIOUS_CHUNK`. **Newer Loader**: `NEXT_CHUNK`. _Avoid:_ Load more
 - **Room History**: older Messages fetched on demand (`roomHistoryRequest`). _Avoid:_ Message history
-- **Jump to Message**: re-position the Room view onto a target. A target from the server outside the Message Window needs a surrounding Chunk (`loadSurroundingMessages`), with an Older or Newer Loader on each side that has more Messages
+- **Jump to Message**: re-position the Room view onto a target. A target from the server outside the Message Window, and not in a Thread, needs a surrounding Chunk (`loadSurroundingMessages`). Each side gets a Loader only when the server has more Messages there and the Chunk's edge Message is not already local
 
 ## Timestamp Trust Boundary
 
@@ -56,7 +56,7 @@ Reactions and the frequently used table store emoji by name, never glyph. An unr
 ## Omnichannel
 
 - **Visitor**: external customer, identified by token. **Agent**: User handling Omnichannel (`statusLivechat`), grouped for routing by **Department**. **Served By**: the assigned Agent
-- **Inquiry**: queued request; becomes an Omnichannel Room when picked up. **Return to Queue** turns the Room back into one
+- **Inquiry**: queued request for an Omnichannel Room; the Room already exists, and taking the Inquiry assigns the Agent. **Return to Queue** makes it available again
 - **Transfer**: move to another Agent or Department (the code also says `forwardRoom`)
 
 ## Encryption
@@ -70,7 +70,7 @@ Reactions and the frequently used table store emoji by name, never glyph. An unr
 - **Native Accept**: incoming VOIP answered by CallKit (iOS) / Telecom (Android) before JS; native sends the REST accept, JS reconciles on launch via initial events
 - **Per-call DDP**: short-lived native DDP client per incoming VOIP call, separate from the app DDP session
 - **Media Signal**: typed event of `@rocket.chat/media-signaling` over DDP `stream-notify-user`, replayable via REST `media-calls.stateSignals`
-- **Pending Hangup**: in-memory call id recorded when End is tapped on an unhealthy WebSocket; the hangup replays on the next post-login reconnect
+- **Pending Hangup**: in-memory call id recorded whenever End is tapped, whatever the WebSocket state, in case the hangup never arrives. It replays after the next disconnect, reconnect and login
 
 ## Workspace & Connection
 
