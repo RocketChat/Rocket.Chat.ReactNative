@@ -90,7 +90,7 @@ const makeRoomStore = (overrides: Partial<RoomState> = {}): RoomStore =>
 const renderRoomMessageHandlers = (roomStoreOverrides: Partial<RoomState> = {}, tmid?: string) => {
 	const roomStore = makeRoomStore(roomStoreOverrides);
 
-	const { result } = renderHook(
+	const { result, rerender } = renderHook(
 		() =>
 			useRoomMessageHandlers({
 				tmid,
@@ -103,7 +103,7 @@ const renderRoomMessageHandlers = (roomStoreOverrides: Partial<RoomState> = {}, 
 		}
 	);
 
-	return { result, roomStore };
+	return { result, rerender, roomStore };
 };
 
 const renderWithoutStores = () =>
@@ -119,6 +119,17 @@ describe('useRoomMessageHandlers', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		useAppSelector.mockImplementation((selector: any) => (selector === getUserSelector ? mockUser : undefined));
+	});
+
+	it('keeps every handler stable across rerenders', () => {
+		const { result, rerender } = renderRoomMessageHandlers();
+		const firstHandlers = { ...result.current };
+
+		rerender({});
+
+		(Object.keys(firstHandlers) as (keyof typeof firstHandlers)[]).forEach(name => {
+			expect({ name, isStable: result.current[name] === firstHandlers[name] }).toEqual({ name, isStable: true });
+		});
 	});
 
 	describe('replyBroadcast', () => {
