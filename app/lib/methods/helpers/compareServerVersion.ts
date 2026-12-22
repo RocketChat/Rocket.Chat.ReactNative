@@ -1,4 +1,4 @@
-import { coerce, gt, gte, lt, lte, type SemVer } from 'semver';
+import { coerce, gt, gte, lt, lte } from 'semver';
 
 const methods = {
 	lowerThan: lt,
@@ -11,5 +11,16 @@ export const compareServerVersion = (
 	currentServerVersion: string | null | undefined,
 	method: keyof typeof methods,
 	versionToCompare: string
-): boolean =>
-	(currentServerVersion && methods[method](coerce(currentServerVersion) as string | SemVer, versionToCompare)) as boolean;
+): boolean => {
+	if (!currentServerVersion) {
+		return false;
+	}
+
+	const coercedCurrent = coerce(currentServerVersion);
+	const coercedTarget = coerce(versionToCompare);
+	if (!coercedCurrent || !coercedTarget) {
+		return false;
+	}
+
+	return methods[method](coercedCurrent, coercedTarget);
+};
