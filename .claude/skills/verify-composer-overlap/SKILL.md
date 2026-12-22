@@ -55,4 +55,4 @@ The Swift arithmetic is copied into `openRoom` (`publishOverlap` and `resizeView
 - **Runs recorded against `FollowEnd` and `BottomRow`.** The harness replays their orders on the real list, but does not check its runs against those two models.
 - **LegendList's new-architecture paths.** jest runs it as on the old architecture.
 
-Last confirmed to describe the code at commit `1d6b2caed6`.
+Last confirmed to describe the code at commit `c177516899`.
