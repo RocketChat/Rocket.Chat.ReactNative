@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: read
     needs: [build-hold]
-    if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
     outputs:
       VERSION_NAME: ${{ steps.version-name.outputs.VERSION_NAME }}
       BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
@@ -157,12 +157,16 @@ jobs:
     permissions:
       contents: read
     needs: [build-ios]
-    if: ${{ always() && needs.build-ios.result == 'success' }}
+    if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
     outputs:
       RUN_ATTEMPT: ${{ github.run_attempt }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
 
       - parallel:
           - name: Download iOS build
@@ -192,10 +196,14 @@ jobs:
       contents: read
       pull-requests: write
     needs: [build-ios, upload-ios]
-    if: ${{ always() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || !cancelled()) }}
+    if: ${{ !cancelled() && needs.upload-ios.result == 'success' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
 
       - name: Distribute iOS to internal testers
         uses: ./.github/actions/distribute-ios
@@ -237,10 +245,14 @@ jobs:
     permissions:
       contents: read
     needs: [build-ios, upload-ios, distribute-ios, distribute-external-hold]
-    if: ${{ always() && needs.distribute-ios.result == 'success' && (inputs.trigger == 'develop' || (needs.distribute-external-hold.result == 'success' && !cancelled())) }}
+    if: ${{ !cancelled() && needs.distribute-ios.result == 'success' && (needs.distribute-external-hold.result == 'success' || needs.distribute-external-hold.result == 'skipped') }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
 
       - name: Distribute iOS to external testers
         uses: ./.github/actions/distribute-ios
