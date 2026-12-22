@@ -13,6 +13,8 @@ export const DEFAULT_BROWSER_KEY = 'DEFAULT_BROWSER_KEY';
 const scheme = {
 	chrome: 'googlechrome:',
 	chromeSecure: 'googlechromes:',
+	edge: 'microsoft-edge-http:',
+	edgeSecure: 'microsoft-edge-https:',
 	firefox: 'firefox:',
 	brave: 'brave:'
 };
@@ -29,6 +31,8 @@ const appSchemeURL = (url: string, browser: string): string => {
 		} else {
 			schemeUrl = url.replace(protocol, scheme.chromeSecure);
 		}
+	} else if (browser === 'Microsoft Edge' && ['http:', 'https:'].includes(protocol)) {
+		schemeUrl = url.replace(protocol, isSecure ? scheme.edgeSecure : scheme.edge);
 	} else if (browser === 'Firefox') {
 		schemeUrl = `${scheme.firefox}//open-url?url=${url}`;
 	} else if (browser === 'Brave') {
