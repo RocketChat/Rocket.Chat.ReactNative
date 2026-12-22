@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/rules-of-hooks */
-import { useContext, type ReactElement } from 'react';
+import { useContext, useRef, type ReactElement } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import {
 	UiKitParserMessage,
@@ -255,17 +255,23 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 			{ ...element, actionId: element.actionId || '' },
 			context
 		);
-		const { action: blockAction, viewId, submitOnEnter } = useContext(KitContext);
+		const { action: blockAction, appId: appIdFromContext, viewId, submitOnEnter } = useContext(KitContext);
 		const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
+		const typedValue = useRef(value);
+		const contextValue = useRef(value);
+		if (contextValue.current !== value) {
+			contextValue.current = value;
+			typedValue.current = value;
+		}
 		let onSubmitEditing: (() => void) | undefined;
 		if (!multiline) {
 			if (dispatchActionConfig?.includes('on_enter_pressed')) {
 				onSubmitEditing = async () => {
 					setLoading(true);
 					try {
-						await blockAction({ blockId, appId, actionId, value, viewId });
+						await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typedValue.current, viewId });
 					} catch {
-						// ignored, as useBlockContext does
+						// do nothing
 					} finally {
 						setLoading(false);
 					}
@@ -281,7 +287,10 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 				{...(placeholder && { placeholder: plainText(placeholder) })}
 				multiline={multiline}
 				loading={loading}
-				onChangeText={text => action({ value: text })}
+				onChangeText={text => {
+					typedValue.current = text;
+					action({ value: text });
+				}}
 				onSubmitEditing={onSubmitEditing}
 				inputStyle={multiline && styles.multiline}
 				containerStyle={styles.input}
