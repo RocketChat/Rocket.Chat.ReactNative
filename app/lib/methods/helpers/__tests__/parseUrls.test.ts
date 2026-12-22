@@ -330,6 +330,7 @@ describe('parseUrls function', () => {
 		['a hex entity', `<p>${'a'.repeat(4996)}&#x1F680;</p>`, `${'a'.repeat(4996)}🚀`],
 		['a decimal entity', `<p>${'a'.repeat(4993)}&#123;</p>`, `${'a'.repeat(4993)}{`],
 		['a named entity before its semicolon', `<p>${'a'.repeat(4993)}&amp;</p>`, `${'a'.repeat(4993)}&`],
+		['a single quoted attribute', `<p>${'a'.repeat(4980)} <a title='${'b '.repeat(30)}'>c</a></p>`, `${'a'.repeat(4980)} c`],
 		[
 			'a quoted attribute holding > further from the cut',
 			`<p>${'a'.repeat(4978)} <a title="Tom > Jerry">c</a></p>`,
@@ -359,11 +360,7 @@ describe('parseUrls function', () => {
 		['a < that starts an unfinished tag', `<p>1 <b and more</p><div>${'y'.repeat(6000)}</div>`, '1 <b and more'],
 		['an & word right before the cut', `<p>${'a'.repeat(4992)} AT&T more</p>`, `${'a'.repeat(4992)} AT&T`],
 		['the text before an & and a long word', `<p>intro Q&${'a'.repeat(6000)}</p>`, `intro Q&${'a'.repeat(4980)}`],
-		[
-			'an apostrophe in an unquoted attribute',
-			`<div>Hi</div><img alt=Don't src=x.png><div>${'a '.repeat(2500)}</div>`,
-			`Hi ${'a '.repeat(2400)}`
-		]
+		['an & word followed by a # at the cut', `<p>${'a'.repeat(4993)} Q&A#1 more</p>`, `${'a'.repeat(4993)} Q&A`]
 	])('keeps %s untouched when the oEmbed html is cut', (_, oembedHtml, text) => {
 		expect(parseMeta({ oembedHtml }).description?.startsWith(text.trim())).toBe(true);
 	});

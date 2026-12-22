@@ -35,7 +35,7 @@ const decodeEntities = (text: string): string =>
 	});
 
 const MAX_OEMBED_HTML_LENGTH = 5000;
-const TAG_BODY = String.raw`(?:[^=<>]|=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["']))*`;
+const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^"'<>])*`;
 const TAG = String.raw`<[a-z/!?]${TAG_BODY}>`;
 const HIDDEN_TAG = 'script|style|noscript|template';
 const HIDDEN_BLOCK_OR_TAG = new RegExp(
@@ -45,7 +45,7 @@ const HIDDEN_BLOCK_OR_TAG = new RegExp(
 const ANY_TAG = new RegExp(TAG, 'gi');
 const PARAGRAPH = new RegExp(String.raw`<p\b${TAG_BODY}>([\s\S]*?)(?:<\/p\s*>|$)`, 'gi');
 const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\b${TAG_BODY}>`, 'gi');
-const UNFINISHED_TAG = new RegExp(String.raw`<(?:[a-z/!?]${TAG_BODY}(?:=\s*(?:"[^"]*|'[^']*))?)?$`, 'i');
+const UNFINISHED_TAG = new RegExp(String.raw`<(?:[a-z/!?]${TAG_BODY}(?:"[^"]*|'[^']*)?)?$`, 'i');
 const HIGH_SURROGATE_AT_END = /[\ud800-\udbff]$/;
 const ENTITY_AT_END = /&#?\w{0,32}$/;
 
@@ -55,7 +55,8 @@ const cutHtml = (html: string): string => {
 		return cut.slice(0, -1);
 	}
 	const entity = ENTITY_AT_END.exec(cut);
-	return entity && /[\w#;]/.test(html[MAX_OEMBED_HTML_LENGTH]) ? cut.slice(0, entity.index) : cut;
+	const entityGoesOn = entity?.[0] === '&' ? /[\w#]/ : /[\w;]/;
+	return entity && entityGoesOn.test(html[MAX_OEMBED_HTML_LENGTH]) ? cut.slice(0, entity.index) : cut;
 };
 
 const removeHiddenBlocks = (html: string): string =>
