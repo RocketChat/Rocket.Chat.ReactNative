@@ -25,7 +25,7 @@ import database from '~/lib/database';
 import { useMessageComposerApi } from './context';
 import { type IMessageComposerRef } from './interfaces';
 import { sendFileMessage } from '~/lib/methods/sendFileMessage';
-import { getUploadByPath } from '~/lib/database/services/Upload';
+import { UploadNotSavedError } from '~/lib/methods/sendFileMessage/utils';
 import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { RECORDING_SETTINGS } from '~/lib/constants/audio';
@@ -54,10 +54,6 @@ jest.mock('~/lib/services/restApi', () => ({
 	runSlashCommand: jest.fn(() => Promise.resolve())
 }));
 
-jest.mock('~/lib/database/services/Upload', () => ({
-	...jest.requireActual('~/lib/database/services/Upload'),
-	getUploadByPath: jest.fn(() => Promise.resolve({ id: 'saved-upload' }))
-}));
 jest.mock('~/lib/methods/sendFileMessage', () => ({
 	sendFileMessage: jest.fn(() => Promise.resolve())
 }));
@@ -1017,8 +1013,7 @@ describe('MessageComposer', () => {
 		});
 
 		test('puts the text, attachment and quote back when the upload failed before it was saved', async () => {
-			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new Error('database write failed'));
-			jest.mocked(getUploadByPath).mockResolvedValueOnce(null);
+			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new UploadNotSavedError(new Error('database write failed')));
 			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
 			render(
 				<Render forwardedRef={composerRef} action={{ kind: 'quote', messageIds: ['abc'] }}>

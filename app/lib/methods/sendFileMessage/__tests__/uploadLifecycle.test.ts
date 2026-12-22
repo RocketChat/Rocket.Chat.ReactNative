@@ -1,9 +1,10 @@
 import { Alert } from 'react-native';
 import { copyAsync } from 'expo-file-system/legacy';
 
+import database from '~/lib/database';
 import { sendFileMessage } from '../sendFileMessage';
 import { sendFileMessageV2 } from '../sendFileMessageV2';
-import { cancelUpload, getUploadPath, hasSavedUpload, isUploadActive, uploadQueue } from '../utils';
+import { cancelUpload, getUploadPath, isUploadActive, uploadQueue, UploadNotSavedError } from '../utils';
 
 type UploadRow = {
 	id: string;
@@ -123,7 +124,6 @@ describe.each([
 		latestSend().reject({ status: 403 });
 		await expect(first).rejects.toEqual({ status: 403 });
 		expect(mockRows.get(uploadPath)?.error).toBe(true);
-		await expect(hasSavedUpload('file:///tmp/pic.jpg', rid)).resolves.toBe(true);
 		expect(isUploadActive('file:///tmp/pic.jpg', rid)).toBe(false);
 
 		const second = send(rid, file(), undefined, server, user);
@@ -222,8 +222,27 @@ describe.each([
 		await expect(second).resolves.toBeUndefined();
 		expect(mockRows.has(getUploadPath(sharedPath, rid))).toBe(false);
 	});
-});
 
-it('reports no saved upload for a file that was never sent', async () => {
-	await expect(hasSavedUpload('file:///tmp/never-sent.jpg', rid)).resolves.toBe(false);
+	it('reports the upload as never saved only when its row could not be created', async () => {
+		const databaseError = new Error('database write failed');
+		jest.spyOn(database.active.get('uploads'), 'create').mockRejectedValueOnce(databaseError);
+
+		const failure = await send(rid, file(), undefined, server, user).catch((error: unknown) => error);
+
+		expect(failure).toBeInstanceOf(UploadNotSavedError);
+		expect(failure).toHaveProperty('originalError', databaseError);
+		expect(mockRows.has(uploadPath)).toBe(false);
+	});
+
+	it('does not report a row left by an earlier upload as never saved when reusing it fails', async () => {
+		const first = send(rid, file(), undefined, server, user);
+		await flush();
+		latestSend().reject({ status: 403 });
+		await expect(first).rejects.toEqual({ status: 403 });
+		const databaseError = new Error('database write failed');
+		jest.spyOn(mockRows.get(uploadPath)!, 'update').mockRejectedValueOnce(databaseError);
+		jest.spyOn(database.active.get('uploads'), 'create').mockRejectedValueOnce(databaseError);
+
+		await expect(send(rid, file(), undefined, server, user)).rejects.toBe(databaseError);
+	});
 });

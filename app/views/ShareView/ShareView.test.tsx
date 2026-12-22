@@ -10,6 +10,7 @@ import { RoomProviders } from '../RoomView/components/RoomProviders';
 import { MessageComposerContainer } from '~/containers/MessageComposer/MessageComposerContainer';
 import { type IMessageComposerRef } from '~/containers/MessageComposer/interfaces';
 import { createMessageActionStore, type TMessageActionStore } from '~/containers/message/stores/MessageActionStore';
+import { UploadNotSavedError } from '~/lib/methods/sendFileMessage/utils';
 import { useChooseMedia } from '~/containers/MessageComposer/hooks/useChooseMedia';
 
 jest.mock('expo-document-picker', () => ({
@@ -336,7 +337,7 @@ describe('ShareView', () => {
 		uploadSpy.mockRestore();
 	});
 
-	it('send() attempts to return current text when an upload fails after closing', async () => {
+	it('send() attempts to return current text when an upload fails unsaved after closing', async () => {
 		const shareView = makeInstance({ mime: 'image/jpeg', serverVersion: '8.5.0' });
 		shareView.state.attachments[0].canUpload = true;
 		const finishShareView = jest.fn();
@@ -353,7 +354,7 @@ describe('ShareView', () => {
 		await waitFor(() => expect(uploadSpy).toHaveBeenCalled());
 		shareView.componentWillUnmount();
 		(shareView as any).messageComposerRef = { current: null };
-		rejectUpload(new Error('upload failed'));
+		rejectUpload(new UploadNotSavedError(new Error('database write failed')));
 		await sendPromise;
 
 		expect(finishShareView).toHaveBeenNthCalledWith(1, '', []);
@@ -614,7 +615,7 @@ describe('ShareView', () => {
 			});
 		} else {
 			await act(async () => {
-				failUpload(new Error('upload failed'));
+				failUpload(new UploadNotSavedError(new Error('database write failed')));
 				await Promise.resolve();
 			});
 		}

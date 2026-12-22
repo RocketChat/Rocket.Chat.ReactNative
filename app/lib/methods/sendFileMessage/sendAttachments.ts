@@ -3,7 +3,7 @@ import { type IUser } from '~/definitions/IUser';
 import { closeUnclosedCodeBlock } from '../helpers/closeUnclosedCodeBlock';
 import log from '../helpers/log';
 import { sendFileMessage } from './index';
-import { hasSavedUpload } from './utils';
+import { UploadNotSavedError } from './utils';
 
 const ROTATED_ORIENTATIONS = ['5', '6', '7', '8'];
 
@@ -58,13 +58,13 @@ export const sendAttachments = async ({
 			);
 		})
 	);
-	const failed = results.flatMap((result, index) => {
+	return attachments.filter((_, index) => {
+		const result = results[index];
 		if (result.status === 'fulfilled') {
-			return [];
+			return false;
 		}
-		log(result.reason);
-		return [attachments[index]];
+		const unsaved = result.reason instanceof UploadNotSavedError;
+		log(unsaved ? result.reason.originalError : result.reason);
+		return unsaved;
 	});
-	const saved = await Promise.all(failed.map(({ path }) => hasSavedUpload(path, rid)));
-	return failed.filter((_, index) => !saved[index]);
 };
