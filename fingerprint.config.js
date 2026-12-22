@@ -19,7 +19,12 @@ const androidResourceAssetFiles = () =>
 module.exports = {
 	nativeModuleSourceType: 'files',
 	sourceSkips: SourceSkips.ExpoConfigVersions | SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
-	ignorePaths: ['patches/**/*', 'android/fastlane/**/*', 'ios/fastlane/**/*'],
+	ignorePaths: [
+		'patches/**/*',
+		'android/fastlane/**/*',
+		'ios/fastlane/**/*',
+		'node_modules/react-native-worklets/.worklets/[0-9]*.js'
+	],
 	extraSources: [
 		...patchFilesFor('patches', platform).map(filePath => ({
 			type: 'contents',
