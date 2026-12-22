@@ -1,0 +1,135 @@
+import { countImplicitSubmissionFields } from '../utils';
+
+const label = { type: 'plain_text', text: 'Label' };
+const input = (element: object) => ({
+	type: 'input',
+	blockId: 'b',
+	label,
+	element
+});
+const actions = (elements: object[]) => ({
+	type: 'actions',
+	blockId: 'b',
+	elements
+});
+const section = (accessory: object) => ({
+	type: 'section',
+	blockId: 'b',
+	text: label,
+	accessory
+});
+const option = { text: label, value: 'v' };
+
+// Every shape carries its own hard-coded oracle count.
+const shapes: [string, object, number][] = [
+	['input/single-line plain', input({ type: 'plain_text_input', actionId: 'a' }), 1],
+	['input/multiline plain', input({ type: 'plain_text_input', actionId: 'a', multiline: true }), 0],
+	['input/datepicker', input({ type: 'datepicker', actionId: 'a' }), 1],
+	['input/time_picker', input({ type: 'time_picker', actionId: 'a' }), 1],
+	['input/static_select', input({ type: 'static_select', actionId: 'a', options: [option] }), 0],
+	['input/radio_button', input({ type: 'radio_button', actionId: 'a', options: [option] }), 0],
+	['actions/[datepicker]', actions([{ type: 'datepicker', actionId: 'a' }]), 1],
+	['actions/[button]', actions([{ type: 'button', actionId: 'a', text: label }]), 0],
+	[
+		'actions/[datepicker, time_picker]',
+		actions([
+			{ type: 'datepicker', actionId: 'a' },
+			{ type: 'time_picker', actionId: 'b' }
+		]),
+		2
+	],
+	['section/datepicker accessory', section({ type: 'datepicker', actionId: 'a' }), 1],
+	['section/image accessory', section({ type: 'image', imageUrl: 'http://x/y.png', altText: 'y' }), 0],
+	[
+		'context/plain_text_input-shaped elements',
+		{
+			type: 'context',
+			blockId: 'b',
+			elements: [{ type: 'plain_text_input', actionId: 'a' }]
+		},
+		0
+	]
+];
+
+const combinations = (length: number): number[][] => {
+	if (length === 0) {
+		return [[]];
+	}
+	return combinations(length - 1).flatMap(rest => shapes.map((_, index) => [index, ...rest]));
+};
+
+describe('countImplicitSubmissionFields', () => {
+	describe.each([0, 1, 2, 3])('every list of %i blocks', length => {
+		it('matches the oracle sum of per-shape counts', () => {
+			const lists = combinations(length);
+			expect(lists).toHaveLength(shapes.length ** length);
+			const mismatches = lists
+				.map(indexes => ({
+					names: indexes.map(i => shapes[i][0]),
+					expected: indexes.reduce((sum, i) => sum + shapes[i][2], 0),
+					actual: countImplicitSubmissionFields(indexes.map(i => shapes[i][1]))
+				}))
+				.filter(({ expected, actual }) => expected !== actual);
+			expect(mismatches).toEqual([]);
+		});
+	});
+
+	it.each(shapes)('counts %s', (_, block, expected) => {
+		expect(countImplicitSubmissionFields([block])).toBe(expected);
+	});
+
+	it('returns 0 for undefined blocks', () => {
+		expect(countImplicitSubmissionFields(undefined)).toBe(0);
+	});
+
+	it('returns 0 for an empty list', () => {
+		expect(countImplicitSubmissionFields([])).toBe(0);
+	});
+
+	it('ignores null and undefined entries without throwing', () => {
+		expect(countImplicitSubmissionFields([null, undefined, input({ type: 'plain_text_input', actionId: 'a' })])).toBe(1);
+	});
+
+	it('ignores blocks with an unknown or missing type', () => {
+		expect(
+			countImplicitSubmissionFields([
+				{ type: 'mystery', element: { type: 'mystery' } },
+				{ blockId: 'x', element: { actionId: 'a' } },
+				{ type: 'input', element: { actionId: 'a' } },
+				{ type: 'input', element: null }
+			])
+		).toBe(0);
+	});
+
+	it('ignores non-object entries without throwing', () => {
+		expect(countImplicitSubmissionFields(['text', 42, true, []])).toBe(0);
+	});
+
+	it('does not read elements of an input block as a list of fields', () => {
+		expect(countImplicitSubmissionFields([{ type: 'input', elements: [{ type: 'datepicker', actionId: 'a' }] }])).toBe(0);
+	});
+
+	it('does not read the element of an actions block as a field', () => {
+		expect(countImplicitSubmissionFields([{ type: 'actions', element: { type: 'datepicker', actionId: 'a' } }])).toBe(0);
+	});
+
+	it('counts the element of a non-input block that has one', () => {
+		expect(countImplicitSubmissionFields([{ type: 'custom', element: { type: 'time_picker', actionId: 'a' } }])).toBe(1);
+	});
+
+	it('tolerates null entries inside actions elements', () => {
+		expect(countImplicitSubmissionFields([actions([null as unknown as object, { type: 'datepicker', actionId: 'a' }])])).toBe(1);
+	});
+
+	it('counts an element only once when a block has both element and accessory', () => {
+		expect(
+			countImplicitSubmissionFields([
+				{
+					type: 'section',
+					element: { type: 'plain_text_input', actionId: 'a' },
+					accessory: { type: 'datepicker', actionId: 'b' }
+				}
+			])
+		).toBe(2);
+	});
+});

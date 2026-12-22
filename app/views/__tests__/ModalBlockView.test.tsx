@@ -19,10 +19,12 @@ jest.mock(
 			children
 );
 
+let mockContextProps: Record<string, any>;
 let mockBlockAction: (action: { actionId: string; value: unknown; blockId: string }) => Promise<void>;
 jest.mock('~/containers/UIKit/MessageBlock', () => ({
-	ModalBlockWithContext: ({ action }: { action: typeof mockBlockAction }) => {
-		mockBlockAction = action;
+	ModalBlockWithContext: (props: { action: typeof mockBlockAction }) => {
+		mockBlockAction = props.action;
+		mockContextProps = props;
 		return null;
 	}
 }));
@@ -208,6 +210,243 @@ describe('ModalBlockView', () => {
 			await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('submitOnEnter', () => {
+		const inputBlock = (blockId: string, element: object) => ({
+			type: 'input',
+			blockId,
+			label: { type: 'plain_text', text: blockId },
+			element
+		});
+		const single = (blockId: string, actionId: string, extra: object = {}) =>
+			inputBlock(blockId, { type: 'plain_text_input', actionId, ...extra });
+		const option = (value: string) => ({
+			text: { type: 'plain_text', text: value },
+			value
+		});
+
+		beforeEach(() => {
+			jest.mocked(triggerSubmitView).mockReset();
+			jest.mocked(triggerSubmitView).mockResolvedValue(false);
+		});
+
+		const renderWithBlocks = (blocks: object[], data = modalData('trigger-1', blocks)) => {
+			const navigation = mockNavigation();
+			render(renderModal(data, navigation));
+			return navigation;
+		};
+
+		const submitOnEnter = () => mockContextProps.submitOnEnter as (() => void) | undefined;
+
+		it.each([
+			['no fields', [], false],
+			['one single-line input', [single('b', 'a')], true],
+			[
+				'one single-line input plus selects, radios, multiline and buttons',
+				[
+					single('b', 'a'),
+					inputBlock('s', {
+						type: 'static_select',
+						actionId: 's',
+						options: [option('x')]
+					}),
+					inputBlock('r', {
+						type: 'radio_button',
+						actionId: 'r',
+						options: [option('x')]
+					}),
+					single('m', 'm', { multiline: true }),
+					{
+						type: 'actions',
+						blockId: 'act',
+						elements: [
+							{
+								type: 'button',
+								actionId: 'btn',
+								text: { type: 'plain_text', text: 'Go' }
+							}
+						]
+					}
+				],
+				true
+			],
+			['only a multiline input', [single('m', 'm', { multiline: true })], false],
+			['two single-line inputs', [single('b1', 'a1'), single('b2', 'a2')], false],
+			[
+				'one single-line input and a datepicker input',
+				[single('b1', 'a1'), inputBlock('d', { type: 'datepicker', actionId: 'd' })],
+				false
+			],
+			[
+				'one single-line input and a time_picker in an actions block',
+				[
+					single('b1', 'a1'),
+					{
+						type: 'actions',
+						blockId: 'act',
+						elements: [{ type: 'time_picker', actionId: 't' }]
+					}
+				],
+				false
+			],
+			[
+				'one single-line input and a datepicker accessory',
+				[
+					single('b1', 'a1'),
+					{
+						type: 'section',
+						blockId: 'sec',
+						text: { type: 'plain_text', text: 'x' },
+						accessory: { type: 'datepicker', actionId: 'd' }
+					}
+				],
+				false
+			],
+			['only a datepicker', [inputBlock('d', { type: 'datepicker', actionId: 'd' })], true]
+		])('is passed to the modal context only when there is exactly one field: %s', (_, blocks, defined) => {
+			renderWithBlocks(blocks);
+
+			expect(typeof submitOnEnter()).toBe(defined ? 'function' : 'undefined');
+		});
+
+		it('submits the same payload as the header button, including a value typed right before', async () => {
+			const blocks = [single('block-1', 'field')];
+			const navigation = renderWithBlocks(blocks);
+			renderHeaderActions(navigation.setOptions.mock.calls[0][0]);
+			act(() =>
+				mockContextProps.state({
+					actionId: 'field',
+					value: 'abc',
+					blockId: 'block-1'
+				})
+			);
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+			const viaButton = jest.mocked(triggerSubmitView).mock.calls[0][0];
+			await act(async () => submitOnEnter()?.());
+
+			expect(viaButton.payload.view.state).toEqual({
+				'block-1': { field: 'abc' }
+			});
+			expect(triggerSubmitView).toHaveBeenCalledTimes(2);
+			expect(jest.mocked(triggerSubmitView).mock.calls[1][0]).toEqual(viaButton);
+		});
+
+		it('submits with the typed value when called right after the state change', async () => {
+			renderWithBlocks([single('block-1', 'field')]);
+
+			await act(async () => {
+				mockContextProps.state({
+					actionId: 'field',
+					value: 'abc',
+					blockId: 'block-1'
+				});
+				submitOnEnter()?.();
+			});
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+			expect(jest.mocked(triggerSubmitView).mock.calls[0][0]).toMatchObject({
+				viewId: 'view-id',
+				appId: 'app-id',
+				payload: {
+					view: { id: 'view-id', state: { 'block-1': { field: 'abc' } } }
+				}
+			});
+		});
+
+		it('submits when the modal has no submit button', async () => {
+			const data = modalData('trigger-1', [single('block-1', 'field')]);
+			delete (data.view as any).submit;
+			renderWithBlocks([], data);
+
+			await act(async () => submitOnEnter()?.());
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+		});
+
+		it('submits an empty field like the header button does', async () => {
+			renderWithBlocks([single('block-1', 'field')]);
+
+			await act(async () => submitOnEnter()?.());
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+			expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({});
+		});
+
+		it('submits an untouched initialValue', async () => {
+			renderWithBlocks([single('block-1', 'field', { initialValue: 'preset' })]);
+
+			await act(async () => submitOnEnter()?.());
+
+			expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({ 'block-1': { field: 'preset' } });
+		});
+
+		it('sends one submit when called twice while the first is pending', async () => {
+			let resolveSubmit: (value: boolean) => void = () => {};
+			jest.mocked(triggerSubmitView).mockReset();
+			jest.mocked(triggerSubmitView).mockReturnValueOnce(
+				new Promise(resolve => {
+					resolveSubmit = resolve;
+				})
+			);
+			renderWithBlocks([single('block-1', 'field')]);
+
+			await act(async () => {
+				submitOnEnter()?.();
+				submitOnEnter()?.();
+			});
+			await act(async () => resolveSubmit(false));
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+		});
+
+		it('closes the modal when the app accepts the submit', async () => {
+			jest.mocked(triggerSubmitView).mockResolvedValue(true);
+			const navigation = renderWithBlocks([single('block-1', 'field')]);
+
+			await act(async () => submitOnEnter()?.());
+
+			expect(navigation.goBack).toHaveBeenCalledTimes(1);
+		});
+
+		const updateWith = (blocks: object[]) =>
+			act(() =>
+				EventEmitter.emit('view-id', {
+					type: ModalActions.UPDATE,
+					appId: 'app-id',
+					viewId: 'view-id',
+					triggerId: 'trigger-1',
+					view: {
+						id: 'view-id',
+						appId: 'app-id',
+						title: { type: 'plain_text', text: 'Title' },
+						submit: {
+							type: 'button',
+							text: { type: 'plain_text', text: 'Submit' }
+						},
+						blocks
+					}
+				})
+			);
+
+		it('is removed when modal.update takes the view from one field to two', () => {
+			renderWithBlocks([single('b1', 'a1')]);
+			expect(typeof submitOnEnter()).toBe('function');
+
+			updateWith([single('b1', 'a1'), single('b2', 'a2')]);
+
+			expect(submitOnEnter()).toBeUndefined();
+		});
+
+		it('appears when modal.update takes the view from two fields to one', () => {
+			renderWithBlocks([single('b1', 'a1'), single('b2', 'a2')]);
+			expect(submitOnEnter()).toBeUndefined();
+
+			updateWith([single('b1', 'a1')]);
+
+			expect(typeof submitOnEnter()).toBe('function');
 		});
 	});
 
