@@ -1,0 +1,224 @@
+import { type ReactNode } from 'react';
+import { Alert } from 'react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { Provider } from 'react-redux';
+import * as ExpoLocation from 'expo-location';
+
+import { useShareLocation } from '../useShareLocation';
+import { ComposerProvider } from '../../ComposerStore';
+import { createMockedStore } from '~/reducers/mockedStore';
+import { updateSettings } from '~/actions/settings';
+import { setUser } from '~/actions/login';
+import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
+import log from '~/lib/methods/helpers/log';
+
+jest.mock('expo-location', () => ({
+	hasServicesEnabledAsync: jest.fn(),
+	getForegroundPermissionsAsync: jest.fn(),
+	requestForegroundPermissionsAsync: jest.fn(),
+	getCurrentPositionAsync: jest.fn(),
+	Accuracy: { Balanced: 3, High: 4 }
+}));
+jest.mock('~/lib/database/services/Subscription', () => ({
+	getSubscriptionByRoomId: jest.fn()
+}));
+jest.mock('~/lib/methods/helpers/log', () => ({
+	__esModule: true,
+	default: jest.fn()
+}));
+
+const mockShowActionSheet = jest.fn();
+jest.mock('~/containers/ActionSheet/Provider', () => ({
+	useActionSheet: () => ({
+		showActionSheet: mockShowActionSheet,
+		hideActionSheet: jest.fn()
+	})
+}));
+
+const location = ExpoLocation as jest.Mocked<typeof ExpoLocation>;
+const mockGetSubscription = getSubscriptionByRoomId as jest.Mock;
+const mockLog = log as jest.Mock;
+
+const permission = (granted: boolean, canAskAgain: boolean) =>
+	({ status: granted ? 'granted' : 'denied', granted, canAskAgain, expires: 'never' }) as any;
+
+const deferred = <T,>() => {
+	let resolve: (value: T) => void = () => undefined;
+	const promise = new Promise<T>(res => {
+		resolve = res;
+	});
+	return { promise, resolve };
+};
+
+const currentRid: { value: string | undefined } = { value: 'rid' };
+
+const setup = (options: { key?: string } = {}) => {
+	const key = 'key' in options ? options.key : 'KEY';
+	const store = createMockedStore();
+	store.dispatch(setUser({ id: 'abc', username: 'rocket.cat', name: 'Rocket Cat' } as any));
+	store.dispatch(updateSettings('MapView_Enabled', true));
+	store.dispatch(updateSettings('MapView_GMapsAPIKey', key as string));
+
+	const wrapper = ({ children }: { children: ReactNode }) => (
+		<Provider store={store}>
+			<ComposerProvider roomTitle='Room' rid={currentRid.value as string} t='c'>
+				{children}
+			</ComposerProvider>
+		</Provider>
+	);
+	return renderHook(() => useShareLocation(), { wrapper });
+};
+
+const flush = () =>
+	act(async () => {
+		await Promise.resolve();
+		await Promise.resolve();
+	});
+
+describe('useShareLocation room state', () => {
+	let alertSpy: jest.SpyInstance;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		currentRid.value = 'rid';
+		alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+		location.hasServicesEnabledAsync.mockResolvedValue(true);
+		location.getForegroundPermissionsAsync.mockResolvedValue(permission(true, true));
+		location.requestForegroundPermissionsAsync.mockResolvedValue(permission(true, true));
+	});
+
+	afterEach(() => {
+		alertSpy.mockRestore();
+	});
+
+	it('does not open the sheet when the room became encrypted after the menu loaded', async () => {
+		const subscription = { encrypted: false, federated: false };
+		mockGetSubscription.mockResolvedValue(subscription);
+		const { result } = setup();
+		await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+		subscription.encrypted = true;
+		await act(async () => {
+			await result.current.shareLocation();
+		});
+
+		expect(mockShowActionSheet).not.toHaveBeenCalled();
+		expect(location.hasServicesEnabledAsync).not.toHaveBeenCalled();
+	});
+
+	it('gives the sheet a check that follows the room becoming encrypted', async () => {
+		const subscription = { encrypted: false, federated: false };
+		mockGetSubscription.mockResolvedValue(subscription);
+		const { result } = setup();
+		await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+		await act(async () => {
+			await result.current.shareLocation();
+		});
+		expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
+		expect(mockShowActionSheet).toHaveBeenCalledWith(expect.objectContaining({ hasCancel: false }));
+		const { canShare } = mockShowActionSheet.mock.calls[0][0].children.props;
+
+		await expect(canShare()).resolves.toBe(true);
+		subscription.encrypted = true;
+		await expect(canShare()).resolves.toBe(false);
+	});
+
+	it.each([
+		['hasServicesEnabledAsync', () => location.hasServicesEnabledAsync.mockRejectedValue(new Error('boom'))],
+		['getForegroundPermissionsAsync', () => location.getForegroundPermissionsAsync.mockRejectedValue(new Error('boom'))],
+		[
+			'requestForegroundPermissionsAsync',
+			() => {
+				location.getForegroundPermissionsAsync.mockResolvedValue(permission(false, true));
+				location.requestForegroundPermissionsAsync.mockRejectedValue(new Error('boom'));
+			}
+		]
+	])('an error from %s is logged, shows a message and never opens the sheet', async (_name, arrange) => {
+		mockGetSubscription.mockResolvedValue({ encrypted: false, federated: false });
+		arrange();
+		const { result } = setup();
+		await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+		await act(async () => {
+			await result.current.shareLocation();
+		});
+
+		expect(mockShowActionSheet).not.toHaveBeenCalled();
+		expect(mockLog).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }));
+		expect(alertSpy).toHaveBeenCalledTimes(1);
+		expect(alertSpy.mock.calls[0][0]).toBe("Couldn't get your location. Try again.");
+	});
+
+	it('services off alerts with the access title and the services message', async () => {
+		mockGetSubscription.mockResolvedValue({ encrypted: false, federated: false });
+		location.hasServicesEnabledAsync.mockResolvedValue(false);
+		const { result } = setup();
+		await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+		await act(async () => {
+			await result.current.shareLocation();
+		});
+
+		expect(alertSpy.mock.calls[0][0]).toBe('Location access needed');
+	});
+
+	it('is off, and does nothing, without a room id', async () => {
+		currentRid.value = undefined;
+		mockGetSubscription.mockResolvedValue({ encrypted: false, federated: false });
+		const { result } = setup();
+		await flush();
+
+		expect(mockGetSubscription).not.toHaveBeenCalled();
+		expect(result.current.canShareLocation).toBe(false);
+		await act(async () => {
+			await result.current.shareLocation();
+		});
+		expect(location.hasServicesEnabledAsync).not.toHaveBeenCalled();
+		expect(mockShowActionSheet).not.toHaveBeenCalled();
+	});
+
+	it('is off when the key setting was never received', async () => {
+		mockGetSubscription.mockResolvedValue({ encrypted: false, federated: false });
+		const { result } = setup({ key: undefined });
+		await waitFor(() => expect(mockGetSubscription).toHaveBeenCalledWith('rid'));
+		await flush();
+
+		expect(result.current.canShareLocation).toBe(false);
+	});
+
+	it('hides the action at once when switching to another room, until that room has loaded', async () => {
+		const roomB = deferred<{ encrypted: boolean; federated: boolean }>();
+		mockGetSubscription.mockImplementation((rid: string) =>
+			rid === 'rid' ? Promise.resolve({ encrypted: false, federated: false }) : roomB.promise
+		);
+		const { result, rerender } = setup();
+		await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+		currentRid.value = 'room-b';
+		rerender({});
+		expect(result.current.canShareLocation).toBe(false);
+
+		await act(async () => {
+			roomB.resolve({ encrypted: false, federated: false });
+		});
+		expect(result.current.canShareLocation).toBe(true);
+	});
+
+	it('ignores a late answer for the previous room', async () => {
+		const roomA = deferred<{ encrypted: boolean; federated: boolean } | null>();
+		mockGetSubscription.mockImplementation((rid: string) =>
+			rid === 'rid' ? roomA.promise : Promise.resolve({ encrypted: false, federated: false })
+		);
+		const { result, rerender } = setup();
+
+		currentRid.value = 'room-b';
+		rerender({});
+		await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+		await act(async () => {
+			roomA.resolve(null);
+		});
+		expect(result.current.canShareLocation).toBe(true);
+	});
+});
