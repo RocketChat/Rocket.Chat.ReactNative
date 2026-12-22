@@ -39,8 +39,8 @@ ClearsFileBeforeQuoting == TRUE
 \* app/lib/methods/sendFileMessage/utils.ts:120-121: a create that fails because the record exists is an UploadNotSavedError too
 SecondCreateReturnsFile == TRUE
 
-\* restoreUnsavedAttachments in app/containers/MessageComposer/MessageComposer.tsx calls requestQuote, which leaves an active edit alone
-ReturnedFileEndsEdit == FALSE
+\* app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts holds the file and its text until the edit ends
+ReturnWaitsForEdit == TRUE
 
 Init ==
   /\ hasQuote \in BOOLEAN
@@ -80,6 +80,13 @@ StartEdit ==
   /\ editing' = TRUE
   /\ UNCHANGED <<hasQuote, composer, upload, stage, carriesText, outcomes>>
 
+\* The input clears itself when an edit ends (ComposerInput.tsx, the edit effect).
+EndEdit ==
+  /\ editing
+  /\ editing' = FALSE
+  /\ composerText' = FALSE
+  /\ UNCHANGED <<hasQuote, composerFile, upload, stage, carriesText, outcomes>>
+
 QuotePrepared(r) ==
   /\ stage[r] = "quoting"
   /\ stage' = [stage EXCEPT ![r] = "finding"]
@@ -113,16 +120,16 @@ CreateUploadRecord(r, writes) ==
                  IF record # "none" /\ ~SecondCreateReturnsFile THEN "done" ELSE "unsaved"]
   /\ UNCHANGED <<hasQuote, editing, composer, queueOwner, carriesText, outcomes>>
 
-\* MessageComposer.tsx:104-110,163-165; a retry only logs (UploadProgress.tsx:169-171)
+\* useReturnUnsavedAttachments.ts; a retry only logs (UploadProgress.tsx:169-171)
 UnsavedFileReturns(r) ==
   /\ stage[r] = "unsaved"
+  /\ r # "retry" /\ ReturnWaitsForEdit => ~editing
   /\ stage' = [stage EXCEPT ![r] = "done"]
   /\ IF r = "retry"
-       THEN UNCHANGED <<composer, editing>>
+       THEN UNCHANGED composer
        ELSE /\ composerFile' = TRUE
-            /\ editing' = (editing /\ ~ReturnedFileEndsEdit)
-            /\ composerText' = (carriesText[r] /\ ~(editing /\ ReturnedFileEndsEdit))
-  /\ UNCHANGED <<hasQuote, upload, carriesText, outcomes>>
+            /\ composerText' = carriesText[r]
+  /\ UNCHANGED <<hasQuote, editing, upload, carriesText, outcomes>>
 
 \* sendFileMessageV2.ts:48-72, sendFileMessage.ts:44-93: no check that the record is still stored
 UploadStarts(r) ==
@@ -146,6 +153,7 @@ ServerAccepts(r) ==
 \* sendFileMessageV2.ts:98-110: preparing or sending failed after the record was saved
 UploadFails(r) ==
   /\ stage[r] \in {"preparing", "sending"}
+  /\ FailedUploadReturnsText /\ ReturnWaitsForEdit => ~editing
   /\ stage' = [stage EXCEPT ![r] = "done"]
   /\ IF stage[r] = "sending" /\ queueOwner # r                 \* utils.ts:28-29
        THEN UNCHANGED <<record, queueOwner, composerText>>
@@ -187,6 +195,7 @@ Next ==
   \/ \E r \in Runs : ServerAccepts(r)
   \/ \E r \in Runs : UploadFails(r)
   \/ StartEdit
+  \/ EndEdit
   \/ CancelUpload
   \/ TapTryAgain
   \/ Done

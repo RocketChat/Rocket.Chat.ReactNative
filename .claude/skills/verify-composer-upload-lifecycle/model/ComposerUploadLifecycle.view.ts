@@ -30,7 +30,7 @@ export const state = (vars: Vars) => {
 };
 
 const labels: Record<string, string> = {
-	QuotePrepared: 'the quote link is ready and the composer clears the file',
+	QuotePrepared: 'the quote link is ready',
 	FindUploadRecord: 'the send looks for a saved upload of this file',
 	UnsavedFileReturns: 'the file comes back to the composer',
 	UploadStarts: 'the upload to the server starts',

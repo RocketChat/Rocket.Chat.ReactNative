@@ -22,18 +22,25 @@ REPO_ROOT="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
 WORK="$(mktemp -d)"
 STATUS=0
 MODEL="ComposerUploadLifecycle"
+RETURN_MODEL="ReturnedFileText"
+RETURN_RULES="RecordingKeepsCaptionAndQuote EditKeepsCaptionAndQuote ReactionPickerKeepsCaptionAndQuote"
 RULES="ReturnedFileIsNowhereElse FileNeverLost TypedTextNeverLost SentAtMostOnce"
 KNOWN_RULES="CancelledFileIsNotSent"
 TRACES="sent failed-then-retry not-saved-then-sent double-tap returned-while-editing cancelled"
+RETURN_TRACES="returned-while-recording returned-while-editing-with-quote returned-while-reacting"
 
 echo "Tool output: $WORK"
 
 ANCHORS=(
 	"app/containers/MessageComposer/MessageComposer.tsx|const textFromInput = composerInputComponentRef.current.getTextAndClear();"
 	"app/containers/MessageComposer/MessageComposer.tsx|quotedMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);"
-	"app/containers/MessageComposer/MessageComposer.tsx|restoreUnsavedAttachments(unsaved, textFromInput, quotedMessageIds);"
-	"app/containers/MessageComposer/MessageComposer.tsx|composerInputComponentRef.current.setInput(text);"
+	"app/containers/MessageComposer/MessageComposer.tsx|returnUnsavedAttachments({"
+	"app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts|const isComposerBusy = recordingAudio || actionKind === 'edit' || actionKind === 'react';"
+	"app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts|if (isComposerBusy || !unsavedSends.length) {"
+	"app/containers/MessageComposer/components/MessageComposerContent.tsx|return <RecordAudio />;"
+	"app/containers/MessageComposer/components/Buttons/MicOrSendButton.tsx|if (micOrSend === 'send' || sharing || attachments.length > 0) {"
 	"app/containers/MessageComposer/components/ComposerInput.tsx|if (previousAction?.kind === 'edit' && action?.kind !== 'edit') {"
+	"app/containers/message/stores/MessageActionStore.tsx|if (action.kind !== 'quote' || action.messageIds.includes(messageId)) {"
 	"app/lib/methods/sendFileMessage/sendAttachments.ts|return result.reason instanceof UploadNotSavedError;"
 	"app/lib/methods/sendFileMessage/utils.ts|if (isUploadActive(fileInfo.path, rid) && !isForceTryAgain) {"
 	"app/lib/methods/sendFileMessage/utils.ts|throw uploadRecord ? e : new UploadNotSavedError(e);"
@@ -171,10 +178,17 @@ real_code() {
 	else
 		local failed=0
 	fi
+	conformance "$dir" $TRACES || failed=1
+	MODEL="$RETURN_MODEL" conformance "$dir" $RETURN_TRACES || failed=1
+	return $failed
+}
+
+conformance() {
+	local dir="$1" failed=0 trace
+	shift
 	cp "$SKILL_DIR/model/$MODEL.tla" "$dir/$MODEL.tla"
 	printf 'SPECIFICATION Spec\n' >"$dir/$MODEL.cfg"
-	local trace
-	for trace in $TRACES; do
+	for trace in "$@"; do
 		if [ ! -f "$dir/$trace.jsonl" ]; then
 			echo "FAIL    conformance $trace: no recorded run (see $dir/jest.log)"
 			failed=1
@@ -190,7 +204,7 @@ real_code() {
 
 CLEARED_FIRST="ClearsFileBeforeQuoting=TRUE"
 TEXT_SAVED="RecordKeepsText=TRUE"
-EDIT_KEPT="ReturnedFileEndsEdit=FALSE"
+EDIT_KEPT="ReturnWaitsForEdit=TRUE"
 
 PIDS=()
 run() {
@@ -207,13 +221,19 @@ run fixed text-back-in-composer "$CLEARED_FIRST" "$EDIT_KEPT" "FailedUploadRetur
 run mutant text-not-saved TypedTextNeverLost "$CLEARED_FIRST" "$EDIT_KEPT" "RecordKeepsText=FALSE" "FailedUploadReturnsText=FALSE"
 run mutant file-cleared-after-quote ReturnedFileIsNowhereElse "ClearsFileBeforeQuoting=FALSE" "$EDIT_KEPT" "$TEXT_SAVED"
 run mutant second-create-ignored TypedTextNeverLost "ClearsFileBeforeQuoting=FALSE" "$EDIT_KEPT" "$TEXT_SAVED" "SecondCreateReturnsFile=FALSE"
-run mutant returned-file-ends-edit TypedTextNeverLost "$CLEARED_FIRST" "$TEXT_SAVED" "ReturnedFileEndsEdit=TRUE"
+run mutant return-during-edit TypedTextNeverLost "$CLEARED_FIRST" "$TEXT_SAVED" "ReturnWaitsForEdit=FALSE"
 run mutant saved-upload-also-returns ReturnedFileIsNowhereElse "$CLEARED_FIRST" "$EDIT_KEPT" "$TEXT_SAVED" \
 	"UNCHANGED <<hasQuote, editing, composerFile, recordText, carriesText, outcomes>> ==> composerFile' = (r # \"retry\") /\\ UNCHANGED <<hasQuote, editing, recordText, carriesText, outcomes>>"
 run mutant unsaved-file-dropped FileNeverLost "$CLEARED_FIRST" "$EDIT_KEPT" "$TEXT_SAVED" \
 	"ELSE /\\ composerFile' = TRUE ==> ELSE /\\ composerFile' = FALSE"
 run mutant failed-upload-not-kept FileNeverLost "$CLEARED_FIRST" "$EDIT_KEPT" "$TEXT_SAVED" \
 	"THEN \"none\" ELSE \"failed\"   \\* ==> THEN \"none\" ELSE \"none\"   \\*"
+
+MODEL="$RETURN_MODEL"
+for rule in $RETURN_RULES; do run current "$rule"; done
+run mutant return-during-recording RecordingKeepsCaptionAndQuote "ReturnWaitsForRecording=FALSE"
+run mutant return-during-message-edit EditKeepsCaptionAndQuote "ReturnWaitsForEdit=FALSE"
+run mutant return-during-reaction ReactionPickerKeepsCaptionAndQuote "ReturnWaitsForReaction=FALSE"
 
 FAILED=0
 for job in "${PIDS[@]}"; do

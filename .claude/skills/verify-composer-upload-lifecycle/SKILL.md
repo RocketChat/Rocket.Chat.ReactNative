@@ -1,11 +1,17 @@
 ---
 name: verify-composer-upload-lifecycle
-description: Checks where a file sent from the Room composer or the in-app ShareView ends up. Model-checks every order of a second Send tap, the quote link being prepared, the upload record being found, saved or not saved, the upload failing or being accepted, Cancel and Try again; checks that recorded runs of the real MessageComposer, sendAttachments, sendFileMessageV2 and UploadProgress follow the model; and replays each known bug path on that real code over a real WatermelonDB. Use before merging a change to handleSendMessage or restoreUnsavedAttachments in MessageComposer.tsx, sendAttachments, createUploadRecord, UploadNotSavedError, sendFileMessageV2, the Upload model or uploads table, UploadProgress, or ShareView send, or when a file shows both in the composer and in the upload banner, a sent file disappears, or Try again sends a file without its text or quote.
+description: Checks where a file sent from the Room composer or the in-app ShareView ends up. Model-checks every order of a second Send tap, the quote link being prepared, the upload record being found, saved or not saved, the upload failing or being accepted, Cancel and Try again; model-checks that a file that was never saved comes back with its caption and quote when you record audio, edit a message or open the reaction picker meanwhile; checks that recorded runs of the real MessageComposer, sendAttachments, sendFileMessageV2 and UploadProgress follow the model; and replays each known bug path on that real code over a real WatermelonDB. Use before merging a change to handleSendMessage in MessageComposer.tsx, useReturnUnsavedAttachments, sendAttachments, createUploadRecord, UploadNotSavedError, sendFileMessageV2, the Upload model or uploads table, UploadProgress, or ShareView send, or when a file shows both in the composer and in the upload banner, a sent file disappears, Try again sends a file without its text or quote, or a returned file has lost its caption or quote.
 metadata:
   covers:
     - app/containers/MessageComposer/MessageComposer.tsx
+    - app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts
+    - app/containers/MessageComposer/components/Buttons/MicOrSendButton.tsx
     - app/containers/MessageComposer/components/ComposerInput.tsx
+    - app/containers/MessageComposer/components/MessageComposerContent.tsx
+    - app/containers/MessageComposer/components/RecordAudio/RecordAudio.tsx
     - app/containers/message/stores/MessageActionStore.tsx
+    - app/views/RoomView/hooks/useMessageActions.tsx
+    - app/views/RoomView/hooks/useReactionActions.ts
     - app/lib/methods/sendFileMessage/sendAttachments.ts
     - app/lib/methods/sendFileMessage/utils.ts
     - app/lib/methods/sendFileMessage/sendFileMessageV2.ts
@@ -23,8 +29,8 @@ The promise: a file you send, and the text and quote you typed with it, end in e
 
 One script runs three checks:
 
-- **Model.** `model/ComposerUploadLifecycle.tla` is a TLA+ model of one file and up to three sends of it: `tap1`, `tap2` and `retry` (Try again). everystate checks each rule in every order of steps.
-- **Recorded runs.** `harness/composerUploadLifecycle.verify.tsx` renders the real `MessageComposer` and `UploadProgress` over a real WatermelonDB (the LokiJS adapter) and drives six runs step by step. `everystate conform` checks that each run is a behavior of the model.
+- **Model.** `model/ComposerUploadLifecycle.tla` is a TLA+ model of one file and up to three sends of it: `tap1`, `tap2` and `retry` (Try again). everystate checks each rule in every order of steps. `model/ReturnedFileText.tla` is a second, smaller model: one file whose upload is never saved, and what the user does in the composer before it comes back.
+- **Recorded runs.** `harness/composerUploadLifecycle.verify.tsx` renders the real `MessageComposer` and `UploadProgress` over a real WatermelonDB (the LokiJS adapter) and drives each run step by step. `everystate conform` checks that each run is a behavior of its model (`TRACES` and `RETURN_TRACES` in `check.sh`).
 - **Replays.** The same harness replays each bug path on the real code and asserts only what the user sees or the server receives. A replay does not care how a fix works.
 
 ## Rules
@@ -34,6 +40,14 @@ One script runs three checks:
 | `TypedTextNeverLost`        | The text and quote you sent with a file are in the composer, or saved with the upload so Try again sends them, or sent, or cancelled by you. | After a failed upload, Try again posts the photo without its caption and quote, and the text is gone. Or a photo that could not be saved comes back without its caption, because its return also ended an edit. |
 | `ReturnedFileIsNowhereElse` | A file that comes back to the composer is not also uploading, waiting for Try again, sent or cancelled.                                      | The photo sits in the composer while it is being posted, so the user sends it twice.                                                                                                                            |
 | `FileNeverLost`             | A file you tapped Send on is held by a send, or is in the composer, in the upload banner, sent, or cancelled by you.                         | A photo disappears without a message or an error.                                                                                                                                                               |
+
+`ReturnedFileText.tla` has its own rules. They look only at the moment after the file came back and the user's other activity ended:
+
+| Rule                                 | Plain sentence                                                                                                                                  | Harm when broken                                                          |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `RecordingKeepsCaptionAndQuote`      | A file that was never saved comes back while you record audio, and its caption and quote are in the composer once the recording ends.           | The photo comes back alone. The caption and the quote are gone.           |
+| `EditKeepsCaptionAndQuote`           | A file that was never saved comes back while you edit a message, and its caption and quote are in the composer once you cancel the edit.        | The photo comes back alone. The caption and the quote are gone.           |
+| `ReactionPickerKeepsCaptionAndQuote` | A file that was never saved comes back while the reaction picker is open, and its caption and quote are in the composer once the picker closes. | The photo comes back without its quote, so it is sent as a plain message. |
 
 The checker also checks for deadlock.
 
@@ -57,13 +71,13 @@ From the repo root:
 .claude/skills/verify-composer-upload-lifecycle/check.sh
 ```
 
-It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. The model has 222 distinct states.
+It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. `ComposerUploadLifecycle` has 222 distinct states and `ReturnedFileText` has 42. The run takes about 6 seconds, and up to 52 with a cold cache.
 
 ## Open finding
 
 `TypedTextNeverLost` still breaks for a file whose upload was saved and then failed: the uploads table has no `msg`, so Try again posts the file without its caption and quote. `check.sh` fails on it once in the model and in two replays (the Room composer and ShareView).
 
-`metadata.check` runs `check-open-findings.sh`, which passes only while exactly those three lines fail. When the finding is fixed, set `RecordKeepsText` or `FailedUploadReturnsText` in the model, point `metadata.check` back at `check.sh` and delete `check-open-findings.sh`.
+`metadata.check` runs `check-open-findings.sh`, which passes only while exactly those three lines fail. Never add a line to it for a finding that is waiting for its fix. When the finding is fixed, set `RecordKeepsText` or `FailedUploadReturnsText` in the model, point `metadata.check` back at `check.sh` and delete `check-open-findings.sh`.
 
 ## Reading a line
 
@@ -79,10 +93,16 @@ Mutants, each on the fixed model:
 - `text-not-saved` (`TypedTextNeverLost`): the upload record has no `msg`, as at the sync commit. Path: 1. you tap Send; 2. the send looks for a saved upload; 3. the upload is saved; 4. the upload fails. The text is nowhere, so Try again cannot send it.
 - `file-cleared-after-quote` (`ReturnedFileIsNowhereElse`): `clearAttachments()` runs after `await prepareQuoteMessage`, as before the double tap was fixed. Path: 1. you tap Send with a quote; 2. you tap Send again; 3. both quote links are ready; 4. both sends find no saved upload; 5. the first send saves it; 6. the second save fails, because the record exists; 7. the file comes back to the composer while the first send uploads it.
 - `second-create-ignored` (`TypedTextNeverLost`): the second save is treated as "already uploading" instead of closing the double tap. When the second tap saves first, the first tap is dropped with the text it carries. This is not a fix.
-- `returned-file-ends-edit` (`TypedTextNeverLost`): `restoreUnsavedAttachments` called `setQuoteMessageIds`, which ends an active edit, and the input clears itself when an edit ends, as before `requestQuote` replaced it. Path: 1. you tap Send; 2. the send looks for a saved upload; 3. you start editing a message; 4. saving the upload fails; 5. the file comes back without its text.
+- `return-during-edit` (`TypedTextNeverLost`): the file comes back during the edit, and the input clears itself when the edit ends. Path: 1. you tap Send; 2. the send looks for a saved upload; 3. you start editing a message; 4. saving the upload fails; 5. the file comes back; 6. the edit ends and its text is gone.
 - `saved-upload-also-returns` (`ReturnedFileIsNowhereElse`): a file already in the upload banner also comes back, as before `UploadNotSavedError` existed.
 - `unsaved-file-dropped` (`FileNeverLost`): a file whose upload was not saved is not given back.
 - `failed-upload-not-kept` (`FileNeverLost`): a failed upload leaves no record.
+
+Mutants on the `ReturnedFileText` model, one per activity the file must wait for:
+
+- `return-during-recording` (`RecordingKeepsCaptionAndQuote`): the text goes to the input's ref, which is null while recording, so it throws before the quote returns.
+- `return-during-message-edit` (`EditKeepsCaptionAndQuote`): `requestQuote` ignores the quote, and the end of the edit clears the caption.
+- `return-during-reaction` (`ReactionPickerKeepsCaptionAndQuote`): `requestQuote` ignores the quote.
 
 ## Updating the model for a fix
 
@@ -91,8 +111,10 @@ Five operators at the top of the model describe the code. Change the one that th
 - `RecordKeepsText`: TRUE when the upload record saves `msg` and `asPlain()` returns it.
 - `FailedUploadReturnsText`: TRUE when the composer gets the text and quote back after a failed upload that was saved.
 - `ClearsFileBeforeQuoting`: TRUE when the file leaves the composer before `prepareQuoteMessage` is awaited. A guard that ignores a second Send while the first prepares its quote has the same effect in the model.
-- `ReturnedFileEndsEdit`: FALSE when a file that comes back leaves an active edit alone, or its text survives the end of the edit.
+- `ReturnWaitsForEdit`: TRUE while `useReturnUnsavedAttachments` holds a returned file until the edit ends.
 - `SecondCreateReturnsFile`: FALSE when a create that fails because the record exists no longer throws `UploadNotSavedError`.
+
+At the top of `ReturnedFileText.tla`, `ReturnWaitsForRecording`, `ReturnWaitsForEdit` and `ReturnWaitsForReaction` mirror `isComposerBusy` in `useReturnUnsavedAttachments`. The file, its caption and its quote are held together.
 
 ## Is it a bug or a modeling error?
 
@@ -102,23 +124,27 @@ Read every model result with `/statechart`, on a copy of `model/` in `.scratch/`
 
 - One file, two Send taps, one Try again, one server account. The second tap comes after the first. The quote is on or off.
 - The user's text and quote are one value in the model. The replays check them separately.
-- An edit starts only while a send runs and the composer has no text of the user. The edit is never finished in the model.
+- An edit starts only while a send runs and the composer has no text of the user. The edit ends with a clear input.
 - A step of the model is one database write or one wait in the code. The server accepting the file and the record being destroyed are one step.
 - The harness replaces `Encryption.encryptFile`, `FileUpload`, `fetch`, `getPermalinkMessage` and the message lookup. LokiJS rejects a second record with the same id, as SQLite does (`"id" primary key` and a plain `insert`), and WatermelonDB adds a record to its cache only after the adapter accepts the batch.
+- `ReturnedFileText.tla` has one Send, and its upload is never saved. The user types nothing else and removes no quote. The recording ends with a delete, and the edit with Cancel. Saving the edit ends it the same way as Cancel, and a replay checks that the saved edit does not take the returned file. Sending the recording is not modeled.
 - Not covered: leaving the Room while a send runs, a newer draft or the text of an active edit overwritten when a file comes back, files with `canUpload: false`, batches of several files, `sendFileMessage` for servers below 6.10, the share extension, encryption, and an app restart during an upload.
 
 ## Coverage record
 
-Sync commit: `786a7018409d3b44a67b77b9cb8fb6061fe14a79`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
+Sync commit: `d2d754528daee88ad24855ccba1f8023dd6a44d1`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
 
-| Part of the check                                | Code                                                                                                                                                                                  |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `TapSend`, `QuotePrepared`, `UnsavedFileReturns` | `handleSendMessage` and `restoreUnsavedAttachments` in `app/containers/MessageComposer/MessageComposer.tsx`; `sendAttachments`                                                        |
-| `StartEdit`                                      | `requestEditing` and `setQuoteMessageIds` in `app/containers/message/stores/MessageActionStore.tsx`; the edit effect in `app/containers/MessageComposer/components/ComposerInput.tsx` |
-| `FindUploadRecord`, `CreateUploadRecord`         | `createUploadRecord` and `persistUploadError` in `app/lib/methods/sendFileMessage/utils.ts`                                                                                           |
-| `UploadStarts`, `ServerAccepts`, `UploadFails`   | `sendFileMessageV2`, `isUploadCancelled` and `endUpload`                                                                                                                              |
-| `CancelUpload`, `TapTryAgain`                    | `cancelUpload`; `deleteUpload`, `handleCancelUpload` and `tryAgain` in `app/views/RoomView/components/UploadProgress.tsx`                                                             |
-| `RecordKeepsText`                                | `app/lib/database/model/Upload.js` and the `uploads` table in `app/lib/database/schema/app.js`                                                                                        |
-| ShareView replay                                 | `send` and `returnComposerContents` in `app/views/ShareView/index.tsx`                                                                                                                |
+| Part of the check                                    | Code                                                                                                                                                                                  |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TapSend`, `QuotePrepared`, `UnsavedFileReturns`     | `handleSendMessage` in `app/containers/MessageComposer/MessageComposer.tsx`; `useReturnUnsavedAttachments`; `sendAttachments`                                                         |
+| `StartEdit`, `EndEdit`                               | `requestEditing` and `setQuoteMessageIds` in `app/containers/message/stores/MessageActionStore.tsx`; the edit effect in `app/containers/MessageComposer/components/ComposerInput.tsx` |
+| `FindUploadRecord`, `CreateUploadRecord`             | `createUploadRecord` and `persistUploadError` in `app/lib/methods/sendFileMessage/utils.ts`                                                                                           |
+| `UploadStarts`, `ServerAccepts`, `UploadFails`       | `sendFileMessageV2`, `isUploadCancelled` and `endUpload`                                                                                                                              |
+| `CancelUpload`, `TapTryAgain`                        | `cancelUpload`; `deleteUpload`, `handleCancelUpload` and `tryAgain` in `app/views/RoomView/components/UploadProgress.tsx`                                                             |
+| `RecordKeepsText`                                    | `app/lib/database/model/Upload.js` and the `uploads` table in `app/lib/database/schema/app.js`                                                                                        |
+| `StartRecording`, `EndRecording`                     | `MicOrSendButton.tsx`, `MessageComposerContent.tsx` and `cancelRecording` in `RecordAudio.tsx`                                                                                        |
+| `FileReturns`                                        | `useReturnUnsavedAttachments`; `requestQuote` in `MessageActionStore.tsx`                                                                                                             |
+| `CancelEdit`, `StartReacting`, `CloseReactionPicker` | the edit effect in `ComposerInput.tsx`; `onReactionInit` and `onEditCancel` in `app/views/RoomView/hooks/useMessageActions.tsx`; `onReactionClose` in `useReactionActions.ts`         |
+| ShareView replay                                     | `send` and `returnComposerContents` in `app/views/ShareView/index.tsx`                                                                                                                |
 
 After a change that did not run this check, use `/maintain-formal-verification-skill`.
