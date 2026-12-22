@@ -265,7 +265,7 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 		}
 		let onSubmitEditing: (() => void) | undefined;
 		if (!multiline) {
-			if (dispatchActionConfig?.includes('on_enter_pressed')) {
+			if (Array.isArray(dispatchActionConfig) && dispatchActionConfig.includes('on_enter_pressed')) {
 				onSubmitEditing = async () => {
 					setLoading(true);
 					try {
