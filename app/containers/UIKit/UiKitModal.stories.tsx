@@ -152,6 +152,23 @@ export const ModalFormInput = () =>
 				text: 'Set a date',
 				emoji: true
 			}
+		},
+		{
+			type: 'input',
+			element: {
+				type: 'time_picker',
+				initialTime: '09:30',
+				placeholder: {
+					type: 'plain_text',
+					text: 'Select a time',
+					emoji: true
+				}
+			},
+			label: {
+				type: 'plain_text',
+				text: 'Set a time',
+				emoji: true
+			}
 		}
 	]);
 ModalFormInput.storyName = 'Modal - Form Input';

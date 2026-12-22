@@ -7,8 +7,12 @@ import { type IElement, type IText } from './interfaces';
 
 export const textParser = ([{ text }]: IText[]) => text;
 
-export const getInitialValue = ({ initialValue, initialOption }: Pick<IElement, 'initialValue' | 'initialOption'>) =>
-	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
+export const getInitialValue = ({
+	initialValue,
+	initialOption,
+	initialTime
+}: Pick<IElement, 'initialValue' | 'initialOption' | 'initialTime'>) =>
+	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value) ?? initialTime;
 
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),
@@ -37,15 +41,16 @@ interface IUseBlockContext {
 	appId?: string;
 	initialValue?: string;
 	initialOption?: IElement['initialOption'];
+	initialTime?: string;
 	url?: string;
 }
 
 export const useBlockContext = (
-	{ blockId, actionId, appId, initialValue, initialOption }: IUseBlockContext,
+	{ blockId, actionId, appId, initialValue, initialOption, initialTime }: IUseBlockContext,
 	context: BlockContext
 ): TReturn => {
 	const { action, appId: appIdFromContext, viewId, state, language, errors, values = {} } = useContext(KitContext);
-	const { value = getInitialValue({ initialValue, initialOption }) } = values[actionId] || {};
+	const { value = getInitialValue({ initialValue, initialOption, initialTime }) } = values[actionId] || {};
 	const [loading, setLoading] = useState(false);
 
 	const error = errors && actionId && errors[actionId];

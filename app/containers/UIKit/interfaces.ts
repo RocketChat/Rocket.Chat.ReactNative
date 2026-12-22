@@ -62,6 +62,7 @@ export interface IElement {
 	text?: IText;
 	value?: any;
 	initialDate?: any;
+	initialTime?: string;
 	imageUrl?: string;
 	appId?: string;
 	blockId?: string;
@@ -196,6 +197,16 @@ export interface IContext extends Block {
 }
 
 export interface IDatePicker {
+	element: IElement;
+	language: string;
+	action: (params: { value: unknown }) => Promise<boolean>;
+	context: BlockContext;
+	loading: boolean;
+	value: string;
+	error: string;
+}
+
+export interface ITimePicker {
 	element: IElement;
 	language: string;
 	action: (params: { value: unknown }) => Promise<boolean>;

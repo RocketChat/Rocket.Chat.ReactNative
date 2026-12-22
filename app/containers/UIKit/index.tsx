@@ -27,6 +27,7 @@ import { Context } from './Context';
 import { MultiSelect } from './MultiSelect';
 import { Input } from './Input';
 import { DatePicker } from './DatePicker';
+import { TimePicker } from './TimePicker';
 import { Overflow } from './Overflow';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -147,6 +148,24 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 		);
 		return (
 			<DatePicker
+				element={element}
+				language={language}
+				value={value}
+				action={action}
+				context={context}
+				loading={loading}
+				error={error}
+			/>
+		);
+	}
+
+	time_picker(element: IElement, context: BlockContext): ReactElement {
+		const [{ loading, value, error, language }, action] = useBlockContext(
+			{ ...element, actionId: element.actionId || '' },
+			context
+		);
+		return (
+			<TimePicker
 				element={element}
 				language={language}
 				value={value}
