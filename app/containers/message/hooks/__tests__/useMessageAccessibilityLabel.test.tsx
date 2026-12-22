@@ -46,6 +46,16 @@ const renderLabel = (item: TAnyMessageModel, config: Partial<MessageRoomState> =
 };
 
 describe('useMessageAccessibilityLabel', () => {
+	it('announces a shared location when the message has valid coordinates and no text', () => {
+		expect(renderLabel(buildItem({ msg: '', location: { type: 'Point', coordinates: [10.5, 20.25] } }))).toBe(
+			`alice ${HOUR}. Shared location`
+		);
+	});
+
+	it('does not announce a location with invalid coordinates', () => {
+		expect(renderLabel(buildItem({ msg: '', location: { type: 'Point', coordinates: [0, 91] } } as any))).toBe(`alice ${HOUR}.`);
+	});
+
 	it('builds the default label with user, hour and message', () => {
 		expect(renderLabel(buildItem())).toBe(`alice ${HOUR} hello world.`);
 	});

@@ -296,5 +296,30 @@ describe('useShareLocation room state', () => {
 
 			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
 		});
+
+		it('a tap still pending for the previous room does not block a tap in the new room', async () => {
+			const check = deferred<typeof shareable>();
+			mockGetSubscription.mockResolvedValue(shareable);
+			mockGetSubscription.mockResolvedValueOnce(shareable).mockReturnValueOnce(check.promise);
+			const { result, rerender } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+			act(() => {
+				result.current.shareLocation();
+			});
+			currentRid.value = 'room-b';
+			rerender({});
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+			await act(async () => {
+				await result.current.shareLocation();
+			});
+
+			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
+			expect(mockShowActionSheet.mock.calls[0][0].children.props.rid).toBe('room-b');
+			await act(async () => {
+				check.resolve(shareable);
+			});
+			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
+		});
 	});
 });

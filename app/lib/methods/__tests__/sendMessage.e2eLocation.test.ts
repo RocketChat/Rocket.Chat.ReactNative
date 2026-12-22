@@ -112,11 +112,14 @@ describe('location never leaves inside an E2E message', () => {
 	it('does not post a location resend once the room encrypts it', async () => {
 		const model: FakeRecord = { id: 'messageId', msg: '', subscription: { id: rid }, status: messagesStatus.ERROR, location };
 		model.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(model)));
+		const stored = makeRecord('messages#messageId', { status: messagesStatus.TEMP, location });
+		mockGetCollection('messages').records.set('messageId', stored);
 
 		await resendMessage(model as any);
 
 		expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ location }));
 		expect(mockPost).not.toHaveBeenCalled();
+		expect(stored.status).toBe(messagesStatus.ERROR);
 	});
 
 	it('still posts an encrypted text message', async () => {
