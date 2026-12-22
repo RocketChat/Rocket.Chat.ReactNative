@@ -428,7 +428,7 @@ describe('ModalBlockView', () => {
 						},
 						blocks
 					}
-				})
+				} as unknown as IEmitUserInteraction)
 			);
 
 		it('is removed when modal.update takes the view from one field to two', () => {
