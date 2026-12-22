@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Rocket.Chat React Native mobile client. Single-package React Native app (not a monorepo) using pnpm. Supports iOS 16.4+ and Android 7.0+.
 
-Read CONTEXT.md.
+Read `CONTEXT.md` before naming things or working on message loading, message state, timestamps, emojis, encryption or calls.
 
 ## Commands
 

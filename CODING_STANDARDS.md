@@ -23,8 +23,7 @@ Code carries its own meaning. Names and structure say what a comment would.
 - Rewrite instead of annotate: when a line seems to need a comment, rename the variable, extract a function, or simplify the branch until it doesn't.
 - Keep only what code cannot say: license headers, required pragmas (`eslint-disable`, `@ts-expect-error`), and a link to an upstream issue that explains a workaround.
 - This outranks "consistency beats preference". Commented files nearby are not licence to add more.
-- Before calling any edit done, re-read the diff and confirm every added line is code.
-- If you still need to write a comment, write it in way it doesn't get outdated easily. e.g. "it used to do this" is not a good comment.
+- A comment that stays says what holds now, never what the code used to do.
 
 ## Tests
 
