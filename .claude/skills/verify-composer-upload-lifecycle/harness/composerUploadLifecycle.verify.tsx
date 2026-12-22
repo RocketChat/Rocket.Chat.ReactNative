@@ -44,12 +44,12 @@ import { mockedStore } from '../../../../app/reducers/mockedStore';
 import UploadProgress from '../../../../app/views/RoomView/components/UploadProgress';
 import { ShareView } from '../../../../app/views/ShareView';
 
-type GateName = 'quote' | 'find' | 'create' | 'prepare';
+type GateName = 'quote' | 'find' | 'create' | 'prepare' | 'draft';
 type PendingUpload = { upload: object; accept: () => void; reject: () => void };
 
 const mockGates = {
 	held: new Set<GateName>(),
-	waiting: { quote: [], find: [], create: [], prepare: [] } as Record<GateName, (() => void)[]>,
+	waiting: { quote: [], find: [], create: [], prepare: [], draft: [] } as Record<GateName, (() => void)[]>,
 	pass(name: GateName) {
 		return this.held.has(name) ? new Promise<void>(resolve => this.waiting[name].push(resolve)) : Promise.resolve();
 	}
@@ -124,6 +124,8 @@ const rid = 'room-id';
 const server = 'https://server';
 const user = { id: 'user-id', username: 'rocket.cat', token: 'token' };
 const quotedMessageId = 'quoted-message';
+const otherQuotedMessageId = 'other-quoted-message';
+const reactedMessageId = 'reacted-message';
 const caption = 'my caption';
 const quoteLink = `?msg=${quotedMessageId}`;
 const attachment = {
@@ -379,6 +381,12 @@ const createRecorder = async (database: Database, { hasQuote }: { hasQuote: bool
 	};
 };
 
+const quoteNames: Record<string, string> = {
+	[quotedMessageId]: 'sent',
+	[otherQuotedMessageId]: 'other',
+	[reactedMessageId]: 'reacted'
+};
+
 const createUnsavedSend = async (database: Database) => {
 	await database.write(() =>
 		database.get<TSubscriptionModel>('subscriptions').create(subscription => {
@@ -389,6 +397,12 @@ const createUnsavedSend = async (database: Database) => {
 		await mockGates.pass('create');
 		throw new Error('database write failed');
 	};
+	const subscriptions = database.get<TSubscriptionModel>('subscriptions');
+	const findSubscription = subscriptions.find.bind(subscriptions);
+	subscriptions.find = async id => {
+		await mockGates.pass('draft');
+		return findSubscription(id);
+	};
 	mockGates.held.add('create');
 	const { composerRef, messageActionStore, editRequest } = await renderRoom({ hasQuote: true });
 	let send: 'idle' | 'pending' | 'returned' = 'idle';
@@ -396,6 +410,11 @@ const createUnsavedSend = async (database: Database) => {
 
 	const isRecording = () => screen.queryByTestId('message-composer-delete-audio') !== null;
 	const captionInInput = () => !isRecording() && composerRef.current?.getText() === caption;
+	const quotes = () => {
+		const { action } = messageActionStore.getState();
+		const messageIds = action?.kind === 'quote' ? action.messageIds : [];
+		return messageIds.map(messageId => quoteNames[messageId]);
+	};
 	const observe = (action?: string) =>
 		observations.push({
 			...(action && { action }),
@@ -404,6 +423,7 @@ const createUnsavedSend = async (database: Database) => {
 				send,
 				recording: isRecording(),
 				action: messageActionStore.getState().action?.kind ?? 'none',
+				quotes: quotes(),
 				captionInInput: captionInInput()
 			}
 		});
@@ -433,6 +453,26 @@ const createUnsavedSend = async (database: Database) => {
 			send = 'returned';
 			observe('FileReturns');
 		},
+		quoteAnother: async () => {
+			messageActionStore.getState().actions.requestQuote(otherQuotedMessageId);
+			await settle();
+			observe('QuoteAnother');
+		},
+		saveDraft: async () => {
+			const input = screen.getByTestId('message-composer-input');
+			fireEvent(input, 'focus');
+			await settle();
+			fireEvent(input, 'blur');
+			await settle();
+		},
+		holdDraftLoad: () => mockGates.held.add('draft'),
+		draftLoads: async () => {
+			expect(mockGates.waiting.draft).not.toHaveLength(0);
+			mockGates.held.delete('draft');
+			mockGates.waiting.draft.splice(0).forEach(resume => resume());
+			await settle();
+			observe('DraftLoads');
+		},
 		startRecording: async () => {
 			await press('message-composer-send-audio');
 			observe('StartRecording');
@@ -455,9 +495,13 @@ const createUnsavedSend = async (database: Database) => {
 			await settle();
 			await press('message-composer-send');
 		},
+		clearInput: async () => {
+			fireEvent.changeText(screen.getByTestId('message-composer-input'), '');
+			await settle();
+		},
 		savedEdits: () => editRequest.mock.calls.map(([edit]) => edit),
 		startReacting: async () => {
-			messageActionStore.getState().actions.startReacting('reacted-message');
+			messageActionStore.getState().actions.startReacting(reactedMessageId);
 			await settle();
 			observe('StartReacting');
 		},
@@ -606,6 +650,18 @@ describe('recorded runs', () => {
 		await run.closeReactionPicker();
 		saveTrace('returned-while-reacting', run.observations);
 	});
+
+	it('returned-before-the-draft-loads', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.quoteAnother();
+		await run.startRecording();
+		await run.fileReturns();
+		run.holdDraftLoad();
+		await run.endRecording();
+		await run.draftLoads();
+		saveTrace('returned-before-the-draft-loads', run.observations);
+	});
 });
 
 describe('replays', () => {
@@ -703,6 +759,31 @@ describe('replays', () => {
 		await run.startReacting();
 		await run.fileReturns();
 		await run.closeReactionPicker();
+		expect(run.composerContents()).toEqual({ file: true, caption: true, quote: true });
+	});
+
+	it('DraftLoadKeepsCaptionAndQuote: a file that was not saved comes back during a recording that started with another quote, and its caption and quote are in the composer once the recording ends', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.quoteAnother();
+		await run.startRecording();
+		await run.fileReturns();
+		await run.endRecording();
+		expect(run.composerContents()).toEqual({ file: true, caption: true, quote: true });
+	});
+
+	it('DraftLoadKeepsCaptionAndQuote after an edit: a file that was not saved comes back during an edit and a recording that started after a reaction, and its caption and quote are in the composer once both end', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.startReacting();
+		await run.saveDraft();
+		await run.closeReactionPicker();
+		await run.startEdit();
+		await run.clearInput();
+		await run.startRecording();
+		await run.fileReturns();
+		await run.endRecording();
+		await run.cancelEdit();
 		expect(run.composerContents()).toEqual({ file: true, caption: true, quote: true });
 	});
 

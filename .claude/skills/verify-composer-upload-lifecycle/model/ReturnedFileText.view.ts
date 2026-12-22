@@ -2,6 +2,7 @@ type Vars = {
 	send: 'idle' | 'pending' | 'returned';
 	recording: boolean;
 	action: string;
+	quotes: string[];
 	captionInInput: boolean;
 };
 
@@ -14,7 +15,7 @@ export const title = 'The caption and quote of a file that was never saved';
 export const state = (vars: Vars) => ({
 	File: files[vars.send],
 	Composer: [activities[vars.action], vars.recording && 'recording audio'].filter(Boolean).join(' and ') || 'Writing',
-	Text: `${vars.captionInInput ? 'Caption' : 'No caption'}, ${vars.action === 'quote' ? 'quote' : 'no quote'}`
+	Text: `${vars.captionInInput ? 'Caption' : 'No caption'}, ${vars.quotes.includes('sent') ? 'quote' : 'no quote'}`
 });
 
 const labels: Record<string, string> = {
@@ -25,7 +26,10 @@ const labels: Record<string, string> = {
 	StartEdit: 'you start editing a message',
 	CancelEdit: 'you cancel the edit',
 	StartReacting: 'you open the reaction picker',
-	CloseReactionPicker: 'you close the reaction picker'
+	CloseReactionPicker: 'you close the reaction picker',
+	QuoteAnother: 'you quote another message',
+	SaveDraft: 'the draft is saved',
+	DraftLoads: 'the saved draft loads'
 };
 
 export const step = (action: string) => labels[action] ?? null;

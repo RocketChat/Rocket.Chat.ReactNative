@@ -23,11 +23,11 @@ WORK="$(mktemp -d)"
 STATUS=0
 MODEL="ComposerUploadLifecycle"
 RETURN_MODEL="ReturnedFileText"
-RETURN_RULES="RecordingKeepsCaptionAndQuote EditKeepsCaptionAndQuote ReactionPickerKeepsCaptionAndQuote"
+RETURN_RULES="RecordingKeepsCaptionAndQuote EditKeepsCaptionAndQuote ReactionPickerKeepsCaptionAndQuote DraftLoadKeepsCaptionAndQuote"
 RULES="ReturnedFileIsNowhereElse FileNeverLost TypedTextNeverLost SentAtMostOnce"
 KNOWN_RULES="CancelledFileIsNotSent"
 TRACES="sent failed-then-retry not-saved-then-sent double-tap returned-while-editing cancelled"
-RETURN_TRACES="returned-while-recording returned-while-editing-with-quote returned-while-reacting"
+RETURN_TRACES="returned-while-recording returned-while-editing-with-quote returned-while-reacting returned-before-the-draft-loads"
 
 echo "Tool output: $WORK"
 
@@ -40,6 +40,9 @@ ANCHORS=(
 	"app/containers/MessageComposer/components/MessageComposerContent.tsx|return <RecordAudio />;"
 	"app/containers/MessageComposer/components/Buttons/MicOrSendButton.tsx|if (micOrSend === 'send' || sharing || attachments.length > 0) {"
 	"app/containers/MessageComposer/components/ComposerInput.tsx|if (previousAction?.kind === 'edit' && action?.kind !== 'edit') {"
+	"app/containers/MessageComposer/components/ComposerInput.tsx|if (action?.kind !== 'edit' && firstRender.current) {"
+	"app/containers/MessageComposer/components/ComposerInput.tsx|messageActionStore.getState().actions.setQuoteMessageIds(parsedDraft.quotes || []);"
+	"app/containers/MessageComposer/hooks/useAutoSaveDraft.ts|if (action?.kind === 'edit') return;"
 	"app/containers/message/stores/MessageActionStore.tsx|if (action.kind !== 'quote' || action.messageIds.includes(messageId)) {"
 	"app/lib/methods/sendFileMessage/sendAttachments.ts|return result.reason instanceof UploadNotSavedError;"
 	"app/lib/methods/sendFileMessage/utils.ts|if (isUploadActive(fileInfo.path, rid) && !isForceTryAgain) {"
@@ -231,6 +234,9 @@ run mutant failed-upload-not-kept FileNeverLost "$CLEARED_FIRST" "$EDIT_KEPT" "$
 
 MODEL="$RETURN_MODEL"
 for rule in $RETURN_RULES; do run current "$rule"; done
+RULES="$RETURN_RULES"
+run fixed return-waits-for-draft "ReturnWaitsForDraft=TRUE"
+run mutant return-before-draft-loads DraftLoadKeepsCaptionAndQuote "ReturnWaitsForDraft=FALSE"
 run mutant return-during-recording RecordingKeepsCaptionAndQuote "ReturnWaitsForRecording=FALSE"
 run mutant return-during-message-edit EditKeepsCaptionAndQuote "ReturnWaitsForEdit=FALSE"
 run mutant return-during-reaction ReactionPickerKeepsCaptionAndQuote "ReturnWaitsForReaction=FALSE"
