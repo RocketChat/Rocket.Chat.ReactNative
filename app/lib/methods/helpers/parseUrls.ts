@@ -35,28 +35,44 @@ const decodeEntities = (text: string): string =>
 	});
 
 const MAX_OEMBED_HTML_LENGTH = 5000;
-const TAG_BODY = String.raw`(?:"[^"]*"|'[^']*'|[^"'<>])*`;
+const TAG_BODY = String.raw`(?:[^=<>]|=\s*"[^"]*"|=\s*'[^']*'|=(?!\s*["']))*`;
+const TAG = String.raw`<[a-z/!?]${TAG_BODY}>`;
 const HIDDEN_TAG = 'script|style|noscript|template';
-const HIDDEN_OR_TAG = new RegExp(
-	String.raw`<!--[\s\S]*?(?:-->|$)|<(${HIDDEN_TAG})(?![\w-])${TAG_BODY}(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)|<[a-z/!?]${TAG_BODY}>`,
+const HIDDEN_BLOCK_OR_TAG = new RegExp(
+	String.raw`<!--[\s\S]*?(?:-->|$)|<(${HIDDEN_TAG})(?![\w-])[^>]*(?:>[\s\S]*?(?:<\/\1\s*>|$)|$)|(${TAG})`,
 	'gi'
 );
+const ANY_TAG = new RegExp(TAG, 'gi');
 const PARAGRAPH = new RegExp(String.raw`<p\b${TAG_BODY}>([\s\S]*?)(?:<\/p\s*>|$)`, 'gi');
 const BLOCK_TAG = new RegExp(String.raw`<\/?(?:br|p|div|li|ul|ol|blockquote|h[1-6]|tr|td|th)\b${TAG_BODY}>`, 'gi');
-const ANY_TAG = new RegExp(String.raw`<[a-z/!?]${TAG_BODY}>`, 'gi');
-const UNFINISHED_TAG = new RegExp(String.raw`<(?:[a-z/!?]${TAG_BODY}(?:"[^"]*|'[^']*)?)?$`, 'i');
-const CUT_CHARACTER = /&#?\w*$|[\ud800-\udbff]$/;
+const UNFINISHED_TAG = new RegExp(String.raw`<(?:[a-z/!?]${TAG_BODY}(?:=\s*(?:"[^"]*|'[^']*))?)?$`, 'i');
+const HIGH_SURROGATE_AT_END = /[\ud800-\udbff]$/;
+const ENTITY_AT_END = /&#?\w*$/;
 
-const removeHidden = (html: string): string =>
-	html.replace(HIDDEN_OR_TAG, (match, hiddenTag?: string) => (hiddenTag || match.startsWith('<!--') ? '' : match));
+const cutHtml = (html: string): string => {
+	const cut = html.slice(0, MAX_OEMBED_HTML_LENGTH);
+	if (HIGH_SURROGATE_AT_END.test(cut)) {
+		return cut.slice(0, -1);
+	}
+	const entity = ENTITY_AT_END.exec(cut);
+	return entity && /[\w#;]/.test(html[MAX_OEMBED_HTML_LENGTH]) ? cut.slice(0, entity.index) : cut;
+};
+
+const removeHiddenBlocks = (html: string): string =>
+	html.replace(HIDDEN_BLOCK_OR_TAG, (_match, _hiddenTag, tag: string = '') => tag);
+
+const removeCutTag = (markup: string): string => {
+	const cutTagStart = markup.replace(ANY_TAG, tag => '>'.repeat(tag.length)).search(UNFINISHED_TAG);
+	return cutTagStart < 0 ? markup : markup.slice(0, cutTagStart);
+};
 
 const getOembedText = (html = ''): string => {
 	const isCut = html.length > MAX_OEMBED_HTML_LENGTH;
-	const markup = removeHidden(html.slice(0, MAX_OEMBED_HTML_LENGTH));
+	const visibleMarkup = removeHiddenBlocks(isCut ? cutHtml(html) : html);
+	const markup = isCut ? removeCutTag(visibleMarkup) : visibleMarkup;
 	const paragraphs = Array.from(markup.matchAll(PARAGRAPH), ([, content]) => content);
 	const text = (paragraphs.length ? paragraphs.join(' ') : markup).replace(BLOCK_TAG, ' ').replace(ANY_TAG, '');
-	const visibleText = isCut ? text.replace(UNFINISHED_TAG, '').replace(CUT_CHARACTER, '') : text;
-	return decodeEntities(visibleText).replace(/\s+/g, ' ').trim();
+	return decodeEntities(text).replace(/\s+/g, ' ').trim();
 };
 
 export default (urls: IUrlFromServer[]): IUrl[] =>

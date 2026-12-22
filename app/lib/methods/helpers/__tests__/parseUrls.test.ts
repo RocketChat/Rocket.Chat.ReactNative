@@ -335,6 +335,37 @@ describe('parseUrls function', () => {
 		expect(description).not.toMatch(/[\ud800-\udbff]$/);
 	});
 
+	it.each([
+		[
+			'an & word, when the cut falls in a later script',
+			`<p>I work at AT&T</p><script>${'x'.repeat(6000)}</script>`,
+			'I work at AT&T'
+		],
+		['an & word, when the cut falls in a later block', `<p>Join our Q&A</p><div>${'y'.repeat(6000)}</div>`, 'Join our Q&A'],
+		[
+			'an & word, when the cut falls in the tag after it',
+			`<p>${'a '.repeat(2490)}Q&A<a href="https://t.co/x">link</a></p>`,
+			`${'a '.repeat(2490)}Q&A`
+		],
+		['a < that starts no tag', `<p>1 <b and more</p><div>${'y'.repeat(6000)}</div>`, '1 <b and more'],
+		[
+			'an apostrophe in an unquoted attribute',
+			`<div>Hi</div><img alt=Don't src=x.png><div>${'a '.repeat(2500)}</div>`,
+			`Hi ${'a '.repeat(2400)}`
+		]
+	])('keeps %s untouched when the oEmbed html is cut', (_, oembedHtml, text) => {
+		expect(parseMeta({ oembedHtml }).description?.startsWith(text.trim())).toBe(true);
+	});
+
+	it.each([
+		['an unquoted attribute with an apostrophe', "<div>Hi</div><script data-x=don't>var secret = 1;</script>"],
+		['an unclosed double quote', '<div>Hi</div><script src="x>var secret = 1;</script>'],
+		['an unclosed single quote', "<div>Hi</div><style media='x>.secret{}"],
+		['an unclosed comment', '<div>Hi</div><!-- var secret = 1;']
+	])('hides a script, style or comment opened with %s in the oEmbed html', (_, oembedHtml) => {
+		expect(parseMeta({ oembedHtml }).description).toBe('Hi');
+	});
+
 	it('hides a script cut by the oEmbed html length cap', () => {
 		expect(
 			parseMeta({ oembedHtml: `<div>Hello world</div><script>${'var secret = 1; '.repeat(400)}</script>` }).description
