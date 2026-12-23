@@ -2731,7 +2731,7 @@ PODS:
     - FirebaseCoreExtension
     - React-Core
     - RNFBApp
-  - RNGestureHandler (3.3.0):
+  - RNGestureHandler (3.5.2):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2853,7 +2853,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNReanimated (4.8.0):
+  - RNReanimated (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2876,37 +2876,12 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNReanimated/apple (= 4.8.0)
-    - RNReanimated/common (= 4.8.0)
-    - RNReanimated/view (= 4.8.0)
+    - RNReanimated/apple (= 4.9.0)
+    - RNReanimated/common (= 4.9.0)
+    - RNReanimated/view (= 4.9.0)
     - RNWorklets
     - Yoga
-  - RNReanimated/apple (4.8.0):
-    - hermes-engine
-    - RCTRequired
-    - RCTTypeSafety
-    - React-bridging
-    - React-Core
-    - React-Core-prebuilt
-    - React-cxxstableapi
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-hermes
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/core
-    - ReactNativeDependencies
-    - RNWorklets
-    - Yoga
-  - RNReanimated/common (4.8.0):
+  - RNReanimated/apple (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2931,7 +2906,32 @@ PODS:
     - ReactNativeDependencies
     - RNWorklets
     - Yoga
-  - RNReanimated/view (4.8.0):
+  - RNReanimated/common (4.9.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-hermes
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - RNWorklets
+    - Yoga
+  - RNReanimated/view (4.9.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3075,7 +3075,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNWorklets (0.14.0):
+  - RNWorklets (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3098,10 +3098,10 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
-    - RNWorklets/apple (= 0.14.0)
-    - RNWorklets/common (= 0.14.0)
+    - RNWorklets/apple (= 0.15.0)
+    - RNWorklets/common (= 0.15.0)
     - Yoga
-  - RNWorklets/apple (0.14.0):
+  - RNWorklets/apple (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3125,7 +3125,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - RNWorklets/common (0.14.0):
+  - RNWorklets/common (0.15.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -3726,7 +3726,7 @@ SPEC CHECKSUMS:
   ExpoModulesCore: ec74866b96cb06f528d4b8384cdb28ce5ff8355f
   ExpoModulesJSI: bb7cee52e0461934e852c23383c36a5d11168c00
   ExpoModulesWorklets: 7dd0ec40ea4a63a77666827d91c360413892574d
-  ExpoModulesWorkletsAdapter: 022338923e1016e3ffcf7a8ae85659c8646b14e6
+  ExpoModulesWorkletsAdapter: f6e237be985f6cc4a8bc794a278319bdc7da0e5d
   ExpoNotifications: e39fb39b0680894f604f03e485f42d16813be20d
   ExpoQuickLook: 7ac65cd559a74619ea41e13df20e9d7a61e79ea6
   ExpoStatusBar: 2c483956629695fe37c84629ba590c7e5025a8b0
@@ -3867,15 +3867,15 @@ SPEC CHECKSUMS:
   RNFBAnalytics: 2e8b8ffcd2bb3d59a43ecbe09571c73c56edef7a
   RNFBApp: a448037d2df74af9d374a0b765be12ff1e844dc0
   RNFBCrashlytics: c3bb5533f9957eddc88f3ea383583309a4ce9f89
-  RNGestureHandler: ddbdf3f293a498368803f8181ff157271ac05c48
+  RNGestureHandler: b75a0dbf08b8ba025b55ba2707feaadf339acff0
   RNImageCropPicker: 11eb73628c30ba8b2ebaab12cf2217232a311b68
   RNKeychain: c151043ce48ce98b038cff539b916f5e2fb7456a
   RNLocalize: f6a7b2d65906cd24d745914a28eabc92f5d10dde
-  RNReanimated: caf92fb6084c58be79db7b305508aa5294d2cae5
+  RNReanimated: 1b526a07ce3bd27712962e368e6235b4840fba19
   RNScreens: 96c6d636ee9b2b4c3f062db05eecc59217e7f7df
   RNSVG: c3f9498aa208ae99a217dd3d698251677b224890
   RNTrueSheet: 6f09e891bdc4fdaf67eea359f3df7bc5afb16a04
-  RNWorklets: 2beaf608a368e5894d578ac8c4e3c2b0c9b77e08
+  RNWorklets: a6dcb4104d9ced8574e973b66a9ef25fc1afd882
   RoomListAnchor: 924a2bd961ce45f632d5fba96fe7b150fac0563d
   SDWebImage: e9fc87c1aab89a8ab1bbd74eba378c6f53be8abf
   SDWebImageAVIFCoder: afe194a084e851f70228e4be35ef651df0fc5c57

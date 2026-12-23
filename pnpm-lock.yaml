@@ -29,7 +29,7 @@ importers:
         version: 3.9.3(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@lodev09/react-native-true-sheet':
         specifier: ~3.7.0
-        version: 3.7.3(c26186cd5ed1eb786b57963ab21077f4)
+        version: 3.7.3(42b7a871747a89230894affe4f905285)
       '@magrinj/expo-quick-look':
         specifier: 0.4.0
         version: 0.4.0(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -83,7 +83,7 @@ importers:
         version: 0.88.2(@babel/core@7.29.7)
       '@react-navigation/drawer':
         specifier: ^7.14.1
-        version: 7.14.2(e70ea36b209d61d2651ec8c273e10e1d)
+        version: 7.14.2(1cacee570e224d874ad297828511507b)
       '@react-navigation/elements':
         specifier: ^2.9.42
         version: 2.9.43(@react-native-masked-view/masked-view@0.3.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(@react-navigation/native@7.4.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -134,7 +134,7 @@ importers:
         version: 4.4.4(eslint-plugin-import@2.32.0)(eslint@8.57.1)
       expo:
         specifier: ~58.1.2
-        version: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+        version: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       expo-apple-authentication:
         specifier: ~58.0.3
         version: 58.0.3(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -250,8 +250,8 @@ importers:
         specifier: ^0.9.0
         version: 0.9.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-gesture-handler:
-        specifier: ~3.3.0
-        version: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        specifier: ~3.5.2
+        version: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-image-crop-picker:
         specifier: RocketChat/react-native-image-crop-picker#3bf967f74e0e838303ce5ef34289f5629a6e5a1c
         version: https://codeload.github.com/RocketChat/react-native-image-crop-picker/tar.gz/3bf967f74e0e838303ce5ef34289f5629a6e5a1c(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -260,7 +260,7 @@ importers:
         version: 4.2.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))
       react-native-keyboard-controller:
         specifier: 1.22.9
-        version: 1.22.9(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 1.22.9(react-native-reanimated@4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-keychain:
         specifier: 10.0.0
         version: 10.0.0
@@ -287,7 +287,7 @@ importers:
         version: 0.37.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-notifier:
         specifier: 1.6.1
-        version: 1.6.1(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 1.6.1(react-native-gesture-handler@3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-picker-select:
         specifier: 9.0.1
         version: 9.0.1(@react-native-picker/picker@2.11.4(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))
@@ -295,8 +295,8 @@ importers:
         specifier: 5.1.7
         version: 5.1.7
       react-native-reanimated:
-        specifier: 4.8.0
-        version: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        specifier: 4.9.0
+        version: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-safe-area-context:
         specifier: ~5.10.1
         version: 5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
@@ -319,14 +319,14 @@ importers:
         specifier: 14.0.1
         version: 14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-worklets:
-        specifier: 0.14.0
-        version: 0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        specifier: 0.15.0
+        version: 0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-redux:
         specifier: 8.0.5
         version: 8.0.5(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(redux@4.2.0)
       reanimated-tab-view:
         specifier: ^0.3.0
-        version: 0.3.0(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 0.3.0(97b7baf1dfd19a9accf468f26d3dcc63)
       redux:
         specifier: 4.2.0
         version: 4.2.0
@@ -414,7 +414,7 @@ importers:
         version: 0.22.0
       '@gorhom/bottom-sheet':
         specifier: ^5
-        version: 5.2.8(@types/react@19.3.0)(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+        version: 5.2.8(347d3333bc51325d346d119ef3e838a8)
       '@react-native-community/cli':
         specifier: 20.2.0
         version: 20.2.0(typescript@7.1.2)
@@ -441,7 +441,7 @@ importers:
         version: 9.0.18(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(storybook@9.0.18(@testing-library/dom@10.4.1)(prettier@3.7.4))(typescript@7.1.2)
       '@storybook/react-native':
         specifier: ~9.0.9
-        version: 9.0.18(de6b91ced8c246ee13dc056b6a900894)
+        version: 9.0.18(f742be31a0850027fb35815f5a16eeeb)
       '@testing-library/react-native':
         specifier: ^13.2.0
         version: 13.3.3(jest@30.5.2(@types/node@25.0.3)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.25.12)))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react-test-renderer@19.3.0(react@19.3.0))(react@19.3.0)
@@ -529,6 +529,12 @@ importers:
       jest-expo:
         specifier: ~58.0.16
         version: 58.0.16(@babel/core@7.29.7)(@react-native/jest-preset@0.88.2(@babel/core@7.29.7)(react@19.3.0))(@types/react@19.3.0)(expo@58.1.2)(jest@30.5.2(@types/node@25.0.3)(babel-plugin-macros@3.1.0)(esbuild-register@3.6.0(esbuild@0.25.12)))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      metro:
+        specifier: 0.87.4
+        version: 0.87.4
+      metro-runtime:
+        specifier: 0.87.4
+        version: 0.87.4
       oxfmt:
         specifier: ^0.60.0
         version: 0.60.0
@@ -7101,88 +7107,88 @@ packages:
     resolution: {integrity: sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==}
     engines: {node: '>= 8'}
 
-  metro-babel-transformer@0.87.2:
-    resolution: {integrity: sha512-ZAfqGp0vttJFI6k1LEw//nGgTYfyVHFjcU61Ac7aPuTSaPsT/MeOi710ODfrxWkwK/y6z45NrIejjMwPv0CnxQ==}
+  metro-babel-transformer@0.87.4:
+    resolution: {integrity: sha512-wnQfywqATGmvHhi5oOntoGWZKbp5Xd7VPhoQ2In5cD5hKw+JbB1CjxTF7TFSJ03MjsSnKbNLS+Zo18OkUIK6NA==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-babel-transformer@0.88.1:
     resolution: {integrity: sha512-UYUqDS6zL2UM09HktxrV4nYyNQxjAoEjW0B4zIFWMy+V4U3cmWhmXC+PLIMd6Tx24ZNw6mlXQnRuTAaAtu8ICQ==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-cache-key@0.87.2:
-    resolution: {integrity: sha512-wYtWOqRSaYlVtQe9B5YwobOFjf30IUuZZ6FqZ5cCTzisvh1varAdFCs/CGEWxBtJqe3qcgZKSi7cP4yoR0OZEQ==}
+  metro-cache-key@0.87.4:
+    resolution: {integrity: sha512-laI93z6XRdGYZEYTwNasfp7rH1h7XS6pUPdI10Sew6HDTebZu6xHE0kDzUDL+Ha4WXFCg0ianaydn02emoq25Q==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-cache-key@0.88.1:
     resolution: {integrity: sha512-vSZYpThaTMenlpNYVWF2SQNqknNwS5MKI0YDavM4m/X/gYPm5RdwOeHdioRQ9iEvdIAbhNSqLGN+XP5To6CDpA==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-cache@0.87.2:
-    resolution: {integrity: sha512-2hWZsXhEYhhzYneNH8Q/ToZZKogcHDWhXTUloiJg+p+QGLEsDx9LXadxXXHfhPDaSRc9B6VOcB0Te02dPv/tRw==}
+  metro-cache@0.87.4:
+    resolution: {integrity: sha512-Oqh8FrwZZYdxps7VXCIciGYfdydwx4Jd3OCQQXSYK5sd1eSZ4YX7UMvlAoLac1S6lIf2XDh9wIEAZd98mJuuCw==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-cache@0.88.1:
     resolution: {integrity: sha512-AjCfGFpmnv0Phdkbjo9ALQZ+I9u9d8E92vStMSJcFOx4isKzZHvej46DOliF4Xx8HEC8vx2eyWWOlK/xyxWkxA==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-config@0.87.2:
-    resolution: {integrity: sha512-uIlI0RMKHUXI5xEe+7HkWgk8KFDjCCx7o/G/rcyqlUVbjM7N/3rDwCuT++dqC4UzeC4Afv1jDbS+bFI8/gRlNA==}
+  metro-config@0.87.4:
+    resolution: {integrity: sha512-U8TxrQGkV1/Ao1nJ7yI7fm2DGXYtfb+RJDZMtBuyhysjA/MoiuJAg8gYCPe+2yNidDE+miiSKsH/BHPsl1ZnJw==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-config@0.88.1:
     resolution: {integrity: sha512-PMPPNSOX+nSBNsAf1X5k+VkQlMGuTOIYab5e6KmH9viMwRpDLkZG+pBsJFM+ptWCeGZcpCOEQsKL9Q4tC2zG2w==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-core@0.87.2:
-    resolution: {integrity: sha512-VlNETRpQXXSyj6hSU5l0xOANSAvJ81wIH/QpXcJ+nPbU6qteofQ0tsYO1HbtBIj/5MwbXjcEeDca9CJ2N40VZA==}
+  metro-core@0.87.4:
+    resolution: {integrity: sha512-4zA7UfWn3IqJaGPvV2CHbjUBMWELCjcJR6/WBL9D3xKhGrcO5XboXFgoi+VfqEHe0GJyZqtooq1dydbxfNDiCg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-core@0.88.1:
     resolution: {integrity: sha512-+RiI8FpWSN5cgu7mMmB6obPhs5wI7HL2+D4KG765XabVw8qhclgZupWyGC2uf5kGhK6qKfzkSDyqb4BfwxEkFQ==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-file-map@0.87.2:
-    resolution: {integrity: sha512-zXB6o7Oj/xVGOhHQ+dz8BIAjZqjv1S1v/sJIqqRus8XiZISNspO3DmnKWssW0Gh2XO+Sq4TAjkIuYQnBJ+lnjA==}
+  metro-file-map@0.87.4:
+    resolution: {integrity: sha512-DFgTgrCO5ax9WSrAJ6b03rtxsWiEBFQGEo9GbVl7WU1IYDcKufEt+4GjSjHPn9rkV0V47QDYSpPZEKCrSPPs/w==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-file-map@0.88.1:
     resolution: {integrity: sha512-/biccjtClNFI8HLV5H13Dowfh7/x7SVg7R1KVsdzyL3CkhPTEHctxMla+SoaYToGd2P7MZtgS6Q0X9//1HHF4Q==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-minify-terser@0.87.2:
-    resolution: {integrity: sha512-+sJo/F9+Xb+duOt4xA1HgNa9FRq1dsPcdTMxVrLsT1RVvgKVuA13qMeYvhR+vdlQbuXFXIrCCDOkMphxlM2/yA==}
+  metro-minify-terser@0.87.4:
+    resolution: {integrity: sha512-IUCzQ76js1ZKUPFoF8OBis9ilvlDY7AbJpUYSzeQpKJFqCbENYYm0WtCZFruYbhPrHymSalzL/iWv1S51pJNag==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-minify-terser@0.88.1:
     resolution: {integrity: sha512-gXfnv+KG1nyfqoHcYi5fkpJ7XFjYn3u743gPb14RFaTEdv1Kcmyi33Y6pso8gJahrigH2IOTOr/Wp22LgZokgg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-resolver@0.87.2:
-    resolution: {integrity: sha512-5irxge/5uJ+OqPwdj4GARrSmJVMVj4mkgn5WKv83X7NP9MH/AedDStqvZaMwEaiH/mQFm5W4GDbEqx1OJJeLBg==}
+  metro-resolver@0.87.4:
+    resolution: {integrity: sha512-SyIk/ny/qb2k90m1q6XscRdA/yD+jI3sBT9c1L+303+hnsS5wVTOlnhOq49VITx212QIoQlSr/QvCsmwsRjpVg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-resolver@0.88.1:
     resolution: {integrity: sha512-yoX9Z96IFfI0y0pFv8NGrHQedkQBdRvGn8oQt8Y99Bx0g2Ee06FUS5eqLThDcvcauQjvQkcsQ9lCsWMnyKMp6w==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-runtime@0.87.2:
-    resolution: {integrity: sha512-68CLgcufiI162xyhSyI3Ax1kYPmUxKV6mt7Ll6gNd6Lb5ayJ+tQ1G7G+02Hda2ekV88Vq5zTsJ5hv2qpAhZa8g==}
+  metro-runtime@0.87.4:
+    resolution: {integrity: sha512-GO8dVbAPPRdw7/gZ8zFm0Ooc9O1sDWDe5zWh4oknuigodQvC3E7+VT0Kzd4guAocBpOa3sSy9ebTqmNfhSYixg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-runtime@0.88.1:
     resolution: {integrity: sha512-hunR8xhsUkzv/FERDDODijnSNACLEAAg1Lq+rdeOMMAoFXSRT+DhYiaSdffupQs7+QvZtQeKZYHiB/5cgys5GQ==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-source-map@0.87.2:
-    resolution: {integrity: sha512-6jqJ/b+Ho36JmiI1pAjSWvnuDHqLCkF6Pjv4bxyjESu+18TrqvPwOS82QXQwyrr+haoc5kVnguxrgRWFhuqbEg==}
+  metro-source-map@0.87.4:
+    resolution: {integrity: sha512-1R9qlUS4GPqYhrAA0s15LQj6PhDVuCniGHm97IGef3+eFQdcgQ/VBf+oTN7ll7NUgi1YZbAyv/baP4dEGF0JVw==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-source-map@0.88.1:
     resolution: {integrity: sha512-uoCr5jd/IKtCKdwsCcV0tIFJ7kEzI9OmIHrbvryWo8WnNt26pcQ/1YaVvk84SSD00ZVE66tFa06GxrIKERCpcQ==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-symbolicate@0.87.2:
-    resolution: {integrity: sha512-bAE3KvaYjlyOzBHE+FI7NnG57bGoW+n9Et1leevreuMXYEaIhN/CmfCh3fRuApoj5LnJg1rFlxCXaJsIc4P5Gg==}
+  metro-symbolicate@0.87.4:
+    resolution: {integrity: sha512-32ExdwxpA2fnQmNx4TRHqgR+RHjZetj0xyTpHvgYxvDDE82PFEzVDg19smsZu0Eniawt11MroDtGfzLeEH/7Hg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
     hasBin: true
 
@@ -7191,24 +7197,24 @@ packages:
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
     hasBin: true
 
-  metro-transform-plugins@0.87.2:
-    resolution: {integrity: sha512-pjss163wbj3G3bEANVJtzjIsHUeSP025aSlAxAla6QvwXFedD3tMDT19a9q2KRhp5OgfrDm/FbVusJuVHA0NYg==}
+  metro-transform-plugins@0.87.4:
+    resolution: {integrity: sha512-BSL3YdEbYpaEEtrHL6uPFwQv3gug/2OgT154Ff+1aBb74QrXt8NeJzPXdVGJX2YCGYYifOREgcpxzipvmHiWtw==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-transform-plugins@0.88.1:
     resolution: {integrity: sha512-L5dbVayzMG7313a3mfT8FTcGKszokqW1PfdFbtn3752oV5o0XmqyAurGsW7pPDnDpUg97YyVaFDsJQUAXde4SQ==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro-transform-worker@0.87.2:
-    resolution: {integrity: sha512-DLpo4Xl2vShovtqXfB1JYJPAWsWjzuLlbmWYscOr0qpshjZ8Ii6JBDEnFBOVEzeXNyRG/gr697v61N25N9YvDg==}
+  metro-transform-worker@0.87.4:
+    resolution: {integrity: sha512-x3T7np/lO1zmRPx26PmfCiM1V8k3UmwRE52BTqIv3dVtEEPuc1+oLRR3FrtdmngBEmZtzKVDLTNwx5/VcWpQMA==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   metro-transform-worker@0.88.1:
     resolution: {integrity: sha512-z72v4RG4GB5ZbvIox+0h9fln/PIF8uZhNcu0zHTrarup62GsNtjtbNZTlvsMFJUxcfbBZvIUHx3gW8eGBUD+CQ==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
-  metro@0.87.2:
-    resolution: {integrity: sha512-SPdGRafxrx7pf2bNta9qvwfX6tFMxULEEDM5irfsPH+AinubUoLqZUkguJl6bwCZOVO4hOGgjr7esiSDqPjkoQ==}
+  metro@0.87.4:
+    resolution: {integrity: sha512-2QbZUbAIYi6dpiE3GRGVIYasSyFYEv9/3sP5VJgZPJ45XyMem/uJc3aSjMUzlniLiRhlh1Cg5WvojZIW+UGSPg==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
     hasBin: true
 
@@ -7427,8 +7433,8 @@ packages:
   nwsapi@2.2.23:
     resolution: {integrity: sha512-7wfH4sLbt4M0gCDzGE6vzQBo0bfTKjU7Sfpqy/7gs1qBfYz2vEJH6vXcBKpO3+6Yu1telwd0t9HpyOoLEQQbIQ==}
 
-  ob1@0.87.2:
-    resolution: {integrity: sha512-KLdsz/5QTEG2Y7lhxEOYNBZX7MkD0m3Cu11B72TBJ6sCKGXYatLJ/4WtMKoGLalQyozFYDutPRpsWpDRRA+E4g==}
+  ob1@0.87.4:
+    resolution: {integrity: sha512-enYEmVMAg+mAf3Kl6S0BSSSJJsop8lMLPhHSRYLG5Ebc9sA7emzRjLlssD2CtIMtPxPsfXvL6OY3Y3kkZAmF/A==}
     engines: {node: ^22.13.0 || ^24.3.0 || >= 26.0.0}
 
   ob1@0.88.1:
@@ -7964,8 +7970,8 @@ packages:
       react: '*'
       react-native: '*'
 
-  react-native-gesture-handler@3.3.0:
-    resolution: {integrity: sha512-ZCTlJ09nE3GPbm7J74lvwpxmx1TQ/7MDlHZNLARVYTN82k21mJUJ7BmI9eWjEi8eevHiAudI5O1Cpnt0rJfoJA==}
+  react-native-gesture-handler@3.5.2:
+    resolution: {integrity: sha512-+mwEQdtan708O+5ohbcqfy1oUM4QbVRbbD2nuXovqHJ2hA+9Dasxd/zX2Vhi2g/Bk4Bny3zpq1PqOcUxSIijSg==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -8070,12 +8076,12 @@ packages:
   react-native-popover-view@5.1.7:
     resolution: {integrity: sha512-Xa+zKYp9x62UNezT8o9SnqQaBQEHdGwGHZnFnA2bsXLneVRvvlBopNwMNj+p7N65qnPf3mmzWj+57ThtM1qFuw==}
 
-  react-native-reanimated@4.8.0:
-    resolution: {integrity: sha512-emcLwcnEl6Xwg2op8VPyONeZm75Y5FD2sPaOJtF7EbGn/IJVbas0Yq4VQRsl1tZgo9oI9qeqIkPzU9gAgAGQFQ==}
+  react-native-reanimated@4.9.0:
+    resolution: {integrity: sha512-QNmyzgkddZ8P5ZUzZ9OmAdbBMJunM1ifjudB8jSCjEOAnMWevYEDkXF7KLi6Whf3BF1gZGpsbWSd/8ovZEUNbQ==}
     peerDependencies:
       react: '*'
       react-native: 0.87 - 0.89
-      react-native-worklets: 0.14.x
+      react-native-worklets: 0.15.x
 
   react-native-safe-area-context@5.10.1:
     resolution: {integrity: sha512-ax0T3cAHQIhuAjDQpJ9C1Le96aRiM9PF+Kmgg7Y8+mD7QJMEIx04cG0eG3EGUTdvymgOkCrkakgZFwuOIuNQGw==}
@@ -8119,13 +8125,18 @@ packages:
       react: '*'
       react-native: '*'
 
-  react-native-worklets@0.14.0:
-    resolution: {integrity: sha512-FAMNVHF8ClJmC61V+2jDOCUDjaZPnda+PBK5QqMkGtn13D3itDkkJxrFb0pCSnIfRTuIS/muE338usqEcRbuSg==}
+  react-native-worklets@0.15.0:
+    resolution: {integrity: sha512-W8u+AdBfdnOUp1aTtErS8WYL9hB9Af/YFadAu0vI5L26pQ4xBRKiRl7kMSGGRVos5doRNZdIBLU0pd+MT16HSQ==}
     peerDependencies:
       '@babel/core': '*'
       '@react-native/metro-config': '*'
+      metro: '>=0.87.4'
+      metro-runtime: '*'
       react: '*'
       react-native: 0.87 - 0.89
+    peerDependenciesMeta:
+      metro-runtime:
+        optional: true
 
   react-native@0.88.2:
     resolution: {integrity: sha512-+J5vQDLtZWLqqF5He+ooqJsM9ghSIGFBocxAmzP7g7Im1O5QN9i0DLDRSa1p4bqzU3vQkP8ZDHA5K0ngS6bxXA==}
@@ -9575,7 +9586,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   '@appduct/shared@0.16.0(react@19.3.0)':
     optionalDependencies:
@@ -9762,9 +9773,9 @@ snapshots:
 
   '@babel/helper-wrap-function@7.28.6':
     dependencies:
-      '@babel/template': 7.29.7
-      '@babel/traverse': 7.29.8
-      '@babel/types': 7.29.11
+      '@babel/template': 7.29.17
+      '@babel/traverse': 7.29.18
+      '@babel/types': 7.29.18
     transitivePeerDependencies:
       - supports-color
 
@@ -9775,7 +9786,7 @@ snapshots:
 
   '@babel/highlight@7.25.9':
     dependencies:
-      '@babel/helper-validator-identifier': 7.29.7
+      '@babel/helper-validator-identifier': 7.29.17
       chalk: 2.4.2
       js-tokens: 4.0.0
       picocolors: 1.1.1
@@ -10788,7 +10799,7 @@ snapshots:
       compression: 1.8.1
       connect: 3.7.0
       dnssd-advertise: 1.1.6
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       expo-server: 58.1.1
       fetch-nodeshim: 0.4.10
       lan-network: 0.2.1
@@ -10897,13 +10908,13 @@ snapshots:
     dependencies:
       chalk: 4.1.2
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
   '@expo/dom-webview@58.0.2(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
@@ -10976,7 +10987,7 @@ snapshots:
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
       stacktrace-parser: 0.1.11
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   '@expo/metro-config@58.0.26(expo@58.1.2)(typescript@7.1.2)':
     dependencies:
@@ -11008,7 +11019,7 @@ snapshots:
       resolve-from: 5.0.0
       tinyglobby: 0.2.15
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -11114,7 +11125,7 @@ snapshots:
   '@expo/router-server@58.0.26(expo-constants@58.0.16(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(typescript@7.1.2))(expo-font@58.0.12(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo-server@58.1.1)(expo@58.1.2)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)':
     dependencies:
       debug: 4.4.3
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       expo-constants: 58.0.16(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(typescript@7.1.2)
       expo-font: 58.0.12(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       expo-server: 58.1.1
@@ -11464,14 +11475,14 @@ snapshots:
 
   '@firebase/webchannel-wrapper@1.0.3': {}
 
-  '@gorhom/bottom-sheet@5.2.8(@types/react@19.3.0)(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
+  '@gorhom/bottom-sheet@5.2.8(347d3333bc51325d346d119ef3e838a8)':
     dependencies:
       '@gorhom/portal': 1.0.14(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       invariant: 2.2.4
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
     optionalDependencies:
       '@types/react': 19.3.0
 
@@ -11826,19 +11837,19 @@ snapshots:
       react-dom: 19.3.0(react@19.3.0)
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  '@lodev09/react-native-true-sheet@3.7.3(c26186cd5ed1eb786b57963ab21077f4)':
+  '@lodev09/react-native-true-sheet@3.7.3(42b7a871747a89230894affe4f905285)':
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     optionalDependencies:
-      '@gorhom/bottom-sheet': 5.2.8(@types/react@19.3.0)(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      '@gorhom/bottom-sheet': 5.2.8(347d3333bc51325d346d119ef3e838a8)
       '@react-navigation/native': 7.4.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-worklets: 0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-worklets: 0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
   '@magrinj/expo-quick-look@0.4.0(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
@@ -12593,7 +12604,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   '@react-native-community/hooks@100.1.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
     dependencies:
@@ -12623,7 +12634,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
     transitivePeerDependencies:
       - '@react-native-async-storage/async-storage'
 
@@ -12632,7 +12643,7 @@ snapshots:
       '@react-native-firebase/app': 21.14.0(@react-native-async-storage/async-storage@2.2.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)))(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       stacktrace-js: 2.0.2
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   '@react-native-masked-view/masked-view@0.3.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)':
     dependencies:
@@ -12714,7 +12725,7 @@ snapshots:
       commander: 12.1.0
       debug: 4.4.3
       invariant: 2.2.4
-      metro: 0.87.2
+      metro: 0.87.4
       semver: 7.5.2
     optionalDependencies:
       '@react-native-community/cli': 20.2.0(typescript@7.1.2)
@@ -12780,8 +12791,8 @@ snapshots:
     dependencies:
       '@react-native/js-polyfills': 0.88.2
       '@react-native/metro-babel-transformer': 0.88.2(@babel/core@7.29.7)
-      metro-config: 0.87.2
-      metro-runtime: 0.87.2
+      metro-config: 0.87.4
+      metro-runtime: 0.87.4
     transitivePeerDependencies:
       - '@babel/core'
       - bufferutil
@@ -12816,16 +12827,16 @@ snapshots:
       use-latest-callback: 0.2.6(react@19.3.0)
       use-sync-external-store: 1.6.0(react@19.3.0)
 
-  '@react-navigation/drawer@7.14.2(e70ea36b209d61d2651ec8c273e10e1d)':
+  '@react-navigation/drawer@7.14.2(1cacee570e224d874ad297828511507b)':
     dependencies:
       '@react-navigation/elements': 2.9.43(@react-native-masked-view/masked-view@0.3.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(@react-navigation/native@7.4.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@react-navigation/native': 7.4.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       color: 4.2.3
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
-      react-native-drawer-layout: 4.2.10(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-drawer-layout: 4.2.10(97b7baf1dfd19a9accf468f26d3dcc63)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-safe-area-context: 5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-screens: 4.30.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       use-latest-callback: 0.2.6(react@19.3.0)
@@ -13003,9 +13014,9 @@ snapshots:
       - react-dom
       - typescript
 
-  '@storybook/react-native-ui@9.1.4(dfac66a86971b9116843b2865448ad03)':
+  '@storybook/react-native-ui@9.1.4(67714ebb4f0864c33eb24791fa74f6cf)':
     dependencies:
-      '@gorhom/bottom-sheet': 5.2.8(@types/react@19.3.0)(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      '@gorhom/bottom-sheet': 5.2.8(347d3333bc51325d346d119ef3e838a8)
       '@storybook/react': 9.1.17(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(storybook@9.0.18(@testing-library/dom@10.4.1)(prettier@3.7.4))(typescript@7.1.2)
       '@storybook/react-native-theming': 9.1.4(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       '@storybook/react-native-ui-common': 9.1.4(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(storybook@9.0.18(@testing-library/dom@10.4.1)(prettier@3.7.4))(typescript@7.1.2)
@@ -13015,8 +13026,8 @@ snapshots:
       polished: 4.3.1
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-safe-area-context: 5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-svg: 15.16.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       store2: 2.14.4
@@ -13025,12 +13036,12 @@ snapshots:
       - react-dom
       - typescript
 
-  '@storybook/react-native@9.0.18(de6b91ced8c246ee13dc056b6a900894)':
+  '@storybook/react-native@9.0.18(f742be31a0850027fb35815f5a16eeeb)':
     dependencies:
       '@storybook/global': 5.0.0
       '@storybook/react': 9.0.18(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(storybook@9.0.18(@testing-library/dom@10.4.1)(prettier@3.7.4))(typescript@7.1.2)
       '@storybook/react-native-theming': 9.1.4(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      '@storybook/react-native-ui': 9.1.4(dfac66a86971b9116843b2865448ad03)
+      '@storybook/react-native-ui': 9.1.4(67714ebb4f0864c33eb24791fa74f6cf)
       '@storybook/react-native-ui-common': 9.1.4(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(storybook@9.0.18(@testing-library/dom@10.4.1)(prettier@3.7.4))(typescript@7.1.2)
       commander: 8.3.0
       dedent: 1.6.0(babel-plugin-macros@3.1.0)
@@ -13044,9 +13055,9 @@ snapshots:
       util: 0.12.5
       ws: 8.18.3
     optionalDependencies:
-      '@gorhom/bottom-sheet': 5.2.8(@types/react@19.3.0)(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      '@gorhom/bottom-sheet': 5.2.8(347d3333bc51325d346d119ef3e838a8)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       react-native-safe-area-context: 5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
     transitivePeerDependencies:
       - babel-plugin-macros
@@ -13922,8 +13933,8 @@ snapshots:
 
   babel-plugin-jest-hoist@29.6.3:
     dependencies:
-      '@babel/template': 7.29.7
-      '@babel/types': 7.29.11
+      '@babel/template': 7.29.17
+      '@babel/types': 7.29.18
       '@types/babel__core': 7.20.5
       '@types/babel__traverse': 7.28.0
 
@@ -14064,7 +14075,7 @@ snapshots:
       react-refresh: 0.14.2
     optionalDependencies:
       '@babel/runtime': 7.25.9
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
     transitivePeerDependencies:
       - '@babel/core'
       - supports-color
@@ -15073,18 +15084,18 @@ snapshots:
 
   expo-apple-authentication@58.0.3(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
   expo-application@58.1.2(expo@58.1.2):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   expo-asset@58.0.21(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2):
     dependencies:
       '@expo/image-utils': 0.12.7(typescript@7.1.2)
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       expo-constants: 58.0.16(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
@@ -15094,7 +15105,7 @@ snapshots:
 
   expo-audio@58.0.12(expo-asset@58.0.21(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2))(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       expo-asset: 58.0.21(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
@@ -15102,7 +15113,7 @@ snapshots:
   expo-camera@58.0.14(@types/emscripten@1.41.6)(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       barcode-detector: 3.2.2(@types/emscripten@1.41.6)
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     transitivePeerDependencies:
@@ -15112,7 +15123,7 @@ snapshots:
     dependencies:
       '@expo/env': 2.6.0
       '@expo/require-utils': 58.0.6(typescript@7.1.2)
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     transitivePeerDependencies:
       - supports-color
@@ -15120,49 +15131,49 @@ snapshots:
 
   expo-device@58.0.5(expo@58.1.2):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       ua-parser-js: 1.0.2
 
   expo-document-picker@58.0.5(expo@58.1.2):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   expo-file-system@58.0.17(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
   expo-font@58.0.12(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
   expo-glass-effect@58.0.6(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
   expo-haptics@58.0.8(expo@58.1.2):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   expo-image@58.0.19(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
       sf-symbols-typescript: 2.2.0
 
   expo-keep-awake@58.0.4(expo@58.1.2)(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
 
   expo-local-authentication@58.0.3(expo@58.1.2):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       invariant: 2.2.4
 
   expo-modules-autolinking@58.1.0(typescript@7.1.2):
@@ -15181,7 +15192,7 @@ snapshots:
       '@babel/parser': 7.29.11
       arg: 5.0.2
 
-  expo-modules-core@58.2.1(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  expo-modules-core@58.2.1(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       expo-modules-jsi: 58.0.24(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))
       expo-modules-macros: 0.33.0
@@ -15189,7 +15200,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     optionalDependencies:
-      react-native-worklets: 0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-worklets: 0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
   expo-modules-jsi@58.0.24(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)):
     dependencies:
@@ -15207,7 +15218,7 @@ snapshots:
       '@expo/image-utils': 0.12.7(typescript@7.1.2)
       abort-controller: 3.0.0
       badgin: 1.2.3
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       expo-application: 58.1.2(expo@58.1.2)
       expo-constants: 58.0.16(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(typescript@7.1.2)
       react: 19.3.0
@@ -15220,7 +15231,7 @@ snapshots:
 
   expo-status-bar@58.0.6(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
@@ -15228,27 +15239,27 @@ snapshots:
     dependencies:
       '@react-native/normalize-colors': 0.88.1
       debug: 4.4.3
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
     transitivePeerDependencies:
       - supports-color
 
   expo-video-thumbnails@58.0.3(expo@58.1.2):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
 
   expo-video@58.0.14(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
   expo-web-browser@58.1.0(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)):
     dependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  expo@58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2):
+  expo@58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2):
     dependencies:
       '@babel/runtime': 7.25.9
       '@expo/cli': 58.1.24(@expo/dom-webview@58.0.2)(expo-constants@58.0.16(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(typescript@7.1.2))(expo-font@58.0.12(expo@58.1.2)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(expo@58.1.2)(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
@@ -15270,7 +15281,7 @@ snapshots:
       expo-keep-awake: 58.0.4(expo@58.1.2)(react@19.3.0)
       expo-modules-autolinking: 58.1.0(typescript@7.1.2)
       expo-modules-cli: 0.5.0
-      expo-modules-core: 58.2.1(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      expo-modules-core: 58.2.1(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       pretty-format: 29.7.0
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
@@ -16069,7 +16080,7 @@ snapshots:
   istanbul-lib-instrument@5.2.1:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/parser': 7.29.11
+      '@babel/parser': 7.29.18
       '@istanbuljs/schema': 0.1.3
       istanbul-lib-coverage: 3.2.2
       semver: 6.3.1
@@ -16264,7 +16275,7 @@ snapshots:
       stacktrace-js: 2.0.2
       test-renderer: 1.3.0(@types/react@19.3.0)(react@19.3.0)
     optionalDependencies:
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
     transitivePeerDependencies:
       - '@babel/core'
       - '@types/react'
@@ -16320,7 +16331,7 @@ snapshots:
 
   jest-message-util@29.7.0:
     dependencies:
-      '@babel/code-frame': 7.29.7
+      '@babel/code-frame': 7.29.17
       '@jest/types': 29.6.3
       '@types/stack-utils': 2.0.3
       chalk: 4.1.2
@@ -16848,12 +16859,12 @@ snapshots:
 
   merge2@1.4.1: {}
 
-  metro-babel-transformer@0.87.2:
+  metro-babel-transformer@0.87.4:
     dependencies:
       '@babel/core': 7.29.7
       flow-enums-runtime: 0.0.6
       flow-parser: 0.336.0
-      metro-cache-key: 0.87.2
+      metro-cache-key: 0.87.4
       nullthrows: 1.1.1
     transitivePeerDependencies:
       - supports-color
@@ -16870,7 +16881,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  metro-cache-key@0.87.2:
+  metro-cache-key@0.87.4:
     dependencies:
       flow-enums-runtime: 0.0.6
 
@@ -16878,12 +16889,12 @@ snapshots:
     dependencies:
       flow-enums-runtime: 0.0.6
 
-  metro-cache@0.87.2:
+  metro-cache@0.87.4:
     dependencies:
       exponential-backoff: 3.1.3
       flow-enums-runtime: 0.0.6
       https-proxy-agent: 7.0.6
-      metro-core: 0.87.2
+      metro-core: 0.87.4
     transitivePeerDependencies:
       - supports-color
 
@@ -16896,15 +16907,15 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  metro-config@0.87.2:
+  metro-config@0.87.4:
     dependencies:
       connect: 3.7.0
       flow-enums-runtime: 0.0.6
       jest-validate: 29.7.0
-      metro: 0.87.2
-      metro-cache: 0.87.2
-      metro-core: 0.87.2
-      metro-runtime: 0.87.2
+      metro: 0.87.4
+      metro-cache: 0.87.4
+      metro-core: 0.87.4
+      metro-runtime: 0.87.4
     transitivePeerDependencies:
       - bufferutil
       - supports-color
@@ -16924,18 +16935,18 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  metro-core@0.87.2:
+  metro-core@0.87.4:
     dependencies:
       flow-enums-runtime: 0.0.6
       lodash.throttle: 4.1.1
-      metro-resolver: 0.87.2
+      metro-resolver: 0.87.4
 
   metro-core@0.88.1:
     dependencies:
       flow-enums-runtime: 0.0.6
       metro-resolver: 0.88.1
 
-  metro-file-map@0.87.2:
+  metro-file-map@0.87.4:
     dependencies:
       debug: 4.4.3
       fb-watchman: 2.0.2
@@ -16957,7 +16968,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  metro-minify-terser@0.87.2:
+  metro-minify-terser@0.87.4:
     dependencies:
       flow-enums-runtime: 0.0.6
       terser: 5.51.2
@@ -16967,7 +16978,7 @@ snapshots:
       flow-enums-runtime: 0.0.6
       terser: 5.51.2
 
-  metro-resolver@0.87.2:
+  metro-resolver@0.87.4:
     dependencies:
       flow-enums-runtime: 0.0.6
 
@@ -16975,7 +16986,7 @@ snapshots:
     dependencies:
       flow-enums-runtime: 0.0.6
 
-  metro-runtime@0.87.2:
+  metro-runtime@0.87.4:
     dependencies:
       '@babel/runtime': 7.25.9
       flow-enums-runtime: 0.0.6
@@ -16985,15 +16996,16 @@ snapshots:
       '@babel/runtime': 7.25.9
       flow-enums-runtime: 0.0.6
 
-  metro-source-map@0.87.2:
+  metro-source-map@0.87.4:
     dependencies:
-      '@babel/traverse': 7.29.8
-      '@babel/types': 7.29.11
+      '@babel/core': 7.29.7
+      '@babel/traverse': 7.29.18
+      '@babel/types': 7.29.18
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
-      metro-symbolicate: 0.87.2
+      metro-symbolicate: 0.87.4
       nullthrows: 1.1.1
-      ob1: 0.87.2
+      ob1: 0.87.4
       source-map: 0.5.7
     transitivePeerDependencies:
       - supports-color
@@ -17013,11 +17025,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  metro-symbolicate@0.87.2:
+  metro-symbolicate@0.87.4:
     dependencies:
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
-      metro-source-map: 0.87.2
+      metro-source-map: 0.87.4
       nullthrows: 1.1.1
       source-map: 0.5.7
       vlq: 1.0.1
@@ -17036,12 +17048,12 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  metro-transform-plugins@0.87.2:
+  metro-transform-plugins@0.87.4:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
-      '@babel/template': 7.29.7
-      '@babel/traverse': 7.29.8
+      '@babel/generator': 7.29.17
+      '@babel/template': 7.29.17
+      '@babel/traverse': 7.29.18
       flow-enums-runtime: 0.0.6
       nullthrows: 1.1.1
     transitivePeerDependencies:
@@ -17061,20 +17073,21 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  metro-transform-worker@0.87.2:
+  metro-transform-worker@0.87.4:
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
-      '@babel/parser': 7.29.11
-      '@babel/types': 7.29.11
+      '@babel/generator': 7.29.17
+      '@babel/parser': 7.29.18
+      '@babel/types': 7.29.18
+      '@jridgewell/sourcemap-codec': 1.5.5
       flow-enums-runtime: 0.0.6
-      metro: 0.87.2
-      metro-babel-transformer: 0.87.2
-      metro-cache: 0.87.2
-      metro-cache-key: 0.87.2
-      metro-minify-terser: 0.87.2
-      metro-source-map: 0.87.2
-      metro-transform-plugins: 0.87.2
+      metro: 0.87.4
+      metro-babel-transformer: 0.87.4
+      metro-cache: 0.87.4
+      metro-cache-key: 0.87.4
+      metro-minify-terser: 0.87.4
+      metro-source-map: 0.87.4
+      metro-transform-plugins: 0.87.4
       nullthrows: 1.1.1
     transitivePeerDependencies:
       - bufferutil
@@ -17102,15 +17115,15 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  metro@0.87.2:
+  metro@0.87.4:
     dependencies:
-      '@babel/code-frame': 7.29.7
+      '@babel/code-frame': 7.29.17
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
-      '@babel/parser': 7.29.11
-      '@babel/template': 7.29.7
-      '@babel/traverse': 7.29.8
-      '@babel/types': 7.29.11
+      '@babel/generator': 7.29.17
+      '@babel/parser': 7.29.18
+      '@babel/template': 7.29.17
+      '@babel/traverse': 7.29.18
+      '@babel/types': 7.29.18
       accepts: 2.0.0
       connect: 3.7.0
       debug: 4.4.3
@@ -17121,18 +17134,18 @@ snapshots:
       jest-worker: 29.7.0
       jsc-safe-url: 0.2.4
       lodash.throttle: 4.1.1
-      metro-babel-transformer: 0.87.2
-      metro-cache: 0.87.2
-      metro-cache-key: 0.87.2
-      metro-config: 0.87.2
-      metro-core: 0.87.2
-      metro-file-map: 0.87.2
-      metro-resolver: 0.87.2
-      metro-runtime: 0.87.2
-      metro-source-map: 0.87.2
-      metro-symbolicate: 0.87.2
-      metro-transform-plugins: 0.87.2
-      metro-transform-worker: 0.87.2
+      metro-babel-transformer: 0.87.4
+      metro-cache: 0.87.4
+      metro-cache-key: 0.87.4
+      metro-config: 0.87.4
+      metro-core: 0.87.4
+      metro-file-map: 0.87.4
+      metro-resolver: 0.87.4
+      metro-runtime: 0.87.4
+      metro-source-map: 0.87.4
+      metro-symbolicate: 0.87.4
+      metro-transform-plugins: 0.87.4
+      metro-transform-worker: 0.87.4
       mime-types: 3.0.2
       nullthrows: 1.1.1
       serialize-error: 2.1.0
@@ -17360,7 +17373,7 @@ snapshots:
 
   nwsapi@2.2.23: {}
 
-  ob1@0.87.2:
+  ob1@0.87.4:
     dependencies:
       flow-enums-runtime: 0.0.6
 
@@ -17971,13 +17984,13 @@ snapshots:
     dependencies:
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  react-native-drawer-layout@4.2.10(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  react-native-drawer-layout@4.2.10(97b7baf1dfd19a9accf468f26d3dcc63):
     dependencies:
       color: 4.2.3
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       use-latest-callback: 0.2.6(react@19.3.0)
 
   react-native-easy-grid@0.2.2:
@@ -18000,7 +18013,7 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  react-native-gesture-handler@3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       '@types/react-test-renderer': 19.3.0
       invariant: 2.2.4
@@ -18021,12 +18034,12 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  react-native-keyboard-controller@1.22.9(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  react-native-keyboard-controller@1.22.9(react-native-reanimated@4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
       react-native-is-edge-to-edge: 1.3.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
   react-native-keychain@10.0.0: {}
 
@@ -18075,7 +18088,7 @@ snapshots:
       xcode: 3.0.1
     optionalDependencies:
       '@expo/config': 58.0.13(typescript@7.1.2)
-      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
+      expo: 58.1.2(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(react-dom@19.3.0(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)(typescript@7.1.2)
     transitivePeerDependencies:
       - supports-color
       - typescript
@@ -18085,11 +18098,11 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  react-native-notifier@1.6.1(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  react-native-notifier@1.6.1(react-native-gesture-handler@3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
   react-native-picker-select@9.0.1(@react-native-picker/picker@2.11.4(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)):
     dependencies:
@@ -18101,12 +18114,12 @@ snapshots:
       deprecated-react-native-prop-types: 2.3.0
       prop-types: 15.8.1
 
-  react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  react-native-reanimated@4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
       react-native-is-edge-to-edge: 1.3.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-worklets: 0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-worklets: 0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
       semver: 7.7.4
 
   react-native-safe-area-context@5.10.1(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
@@ -18156,10 +18169,10 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
 
-  react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
     dependencies:
       '@babel/core': 7.29.7
-      '@babel/generator': 7.29.8
+      '@babel/generator': 7.29.17
       '@babel/plugin-transform-arrow-functions': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-class-properties': 7.28.6(@babel/core@7.29.7)
       '@babel/plugin-transform-classes': 7.28.6(@babel/core@7.29.7)
@@ -18169,15 +18182,19 @@ snapshots:
       '@babel/plugin-transform-template-literals': 7.27.1(@babel/core@7.29.7)
       '@babel/plugin-transform-unicode-regex': 7.27.1(@babel/core@7.29.7)
       '@babel/preset-typescript': 7.28.5(@babel/core@7.29.7)
-      '@babel/traverse': 7.29.8
-      '@babel/types': 7.29.11
-      '@jridgewell/remapping': 2.3.5
+      '@babel/traverse': 7.29.18
+      '@babel/types': 7.29.18
+      '@jridgewell/sourcemap-codec': 1.5.5
+      '@jridgewell/trace-mapping': 0.3.31
       '@react-native/metro-config': 0.88.2(@babel/core@7.29.7)
       convert-source-map: 2.0.0
+      metro: 0.87.4
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
       semver: 7.7.4
       whatwg-fetch: 3.6.20
+    optionalDependencies:
+      metro-runtime: 0.87.4
     transitivePeerDependencies:
       - supports-color
 
@@ -18197,8 +18214,8 @@ snapshots:
       hermes-compiler: 260318099.0.5
       invariant: 2.2.4
       memoize-one: 5.2.1
-      metro-runtime: 0.87.2
-      metro-source-map: 0.87.2
+      metro-runtime: 0.87.4
+      metro-source-map: 0.87.4
       nullthrows: 1.1.1
       pretty-format: 29.7.0
       promise: 8.3.0
@@ -18272,12 +18289,12 @@ snapshots:
       string_decoder: 1.3.0
       util-deprecate: 1.0.2
 
-  reanimated-tab-view@0.3.0(react-native-gesture-handler@3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native-reanimated@4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0):
+  reanimated-tab-view@0.3.0(97b7baf1dfd19a9accf468f26d3dcc63):
     dependencies:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0)
-      react-native-gesture-handler: 3.3.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
-      react-native-reanimated: 4.8.0(react-native-worklets@0.14.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-gesture-handler: 3.5.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      react-native-reanimated: 4.9.0(react-native-worklets@0.15.0(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(metro-runtime@0.87.4)(metro@0.87.4)(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native-community/cli@20.2.0(typescript@7.1.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
 
   recast@0.23.11:
     dependencies:

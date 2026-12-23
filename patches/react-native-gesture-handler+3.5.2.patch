@@ -1,8 +1,8 @@
 diff --git a/node_modules/react-native-gesture-handler/android/src/main/java/com/swmansion/gesturehandler/react/RNGestureHandlerButtonViewManager.kt b/node_modules/react-native-gesture-handler/android/src/main/java/com/swmansion/gesturehandler/react/RNGestureHandlerButtonViewManager.kt
-index f964945..8df6494 100644
+index a042563..f05af3f 100644
 --- a/node_modules/react-native-gesture-handler/android/src/main/java/com/swmansion/gesturehandler/react/RNGestureHandlerButtonViewManager.kt
 +++ b/node_modules/react-native-gesture-handler/android/src/main/java/com/swmansion/gesturehandler/react/RNGestureHandlerButtonViewManager.kt
-@@ -1459,9 +1459,21 @@ class RNGestureHandlerButtonViewManager :
+@@ -1572,9 +1572,21 @@ class RNGestureHandlerButtonViewManager :
  
      override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
        receivedKeyEvent = true
@@ -25,10 +25,10 @@ index f964945..8df6494 100644
        // don't perform click when a child button is pressed (mainly to prevent sound effect of
        // a parent button from playing)
 diff --git a/node_modules/react-native-gesture-handler/apple/RNGestureHandlerButton.mm b/node_modules/react-native-gesture-handler/apple/RNGestureHandlerButton.mm
-index 994b3d3..c46411b 100644
+index fa31efd..2e0a4fd 100644
 --- a/node_modules/react-native-gesture-handler/apple/RNGestureHandlerButton.mm
 +++ b/node_modules/react-native-gesture-handler/apple/RNGestureHandlerButton.mm
-@@ -1274,6 +1274,52 @@ static CATransform3D RNGHCenterScaleTransform(NSRect bounds, CGFloat scale)
+@@ -1369,6 +1369,52 @@ static CATransform3D RNGHCenterScaleTransform(NSRect bounds, CGFloat scale)
  #endif
  
  #if !TARGET_OS_OSX
