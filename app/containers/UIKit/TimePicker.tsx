@@ -57,10 +57,10 @@ const getDisplayText = (selected: Date | undefined, placeholder: ITimePicker['el
 };
 
 const getTextColor = (hasTime: boolean, hasError: boolean, colors: (typeof themes)[keyof typeof themes]) => {
-	if (!hasTime) {
-		return colors.fontSecondaryInfo;
+	if (hasError) {
+		return colors.fontDanger;
 	}
-	return hasError ? colors.fontDanger : colors.fontTitlesLabels;
+	return hasTime ? colors.fontTitlesLabels : colors.fontSecondaryInfo;
 };
 
 export const TimePicker = ({ element, action, loading, value, error }: ITimePicker) => {
