@@ -1,4 +1,4 @@
-import { formatLastMessage } from './formatLastMessage';
+import { formatLastMessage } from '../formatLastMessage';
 import { SubscriptionType } from '~/definitions/ISubscription';
 
 const base = {
@@ -21,7 +21,6 @@ describe('formatLastMessage sender prefix', () => {
 	});
 
 	it('falls back to the username when the setting is on but the sender has no name', () => {
-		// e.g. an omnichannel visitor that registered without a name
 		expect(formatLastMessage({ ...base, useRealName: true, lastMessage: lastMessage({ _id: 'v1', username: 'guest-12' }) })).toBe(
 			'guest-12: hello'
 		);

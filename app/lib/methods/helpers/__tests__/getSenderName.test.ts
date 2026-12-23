@@ -1,4 +1,4 @@
-import { getSenderName } from './getSenderName';
+import { getSenderName } from '../getSenderName';
 import { store as reduxStore } from '~/lib/store/auxStore';
 
 jest.mock('~/lib/store/auxStore', () => ({
