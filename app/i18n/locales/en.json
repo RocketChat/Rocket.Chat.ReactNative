@@ -983,6 +983,7 @@
   "Test_push_notification": "Test push notification",
   "The_autocomplete_options_are_available_above_the_input_composer": "The autocomplete options are available above the input composer.",
   "The_maximum_number_of_users_has_been_reached": "The maximum number of users has been reached.",
+  "The_message_is_a_discussion_you_will_not_be_able_to_recover": "The message is a discussion you will not be able to recover the messages!",
   "The_room_does_not_exist": "The room does not exist or you may not have access permission",
   "The_user_will_be_able_to_type_in_roomName": "The user will be able to type in {{roomName}}",
   "The_user_will_be_removed_from_s": "The user will be removed from {{s}}",

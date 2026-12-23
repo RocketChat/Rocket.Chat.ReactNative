@@ -391,7 +391,11 @@ const MessageActions = memo(
 
 			const handleDelete = (message: TAnyMessageModel) => {
 				showConfirmationAlert({
-					message: I18n.t('You_will_not_be_able_to_recover_this_message'),
+					message: I18n.t(
+						message.drid
+							? 'The_message_is_a_discussion_you_will_not_be_able_to_recover'
+							: 'You_will_not_be_able_to_recover_this_message'
+					),
 					confirmationText: I18n.t('Delete'),
 					onPress: async () => {
 						try {
