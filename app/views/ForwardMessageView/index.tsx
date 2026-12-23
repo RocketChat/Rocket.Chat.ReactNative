@@ -19,6 +19,7 @@ import MessagePreview from '~/containers/message/components/Preview';
 import { type IItemData } from '~/containers/UIKit/MultiSelect';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import EventEmitter from '~/lib/methods/helpers/events';
+import log from '~/lib/methods/helpers/log';
 import { LISTENER } from '~/containers/Toast';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
@@ -27,8 +28,16 @@ const forwardMessage = async (message: TAnyMessageModel, rooms: IItemData[]): Pr
 	try {
 		const permalink = await getPermalinkMessage(message);
 		const results = await Promise.allSettled(rooms.map(room => postMessage(room.value, `[ ](${permalink})\n`)));
-		return rooms.filter((_, index) => results[index].status === 'rejected');
-	} catch {
+		return rooms.filter((_, index) => {
+			const result = results[index];
+			if (result.status === 'rejected') {
+				log(result.reason);
+				return true;
+			}
+			return false;
+		});
+	} catch (e) {
+		log(e);
 		return rooms;
 	}
 };

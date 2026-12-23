@@ -194,7 +194,7 @@
   "Converting_Team_To_Channel": "Преобразование Команды в канал",
   "Copied_to_clipboard": "Скопировано в буфер обмена!",
   "Copy": "Копировать",
-  "Could_not_forward_message_to_rooms": "Не удалось переслать сообщение: {{rooms}}",
+  "Could_not_forward_message_to_rooms": "Не удалось переслать сообщение в: {{rooms}}",
   "Crash_report_disclaimer": "Мы никогда не отслеживаем содержание ваших чатов. Отчет о сбое содержит только важную для нас информацию для выявления проблем и их устранения.",
   "Create": "Создать",
   "Create_A_New_Channel": "Создать новый канал ",

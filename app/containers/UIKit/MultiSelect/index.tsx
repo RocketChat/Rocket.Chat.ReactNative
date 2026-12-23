@@ -19,11 +19,13 @@ export interface IItemData {
 
 interface IMultiSelectWithMultiSelect extends IMultiSelect {
 	multiselect: true;
+	selectedItems?: IItemData[];
 	onChange: ({ value, items }: { value: string[]; items: IItemData[] }) => void;
 }
 
 interface IMultiSelectWithoutMultiSelect extends IMultiSelect {
 	multiselect?: false;
+	selectedItems?: never;
 	onChange: ({ value, items }: { value: any; items: IItemData[] }) => void;
 }
 
@@ -36,7 +38,6 @@ interface IMultiSelect {
 	onClose?: () => void;
 	inputStyle?: TextStyle;
 	value?: any[];
-	selectedItems?: IItemData[];
 	disabled?: boolean;
 	innerInputStyle?: object;
 	testID?: string;
