@@ -18,7 +18,7 @@ import {
 	getChannelMentionLabel,
 	isDiscussionRoomName,
 	replaceDiscussionMentions,
-	splitChannelMentions
+	splitDiscussionMentions
 } from '~/lib/methods/helpers/discussionMentions';
 import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { useSetting } from '~/lib/hooks/useSetting';
@@ -41,14 +41,14 @@ const stripSigils = (text: string, mentions: IUserMention[], channels: IUserChan
 };
 
 const stripMentions = (label: string, mentions?: IUserMention[] | null, channels?: IUserChannel[] | null) =>
-	splitChannelMentions(label)
+	splitDiscussionMentions(label)
 		.map((part, index) => {
-			const isChannelMention = index % 2 === 1;
-			if (isChannelMention && isDiscussionRoomName(part)) {
+			const isDiscussionMention = index % 2 === 1;
+			if (isDiscussionMention) {
 				const discussion = channels?.find(({ name }) => name === part);
 				return discussion ? getChannelMentionLabel(discussion) : `#${part}`;
 			}
-			return stripSigils(isChannelMention ? `#${part}` : part, mentions ?? [], channels ?? []);
+			return stripSigils(part, mentions ?? [], channels ?? []);
 		})
 		.join('');
 

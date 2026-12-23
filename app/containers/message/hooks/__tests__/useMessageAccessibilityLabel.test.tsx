@@ -89,6 +89,12 @@ describe('useMessageAccessibilityLabel', () => {
 		).toBe(`alice ${HOUR} hey alice check general.`);
 	});
 
+	it('strips the # of a channel whose name has combining vowel signs', () => {
+		expect(renderLabel(buildItem({ msg: 'check #हिन्दी', channels: [{ _id: 'c1', name: 'हिन्दी' }] }))).toBe(
+			`alice ${HOUR} check हिन्दी.`
+		);
+	});
+
 	it('reads a mentioned discussion by its display name', () => {
 		expect(
 			renderLabel(
