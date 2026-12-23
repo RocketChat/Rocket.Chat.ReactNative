@@ -131,7 +131,7 @@ describe('ModalBlockView', () => {
 		});
 	});
 
-	it('opens and submits the other fields when a conditional block has no render list', async () => {
+	it('seeds the other fields when a conditional block has no render list', async () => {
 		jest.mocked(triggerSubmitView).mockReset().mockResolvedValue(false);
 		const blocks = [
 			{ type: 'conditional' },
@@ -719,6 +719,25 @@ describe('ModalBlockView', () => {
 			emitBlocks([anchor, ...to]);
 
 			expect(screen.getByTestId('uikit-input-anchor')).toBeTruthy();
+		});
+
+		it('does not show today for a datepicker with no value and no initialDate', () => {
+			const { language } = mockedStore.getState().login.user;
+			render(
+				renderModal(
+					modalData('trigger-1', [
+						{
+							type: 'input',
+							blockId: 'd',
+							label: { type: 'plain_text', text: 'Date' },
+							element: { type: 'datepicker', actionId: 'date' }
+						}
+					]),
+					mockNavigation()
+				)
+			);
+
+			expect(screen.queryByText(new Date().toLocaleDateString(language))).toBeNull();
 		});
 
 		it('shows the initialDate of an untouched datepicker', () => {
