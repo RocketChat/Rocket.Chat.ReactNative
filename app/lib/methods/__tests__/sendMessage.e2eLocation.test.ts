@@ -114,6 +114,10 @@ describe('location never leaves inside an E2E message', () => {
 		model.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(model)));
 		const stored = makeRecord('messages#messageId', { status: messagesStatus.TEMP, location });
 		mockGetCollection('messages').records.set('messageId', stored);
+		mockGetCollection('subscriptions').records.set(
+			rid,
+			makeRecord(`subscriptions#${rid}`, { encrypted: false, federated: false })
+		);
 
 		await resendMessage(model as any);
 

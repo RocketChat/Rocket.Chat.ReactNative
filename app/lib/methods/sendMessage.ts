@@ -13,6 +13,7 @@ import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
 import sdk from '../services/sdk';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
+import { canShareLocationInRoom } from './canShareLocationInRoom';
 
 const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
 	if (record.status === messagesStatus.SENT) {
@@ -83,7 +84,11 @@ const encryptOutgoingMessage = async (message: IMessage): Promise<IMessage | und
 
 export async function resendMessage(message: TMessageModel, tmid?: string) {
 	const db = database.active;
+	const rid = message.subscription ? message.subscription.id : '';
 	try {
+		if (message.location && !(await canShareLocationInRoom(rid))) {
+			return;
+		}
 		await db.write(async () => {
 			await message.update(m => {
 				m.status = messagesStatus.TEMP;
@@ -91,7 +96,7 @@ export async function resendMessage(message: TMessageModel, tmid?: string) {
 		});
 		const m = await encryptOutgoingMessage({
 			_id: message.id,
-			rid: message.subscription ? message.subscription.id : '',
+			rid,
 			msg: message.msg,
 			...(tmid && { tmid }),
 			...(message.location && { location: message.location })

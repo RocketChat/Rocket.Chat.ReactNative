@@ -941,6 +941,36 @@ describe('sendMessage', () => {
 			model.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(model)));
 			return model;
 		};
+		const seedRoom = (fields: FakeRecord = {}) =>
+			mockGetCollection('subscriptions').records.set(rid, makeRecord(`subscriptions#${rid}`, { id: rid, ...fields }));
+
+		beforeEach(() => {
+			seedRoom({ encrypted: false, federated: false });
+		});
+
+		it.each([
+			['federated', { federated: true }],
+			['end-to-end encrypted', { encrypted: true }]
+		])('leaves a location message in error and posts nothing when the room is now %s', async (_name, room) => {
+			seedRoom(room);
+			const message = makeLocationModel({ location });
+
+			await resendMessage(message as any);
+
+			expect(message.status).toBe(messagesStatus.ERROR);
+			expect(mockEncryptMessage).not.toHaveBeenCalled();
+			expect(mockPost).not.toHaveBeenCalled();
+		});
+
+		it('leaves a location message in error when its room is gone', async () => {
+			collections.subscriptions?.records.clear();
+			const message = makeLocationModel({ location });
+
+			await resendMessage(message as any);
+
+			expect(message.status).toBe(messagesStatus.ERROR);
+			expect(mockPost).not.toHaveBeenCalled();
+		});
 
 		it('AC6/P5: resends the location kept on the record', async () => {
 			await resendMessage(makeLocationModel({ location }) as any);
