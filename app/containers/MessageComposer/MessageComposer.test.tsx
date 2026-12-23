@@ -484,6 +484,21 @@ describe('MessageComposer', () => {
 			expect(onSendMessage).toHaveBeenCalledTimes(1);
 			expect(onSendMessage).toHaveBeenCalledWith('@', false);
 		});
+
+		test('tap mention after a trailing space starts a separate word with keyboard corrections off', async () => {
+			const onSendMessage = jest.fn();
+			render(<Render context={{ onSendMessage }} />);
+			const input = screen.getByTestId('message-composer-input');
+
+			await fireEvent(input, 'focus');
+			await fireEvent.changeText(input, 'hi ');
+			await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 3, end: 3 } } });
+			await user.press(screen.getByTestId('message-composer-mention'));
+			expect(input.props.autoCorrect).toBe(false);
+
+			await user.press(screen.getByTestId('message-composer-send'));
+			expect(onSendMessage).toHaveBeenCalledWith('hi @', false);
+		});
 	});
 
 	describe('Autocomplete', () => {
