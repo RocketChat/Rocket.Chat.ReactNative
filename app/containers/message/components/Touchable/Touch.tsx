@@ -1,4 +1,4 @@
-import { type ComponentProps, type ComponentRef } from 'react';
+import { type ComponentRef, type RefObject } from 'react';
 import { Pressable, type PressableProps, type View } from 'react-native';
 import { withKeyboardFocus } from 'react-native-external-keyboard';
 
@@ -8,11 +8,12 @@ import { useA11yGate } from '~/containers/message/stores/A11yGate';
 
 const KeyboardPressable = withKeyboardFocus<PressableProps, unknown, ComponentRef<typeof View> | null>(Pressable);
 
-type TTouchProps = Omit<ComponentProps<typeof KeyboardPressable>, 'style'> & {
+type TTouchProps = Omit<PressableProps, 'style'> & {
+	componentRef?: RefObject<ComponentRef<typeof View> | null>;
 	background?: 'editing' | 'highlighted';
 };
 
-const Touch = ({ disabled, background, ...props }: TTouchProps) => {
+const Touch = ({ disabled, background, componentRef, ...props }: TTouchProps) => {
 	const { colors } = useTheme();
 	const keyboardNavigation = useA11yGate();
 	const backgroundColor =
@@ -27,10 +28,9 @@ const Touch = ({ disabled, background, ...props }: TTouchProps) => {
 	};
 
 	if (!keyboardNavigation) {
-		const { componentRef, ...touchProps } = props;
-		return <Pressable {...(touchProps as PressableProps)} ref={componentRef} {...pressableProps} />;
+		return <Pressable {...props} ref={componentRef} {...pressableProps} />;
 	}
-	return <KeyboardPressable {...props} {...pressableProps} canBeFocused={!disabled} />;
+	return <KeyboardPressable {...props} componentRef={componentRef} {...pressableProps} canBeFocused={!disabled} />;
 };
 
 export default Touch;
