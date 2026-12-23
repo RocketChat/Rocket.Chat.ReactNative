@@ -5,6 +5,8 @@ import Header from './ListHeader';
 import { PADDING_HORIZONTAL } from '../constants';
 import NativeListSection from '../native/components/Section';
 import { useIsNativeList } from '../native/context';
+import { withoutTrailingSeparator } from '../utils/listChildren';
+import { useTheme } from '~/theme';
 
 const styles = StyleSheet.create({
 	container: {
@@ -29,6 +31,8 @@ interface IListSection {
 
 const ListSection = ({ children, title, translateTitle, headerTrailing }: IListSection) => {
 	const isNativeList = useIsNativeList();
+	const { colors } = useTheme();
+	const rowsBlendIntoBackground = colors.surfaceListItem === colors.surfaceTint;
 
 	if (isNativeList) {
 		return (
@@ -46,7 +50,7 @@ const ListSection = ({ children, title, translateTitle, headerTrailing }: IListS
 					{headerTrailing ? <View style={styles.headerTrailing}>{headerTrailing}</View> : null}
 				</View>
 			) : null}
-			{children}
+			{rowsBlendIntoBackground ? withoutTrailingSeparator(children) : children}
 		</View>
 	);
 };

@@ -15,7 +15,7 @@ const styles = StyleSheet.create({
 const Line = ({ inset }: { inset: number }) => {
 	const { colors } = useTheme();
 	return (
-		<View style={[styles.card, { backgroundColor: colors.surfaceLight }]}>
+		<View style={[styles.card, { backgroundColor: colors.surfaceListItem }]}>
 			<View style={[styles.line, { marginLeft: inset, backgroundColor: colors.strokeLight }]} />
 		</View>
 	);

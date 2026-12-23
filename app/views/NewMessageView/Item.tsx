@@ -30,7 +30,7 @@ const Item = ({ userId, name, username, onPress, testID, onLongPress }: IItem) =
 			testID={testID}
 			underlayColor={colors.surfaceSelected}
 			rippleColor={colors.surfaceSelected}
-			style={{ backgroundColor: colors.surfaceLight }}
+			style={{ backgroundColor: colors.surfaceListItem }}
 			accessibilityLabel={name}
 			accessibilityRole='button'>
 			<View style={[styles.container, styles.button]}>
