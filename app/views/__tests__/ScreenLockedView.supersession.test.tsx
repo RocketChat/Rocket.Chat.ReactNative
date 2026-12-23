@@ -13,9 +13,9 @@ jest.mock('react-native-modal', () => {
 });
 
 // Captures the callbacks each render hands down; index 0 is the ones the first request mounted with.
-const mockRenders: { finishProcess: () => void }[] = [];
+const mockRenders: { finishProcess: (enteredAt: number) => void }[] = [];
 jest.mock('~/containers/Passcode', () => ({
-	PasscodeEnter: (props: { finishProcess: () => void }) => {
+	PasscodeEnter: (props: { finishProcess: (enteredAt: number) => void }) => {
 		mockRenders.push(props);
 		return null;
 	}
@@ -45,7 +45,7 @@ describe('ScreenLockedView supersession', () => {
 
 		// The first request's biometric prompt resolves after all of that, calling the finishProcess
 		// its PasscodeEnter mounted with.
-		act(() => staleFinishProcess());
+		act(() => staleFinishProcess(1_000));
 
 		expect(first.submit).not.toHaveBeenCalled();
 		expect(first.onPasscodeAccepted).not.toHaveBeenCalled();
@@ -59,7 +59,7 @@ describe('ScreenLockedView supersession', () => {
 		const { queryByTestId } = render(<ScreenLockedView />);
 
 		emit(request);
-		act(() => mockRenders[mockRenders.length - 1].finishProcess());
+		act(() => mockRenders[mockRenders.length - 1].finishProcess(1_000));
 
 		expect(queryByTestId('modal')).toBeNull();
 	});
@@ -69,9 +69,9 @@ describe('ScreenLockedView supersession', () => {
 		render(<ScreenLockedView />);
 
 		emit(request);
-		act(() => mockRenders[mockRenders.length - 1].finishProcess());
+		act(() => mockRenders[mockRenders.length - 1].finishProcess(1_000));
 
-		expect(request.onPasscodeAccepted).toHaveBeenCalledTimes(1);
+		expect(request.onPasscodeAccepted).toHaveBeenCalledWith(1_000);
 		expect(request.submit).not.toHaveBeenCalled();
 	});
 });

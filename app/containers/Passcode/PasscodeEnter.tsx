@@ -24,7 +24,7 @@ const SUBTITLE_KEYS: Record<BiometricInvalidationReason, string> = {
 interface IPasscodePasscodeEnter {
 	hasBiometry: boolean;
 	reason?: BiometricInvalidationReason;
-	finishProcess: Function;
+	finishProcess: (enteredAt: number) => void;
 }
 
 const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason, finishProcess }: IPasscodePasscodeEnter) => {
@@ -46,7 +46,7 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 		const result = await biometryAuth();
 		const outcome = await resolveBiometricTrust(result);
 		if (outcome.unlocked) {
-			finishProcess();
+			finishProcess(Date.now());
 			return;
 		}
 		const { modal } = outcome;
@@ -88,9 +88,10 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 	}, [status, biometry]);
 
 	const onEndProcess = (p: string) => {
+		const enteredAt = Date.now();
 		setTimeout(async () => {
 			if (sha256(p) === passcode) {
-				finishProcess();
+				finishProcess(enteredAt);
 				return;
 			}
 			attempts.current += 1;

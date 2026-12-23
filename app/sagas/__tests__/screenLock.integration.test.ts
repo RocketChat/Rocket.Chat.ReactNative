@@ -48,9 +48,12 @@ jest.mock('~/lib/methods/helpers/sslPinning', () => ({
 	registerCertificates: jest.fn(() => Promise.resolve())
 }));
 
+jest.mock('expo-local-authentication', () => ({ isEnrolledAsync: jest.fn(() => Promise.resolve(true)) }));
+
 jest.mock('react-native-bootsplash', () => ({ hide: jest.fn(() => Promise.resolve()) }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as LocalAuthentication from 'expo-local-authentication';
 import RNBootSplash from 'react-native-bootsplash';
 import { type Store } from 'redux';
 import { all, call } from 'redux-saga/effects';
@@ -61,6 +64,7 @@ import { connectSuccess, disconnect } from '~/actions/connect';
 import { loginSuccess } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
+import { biometricTrustStore } from '~/lib/biometricTrustStore';
 import { CURRENT_SERVER, TOKEN_KEY } from '~/lib/constants/keys';
 import {
 	ATTEMPTS_KEY,
@@ -82,7 +86,7 @@ import stateRoot from '../state';
 
 interface UnlockRequest {
 	submit: () => void;
-	onPasscodeAccepted: () => void;
+	onPasscodeAccepted: (enteredAt: number) => void;
 	cancel: () => void;
 }
 
@@ -147,10 +151,10 @@ const lockApp = async () => {
 	expect(openPrompt).not.toBeNull();
 };
 
-const enterRightPasscodeBeforeFadeOut = () => {
+const enterRightPasscodeBeforeFadeOut = (enteredAt = Date.now()) => {
 	const answeredPrompt = openPrompt;
 	openPrompt = null;
-	answeredPrompt?.onPasscodeAccepted();
+	answeredPrompt?.onPasscodeAccepted(enteredAt);
 	return async () => {
 		answeredPrompt?.submit();
 		await flushSagaMicrotasks();
@@ -184,6 +188,7 @@ const delayNextTimeSync = () => {
 
 describe('screen lock across background, foreground and relaunch', () => {
 	let promptListener: ReturnType<typeof EventEmitter.addEventListener>;
+	let biometrySpies: { mockRestore: () => void }[] = [];
 
 	beforeEach(async () => {
 		jest.useFakeTimers();
@@ -205,6 +210,8 @@ describe('screen lock across background, foreground and relaunch', () => {
 	});
 
 	afterEach(() => {
+		biometrySpies.forEach(spy => spy.mockRestore());
+		biometrySpies = [];
 		cancelSagaTasks();
 		EventEmitter.removeListener(LOCAL_AUTHENTICATE_EMITTER, promptListener);
 		UserPreferences.removeItem(PASSCODE_KEY);
@@ -366,8 +373,10 @@ describe('screen lock across background, foreground and relaunch', () => {
 
 	it('does not lock an app that was in use until it left when an earlier lock check failed', async () => {
 		await goToBackground();
-		jest.mocked(getServerTimeSync).mockRejectedValueOnce(new Error('time request failed'));
+		const serverRecord = mockServerRecords[SERVER];
+		delete mockServerRecords[SERVER];
 		await goToForeground();
+		mockServerRecords[SERVER] = serverRecord;
 		passTime(PAST_AUTO_LOCK);
 		await goToBackground();
 		passTime(WITHIN_AUTO_LOCK);
@@ -476,16 +485,64 @@ describe('screen lock across background, foreground and relaunch', () => {
 		expect(openPrompt).toBeNull();
 	});
 
-	it('does not ask again when the user leaves while the prompt fades out after the right passcode', async () => {
+	it('asks for the passcode when it was entered right before leaving for longer than the auto-lock time', async () => {
 		await lockApp();
-		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		const enteredAt = Date.now();
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK);
+		const answerForegroundCheck = delayNextTimeSync();
+		await goToForeground();
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut(enteredAt);
+		answerForegroundCheck();
+		await finishFadeOut();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('clears the wrong-passcode count when the app is killed while the prompt fades out after the right passcode', async () => {
+		await lockApp();
+		await AsyncStorage.setItem(ATTEMPTS_KEY, '5');
+		enterRightPasscodeBeforeFadeOut();
 		await goToBackground();
 		passTime(WITHIN_AUTO_LOCK);
 
-		await goToForeground();
-		await finishFadeOut();
+		await killAndRelaunch();
 
 		expect(openPrompt).toBeNull();
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
+	});
+
+	it('asks for the passcode after a kill when a slow older prompt replaced a newer one', async () => {
+		biometrySpies = [
+			jest.spyOn(biometricTrustStore, 'readTrustState').mockReturnValue('enabled'),
+			jest.spyOn(biometricTrustStore, 'isEnabled').mockReturnValue(true)
+		];
+		const hasEnrollment = jest.spyOn(biometricTrustStore, 'hasEnrollment').mockResolvedValue(true);
+		biometrySpies.push(hasEnrollment);
+		let answerBiometryLookup: (isEnrolled: boolean) => void = () => undefined;
+		jest.mocked(LocalAuthentication.isEnrolledAsync).mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					answerBiometryLookup = resolve;
+				})
+		);
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK);
+		await goToForeground();
+		await goToBackground();
+		hasEnrollment.mockRejectedValueOnce(new Error('keychain busy'));
+		await goToForeground();
+		const newerPrompt = openPrompt;
+		expect(newerPrompt).not.toBeNull();
+		answerBiometryLookup(true);
+		await flushSagaMicrotasks();
+		expect(openPrompt).not.toBe(newerPrompt);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
 	});
 
 	it('asks for the passcode when the prompt finishes fading out only after the auto-lock time', async () => {

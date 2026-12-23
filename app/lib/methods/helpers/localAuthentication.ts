@@ -77,11 +77,13 @@ interface IUnlockPrompt {
 	hasBiometry: boolean;
 	canClose?: boolean;
 	reason?: BiometricInvalidationReason;
-	onPasscodeAccepted?: () => void;
+	onPromptOpen?: () => void;
+	onPasscodeAccepted?: (enteredAt: number) => void;
 }
 
-const openModal = ({ hasBiometry, canClose, reason, onPasscodeAccepted }: IUnlockPrompt) =>
+const openModal = ({ hasBiometry, canClose, reason, onPromptOpen, onPasscodeAccepted }: IUnlockPrompt) =>
 	new Promise<void>((resolve, reject) => {
+		onPromptOpen?.();
 		EventEmitter.emit(LOCAL_AUTHENTICATE_EMITTER, {
 			submit: () => resolve(),
 			onPasscodeAccepted,
@@ -93,8 +95,14 @@ const openModal = ({ hasBiometry, canClose, reason, onPasscodeAccepted }: IUnloc
 	});
 
 const authenticate = async (unlockPrompt: IUnlockPrompt) => {
-	await openModal(unlockPrompt);
-	await resetAttempts();
+	let clearingAttempts: Promise<void> | undefined;
+	const onPasscodeAccepted = (enteredAt: number) => {
+		clearingAttempts = resetAttempts();
+		unlockPrompt.onPasscodeAccepted?.(enteredAt);
+	};
+
+	await openModal({ ...unlockPrompt, onPasscodeAccepted });
+	await clearingAttempts;
 };
 
 const openChangePasscodeModal = ({ force }: { force: boolean }) =>
@@ -285,12 +293,14 @@ interface IHandleLocalAuthentication {
 	canCloseModal?: boolean;
 	// Result of a check the caller already ran; omit it to compute here. `'none'` skips the recheck.
 	relockReason?: TRelockReason;
-	onPasscodeAccepted?: () => void;
+	onPromptOpen?: () => void;
+	onPasscodeAccepted?: (enteredAt: number) => void;
 }
 
 export const handleLocalAuthentication = async ({
 	canCloseModal: canClose = false,
 	relockReason,
+	onPromptOpen,
 	onPasscodeAccepted
 }: IHandleLocalAuthentication = {}) => {
 	const biometryEnabled = biometricTrustStore.isEnabled();
@@ -300,7 +310,7 @@ export const handleLocalAuthentication = async ({
 		if (biometryEnabled) {
 			await biometricTrustStore.invalidate();
 		}
-		await authenticate({ hasBiometry: false, canClose, reason, onPasscodeAccepted });
+		await authenticate({ hasBiometry: false, canClose, reason, onPromptOpen, onPasscodeAccepted });
 		biometricTrustStore.setRelockPending(false);
 		return;
 	}
@@ -312,14 +322,14 @@ export const handleLocalAuthentication = async ({
 	 * marker is deliberately left as it is, so a persistent failure keeps forcing the passcode.
 	 */
 	if (reason === 'checkFailed') {
-		await authenticate({ hasBiometry: false, canClose, onPasscodeAccepted });
+		await authenticate({ hasBiometry: false, canClose, onPromptOpen, onPasscodeAccepted });
 		return;
 	}
 
 	const hasBiometry = biometryEnabled && (await hasSupportedBiometry());
 
 	// Modal first so it covers the app; PasscodeEnter prompts biometry from behind it.
-	await authenticate({ hasBiometry, canClose, onPasscodeAccepted });
+	await authenticate({ hasBiometry, canClose, onPromptOpen, onPasscodeAccepted });
 	biometricTrustStore.setRelockPending(false);
 };
 
@@ -344,13 +354,13 @@ interface IAskForPasscode {
 
 const askForPasscode = async ({ serverRecord, lockCheck, relockReason, serverClockOffset }: IAskForPasscode): Promise<void> => {
 	let savingSession: Promise<void> | undefined;
-	const onPasscodeAccepted = () => {
+	const onPromptOpen = () => markUnlockPromptOpen(lockCheck);
+	const onPasscodeAccepted = (enteredAt: number) => {
 		finishLockCheck(lockCheck);
-		savingSession = saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, Date.now() + serverClockOffset);
+		savingSession = saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, enteredAt + serverClockOffset);
 	};
 
-	markUnlockPromptOpen(lockCheck);
-	await handleLocalAuthentication({ relockReason, onPasscodeAccepted });
+	await handleLocalAuthentication({ relockReason, onPromptOpen, onPasscodeAccepted });
 	await savingSession;
 };
 
@@ -380,7 +390,7 @@ export const localAuthenticate = async (server: string): Promise<void> => {
 	try {
 		const serverRecord = await getServerById(server);
 		if (!serverRecord) {
-			return await Promise.reject();
+			throw new Error('Server record not found');
 		}
 		if (serverRecord.autoLock) {
 			await unlockIfNeeded(serverRecord, lockCheck);

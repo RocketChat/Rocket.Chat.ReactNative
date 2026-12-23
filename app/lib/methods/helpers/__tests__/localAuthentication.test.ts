@@ -138,7 +138,10 @@ describe('handleLocalAuthentication', () => {
 		mockedInvalidate.mockResolvedValue(undefined);
 		mockedEmit.mockImplementation((event, payload) => {
 			if (event === LOCAL_AUTHENTICATE_EMITTER && payload?.submit) {
-				setImmediate(() => payload.submit());
+				setImmediate(() => {
+					payload.onPasscodeAccepted?.(Date.now());
+					payload.submit();
+				});
 			}
 		});
 	});
@@ -388,7 +391,10 @@ describe('localAuthenticate', () => {
 		mockedMultiRemove.mockResolvedValue(undefined);
 		mockedEmit.mockImplementation((event, payload) => {
 			if (event === LOCAL_AUTHENTICATE_EMITTER && payload?.submit) {
-				setImmediate(() => payload.submit());
+				setImmediate(() => {
+					payload.onPasscodeAccepted?.(Date.now());
+					payload.submit();
+				});
 			}
 		});
 	});
@@ -759,7 +765,10 @@ describe('handleLocalAuthentication relockReason option', () => {
 		mockedIsEnrollmentValid.mockResolvedValue(true);
 		mockedEmit.mockImplementation((event, payload) => {
 			if (event === LOCAL_AUTHENTICATE_EMITTER && payload?.submit) {
-				setImmediate(() => payload.submit());
+				setImmediate(() => {
+					payload.onPasscodeAccepted?.(Date.now());
+					payload.submit();
+				});
 			}
 		});
 	});
