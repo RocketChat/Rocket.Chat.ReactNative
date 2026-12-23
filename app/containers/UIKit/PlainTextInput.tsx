@@ -20,6 +20,7 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 	const { action: blockAction, appId: appIdFromContext, viewId, submitOnEnter } = useContext(KitContext);
 	const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
 	const [entering, setEntering] = useState(false);
+	const pendingEnters = useRef(0);
 	const typed = useRef(value);
 	useEffect(() => {
 		typed.current = value;
@@ -29,13 +30,17 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 	if (!multiline) {
 		if (Array.isArray(dispatchActionConfig) && dispatchActionConfig.includes('on_enter_pressed')) {
 			onSubmitEditing = async () => {
+				pendingEnters.current += 1;
 				setEntering(true);
 				try {
 					await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typed.current, viewId });
 				} catch {
 					// do nothing
 				}
-				setEntering(false);
+				pendingEnters.current -= 1;
+				if (pendingEnters.current === 0) {
+					setEntering(false);
+				}
 			};
 		} else if (submitOnEnter) {
 			onSubmitEditing = () => submitOnEnter();
