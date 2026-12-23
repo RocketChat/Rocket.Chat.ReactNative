@@ -4,7 +4,7 @@ import { call } from 'typed-redux-saga';
 import { appSelector } from '../lib/hooks/useAppSelector';
 import log from '../lib/methods/helpers/log';
 import { localAuthenticate, saveLastLocalAuthenticationSession } from '../lib/methods/helpers/localAuthentication';
-import { isLockCheckRunning } from '../lib/methods/helpers/screenLockStore';
+import { isScreenUnlocked } from '../lib/methods/helpers/screenLockStore';
 import { APP_STATE } from '../actions/actionsTypes';
 import { RootEnum } from '../definitions/redux/TRootEnum';
 import { recoverSocket } from '../lib/services/socketHealth';
@@ -53,7 +53,7 @@ const appHasComeBackToBackground = function* appHasComeBackToBackground() {
 	}
 	try {
 		const server = yield* appSelector(state => state.server.server);
-		if (!isLockCheckRunning()) {
+		if (isScreenUnlocked()) {
 			yield saveLastLocalAuthenticationSession(server);
 		}
 		yield setUserPresenceAway();

@@ -51,6 +51,7 @@ jest.mock('~/lib/methods/helpers/sslPinning', () => ({
 jest.mock('react-native-bootsplash', () => ({ hide: jest.fn(() => Promise.resolve()) }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import RNBootSplash from 'react-native-bootsplash';
 import { type Store } from 'redux';
 import { all, call } from 'redux-saga/effects';
 
@@ -81,6 +82,7 @@ import stateRoot from '../state';
 
 interface UnlockRequest {
 	submit: () => void;
+	onPasscodeAccepted: () => void;
 	cancel: () => void;
 }
 
@@ -145,11 +147,19 @@ const lockApp = async () => {
 	expect(openPrompt).not.toBeNull();
 };
 
-const enterRightPasscode = async () => {
+const enterRightPasscodeBeforeFadeOut = () => {
 	const answeredPrompt = openPrompt;
 	openPrompt = null;
-	answeredPrompt?.submit();
-	await flushSagaMicrotasks();
+	answeredPrompt?.onPasscodeAccepted();
+	return async () => {
+		answeredPrompt?.submit();
+		await flushSagaMicrotasks();
+	};
+};
+
+const enterRightPasscode = async () => {
+	const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+	await finishFadeOut();
 };
 
 const killAndRelaunch = async () => {
@@ -162,14 +172,14 @@ const hasOpenedWorkspace = () => dispatchedActions.some(({ type }) => type === S
 
 const delayNextTimeSync = () => {
 	const requestedAt = Date.now();
-	let answer: () => void = () => undefined;
+	let answer: (time: number | null) => void = () => undefined;
 	jest.mocked(getServerTimeSync).mockImplementationOnce(
 		() =>
 			new Promise(resolve => {
-				answer = () => resolve(requestedAt);
+				answer = resolve;
 			})
 	);
-	return () => answer();
+	return (time: number | null = requestedAt) => answer(time);
 };
 
 describe('screen lock across background, foreground and relaunch', () => {
@@ -377,5 +387,102 @@ describe('screen lock across background, foreground and relaunch', () => {
 		EventEmitter.removeListener(CHANGE_PASSCODE_EMITTER, choosePasscode);
 
 		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
+	});
+
+	it('asks for the passcode when the time request of an earlier unlock fails after a new lock check started', async () => {
+		await lockApp();
+		const failTimeSync = delayNextTimeSync();
+		await enterRightPasscode();
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK);
+		const answerNewCheck = delayNextTimeSync();
+		await goToForeground();
+		failTimeSync(null);
+		await flushSagaMicrotasks();
+
+		answerNewCheck();
+		await flushSagaMicrotasks();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('asks for the passcode after a kill when an older lock check answers while a newer one is about to prompt', async () => {
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK - 2_000);
+		const answerOlderCheck = delayNextTimeSync();
+		await goToForeground();
+		await goToBackground();
+		passTime(2_000);
+		let finishHidingSplash: () => void = () => undefined;
+		jest.mocked(RNBootSplash.hide).mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					finishHidingSplash = resolve;
+				})
+		);
+		await goToForeground();
+		answerOlderCheck();
+		await flushSagaMicrotasks();
+		finishHidingSplash();
+		await flushSagaMicrotasks();
+		expect(openPrompt).not.toBeNull();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('stays unlocked on a short trip to the background after a prompt that never answered was replaced', async () => {
+		await lockApp();
+		await goToBackground();
+		openPrompt = null;
+		await goToForeground();
+		expect(openPrompt).not.toBeNull();
+		await enterRightPasscode();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await goToForeground();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('does not ask again when the user leaves while the prompt fades out after the right passcode', async () => {
+		await lockApp();
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await goToForeground();
+		await finishFadeOut();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('asks for the passcode when the prompt finishes fading out only after the auto-lock time', async () => {
+		await lockApp();
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK);
+		await finishFadeOut();
+
+		await goToForeground();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('saves the moment the passcode was accepted in server time', async () => {
+		const serverClockAhead = 300_000;
+		await lockApp();
+		jest.mocked(getServerTimeSync).mockImplementation(() => Promise.resolve(Date.now() + serverClockAhead));
+		const acceptedAt = Date.now();
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		passTime(400);
+
+		await finishFadeOut();
+
+		expect(mockServerRecords[SERVER].lastLocalAuthenticatedSession).toEqual(new Date(acceptedAt + serverClockAhead));
 	});
 });

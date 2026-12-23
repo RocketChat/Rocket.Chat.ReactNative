@@ -17,6 +17,7 @@ import Touch from '../containers/Touch';
 interface IData {
 	submit?: () => void;
 	cancel?: () => void;
+	onPasscodeAccepted?: () => void;
 	hasBiometry?: boolean;
 	canClose?: boolean;
 	reason?: BiometricInvalidationReason;
@@ -73,7 +74,12 @@ const ScreenLockedView = () => {
 		setData({});
 	};
 
-	const onSubmit = () => settle(requestId, data.submit);
+	const onSubmit = () => {
+		if (requestId === currentRequestId.current) {
+			data.onPasscodeAccepted?.();
+		}
+		settle(requestId, data.submit);
+	};
 
 	const onCancel = () => settle(requestId, data.cancel);
 

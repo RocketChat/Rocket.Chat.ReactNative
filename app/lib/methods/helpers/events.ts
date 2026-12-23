@@ -16,6 +16,7 @@ type TEventEmitterEmmitArgs =
 	| { visible: boolean; onCancel?: null | Function }
 	| { cancel: () => void }
 	| { submit: (param: string) => void }
+	| { onPasscodeAccepted?: () => void }
 	| { params: ILoginCredentials }
 	| IEmitUserInteraction;
 

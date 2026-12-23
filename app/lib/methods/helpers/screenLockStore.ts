@@ -1,29 +1,51 @@
 import { create } from 'zustand';
 
+type TLockCheckId = symbol;
+
 interface IScreenLockStore {
-	runningLockChecks: number;
-	openUnlockPrompts: number;
+	latestLockCheck: TLockCheckId | null;
+	isLatestLockCheckRunning: boolean;
+	openUnlockPrompt: TLockCheckId | null;
 }
 
 export const useScreenLockStore = create<IScreenLockStore>(() => ({
-	runningLockChecks: 0,
-	openUnlockPrompts: 0
+	latestLockCheck: null,
+	isLatestLockCheckRunning: false,
+	openUnlockPrompt: null
 }));
 
-const countWhileRunning = async <T>(counter: keyof IScreenLockStore, operation: () => Promise<T>): Promise<T> => {
-	useScreenLockStore.setState(state => ({ [counter]: state[counter] + 1 }));
-	try {
-		return await operation();
-	} finally {
-		useScreenLockStore.setState(state => ({ [counter]: state[counter] - 1 }));
-	}
+const withoutPromptOf = (lockCheck: TLockCheckId, openUnlockPrompt: TLockCheckId | null) =>
+	openUnlockPrompt === lockCheck ? null : openUnlockPrompt;
+
+export const startLockCheck = (): TLockCheckId => {
+	const lockCheck = Symbol('lockCheck');
+	useScreenLockStore.setState({ latestLockCheck: lockCheck, isLatestLockCheckRunning: true });
+	return lockCheck;
 };
 
-export const trackLockCheck = <T>(lockCheck: () => Promise<T>): Promise<T> => countWhileRunning('runningLockChecks', lockCheck);
+export const markUnlockPromptOpen = (lockCheck: TLockCheckId): void => {
+	useScreenLockStore.setState({ openUnlockPrompt: lockCheck });
+};
 
-export const trackUnlockPrompt = <T>(unlockPrompt: () => Promise<T>): Promise<T> =>
-	countWhileRunning('openUnlockPrompts', unlockPrompt);
+export const markPasscodeAccepted = (lockCheck: TLockCheckId): void => {
+	useScreenLockStore.setState(({ openUnlockPrompt }) => ({
+		latestLockCheck: lockCheck,
+		isLatestLockCheckRunning: false,
+		openUnlockPrompt: withoutPromptOf(lockCheck, openUnlockPrompt)
+	}));
+};
 
-export const isLockCheckRunning = (): boolean => useScreenLockStore.getState().runningLockChecks > 0;
+export const finishLockCheck = (lockCheck: TLockCheckId): void => {
+	useScreenLockStore.setState(({ latestLockCheck, isLatestLockCheckRunning, openUnlockPrompt }) => ({
+		isLatestLockCheckRunning: isLatestLockCheckRunning && latestLockCheck !== lockCheck,
+		openUnlockPrompt: withoutPromptOf(lockCheck, openUnlockPrompt)
+	}));
+};
 
-export const isUnlockPromptOpen = (): boolean => useScreenLockStore.getState().openUnlockPrompts > 0;
+export const isScreenUnlocked = (): boolean => {
+	const { isLatestLockCheckRunning, openUnlockPrompt } = useScreenLockStore.getState();
+	return !isLatestLockCheckRunning && !openUnlockPrompt;
+};
+
+export const hasUnlockedScreen = (lockCheck: TLockCheckId): boolean =>
+	isScreenUnlocked() && useScreenLockStore.getState().latestLockCheck === lockCheck;

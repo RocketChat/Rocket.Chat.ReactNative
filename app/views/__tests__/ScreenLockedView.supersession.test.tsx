@@ -1,8 +1,8 @@
 import { act, render } from '@testing-library/react-native';
 
-import ScreenLockedView from './ScreenLockedView';
-import EventEmitter from '../lib/methods/helpers/events';
-import { LOCAL_AUTHENTICATE_EMITTER } from '../lib/constants/localAuthentication';
+import ScreenLockedView from '../ScreenLockedView';
+import EventEmitter from '~/lib/methods/helpers/events';
+import { LOCAL_AUTHENTICATE_EMITTER } from '~/lib/constants/localAuthentication';
 
 // Renders children only while visible, so the assertions read the modal's real visibility.
 jest.mock('react-native-modal', () => {
@@ -14,14 +14,14 @@ jest.mock('react-native-modal', () => {
 
 // Captures the callbacks each render hands down; index 0 is the ones the first request mounted with.
 const mockRenders: { finishProcess: () => void }[] = [];
-jest.mock('../containers/Passcode', () => ({
+jest.mock('~/containers/Passcode', () => ({
 	PasscodeEnter: (props: { finishProcess: () => void }) => {
 		mockRenders.push(props);
 		return null;
 	}
 }));
 
-type TLockRequest = { submit: jest.Mock; cancel: jest.Mock; hasBiometry: boolean };
+type TLockRequest = { submit: jest.Mock; cancel: jest.Mock; onPasscodeAccepted?: jest.Mock; hasBiometry: boolean };
 
 const emit = (payload: TLockRequest) => act(() => EventEmitter.emit(LOCAL_AUTHENTICATE_EMITTER, payload));
 
@@ -31,7 +31,7 @@ describe('ScreenLockedView supersession', () => {
 	});
 
 	it('a superseded request completing late settles nothing and leaves its replacement up', () => {
-		const first = { submit: jest.fn(), cancel: jest.fn(), hasBiometry: true };
+		const first = { submit: jest.fn(), cancel: jest.fn(), onPasscodeAccepted: jest.fn(), hasBiometry: true };
 		const second = { submit: jest.fn(), cancel: jest.fn(), hasBiometry: false };
 		const { queryByTestId } = render(<ScreenLockedView />);
 
@@ -48,6 +48,7 @@ describe('ScreenLockedView supersession', () => {
 		act(() => staleFinishProcess());
 
 		expect(first.submit).not.toHaveBeenCalled();
+		expect(first.onPasscodeAccepted).not.toHaveBeenCalled();
 		expect(second.submit).not.toHaveBeenCalled();
 		expect(second.cancel).not.toHaveBeenCalled();
 		expect(queryByTestId('modal')).not.toBeNull();
@@ -61,5 +62,16 @@ describe('ScreenLockedView supersession', () => {
 		act(() => mockRenders[mockRenders.length - 1].finishProcess());
 
 		expect(queryByTestId('modal')).toBeNull();
+	});
+
+	it('reports the accepted passcode before the modal has finished hiding', () => {
+		const request = { submit: jest.fn(), cancel: jest.fn(), onPasscodeAccepted: jest.fn(), hasBiometry: true };
+		render(<ScreenLockedView />);
+
+		emit(request);
+		act(() => mockRenders[mockRenders.length - 1].finishProcess());
+
+		expect(request.onPasscodeAccepted).toHaveBeenCalledTimes(1);
+		expect(request.submit).not.toHaveBeenCalled();
 	});
 });
