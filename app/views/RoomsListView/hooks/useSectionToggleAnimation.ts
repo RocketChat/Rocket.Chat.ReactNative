@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import {
 	type EntryExitAnimationFunction,
+	type ExitAnimationsValues,
 	type ILayoutAnimationBuilder,
 	type LayoutAnimationsValues,
 	ReduceMotion,
@@ -14,6 +15,7 @@ import {
 } from 'react-native-reanimated';
 import { runOnUISync } from 'react-native-worklets';
 
+import { FIRST_DRAWN_FRAME_DELAY_MS, type IMountFade } from './useFadeInOnMount';
 import { useSectionReveal } from './useSectionReveal';
 
 const SPRING_STIFFNESS = 520;
@@ -27,9 +29,8 @@ const SECTION_SPRING = {
 };
 const BADGE_IN_SPRING = { stiffness: 313, damping: 32.6, mass: 1, reduceMotion: ReduceMotion.System };
 const BADGE_OUT_SPRING = { stiffness: 376, damping: 38, mass: 1, reduceMotion: ReduceMotion.System };
-const TOGGLE_SETTLE_MS = 500;
+export const TOGGLE_SETTLE_MS = 500;
 const UNUSED_TOGGLE_DISARM_MS = 2000;
-const FIRST_DRAWN_FRAME_DELAY_MS = 1;
 const COVER_HANDOFF_MS = 50;
 
 const slideTo = (offset: number) => {
@@ -70,16 +71,23 @@ const reflow = (values: LayoutAnimationsValues) => {
 	};
 };
 
+const isInsideToggle = (isToggling: SharedValue<boolean>, toggleAnimatedAt: SharedValue<number>) => {
+	'worklet';
+	const animatedAt = toggleAnimatedAt.get();
+	return isToggling.get() && (!animatedAt || Date.now() - animatedAt < TOGGLE_SETTLE_MS);
+};
+
+const isOffScreen = (values: ExitAnimationsValues) => {
+	'worklet';
+	return values.currentGlobalOriginY >= values.windowHeight || values.currentGlobalOriginY + values.currentHeight <= 0;
+};
+
 const isAnimatingToggle = (isToggling: SharedValue<boolean>, toggleAnimatedAt: SharedValue<number>) => {
 	'worklet';
-	if (!isToggling.get()) {
-		return false;
+	if (isToggling.get() && !toggleAnimatedAt.get()) {
+		toggleAnimatedAt.set(Date.now());
 	}
-	const now = Date.now();
-	if (!toggleAnimatedAt.get()) {
-		toggleAnimatedAt.set(now);
-	}
-	return now - toggleAnimatedAt.get() < TOGGLE_SETTLE_MS;
+	return isInsideToggle(isToggling, toggleAnimatedAt);
 };
 
 export const SECTION_REFLOW: ILayoutAnimationBuilder = { build: () => reflow };
@@ -89,6 +97,29 @@ const coverExiting: EntryExitAnimationFunction = () => {
 	return {
 		initialValues: {},
 		animations: { opacity: withDelay(COVER_HANDOFF_MS, withTiming(0, { duration: 0 })) }
+	};
+};
+
+const createToggleFades = (isToggling: SharedValue<boolean>, toggleAnimatedAt: SharedValue<number>, isReducedMotion: boolean) => {
+	const fadeOut =
+		(spring: WithSpringConfig): EntryExitAnimationFunction =>
+		(values: ExitAnimationsValues) => {
+			'worklet';
+			if (isReducedMotion || !isAnimatingToggle(isToggling, toggleAnimatedAt) || isOffScreen(values)) {
+				return { initialValues: {}, animations: {} };
+			}
+			return {
+				initialValues: { opacity: 1 },
+				animations: { opacity: withDelay(FIRST_DRAWN_FRAME_DELAY_MS, withSpring(0, spring)) }
+			};
+		};
+	const fadesOnMount = () => !isReducedMotion && isInsideToggle(isToggling, toggleAnimatedAt);
+
+	return {
+		rowFadeIn: { fadesOnMount, spring: SECTION_SPRING } satisfies IMountFade,
+		rowExiting: fadeOut(SECTION_SPRING),
+		badgeFadeIn: { fadesOnMount, spring: BADGE_IN_SPRING } satisfies IMountFade,
+		badgeExiting: fadeOut(BADGE_OUT_SPRING)
 	};
 };
 
@@ -109,33 +140,23 @@ export const useSectionToggleAnimation = (
 		return () => clearTimeout(disarm);
 	}, [collapsedGroups, isToggling]);
 
-	const onToggle = (group: string, headerBottom: number) => {
-		runOnUISync(() => {
-			'worklet';
-			toggleAnimatedAt.set(0);
-			isToggling.set(true);
-		});
-		setHeaderBottom(headerBottom);
-		toggleGroup(group);
-	};
+	const onToggle = useCallback(
+		(group: string, headerBottom: number) => {
+			runOnUISync(() => {
+				'worklet';
+				toggleAnimatedAt.set(0);
+				isToggling.set(true);
+			});
+			setHeaderBottom(headerBottom);
+			toggleGroup(group);
+		},
+		[isToggling, toggleAnimatedAt, setHeaderBottom, toggleGroup]
+	);
 
-	const fade =
-		(fromOpacity: number, toOpacity: number, spring: WithSpringConfig): EntryExitAnimationFunction =>
-		() => {
-			'worklet';
-			if (isReducedMotion || !isAnimatingToggle(isToggling, toggleAnimatedAt)) {
-				return { initialValues: {}, animations: {} };
-			}
-			return {
-				initialValues: { opacity: fromOpacity },
-				animations: { opacity: withDelay(FIRST_DRAWN_FRAME_DELAY_MS, withSpring(toOpacity, spring)) }
-			};
-		};
-
-	const rowEntering = fade(0, 1, SECTION_SPRING);
-	const rowExiting = fade(1, 0, SECTION_SPRING);
-	const badgeEntering = fade(0, 1, BADGE_IN_SPRING);
-	const badgeExiting = fade(1, 0, BADGE_OUT_SPRING);
+	const { rowFadeIn, rowExiting, badgeFadeIn, badgeExiting } = useMemo(
+		() => createToggleFades(isToggling, toggleAnimatedAt, isReducedMotion),
+		[isToggling, toggleAnimatedAt, isReducedMotion]
+	);
 
 	const coverEntering: EntryExitAnimationFunction = () => {
 		'worklet';
@@ -162,9 +183,9 @@ export const useSectionToggleAnimation = (
 
 	return {
 		onToggle,
-		rowEntering,
+		rowFadeIn,
 		rowExiting,
-		badgeEntering,
+		badgeFadeIn,
 		badgeExiting,
 		revealKey: cover.revealKey,
 		coverEntering: cover.revealKey && !isReducedMotion ? coverEntering : undefined,
