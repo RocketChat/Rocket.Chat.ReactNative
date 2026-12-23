@@ -14,26 +14,25 @@ import {
 	useThreadPosition
 } from '../stores/MessageStore';
 import { useIsReadReceiptEnabled, useRoomTranslateLanguage } from '../stores/MessageRoomStore';
-import { getChannelMentionLabel, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
+import { isDiscussionRoomName, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
 import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { useSetting } from '~/lib/hooks/useSetting';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
 
 const stripMentions = (label: string, mentions: IUserMention[] = [], channels: IUserChannel[] = []) => {
-	let result = replaceDiscussionMentions(label, channels);
+	let result = label;
 	mentions?.forEach(item => {
 		if (item?.username) {
 			result = result.replaceAll(`@${item.username}`, item.username);
 		}
 	});
 	channels?.forEach(item => {
-		if (item?.name) {
-			const channelLabel = getChannelMentionLabel(item);
-			result = result.replaceAll(`#${channelLabel}`, () => channelLabel);
+		if (item?.name && !isDiscussionRoomName(item.name)) {
+			result = result.replaceAll(`#${item.name}`, item.name);
 		}
 	});
-	return result;
+	return replaceDiscussionMentions(result, channels, '');
 };
 
 export const useMessageAccessibilityLabel = (): string => {

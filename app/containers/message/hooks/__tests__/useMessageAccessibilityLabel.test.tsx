@@ -100,6 +100,21 @@ describe('useMessageAccessibilityLabel', () => {
 		).toBe(`alice ${HOUR} check Release planning not #oBQqALQgLGiATgdHp-notes.`);
 	});
 
+	it('reads a discussion name that contains mentions unchanged', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: '#oBQqALQgLGiATgdHp @alice #general',
+					mentions: [{ _id: 'u1', username: 'alice', name: 'Alice', type: 'user' }],
+					channels: [
+						{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Meet @alice in #general' },
+						{ _id: 'c1', name: 'general' }
+					]
+				})
+			)
+		).toBe(`alice ${HOUR} Meet @alice in #general alice general.`);
+	});
+
 	it('reads a discussion by the name stored in the app when the message has no channels', async () => {
 		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
 		const label = renderProbe(buildItem({ msg: 'check #oBQqALQgLGiATgdHp' }));

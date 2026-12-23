@@ -15,7 +15,7 @@ const NAME_SEPARATOR = ' ';
 
 const getUnnamedDiscussions = (text: string, channels: IUserChannel[] = []): string =>
 	getMentionedDiscussionNames(text)
-		.filter(name => !channels.some(channel => channel.name === name && channel.fname))
+		.filter(name => !channels.some(channel => channel.name === name && channel.fname?.trim()))
 		.join(NAME_SEPARATOR);
 
 export const useDiscussionChannels = ({
@@ -47,5 +47,8 @@ export const useDiscussionChannels = ({
 		};
 	}, [unnamedDiscussions, messageId]);
 
-	return useMemo(() => (localChannels.length ? [...localChannels, ...(channels ?? [])] : channels), [localChannels, channels]);
+	return useMemo(() => {
+		const fallbackChannels = localChannels.filter(({ name }) => unnamedDiscussions.includes(name));
+		return fallbackChannels.length ? [...fallbackChannels, ...(channels ?? [])] : channels;
+	}, [localChannels, channels, unnamedDiscussions]);
 };

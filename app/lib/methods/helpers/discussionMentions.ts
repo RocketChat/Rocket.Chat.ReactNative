@@ -15,12 +15,12 @@ export const getMentionedDiscussionNames = (text: string): string[] => {
 	return [...new Set(mentionedNames.filter(isDiscussionRoomName))];
 };
 
-export const replaceDiscussionMentions = (text: string, channels?: TMentionedChannel[]): string => {
+export const replaceDiscussionMentions = (text: string, channels?: TMentionedChannel[], prefix = '#'): string => {
 	if (!channels?.length) {
 		return text;
 	}
 	return text.replace(CHANNEL_MENTION, (mention: string, name: string) => {
 		const channel = channels.find(candidate => candidate.name === name);
-		return channel ? `#${getChannelMentionLabel(channel)}` : mention;
+		return channel ? `${prefix}${getChannelMentionLabel(channel)}` : mention;
 	});
 };
