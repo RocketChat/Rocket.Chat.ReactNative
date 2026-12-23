@@ -57,7 +57,7 @@ import { all, call } from 'redux-saga/effects';
 
 import { APP_STATE, SERVER as SERVER_ACTIONS } from '~/actions/actionsTypes';
 import { appInit, appStart } from '~/actions/app';
-import { connectSuccess } from '~/actions/connect';
+import { connectSuccess, disconnect } from '~/actions/connect';
 import { loginSuccess } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
@@ -188,7 +188,10 @@ describe('screen lock across background, foreground and relaunch', () => {
 	beforeEach(async () => {
 		jest.useFakeTimers();
 		jest.clearAllMocks();
-		jest.mocked(getServerTimeSync).mockImplementation(() => Promise.resolve(Date.now()));
+		jest
+			.mocked(getServerTimeSync)
+			.mockReset()
+			.mockImplementation(() => Promise.resolve(Date.now()));
 		await AsyncStorage.clear();
 		UserPreferences.setString(PASSCODE_KEY, 'passcode-hash');
 		UserPreferences.setString(CURRENT_SERVER, SERVER);
@@ -389,21 +392,45 @@ describe('screen lock across background, foreground and relaunch', () => {
 		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
 	});
 
-	it('asks for the passcode when the time request of an earlier unlock fails after a new lock check started', async () => {
+	it('unlocks with one right passcode when a reconnect starts another lock check during the fade-out', async () => {
 		await lockApp();
-		const failTimeSync = delayNextTimeSync();
-		await enterRightPasscode();
+		const answerReconnectCheck = delayNextTimeSync();
+		localAuthenticate(SERVER).catch(logUnlessUserCanceled);
+		await flushSagaMicrotasks();
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		answerReconnectCheck();
+		await finishFadeOut();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('does not ask again when the user unlocks and leaves while disconnected', async () => {
+		await lockApp();
+		store.dispatch(disconnect());
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
 		await goToBackground();
-		passTime(PAST_AUTO_LOCK);
-		const answerNewCheck = delayNextTimeSync();
+		passTime(WITHIN_AUTO_LOCK);
+
 		await goToForeground();
-		failTimeSync(null);
+		await finishFadeOut();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('does not save the session of an older lock check that answers after a newer one passed', async () => {
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+		const answerOlderCheck = delayNextTimeSync();
+		await goToForeground();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+		await goToForeground();
+		const newerSession = mockServerRecords[SERVER].lastLocalAuthenticatedSession;
+
+		answerOlderCheck();
 		await flushSagaMicrotasks();
 
-		answerNewCheck();
-		await flushSagaMicrotasks();
-
-		expect(openPrompt).not.toBeNull();
+		expect(mockServerRecords[SERVER].lastLocalAuthenticatedSession).toEqual(newerSession);
 	});
 
 	it('asks for the passcode after a kill when an older lock check answers while a newer one is about to prompt', async () => {
@@ -475,8 +502,8 @@ describe('screen lock across background, foreground and relaunch', () => {
 
 	it('saves the moment the passcode was accepted in server time', async () => {
 		const serverClockAhead = 300_000;
-		await lockApp();
 		jest.mocked(getServerTimeSync).mockImplementation(() => Promise.resolve(Date.now() + serverClockAhead));
+		await lockApp();
 		const acceptedAt = Date.now();
 		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
 		passTime(400);

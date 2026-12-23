@@ -382,7 +382,7 @@ describe('localAuthenticate', () => {
 		mockedIsEnrolled.mockResolvedValue(true);
 		mockedDisenroll.mockResolvedValue(undefined);
 		mockedInvalidate.mockResolvedValue(undefined);
-		mockedGetServerTimeSync.mockResolvedValueOnce(1_000_000).mockResolvedValueOnce(1_000_001);
+		mockedGetServerTimeSync.mockResolvedValueOnce(1_000_000);
 		mockedServersGet.mockReturnValue({ find: mockedFindServer });
 		mockedServersWrite.mockImplementation(callback => callback());
 		mockedMultiRemove.mockResolvedValue(undefined);
@@ -408,7 +408,6 @@ describe('localAuthenticate', () => {
 		await localAuthenticate('server-id');
 
 		expect(lastEmitPayload()).toMatchObject({ hasBiometry: false, reason: 'trustLost' });
-		expect(mockedGetServerTimeSync).toHaveBeenCalledTimes(2);
 	});
 
 	it('fail closed on warm resume: hasEnrollment() rejects inside the auto-lock window → forces passcode, keeps biometry', async () => {

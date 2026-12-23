@@ -6,6 +6,7 @@ import { sha256 } from 'js-sha256';
 import dayjs from '~/lib/dayjs';
 import UserPreferences from '../userPreferences';
 import database from '~/lib/database';
+import { getServerById } from '~/lib/database/services/Server';
 import { getServerTimeSync } from '~/lib/services/getServerTimeSync';
 import { biometricTrustStore } from '~/lib/biometricTrustStore';
 import {
@@ -27,13 +28,7 @@ import { type TServerModel } from '~/definitions/IServer';
 import log from './log';
 import EventEmitter from './events';
 import { isIOS } from './deviceInfo';
-import {
-	finishLockCheck,
-	hasUnlockedScreen,
-	markPasscodeAccepted,
-	markUnlockPromptOpen,
-	startLockCheck
-} from './screenLockStore';
+import { canSaveSession, finishLockCheck, markUnlockPromptOpen, startLockCheck } from './screenLockStore';
 
 export const saveLastLocalAuthenticationSession = async (
 	server: string,
@@ -340,65 +335,58 @@ const needsUnlock = (
 	return !timesync || relockReason !== 'none' || isSessionExpired;
 };
 
-const askForPasscode = async (server: string, lockCheck: symbol, relockReason: TRelockReason): Promise<number> => {
-	let acceptedAt = Date.now();
-	markUnlockPromptOpen(lockCheck);
-	await handleLocalAuthentication({
-		relockReason,
-		onPasscodeAccepted: () => {
-			acceptedAt = Date.now();
-			markPasscodeAccepted(lockCheck);
-		}
-	});
+interface IAskForPasscode {
+	serverRecord: TServerModel;
+	lockCheck: symbol;
+	relockReason: TRelockReason;
+	serverClockOffset: number;
+}
 
-	const timesync = await getServerTimeSync(server);
-	const elapsedSinceAccepted = Date.now() - acceptedAt;
-	return timesync ? timesync - elapsedSinceAccepted : acceptedAt;
+const askForPasscode = async ({ serverRecord, lockCheck, relockReason, serverClockOffset }: IAskForPasscode): Promise<void> => {
+	let savingSession: Promise<void> | undefined;
+	const onPasscodeAccepted = () => {
+		finishLockCheck(lockCheck);
+		savingSession = saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, Date.now() + serverClockOffset);
+	};
+
+	markUnlockPromptOpen(lockCheck);
+	await handleLocalAuthentication({ relockReason, onPasscodeAccepted });
+	await savingSession;
 };
 
-const getAuthenticatedTime = async (server: string, serverRecord: TServerModel, lockCheck: symbol): Promise<number | null> => {
-	const timesync = await getServerTimeSync(server);
+const unlockIfNeeded = async (serverRecord: TServerModel, lockCheck: symbol): Promise<void> => {
+	const timesync = await getServerTimeSync(serverRecord.id);
+	const serverClockOffset = timesync ? timesync - Date.now() : 0;
 	const passcodeCheck = await checkHasPasscode({});
 
 	if (passcodeCheck?.newPasscode) {
 		await resetAttempts();
-		return timesync;
+	} else {
+		const relockReason = await getRelockReason();
+		if (needsUnlock(serverRecord, timesync, relockReason)) {
+			await hideSplashScreen();
+			await askForPasscode({ serverRecord, lockCheck, relockReason, serverClockOffset });
+			return;
+		}
 	}
 
-	const relockReason = await getRelockReason();
-	if (!needsUnlock(serverRecord, timesync, relockReason)) {
-		return timesync;
-	}
-
-	await hideSplashScreen();
-	return askForPasscode(server, lockCheck, relockReason);
-};
-
-const findServerRecord = async (server: string): Promise<TServerModel> => {
-	try {
-		return (await database.servers.get('servers').find(server)) as TServerModel;
-	} catch (error) {
-		return Promise.reject();
+	if (canSaveSession(lockCheck)) {
+		await saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, timesync);
 	}
 };
 
 export const localAuthenticate = async (server: string): Promise<void> => {
 	const lockCheck = startLockCheck();
-	let serverRecord: TServerModel;
-	let authenticatedTime: number | null;
-
 	try {
-		serverRecord = await findServerRecord(server);
-		if (!serverRecord?.autoLock) {
-			return;
+		const serverRecord = await getServerById(server);
+		if (!serverRecord) {
+			return await Promise.reject();
 		}
-		authenticatedTime = await getAuthenticatedTime(server, serverRecord, lockCheck);
+		if (serverRecord.autoLock) {
+			await unlockIfNeeded(serverRecord, lockCheck);
+		}
 	} finally {
 		finishLockCheck(lockCheck);
-	}
-
-	if (hasUnlockedScreen(lockCheck)) {
-		await saveLastLocalAuthenticationSession(server, serverRecord, authenticatedTime);
 	}
 };
 
