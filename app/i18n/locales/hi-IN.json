@@ -511,6 +511,7 @@
   "Local_authentication_unlock_with_label": "{{लेबल}} के साथ अनलॉक करें",
   "Location": "स्थान",
   "Location_access_needed": "स्थान तक पहुँच की आवश्यकता है",
+  "Location_not_allowed_in_room": "इस रूम में स्थान साझा नहीं किए जा सकते।",
   "Location_services_disabled": "अपना स्थान साझा करने के लिए स्थान सेवाएं चालू करें।",
   "Log_analytics_events": "लॉग विश्लेषण घटनाएं",
   "Logged_out_by_server": "आपको कार्यस्थान से लॉग आउट कर दिया गया है। कृपया पुनः लॉग इन करें।",

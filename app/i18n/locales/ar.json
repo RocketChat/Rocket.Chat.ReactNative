@@ -383,6 +383,7 @@
   "Local_authentication_unlock_with_label": "فتح القفل بـ {{label}}",
   "Location": "الموقع",
   "Location_access_needed": "مطلوب الوصول إلى الموقع",
+  "Location_not_allowed_in_room": "لا يمكن مشاركة المواقع في هذه الغرفة.",
   "Location_services_disabled": "شغّل خدمات الموقع لمشاركة موقعك.",
   "Log_analytics_events": "تحليلات سجل الأحداث",
   "Logged_out_by_server": "لقد تم تسجيل خروجك من قبل الخادم. الرجاد الدخول من جديد",

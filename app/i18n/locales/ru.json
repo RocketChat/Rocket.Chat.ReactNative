@@ -476,6 +476,7 @@
   "Local_authentication_unlock_with_label": "Разблокировать при помощи {{label}}",
   "Location": "Геопозиция",
   "Location_access_needed": "Требуется доступ к геопозиции",
+  "Location_not_allowed_in_room": "В этой комнате нельзя делиться геопозицией.",
   "Location_services_disabled": "Включите службы геолокации, чтобы поделиться своей геопозицией.",
   "Log_analytics_events": "Журнал событий аналитики",
   "Logged_out_by_server": "Сервером произведен ваш выход из системы. Пожалуйста, войдите снова.",

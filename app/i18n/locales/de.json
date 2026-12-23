@@ -505,6 +505,7 @@
   "Local_authentication_unlock_with_label": "Entsperren mit {{label}}",
   "Location": "Standort",
   "Location_access_needed": "Standortzugriff erforderlich",
+  "Location_not_allowed_in_room": "In diesem Raum können keine Standorte geteilt werden.",
   "Location_services_disabled": "Aktiviere die Ortungsdienste, um deinen Standort zu teilen.",
   "Log_analytics_events": "Analyse-Ereignisse loggen",
   "Logged_out_by_server": "Sie sind vom Server abgemeldet worden. Bitte melden Sie sich wieder an.",

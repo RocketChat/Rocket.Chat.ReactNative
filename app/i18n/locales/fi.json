@@ -486,6 +486,7 @@
   "Local_authentication_unlock_with_label": "Avaa lukitus: {{label}}",
   "Location": "Sijainti",
   "Location_access_needed": "Sijaintiin tarvitaan lupa",
+  "Location_not_allowed_in_room": "Tässä huoneessa ei voi jakaa sijainteja.",
   "Location_services_disabled": "Ota sijaintipalvelut käyttöön, jotta voit jakaa sijaintisi.",
   "Log_analytics_events": "Kirjaa analytiikkatapahtumat",
   "Logged_out_by_server": "Palvelin on kirjannut sinut ulos. Kirjaudu uudelleen.",

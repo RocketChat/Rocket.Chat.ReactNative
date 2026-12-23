@@ -543,6 +543,7 @@
   "Local_authentication_unlock_with_label": "Odemknout pomocí {{label}}",
   "Location": "Poloha",
   "Location_access_needed": "Je potřeba přístup k poloze",
+  "Location_not_allowed_in_room": "V této místnosti nelze sdílet polohu.",
   "Location_services_disabled": "Pro sdílení polohy zapněte služby určování polohy.",
   "Log_analytics_events": "Protokolovat analytické události",
   "Logged_out_by_server": "Byli jste odhlášeni pracovním prostorem. Přihlaste se prosím znovu.",

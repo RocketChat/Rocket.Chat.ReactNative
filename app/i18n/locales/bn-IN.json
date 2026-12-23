@@ -511,6 +511,7 @@
   "Local_authentication_unlock_with_label": "{{label}} দিয়ে অনলক করুন",
   "Location": "অবস্থান",
   "Location_access_needed": "অবস্থান অ্যাক্সেস প্রয়োজন",
+  "Location_not_allowed_in_room": "এই রুমে অবস্থান শেয়ার করা যাবে না।",
   "Location_services_disabled": "আপনার অবস্থান শেয়ার করতে লোকেশন পরিষেবা চালু করুন।",
   "Log_analytics_events": "অ্যানালিটিক্স ইভেন্টগুলি লগ করুন",
   "Logged_out_by_server": "ওয়ার্কস্পেস দ্বারা আপনি লগ আউট করা হয়েছে। দয়া করে আবার লগ ইন করুন।",

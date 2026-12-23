@@ -510,6 +510,7 @@
   "Local_authentication_unlock_with_label": "{{label}} తో అన్లాక్ చేయండి",
   "Location": "స్థానం",
   "Location_access_needed": "స్థాన యాక్సెస్ అవసరం",
+  "Location_not_allowed_in_room": "ఈ గదిలో స్థానాలను భాగస్వామ్యం చేయలేరు.",
   "Location_services_disabled": "మీ స్థానాన్ని భాగస్వామ్యం చేయడానికి స్థాన సేవలను ఆన్ చేయండి.",
   "Log_analytics_events": "లాగ్ విశ్లేషణ ఈవెంట్లు",
   "Logged_out_by_server": "మీరు పనితనం ద్వారా లాగౌట్ చేయబడింది. దయచేసి మళ్ళీ లాగిన్ అవ్వండి.",

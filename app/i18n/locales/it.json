@@ -412,6 +412,7 @@
   "Local_authentication_unlock_with_label": "Sblocca con {{label}}",
   "Location": "Posizione",
   "Location_access_needed": "Accesso alla posizione necessario",
+  "Location_not_allowed_in_room": "Non è possibile condividere posizioni in questa stanza.",
   "Location_services_disabled": "Attiva i servizi di localizzazione per condividere la tua posizione.",
   "Log_analytics_events": "Invia statistiche anonime",
   "Logged_out_by_server": "Sei stato disconnesso dal server. Esegui nuovamente l'accesso.",

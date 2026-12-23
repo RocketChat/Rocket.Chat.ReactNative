@@ -560,6 +560,7 @@
   "Local_authentication_unlock_with_label": "Unlock with {{label}}",
   "Location": "Location",
   "Location_access_needed": "Location access needed",
+  "Location_not_allowed_in_room": "Locations can't be shared in this room.",
   "Location_services_disabled": "Turn on location services to share your location.",
   "Log_analytics_events": "Log analytics events",
   "Logged_out_by_server": "You've been logged out by the workspace. Please log in again.",

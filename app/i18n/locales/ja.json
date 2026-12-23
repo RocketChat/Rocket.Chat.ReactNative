@@ -371,6 +371,7 @@
   "Local_authentication_biometry_unavailable": "このデバイスは生体認証によるロック解除に使用できません。",
   "Location": "位置情報",
   "Location_access_needed": "位置情報へのアクセスが必要です",
+  "Location_not_allowed_in_room": "このルームでは位置情報を共有できません。",
   "Location_services_disabled": "位置情報を共有するには、位置情報サービスをオンにしてください。",
   "Logged_out_by_server": "サーバーからログアウトします。もう一度ログインしてください。",
   "Logging_out": "ログアウトしています。",

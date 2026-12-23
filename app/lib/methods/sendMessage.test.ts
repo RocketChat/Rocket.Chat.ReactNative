@@ -1,3 +1,5 @@
+import { Alert } from 'react-native';
+
 import database from '../database';
 import log from './helpers/log';
 import { messagesStatus } from '../constants/messagesStatus';
@@ -944,8 +946,15 @@ describe('sendMessage', () => {
 		const seedRoom = (fields: FakeRecord = {}) =>
 			mockGetCollection('subscriptions').records.set(rid, makeRecord(`subscriptions#${rid}`, { id: rid, ...fields }));
 
+		let alertSpy: jest.SpyInstance;
+
 		beforeEach(() => {
 			seedRoom({ encrypted: false, federated: false });
+			alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+		});
+
+		afterEach(() => {
+			alertSpy.mockRestore();
 		});
 
 		it.each([
@@ -960,6 +969,7 @@ describe('sendMessage', () => {
 			expect(message.status).toBe(messagesStatus.ERROR);
 			expect(mockEncryptMessage).not.toHaveBeenCalled();
 			expect(mockPost).not.toHaveBeenCalled();
+			expect(alertSpy).toHaveBeenCalledWith("Locations can't be shared in this room.");
 		});
 
 		it('leaves a location message in error when its room is gone', async () => {
@@ -970,10 +980,13 @@ describe('sendMessage', () => {
 
 			expect(message.status).toBe(messagesStatus.ERROR);
 			expect(mockPost).not.toHaveBeenCalled();
+			expect(alertSpy).toHaveBeenCalledWith("Locations can't be shared in this room.");
 		});
 
 		it('resends the location kept on the record', async () => {
 			await resendMessage(makeLocationModel({ location }) as any);
+
+			expect(alertSpy).not.toHaveBeenCalled();
 
 			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ _id: 'messageId', rid, location }));
 			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {

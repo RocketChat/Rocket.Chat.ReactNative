@@ -366,6 +366,7 @@
   "Local_authentication_biometry_unavailable": "Este dispositivo não pode ser utilizado para desbloqueio biométrico.",
   "Location": "Localização",
   "Location_access_needed": "É necessário acesso à localização",
+  "Location_not_allowed_in_room": "Não é possível partilhar localizações nesta sala.",
   "Location_services_disabled": "Ative os serviços de localização para partilhar a sua localização.",
   "Logging_out": "A terminar a sessão.",
   "Login": "Entrar",

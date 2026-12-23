@@ -461,6 +461,7 @@
   "Local_authentication_unlock_with_label": "Odklenite z {{label}}",
   "Location": "Lokacija",
   "Location_access_needed": "Potreben je dostop do lokacije",
+  "Location_not_allowed_in_room": "V tej sobi ni mogoče deliti lokacij.",
   "Location_services_disabled": "Vklopite lokacijske storitve, da delite svojo lokacijo.",
   "Log_analytics_events": "Dogodki analitike dnevnika",
   "Logged_out_by_server": "Strežnik vas je odjavil. Prosimo, prijavite se še enkrat.",

@@ -451,6 +451,7 @@
   "Local_authentication_unlock_with_label": "Déverrouiller avec {{label}}",
   "Location": "Localisation",
   "Location_access_needed": "Accès à la localisation requis",
+  "Location_not_allowed_in_room": "Impossible de partager des localisations dans ce salon.",
   "Location_services_disabled": "Activez les services de localisation pour partager votre localisation.",
   "Log_analytics_events": "Journal des événements d'analyse",
   "Logged_out_by_server": "Vous avez été déconnecté du serveur. Veuillez vous reconnecter.",

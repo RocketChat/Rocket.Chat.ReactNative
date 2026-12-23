@@ -485,6 +485,7 @@
   "Local_authentication_unlock_with_label": "Lås upp med {{label}}",
   "Location": "Plats",
   "Location_access_needed": "Åtkomst till platsen krävs",
+  "Location_not_allowed_in_room": "Platser kan inte delas i det här rummet.",
   "Location_services_disabled": "Aktivera platstjänster för att dela din plats.",
   "Log_analytics_events": "Logga analyshändelser",
   "Logged_out_by_server": "Du har loggats ut av servern. Logga in på nytt.",

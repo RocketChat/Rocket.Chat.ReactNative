@@ -398,6 +398,7 @@
   "Local_authentication_unlock_with_label": "以 {{label}} 解鎖",
   "Location": "位置",
   "Location_access_needed": "需要位置存取權限",
+  "Location_not_allowed_in_room": "無法在此房間中分享位置。",
   "Location_services_disabled": "請開啟定位服務以分享您的位置。",
   "Log_analytics_events": "日誌分析事件",
   "Logged_out_by_server": "伺服器端已將你登出，請重新登入",

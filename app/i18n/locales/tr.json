@@ -397,6 +397,7 @@
   "Local_authentication_unlock_with_label": "{{label}} ile kilidi açın",
   "Location": "Konum",
   "Location_access_needed": "Konum erişimi gerekli",
+  "Location_not_allowed_in_room": "Bu odada konum paylaşılamaz.",
   "Location_services_disabled": "Konumunuzu paylaşmak için konum hizmetlerini açın.",
   "Log_analytics_events": "Olayları günlüğe kaydet",
   "Logged_out_by_server": "Sunucu tarafından çıkış yaptınız. Lütfen tekrar giriş yapın.",

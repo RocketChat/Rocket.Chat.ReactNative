@@ -512,6 +512,7 @@
   "Local_authentication_unlock_with_label": "Feloldás a következővel {{label}}",
   "Location": "Helyzet",
   "Location_access_needed": "Helymeghatározás-hozzáférés szükséges",
+  "Location_not_allowed_in_room": "Ebben a szobában nem lehet helyzetet megosztani.",
   "Location_services_disabled": "Kapcsold be a helymeghatározást a helyzeted megosztásához.",
   "Log_analytics_events": "Napló analitikai események",
   "Logged_out_by_server": "A munkaterület kijelentkezett Önt, kérjük, jelentkezzen be újra.",

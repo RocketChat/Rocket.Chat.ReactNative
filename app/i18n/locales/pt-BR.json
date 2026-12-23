@@ -552,6 +552,7 @@
   "Local_authentication_unlock_with_label": "Desbloquear com {{label}}",
   "Location": "Localização",
   "Location_access_needed": "Acesso à localização necessário",
+  "Location_not_allowed_in_room": "Não é possível compartilhar localizações nesta sala.",
   "Location_services_disabled": "Ative os serviços de localização para compartilhar sua localização.",
   "Log_analytics_events": "Logar eventos no analytics",
   "Logged_out_by_server": "Você foi desconectado pela workspace. Por favor entre novamente.",

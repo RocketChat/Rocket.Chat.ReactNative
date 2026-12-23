@@ -1,3 +1,5 @@
+import { Alert } from 'react-native';
+
 import { messagesStatus } from '../../constants/messagesStatus';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../../constants/keys';
 import { resendMessage, sendMessage } from '../sendMessage';
@@ -119,11 +121,15 @@ describe('location never leaves inside an E2E message', () => {
 			makeRecord(`subscriptions#${rid}`, { encrypted: false, federated: false })
 		);
 
+		const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
 		await resendMessage(model as any);
 
 		expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ location }));
 		expect(mockPost).not.toHaveBeenCalled();
 		expect(stored.status).toBe(messagesStatus.ERROR);
+		expect(alertSpy).toHaveBeenCalledWith("Locations can't be shared in this room.");
+		alertSpy.mockRestore();
 	});
 
 	it('still posts an encrypted text message', async () => {

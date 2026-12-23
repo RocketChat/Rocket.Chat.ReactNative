@@ -451,6 +451,7 @@
   "Local_authentication_unlock_with_label": "Ontgrendel met {{label}}",
   "Location": "Locatie",
   "Location_access_needed": "Toegang tot locatie vereist",
+  "Location_not_allowed_in_room": "In deze ruimte kunnen geen locaties worden gedeeld.",
   "Location_services_disabled": "Schakel locatievoorzieningen in om je locatie te delen.",
   "Log_analytics_events": "Analysegebeurtenissen loggen",
   "Logged_out_by_server": "Je bent uitgelogd door de server. Gelieve opnieuw in te loggen.",

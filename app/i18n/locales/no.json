@@ -536,6 +536,7 @@
   "Local_authentication_unlock_with_label": "Lås opp med {{label}}",
   "Location": "Posisjon",
   "Location_access_needed": "Tilgang til posisjon kreves",
+  "Location_not_allowed_in_room": "Posisjoner kan ikke deles i dette rommet.",
   "Location_services_disabled": "Slå på posisjonstjenester for å dele posisjonen din.",
   "Log_analytics_events": "Logganalysehendelser",
   "Logged_out_by_server": "Du har blitt logget ut av arbeidsområdet. Logg inn på nytt.",

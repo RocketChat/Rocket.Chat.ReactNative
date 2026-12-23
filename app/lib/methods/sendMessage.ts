@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { type Model } from '@nozbe/watermelondb';
 
@@ -14,6 +15,7 @@ import sdk from '../services/sdk';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
 import { canShareLocationInRoom } from './canShareLocationInRoom';
+import I18n from '~/i18n';
 
 const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
 	if (record.status === messagesStatus.SENT) {
@@ -88,6 +90,7 @@ export async function resendMessage(message: TMessageModel, tmid?: string) {
 	const rid = message.subscription ? message.subscription.id : '';
 	try {
 		if (message.location && !(await canShareLocationInRoom(rid))) {
+			Alert.alert(I18n.t('Location_not_allowed_in_room'));
 			return;
 		}
 		await db.write(async () => {
@@ -104,6 +107,9 @@ export async function resendMessage(message: TMessageModel, tmid?: string) {
 		} as IMessage);
 		if (!m) {
 			await changeMessageStatus(message.id, messagesStatus.ERROR, tmid);
+			if (message.location) {
+				Alert.alert(I18n.t('Location_not_allowed_in_room'));
+			}
 			return;
 		}
 

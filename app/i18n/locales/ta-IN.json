@@ -511,6 +511,7 @@
   "Local_authentication_unlock_with_label": "{{label}} உடையது மூலமாக அனைவரும் விரிவாக விரிவாக உள்நுழையும்",
   "Location": "இருப்பிடம்",
   "Location_access_needed": "இருப்பிட அணுகல் தேவை",
+  "Location_not_allowed_in_room": "இந்த அறையில் இருப்பிடங்களைப் பகிர முடியாது.",
   "Location_services_disabled": "உங்கள் இருப்பிடத்தைப் பகிர இருப்பிடச் சேவைகளை இயக்குங்கள்.",
   "Log_analytics_events": "பரிசோதனை நிகழ்வுகளை பதிவுசெய்க",
   "Logged_out_by_server": "நீங்கள் பணியில் வாங்கினீர்கள். தயவுசெய்து மீண்டும் உள்நுழைக.",

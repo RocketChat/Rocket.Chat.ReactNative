@@ -316,6 +316,7 @@
   "Local_authentication_biometry_unavailable": "Este dispositivo no se puede usar para el desbloqueo biométrico.",
   "Location": "Ubicación",
   "Location_access_needed": "Se necesita acceso a la ubicación",
+  "Location_not_allowed_in_room": "No se pueden compartir ubicaciones en esta sala.",
   "Location_services_disabled": "Activa los servicios de ubicación para compartir tu ubicación.",
   "Login": "Inicio de sesión",
   "Login_error": "¡Sus credenciales fueron rechazadas! Por favor, inténtelo de nuevo.",

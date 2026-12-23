@@ -300,6 +300,7 @@
   "Local_authentication_biometry_unavailable": "Denne eininga kan ikkje brukast til biometrisk opplåsing.",
   "Location": "Plassering",
   "Location_access_needed": "Tilgang til plassering er nødvendig",
+  "Location_not_allowed_in_room": "Ein kan ikkje dele plasseringar i dette rommet.",
   "Location_services_disabled": "Slå på posisjonstenester for å dele plasseringa di.",
   "Logged_out_of_other_clients_successfully": "Logget ut av andre klienter",
   "Login": "Logg inn",
