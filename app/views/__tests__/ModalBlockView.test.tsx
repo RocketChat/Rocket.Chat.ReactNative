@@ -535,6 +535,30 @@ describe('ModalBlockView', () => {
 			expect(triggerSubmitView).not.toHaveBeenCalled();
 			expect(navigation.goBack).not.toHaveBeenCalled();
 		});
+
+		it.each([
+			['a plain_text_input for a button', 'plain_text_input', 'button', () => screen.getByText('Go')],
+			['a button for a plain_text_input', 'button', 'plain_text_input', () => screen.getByTestId('uikit-input-element')]
+		])('renders after modal.update swaps %s inside an actions block', (_, from, to, findSwappedIn) => {
+			const actionsBlock = (type: string) => ({
+				type: 'actions',
+				blockId: 'actions',
+				elements: [{ type, actionId: 'element', appId: 'app-id', blockId: 'actions', text: { type: 'plain_text', text: 'Go' } }]
+			});
+			render(renderModal(modalData('trigger-1', [actionsBlock(from)]), mockNavigation()));
+
+			act(() =>
+				EventEmitter.emit('view-id', {
+					type: ModalActions.UPDATE,
+					appId: 'app-id',
+					viewId: 'view-id',
+					triggerId: 'trigger-1',
+					view: { ...modalData('trigger-1').view, appId: 'app-id', blocks: [actionsBlock(to)] }
+				} as unknown as IEmitUserInteraction)
+			);
+
+			expect(findSwappedIn()).toBeTruthy();
+		});
 	});
 
 	describe('after modal.update', () => {

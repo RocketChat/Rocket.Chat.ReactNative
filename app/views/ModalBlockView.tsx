@@ -85,6 +85,11 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 	}
 	return [element.actionId, { value: getInitialValue(element), blockId }];
 };
+const elementTypes = (block: any): string =>
+	[
+		...[block.element, ...(Array.isArray(block.elements) ? block.elements : [])].map(element => element?.type ?? ''),
+		...(Array.isArray(block.render) ? block.render.map(elementTypes) : [])
+	].join(',');
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 
@@ -291,7 +296,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		// Key must change when block structure changes so the tree remounts and hook count matches.
 		// Kept stable when only form values change (typing) so the input keeps focus.
 		const modalKey = `${data.viewId}-${blocks.length}-${blocks
-			.map((b: any, index: number) => `${b.blockId || b.type}-${index}`)
+			.map((b: any, index: number) => `${b.blockId || b.type}-${index}-${elementTypes(b)}`)
 			.join('-')}`;
 		return (
 			<KeyboardView>
