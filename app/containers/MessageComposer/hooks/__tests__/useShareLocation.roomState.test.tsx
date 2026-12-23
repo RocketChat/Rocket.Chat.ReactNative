@@ -321,5 +321,110 @@ describe('useShareLocation room state', () => {
 			});
 			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
 		});
+
+		const switchRoomDuringTap = async (arrange: () => void) => {
+			mockGetSubscription.mockResolvedValue(shareable);
+			arrange();
+			const { result, rerender } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+			let tap: Promise<void> = Promise.resolve();
+			act(() => {
+				tap = result.current.shareLocation();
+			});
+			await flush();
+			currentRid.value = 'room-b';
+			rerender({});
+			return () => tap;
+		};
+
+		it('shows no services alert and asks no permission after switching rooms during the services check', async () => {
+			const services = deferred<boolean>();
+			const tap = await switchRoomDuringTap(() => location.hasServicesEnabledAsync.mockReturnValueOnce(services.promise));
+
+			await act(async () => {
+				services.resolve(false);
+				await tap();
+			});
+
+			expect(alertSpy).not.toHaveBeenCalled();
+			expect(location.getForegroundPermissionsAsync).not.toHaveBeenCalled();
+		});
+
+		it('asks no permission after switching rooms while services were being checked as on', async () => {
+			const services = deferred<boolean>();
+			const tap = await switchRoomDuringTap(() => location.hasServicesEnabledAsync.mockReturnValueOnce(services.promise));
+
+			await act(async () => {
+				services.resolve(true);
+				await tap();
+			});
+
+			expect(location.getForegroundPermissionsAsync).not.toHaveBeenCalled();
+			expect(mockShowActionSheet).not.toHaveBeenCalled();
+		});
+
+		it('opens no sheet for the previous room when permission is granted after switching rooms', async () => {
+			const answer = deferred<ReturnType<typeof permission>>();
+			const tap = await switchRoomDuringTap(() => {
+				location.getForegroundPermissionsAsync.mockResolvedValueOnce(permission(false, true));
+				location.requestForegroundPermissionsAsync.mockReturnValueOnce(answer.promise);
+			});
+
+			await act(async () => {
+				answer.resolve(permission(true, true));
+				await tap();
+			});
+
+			expect(mockShowActionSheet).not.toHaveBeenCalled();
+		});
+
+		it('logs, but shows no message, when a tap for the previous room fails after switching rooms', async () => {
+			let reject: (error: Error) => void = () => undefined;
+			const services = new Promise<boolean>((_resolve, rej) => {
+				reject = rej;
+			});
+			const tap = await switchRoomDuringTap(() => location.hasServicesEnabledAsync.mockReturnValueOnce(services));
+
+			await act(async () => {
+				reject(new Error('boom'));
+				await tap();
+			});
+
+			expect(mockLog).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }));
+			expect(alertSpy).not.toHaveBeenCalled();
+		});
+
+		it('a tap finishing in the previous room does not unlock a pending tap in the new room', async () => {
+			const checkA = deferred<typeof shareable>();
+			const checkB = deferred<typeof shareable>();
+			mockGetSubscription.mockResolvedValue(shareable);
+			mockGetSubscription.mockResolvedValueOnce(shareable).mockReturnValueOnce(checkA.promise);
+			const { result, rerender } = setup();
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+
+			act(() => {
+				result.current.shareLocation();
+			});
+			currentRid.value = 'room-b';
+			rerender({});
+			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
+			mockGetSubscription.mockReturnValueOnce(checkB.promise);
+			act(() => {
+				result.current.shareLocation();
+			});
+			await act(async () => {
+				checkA.resolve(shareable);
+			});
+			act(() => {
+				result.current.shareLocation();
+			});
+			await act(async () => {
+				checkB.resolve(shareable);
+			});
+			await flush();
+
+			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
+		});
 	});
 });
