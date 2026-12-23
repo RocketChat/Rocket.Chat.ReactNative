@@ -247,7 +247,6 @@ describe('ComposerInput', () => {
 		fireEvent(input, 'focus');
 		typeText(input, ':tro');
 		typeText(input, ':tro h');
-		act(() => jest.advanceTimersByTime(500));
 
 		expect(input.props.autoCorrect).toBeUndefined();
 	});
@@ -268,6 +267,23 @@ describe('ComposerInput', () => {
 
 		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
 
+		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
+	it('gives keyboard corrections back after a mid-text pick, even when the message ends with another autocomplete word', () => {
+		const { composerRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro @ali');
+		fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 4, end: 4 } } });
+		expect(input.props.autoCorrect).toBe(false);
+
+		act(() => {
+			composerRef.current?.onAutocompleteItemSelected({ id: 'tropical_fish', emoji: 'tropical_fish', type: ':' });
+		});
+
+		expect(composerRef.current?.getText()).toBe(':tropical_fish:  @ali');
 		expect(input.props.autoCorrect).toBeUndefined();
 	});
 

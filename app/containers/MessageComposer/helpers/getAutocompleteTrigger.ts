@@ -25,11 +25,12 @@ export const getAutocompleteTrigger = (
 	if (!word) {
 		return null;
 	}
+	const prefix = word[0];
 	const wordText = word.substring(1);
-	if (word.startsWith('#') || word.startsWith('@') || word.startsWith(':')) {
-		return { type: word[0] as IAutocompleteTrigger['type'], text: wordText };
+	if (prefix === '#' || prefix === '@' || prefix === ':') {
+		return { type: prefix, text: wordText };
 	}
-	if (word.startsWith('!') && roomType === 'l') {
+	if (prefix === '!' && roomType === 'l') {
 		return { type: '!', text: wordText };
 	}
 	if (!sharing && text.startsWith('/')) {
