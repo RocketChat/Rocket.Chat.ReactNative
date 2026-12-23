@@ -59,7 +59,6 @@ function* onDirectCall(payload: ICallInfo) {
 	if (!currentCall && foreground) {
 		yield put(setVideoConfCall(payload));
 		EventEmitter.emit(INAPP_NOTIFICATION_EMITTER, {
-			// @ts-ignore - Component props do not match Event emitter props
 			customComponent: IncomingCallNotification,
 			customTime: 30000,
 			customNotification: true,

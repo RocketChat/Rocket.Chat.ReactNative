@@ -1,9 +1,9 @@
-import { defaultSettings } from '../constants/defaultSettings';
+import { getSettingDefinition } from './helpers/getSettingDefinition';
 
 export function parseSettings(settings: any) {
 	return settings.reduce((ret: any, item: any) => {
-		// @ts-ignore
-		ret[item._id] = defaultSettings[item._id] && item[defaultSettings[item._id].type];
+		const definition = getSettingDefinition(item._id);
+		ret[item._id] = definition && item[definition.type ?? 'value'];
 		if (item._id === 'Hide_System_Messages') {
 			ret[item._id] = ret[item._id].flatMap((value: any) => (value === 'mute_unmute' ? ['user-muted', 'user-unmuted'] : [value]));
 		}
@@ -14,12 +14,13 @@ export function parseSettings(settings: any) {
 export function _prepareSettings(settings: any) {
 	return settings
 		.map((setting: any) => {
-			// @ts-ignore
-			if (!defaultSettings[setting._id]) {
+			const definition = getSettingDefinition(setting._id);
+			if (!definition) {
 				return undefined;
 			}
-			// @ts-ignore
-			setting[defaultSettings[setting._id].type] = setting.value;
+			if (definition.type) {
+				setting[definition.type] = setting.value;
+			}
 			return setting;
 		})
 		.filter(Boolean);

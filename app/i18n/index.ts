@@ -174,8 +174,7 @@ export const setLanguage = (l?: string) => {
 	I18nManager.forceRTL(isRTL(locale));
 	I18nManager.swapLeftAndRightInRTL(isRTL(locale));
 	// TODO: Review this logic
-	// @ts-ignore
-	i18n.isRTL = I18nManager.isRTL;
+	Object.assign(i18n, { isRTL: I18nManager.isRTL });
 	dayjs.locale(toDayJsLocale(locale));
 };
 
@@ -188,8 +187,7 @@ export const setDeviceLanguage = () => {
 	setLanguage(languageTag);
 };
 
-// @ts-ignore
-i18n.isTranslated = (text?: string) => text in englishJson;
+Object.assign(i18n, { isTranslated: (text?: string) => text !== undefined && text in englishJson });
 
 setDeviceLanguage();
 i18n.fallbacks = true;

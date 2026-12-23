@@ -171,7 +171,6 @@ export const FormTextInput = ({
 									: {},
 								inputStyle
 							]}
-							// @ts-ignore ref error
 							ref={inputRef}
 							autoCorrect={false}
 							autoCapitalize='none'

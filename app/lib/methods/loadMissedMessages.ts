@@ -1,4 +1,4 @@
-import { type ILastMessage } from '~/definitions/IMessage';
+import { type IMessage } from '~/definitions/IMessage';
 import { compareServerVersion } from './helpers/compareServerVersion';
 import updateMessages from './updateMessages';
 import sdk from '../services/sdk';
@@ -12,9 +12,8 @@ import { isRoomType } from './roomTypeToApiType';
 const count = 50;
 
 const syncMessages = async ({ roomId, next, type }: { roomId: string; next: number; type: 'UPDATED' | 'DELETED' }) => {
-	// @ts-ignore // this method dont have type
-	const { result } = await sdk.get('chat.syncMessages', { roomId, next, count, type });
-	return result;
+	const response = await sdk.get('chat.syncMessages', { roomId, next, count, type });
+	return 'result' in response ? response.result : undefined;
 };
 
 const getSyncMessagesFromCursor = async (
@@ -68,9 +67,8 @@ async function load({
 	}
 
 	// RC 0.60.0
-	// @ts-ignore // this method dont have type
-	const { result } = await sdk.get('chat.syncMessages', { roomId, lastUpdate: cursor?.toISOString() });
-	return result;
+	const response = await sdk.get('chat.syncMessages', { roomId, lastUpdate: cursor?.toISOString() });
+	return 'result' in response ? response.result : undefined;
 }
 
 export async function loadMissedMessages(args: {
@@ -102,11 +100,10 @@ export async function loadMissedMessages(args: {
 			updatedNext,
 			deleted,
 			deletedNext
-		}: { updated: ILastMessage[]; deleted: ILastMessage[]; updatedNext: number | null; deletedNext: number | null } = data;
+		}: { updated: IMessage[]; deleted: IMessage[]; updatedNext?: number | null; deletedNext?: number | null } = data;
 
 		const serverTimestamps = [...(args.serverTimestamps ?? []), ...snapshotServerTimestamps(updated)];
 
-		// @ts-ignore // TODO: remove loaderItem obligatoriness
 		await updateMessages({ rid: args.rid, update: updated, remove: deleted });
 
 		if (deletedNext || updatedNext) {

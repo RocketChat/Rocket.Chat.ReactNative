@@ -50,19 +50,6 @@ export const useMemberActions = ({ rid, t, joined, abacAttributes }: IActionsSec
 		(t === 'p' && addUserToAnyPRoomPermission) ||
 		false;
 
-	const handleOnPress = ({
-		route,
-		params
-	}: {
-		route: keyof ChatsStackParamList;
-		params: ChatsStackParamList[keyof ChatsStackParamList];
-	}) => {
-		// @ts-ignore
-		navigate(route, params);
-		// @ts-ignore
-		logEvent(events[`RM_GO_${route.replace('View', '').toUpperCase()}`]);
-	};
-
 	const addUser = async () => {
 		dispatch(setLoading(true));
 		try {
@@ -81,11 +68,10 @@ export const useMemberActions = ({ rid, t, joined, abacAttributes }: IActionsSec
 			title: 'Add_users',
 			icon: 'add',
 			testID: 'room-actions-add-user',
-			onPress: () =>
-				handleOnPress({
-					route: 'SelectedUsersView',
-					params: { title: i18n.t('Add_users'), nextAction: addUser, showSkipText: false }
-				})
+			onPress: () => {
+				navigate('SelectedUsersView', { title: i18n.t('Add_users'), nextAction: addUser, showSkipText: false });
+				logEvent(events.RM_GO_SELECTEDUSERS);
+			}
 		});
 	}
 	if (createInviteLinksPermission) {
@@ -93,7 +79,10 @@ export const useMemberActions = ({ rid, t, joined, abacAttributes }: IActionsSec
 			title: 'Invite_users',
 			icon: 'user-add',
 			testID: 'room-actions-invite-user',
-			onPress: () => handleOnPress({ route: 'InviteUsersView', params: { rid } }),
+			onPress: () => {
+				navigate('InviteUsersView', { rid });
+				logEvent(events.RM_GO_INVITEUSERS);
+			},
 			disabled: !!abacAttributes,
 			disabledReason: abacAttributes ? i18n.t('ABAC_disabled_action_reason') : undefined
 		});

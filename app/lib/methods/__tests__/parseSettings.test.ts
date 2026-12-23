@@ -1,4 +1,5 @@
-import { parseSettings } from '../parseSettings';
+import { _prepareSettings, parseSettings } from '../parseSettings';
+import { defaultSettings } from '~/lib/constants/defaultSettings';
 
 describe('parseSettings', () => {
 	it('maps each setting id to the value of its declared type', () => {
@@ -12,6 +13,20 @@ describe('parseSettings', () => {
 
 	it('leaves settings without a default undefined', () => {
 		expect(parseSettings([{ _id: 'Unknown_Setting', valueAsString: 'x' }])).toEqual({ Unknown_Setting: undefined });
+	});
+
+	it('restores Jitsi_Enable_Channels from the stored boolean column', () => {
+		expect(parseSettings([{ _id: 'Jitsi_Enable_Channels', valueAsBoolean: true }])).toEqual({ Jitsi_Enable_Channels: true });
+	});
+
+	it('maps every default setting from the server value', () => {
+		const fromServer = Object.keys(defaultSettings)
+			.filter(settingId => settingId !== 'Hide_System_Messages')
+			.map(settingId => ({ _id: settingId, value: `${settingId} value` }));
+
+		expect(parseSettings(_prepareSettings(fromServer))).toEqual(
+			Object.fromEntries(fromServer.map(({ _id, value }) => [_id, value]))
+		);
 	});
 
 	it('expands mute_unmute in Hide_System_Messages and keeps the order', () => {

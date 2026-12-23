@@ -20,12 +20,23 @@ const styles = StyleSheet.create({
 	}
 });
 
+interface IDeprecatedLivechatChannels {
+	facebook?: { page: { name: string } };
+	sms?: { from: string };
+}
+
 const Title = ({ title }: { title: string }) => {
 	const { colors } = useTheme();
 	return <Text style={[styles.title, { color: colors.fontTitlesLabels }]}>{title}</Text>;
 };
 
-const Livechat = ({ room, roomUser }: { room: ISubscription; roomUser: ILivechatVisitorModified }): ReactElement => {
+const Livechat = ({
+	room,
+	roomUser
+}: {
+	room: ISubscription & IDeprecatedLivechatChannels;
+	roomUser: ILivechatVisitorModified;
+}): ReactElement => {
 	const [department, setDepartment] = useState<ILivechatDepartment>({} as ILivechatDepartment);
 
 	const getDepartment = async (id: string) => {
@@ -64,10 +75,8 @@ const Livechat = ({ room, roomUser }: { room: ISubscription; roomUser: ILivechat
 			<Title title={I18n.t('Conversation')} />
 			<Item label={I18n.t('Agent')} content={room.servedBy?.username} />
 			{/* TODO: Will be deprecated */}
-			{/* @ts-ignore */}
 			<Item label={I18n.t('Facebook')} content={room.facebook?.page.name} />
 			{/* TODO: Will be deprecated */}
-			{/* @ts-ignore */}
 			<Item label={I18n.t('SMS')} content={room.sms && 'SMS Enabled'} />
 			<Item label={I18n.t('Topic')} content={room.topic} />
 			<Item label={I18n.t('Tags')} content={room.tags?.join(', ')} />
