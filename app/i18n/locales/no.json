@@ -940,6 +940,7 @@
   "Terms_of_Service": " Vilkår for bruk",
   "Test_push_notification": "Test push-varsling",
   "The_maximum_number_of_users_has_been_reached": "Maksimalt antall brukere er nådd.",
+  "The_message_is_a_discussion_you_will_not_be_able_to_recover": "Meldingen er en diskusjon, du vil ikke kunne gjenopprette meldingene!",
   "The_room_does_not_exist": "Rommet eksisterer ikke eller du har kanskje ikke tilgang",
   "The_user_will_be_able_to_type_in_roomName": "Brukeren vil kunne skrive inn {{roomName}}",
   "The_user_will_be_removed_from_s": "Brukeren vil bli fjernet fra {{s}}",

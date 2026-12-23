@@ -608,6 +608,7 @@
   "Take_a_video": "動画を撮影",
   "Terms_of_Service": " 利用規約 ",
   "The_autocomplete_options_are_available_above_the_input_composer": "オートコンプリートのオプションは入力コンポーザーの上にあります。",
+  "The_message_is_a_discussion_you_will_not_be_able_to_recover": "このメッセージはメッセージを復元できないディスカッションです！",
   "Theme": "テーマ",
   "There_was_an_error_while_action": "{{action}}の最中にエラーが発生しました！",
   "There_was_an_error_while_playing_video": "動画の再生中にエラーが発生しました。",
