@@ -14,7 +14,7 @@ async function openGroup(roomId: string) {
 	}
 }
 
-async function open({ type, rid, name }: { type: ERoomTypes; rid: string; name: string }) {
+async function open({ type, rid, name }: { type: ERoomTypes; rid?: string; name: string }) {
 	try {
 		// if it's a direct link without rid we'll create a new dm
 		// if the dm already exists it'll return the existent
@@ -72,7 +72,7 @@ async function open({ type, rid, name }: { type: ERoomTypes; rid: string; name: 
 	}
 }
 
-export async function canOpenRoom({ rid, path }: { rid: string; path: string }): Promise<any> {
+export async function canOpenRoom({ rid, path }: { rid?: string; path?: string }) {
 	try {
 		const db = database.active;
 		const subsCollection = db.get('subscriptions');
@@ -94,6 +94,9 @@ export async function canOpenRoom({ rid, path }: { rid: string; path: string }):
 			}
 		}
 
+		if (path === undefined) {
+			return false;
+		}
 		const [type, name] = path.split('/');
 		const t = type as ERoomTypes;
 		try {

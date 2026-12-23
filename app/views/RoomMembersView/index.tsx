@@ -10,14 +10,13 @@ import ActivityIndicator from '~/containers/ActivityIndicator';
 import { CustomIcon, type TIconsName } from '~/containers/CustomIcon';
 import SafeAreaView from '~/containers/SafeAreaView';
 import RowSeparator from '~/containers/NativeListRow/components/Separator';
-import { useListBackgroundColor } from '~/containers/NativeListRow/hooks/useListBackgroundColor';
 import SearchBox from '~/containers/SearchBox';
 import UserItem from '~/containers/UserItem';
 import { type IGetRoomRoles } from '~/definitions/IRole';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { type TUserModel } from '~/definitions/IUser';
 import I18n from '~/i18n';
-import { stackedSearchBarOptions, nativeHeaderContentInset, translucentHeader } from '~/lib/methods/helpers/navigation';
+import { stackedSearchBarOptions, nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
@@ -91,7 +90,6 @@ const RightIcon = ({ check, label }: { check: boolean; label: string }) => {
 const RoomMembersView = (): ReactElement => {
 	const { showActionSheet } = useActionSheet();
 	const { colors } = useTheme();
-	const listBackgroundColor = useListBackgroundColor(colors.surfaceHover);
 
 	const { params } = useRoute<RouteProp<ModalStackParamList, 'RoomMembersView'>>();
 	const navigation = useNavigation<NavigationProp<ModalStackParamList, 'RoomMembersView'>>();
@@ -266,7 +264,6 @@ const RoomMembersView = (): ReactElement => {
 		navigation.setOptions({
 			title: I18n.t('Members'),
 			...(hasNativeHeaderBar && {
-				...translucentHeader,
 				headerSearchBarOptions: { ...stackedSearchBarOptions({ onChangeText: debounceFilterChange }), hideNavigationBar: false }
 			}),
 			...headerRightActions([
@@ -447,12 +444,12 @@ const RoomMembersView = (): ReactElement => {
 						username={item.username}
 						onPress={() => onPressUser(item)}
 						testID={`room-members-view-item-${item.username}`}
-						style={{ backgroundColor: colors.surfaceRoom }}
+						style={{ backgroundColor: colors.surfaceLight }}
 						isFirst={index === 0}
 						isLast={index === state.members.length - 1}
 					/>
 				)}
-				style={[styles.list, { backgroundColor: listBackgroundColor }]}
+				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
 				contentContainerStyle={{ flexGrow: 1, paddingBottom: bottom }}
 				keyExtractor={item => item._id}
 				ItemSeparatorComponent={RowSeparator}

@@ -24,7 +24,7 @@ import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
 import { isRead } from '~/lib/methods/helpers/isRead';
 import { hasNativeHeaderBar, isIOS } from '~/lib/methods/helpers/deviceInfo';
-import { goRoom } from '~/lib/methods/helpers/goRoom';
+import { goRoom, navigateToRoom } from '~/lib/methods/helpers/goRoom';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { getUserSelector } from '~/selectors/login';
 import { type ChatsStackParamList } from '~/stacks/types';
@@ -101,8 +101,12 @@ const RoomsListView = memo(function RoomsListView() {
 		}
 
 		logEvent(events.RL_GO_ROOM);
-		stopSearch();
-		goRoom({ item, isMasterDetail });
+		if (searchEnabled) {
+			stopSearch();
+			goRoom({ item, isMasterDetail });
+			return;
+		}
+		navigateToRoom({ item, isMasterDetail });
 	};
 
 	const onOpenSection = (header: string, title: string) => {
@@ -197,14 +201,11 @@ const RoomsListView = memo(function RoomsListView() {
 			<Animated.FlatList
 				data={listItems}
 				keyExtractor={item => `${item.rid}-${searchEnabled}`}
-				style={[styles.list, { backgroundColor: hasNativeHeaderBar ? colors.surfaceNeutral : colors.surfaceTint }]}
-				contentContainerStyle={[
-					hasNativeHeaderBar && [styles.listContent, { backgroundColor: colors.surfaceTint }],
-					{
-						paddingBottom:
-							Platform.select({ ios: 0, default: bottom }) + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
-					}
-				]}
+				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
+				contentContainerStyle={{
+					paddingBottom:
+						Platform.select({ ios: 0, default: bottom }) + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
+				}}
 				renderItem={renderItem}
 				strictMode
 				itemLayoutAnimation={SECTION_REFLOW}

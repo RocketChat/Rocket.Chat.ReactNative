@@ -66,8 +66,7 @@ const ListPicker = ({
 			testID={testID}
 			options={OPTIONS[preference].map(i => ({
 				label: I18n.t(i.label, { defaultValue: i.label }),
-				value: i.value.toString(),
-				testID: `notification-preferences-${preference}-${i.value}`
+				value: i.value.toString()
 			}))}
 			selection={option?.value.toString() ?? ''}
 			onSelectionChange={selected => onChangeValue({ [preference]: selected })}>

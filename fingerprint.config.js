@@ -17,6 +17,7 @@ const androidResourceAssetFiles = () =>
 
 /** @type {import('@expo/fingerprint').Config} */
 module.exports = {
+	nativeModuleSourceType: 'files',
 	sourceSkips: SourceSkips.ExpoConfigVersions | SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
 	ignorePaths: ['patches/**/*', 'android/fastlane/**/*', 'ios/fastlane/**/*'],
 	extraSources: [

@@ -26,6 +26,10 @@ buildscript {
 }
 
 subprojects { subproject ->	
+    plugins.withId("com.android.library") {
+        android.buildFeatures.buildConfig = true
+    }
+
     afterEvaluate {	
         if (!project.name.equalsIgnoreCase("app") && project.hasProperty("android")) {	
             android {	
@@ -41,9 +45,3 @@ subprojects { subproject ->
 }
 
 apply plugin: "com.facebook.react.rootproject"
-
-subprojects {
-    plugins.withId("com.android.library") {
-        android.buildFeatures.buildConfig = true
-    }
-}

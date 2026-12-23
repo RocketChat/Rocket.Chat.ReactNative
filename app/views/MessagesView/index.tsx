@@ -33,6 +33,9 @@ import AudioManager from '~/lib/methods/AudioManager';
 import { Encryption } from '~/lib/encryption';
 import Navigation from '~/lib/navigation/appNavigation';
 import { withMasterDetail } from '~/lib/hooks/useMasterDetail';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 interface IMessagesViewProps {
 	user: {
@@ -249,7 +252,8 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 		try {
 			const result = await this.content.fetchFunc();
 			if (result.success) {
-				const urlRenderMessages = result.messages?.map((message: any) => {
+				const decryptedMessages = await Encryption.decryptMessages(result.messages ?? []);
+				const urlRenderMessages = decryptedMessages.map((message: any) => {
 					if (message.urls && message.urls.length > 0) {
 						message.urls = message.urls?.map((url: any, index: any) => {
 							if (url.meta) {
@@ -318,7 +322,9 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 	renderEmpty = () => {
 		const { theme } = this.props;
 		return (
-			<View style={[styles.listEmptyContainer, { backgroundColor: themes[theme].surfaceRoom }]} testID={this.content.testID}>
+			<View
+				style={[styles.listEmptyContainer, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
+				testID={this.content.testID}>
 				<Text style={[styles.noDataFound, { color: themes[theme].fontTitlesLabels }]}>{this.content.noDataMsg}</Text>
 			</View>
 		);
@@ -329,22 +335,24 @@ class MessagesView extends Component<IMessagesViewProps, IMessagesViewState> {
 	render() {
 		const { messages, loading } = this.state;
 		const { theme, insets } = this.props;
+		const backgroundColor = screenBackgroundColor(themes[theme], 'surfaceRoom');
 
 		if (!loading && messages.length === 0) {
 			return this.renderEmpty();
 		}
 
 		return (
-			<SafeAreaView style={{ backgroundColor: themes[theme].surfaceRoom }} testID={this.content.testID}>
+			<SafeAreaView style={{ backgroundColor }} testID={this.content.testID}>
 				<A11yGateProvider>
 					<MessageRoomProvider handlers={this.messageHandlers} rid={this.rid} isThreadRoom timeFormat={'MMM Do YYYY, h:mm:ss a'}>
 						<FlatList
+							contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 							data={messages}
 							renderItem={this.renderItem}
-							style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
+							style={[styles.list, { backgroundColor }]}
 							keyExtractor={item => item._id}
 							onEndReached={this.load}
-							contentContainerStyle={{ paddingBottom: insets.bottom }}
+							contentContainerStyle={{ paddingBottom: hasNativeHeaderBar ? 0 : insets.bottom }}
 							ListFooterComponent={loading ? <ActivityIndicator /> : undefined}
 						/>
 					</MessageRoomProvider>

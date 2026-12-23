@@ -1,12 +1,11 @@
-import { test } from '@e2e-dev/mobile';
+import { test } from '~e2e/support/fixtures';
 import { expect, type Locator } from 'e2e';
 
+import { openRoom } from '~e2e/support/appduct';
 import { adminCredentials } from '~e2e/support/api';
-import { clearLocalCache, openSettings } from '~e2e/support/settings';
 import { delay } from '~e2e/support/timing';
 import {
-	loginWithDeepLink,
-	searchAndNavigateRoom,
+	loginToApp,
 	type Fixtures,
 	LONG_TIMEOUT,
 	tapWhenVisible,
@@ -15,6 +14,8 @@ import {
 	succeeds,
 	tapUntilVisible,
 	goBack,
+	backToRoomsList,
+	isVisibleNow,
 	roomTitle
 } from '~e2e/support/flows';
 import { expectRoomTitle, openRoomSearch } from '~e2e/support/header';
@@ -53,13 +54,6 @@ const leaveThread = async (fixtures: Fixtures) => {
 	await expectRoomTitle(fixtures, THREAD_ROOM);
 };
 
-const clearCache = async (fixtures: Fixtures) => {
-	await expectVisible(fixtures, 'room-view');
-	await goBack(fixtures);
-	await openSettings(fixtures);
-	await clearLocalCache(fixtures);
-};
-
 const searchMessage = async (fixtures: Fixtures, text: string) => {
 	const { screen } = fixtures;
 	await openRoomSearch(fixtures);
@@ -75,13 +69,15 @@ const SETTLE_POLL_INTERVAL = 300;
 const LOAD_TAP_ATTEMPTS = 3;
 const LOAD_RESPONSE_TIMEOUT = 10_000;
 
+const boundsIfVisible = async (target: Locator) => ((await isVisibleNow(target)) ? target.boundingBox() : null);
+
 const boundsWhenSettled = async (target: Locator) => {
 	const deadline = Date.now() + SETTLE_TIMEOUT;
-	let previous = await target.boundingBox();
-	while (Date.now() < deadline) {
+	let previous = await boundsIfVisible(target);
+	while (previous && Date.now() < deadline) {
 		await delay(SETTLE_POLL_INTERVAL);
-		const current = await target.boundingBox();
-		if (previous && current && previous.y === current.y) {
+		const current = await boundsIfVisible(target);
+		if (current && previous.y === current.y) {
 			return current;
 		}
 		previous = current;
@@ -89,17 +85,20 @@ const boundsWhenSettled = async (target: Locator) => {
 	return previous;
 };
 
-const tapCenterUntilVisible = async ({ screen }: Fixtures, target: Locator, expectedTestId: string, direction: 'up' | 'down') => {
+const tapLoadButton = async ({ screen }: Fixtures, target: Locator, expectedTestId: string, direction: 'up' | 'down') => {
 	const expected = screen.getByTestId(expectedTestId);
 	for (let attempt = 1; attempt <= LOAD_TAP_ATTEMPTS; attempt += 1) {
 		await screen.getByTestId('room-view-messages').swipe({ direction });
+		if (await isVisibleNow(expected)) {
+			return;
+		}
 		const box = await boundsWhenSettled(target);
 		if (box) {
 			await screen.tapAt({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 		}
 		if (attempt === LOAD_TAP_ATTEMPTS) {
-			await expect(expected).toBeVisible({ timeout: LOAD_RESPONSE_TIMEOUT });
-		} else if (await succeeds(expect(expected).toBeVisible({ timeout: LOAD_RESPONSE_TIMEOUT }))) {
+			await expect(target).toBeHidden({ timeout: LOAD_RESPONSE_TIMEOUT });
+		} else if (await succeeds(expect(target).toBeHidden({ timeout: LOAD_RESPONSE_TIMEOUT }))) {
 			return;
 		}
 	}
@@ -108,42 +107,44 @@ const tapCenterUntilVisible = async ({ screen }: Fixtures, target: Locator, expe
 const scrollUntilLoaded = ({ screen }: Fixtures, target: Locator, direction: 'up' | 'down') =>
 	screen.getByTestId('room-view-messages').scrollUntilVisible(target, { direction, timeout: PAGINATION_TIMEOUT });
 
-test('jumps to messages', { tags: ['test-3'], retries: 0, timeout: 900_000 }, async fixtures => {
+test('jumps to messages', { tags: ['test-3'], retries: 0, timeout: 900_000 }, async ({ fixtures }) => {
 	const { screen } = fixtures;
-	await loginWithDeepLink(fixtures, adminCredentials());
+	await loginToApp(fixtures, adminCredentials());
 
-	await searchAndNavigateRoom(fixtures, ROOM);
+	await openRoom(fixtures, ROOM);
 	await expect(testIdContaining(fixtures, 'Quote first message')).toBeVisible({ timeout: LONG_TIMEOUT });
 	await jumpToMessageFrom(fixtures, 'Quote first message');
 	await expectMessages(fixtures, [1, 2]);
 	await tapWhenVisible(fixtures, 'nav-jump-to-bottom');
 	await expect(testIdContaining(fixtures, "Go to jumping-thread's thread")).toBeVisible({ timeout: LONG_TIMEOUT });
-	await clearCache(fixtures);
+	await fixtures.appduct.call('clear_cache');
 
-	await searchAndNavigateRoom(fixtures, ROOM);
+	await openRoom(fixtures, ROOM);
 	await expectVisible(fixtures, 'room-view-messages');
 	await expect(testIdContaining(fixtures, 'Quote first message')).toBeVisible({ timeout: LONG_TIMEOUT });
 	await scrollUntilLoaded(fixtures, screen.getByTestId('message-content-249'), 'up');
-	await clearCache(fixtures);
+	await fixtures.appduct.call('clear_cache');
 
-	await searchAndNavigateRoom(fixtures, ROOM);
+	await openRoom(fixtures, ROOM);
 	await searchMessage(fixtures, '30');
 	await expectMessages(fixtures, [29, 30, 31]);
 
 	const loadOlder = screen.getByText('Load older', { visible: true });
 	await scrollUntilLoaded(fixtures, loadOlder, 'up');
 	await expectVisible(fixtures, 'message-content-5');
-	await tapCenterUntilVisible(fixtures, loadOlder, 'message-content-4', 'up');
+	await tapLoadButton(fixtures, loadOlder, 'message-content-4', 'up');
+	await expectVisible(fixtures, 'message-content-4');
 	await scrollUntilLoaded(fixtures, screen.getByTestId('message-content-1'), 'up');
 	await scrollUntilLoaded(fixtures, screen.getByTestId('message-content-50'), 'down');
 	const loadNewer = screen.getByText('Load newer', { visible: true });
 	for (const lastLoaded of [104, 154, 202]) {
 		await scrollUntilLoaded(fixtures, loadNewer, 'down');
-		await tapCenterUntilVisible(fixtures, loadNewer, `message-content-${lastLoaded}`, 'down');
+		await tapLoadButton(fixtures, loadNewer, `message-content-${lastLoaded}`, 'down');
+		await scrollUntilLoaded(fixtures, screen.getByTestId(`message-content-${lastLoaded}`), 'down');
 	}
-	await goBack(fixtures);
+	await backToRoomsList(fixtures);
 
-	await searchAndNavigateRoom(fixtures, ROOM);
+	await openRoom(fixtures, ROOM);
 	await jumpToMessageFrom(fixtures, "Go to jumping-thread's thread");
 	await expectThreadMessage(fixtures, "Go to jumping-thread's thread");
 	await leaveThread(fixtures);

@@ -14,6 +14,7 @@ import protectedFunction from './helpers/protectedFunction';
 import { parseSettings, _prepareSettings } from './parseSettings';
 import { setPresenceCap } from './getUsersPresence';
 import { compareServerVersion } from './helpers/compareServerVersion';
+import { partitionCatalogUpdates } from './helpers/partitionCatalogUpdates';
 
 const serverInfoKeys = new Set([
 	'Site_Name',
@@ -160,37 +161,39 @@ export async function subscribeSettings(): Promise<void> {
 
 type IData = ISettingsIcon | IPreparedSettings;
 
+interface ISettingsPage {
+	success: boolean;
+	settings: IData[];
+	total: number;
+}
+
 export async function getSettings(server: string): Promise<void> {
 	try {
 		const db = database.active;
 		const loginSettingKeys = new Set(loginSettings);
 		const settingsParams = Object.keys(defaultSettings).filter(key => !loginSettingKeys.has(key));
-		// RC 0.60.0
-		let offset = 0;
-		let remaining;
-		let settings: IData[] = [];
 		const serverVersion = reduxStore.getState().server.version;
 		const url = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')
 			? `${server}/api/v1/settings.public?_id=${settingsParams.join(',')}`
 			: `${server}/api/v1/settings.public?query={"_id":{"$in":${JSON.stringify(settingsParams)}}}`;
-		// Iterate over paginated results to retrieve all settings
-		do {
-			// TODO: why is no-await-in-loop enforced in the first place?
-			/* eslint-disable no-await-in-loop */
+		const fetchSettingsPage = async (offset: number): Promise<ISettingsPage> => {
 			const response = await fetchForWorkspace(server, `${url}&offset=${offset}`);
+			return response.json();
+		};
 
-			const result = await response.json();
-			if (!result.success) {
-				return;
-			}
-
-			offset += result.settings.length;
-			settings = [...settings, ...result.settings];
-			remaining = result.total - settings.length;
-			/* eslint-enable no-await-in-loop */
-		} while (remaining > 0);
-
-		const data: IData[] = settings;
+		const firstPage = await fetchSettingsPage(0);
+		if (!firstPage.success) {
+			return;
+		}
+		const pageSize = firstPage.settings.length;
+		const pageCount = pageSize ? Math.ceil(firstPage.total / pageSize) : 1;
+		const remainingPages = await Promise.all(
+			Array.from({ length: pageCount - 1 }, (_, index) => fetchSettingsPage((index + 1) * pageSize))
+		);
+		if (remainingPages.some(page => !page.success)) {
+			return;
+		}
+		const data = [firstPage, ...remainingPages].flatMap(page => page.settings);
 		const filteredSettings: IPreparedSettings[] = _prepareSettings(data);
 		const filteredSettingsIds = filteredSettings.map(s => s._id);
 		const parsedSettings = parseSettings(filteredSettings);
@@ -212,11 +215,9 @@ export async function getSettings(server: string): Promise<void> {
 			const settingsCollection = db.get('settings');
 			const allSettingsRecords = await settingsCollection.query(Q.where('id', Q.oneOf(filteredSettingsIds))).fetch();
 
-			// filter settings
-			const settingsToCreate = filteredSettings.filter(i1 => !allSettingsRecords.find(i2 => i1._id === i2.id));
-			const settingsToUpdate = allSettingsRecords.filter(i1 => filteredSettings.find(i2 => i1.id === i2._id));
+			const { toCreate, toUpdate } = partitionCatalogUpdates(allSettingsRecords, filteredSettings);
 			// Create
-			const settingsToCreateMapped = settingsToCreate.map(setting =>
+			const settingsToCreate = toCreate.map(setting =>
 				settingsCollection.prepareCreate(
 					protectedFunction((s: any) => {
 						s._raw = sanitizedRaw({ id: setting._id }, settingsCollection.schema);
@@ -226,16 +227,15 @@ export async function getSettings(server: string): Promise<void> {
 			);
 
 			// Update
-			const settingsToUpdateMapped = settingsToUpdate.map(setting => {
-				const newSetting = filteredSettings.find(s => s._id === setting.id);
-				return setting.prepareUpdate(
+			const settingsToUpdate = toUpdate.map(({ record, changes }) =>
+				record.prepareUpdate(
 					protectedFunction((s: any) => {
-						Object.assign(s, newSetting);
+						Object.assign(s, changes);
 					})
-				);
-			});
+				)
+			);
 
-			const allRecords = [...settingsToCreateMapped, ...settingsToUpdateMapped];
+			const allRecords = [...settingsToCreate, ...settingsToUpdate];
 
 			try {
 				await db.batch(allRecords);

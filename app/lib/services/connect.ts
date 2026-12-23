@@ -37,12 +37,14 @@ import { normalizeStatusExpiresAt } from '../methods/helpers/normalizeStatusExpi
 import { fetchForWorkspace, withBasicAuth } from '../methods/serverBasicAuth';
 
 interface IServices {
-	[index: string]: string | boolean;
+	[index: string]: string | boolean | undefined;
+	_id: string;
 	name: string;
-	custom: boolean;
-	showButton: boolean;
+	custom?: boolean;
+	showButton?: boolean;
 	buttonLabelText: string;
 	service: string;
+	hideButtonOnMobile?: boolean;
 }
 
 let connectingListener: any;
@@ -456,26 +458,27 @@ async function getWebsocketInfo({
 
 async function getLoginServices(server: string, signal?: AbortSignal) {
 	try {
-		let loginServices = [];
 		const loginServicesResult = await fetchForWorkspace(server, `${server}/api/v1/settings.oauth`, { signal }).then(response =>
 			response.json()
 		);
 
 		if (loginServicesResult.success && loginServicesResult.services) {
-			const { services } = loginServicesResult;
-			loginServices = services;
-
-			const loginServicesReducer = loginServices.reduce((ret: IServices[], item: IServices) => {
-				const name = item.name || item.buttonLabelText || item.service;
-				const authType = determineAuthType(item);
-
-				if (authType !== 'not_supported') {
-					ret[name as unknown as number] = { ...item, name, authType };
-				}
-
-				return ret;
-			}, {});
-			store.dispatch(setLoginServices(loginServicesReducer));
+			const services: IServices[] = loginServicesResult.services;
+			const loginServices = Object.fromEntries(
+				services
+					.filter(service => !isHiddenCustomService(service))
+					.map(service => {
+						const authType = determineAuthType(service);
+						return {
+							...service,
+							name: authType === 'apple' ? 'apple' : service.name || service.buttonLabelText || service.service,
+							authType
+						};
+					})
+					.filter(service => service.authType !== 'not_supported' || service.hideButtonOnMobile)
+					.map(service => [service._id, service])
+			);
+			store.dispatch(setLoginServices(loginServices));
 		} else {
 			store.dispatch(setLoginServices({}));
 		}
@@ -488,12 +491,14 @@ async function getLoginServices(server: string, signal?: AbortSignal) {
 	}
 }
 
-function determineAuthType(services: IServices) {
-	const { name, custom, showButton, service } = services;
+const isHiddenCustomService = ({ custom, showButton }: IServices) => custom && showButton === false;
+
+function determineAuthType(services: Pick<IServices, 'name' | 'custom' | 'service'>) {
+	const { name, custom, service } = services;
 
 	const authName = name || service;
 
-	if (custom && showButton !== false) {
+	if (custom) {
 		return 'oauth_custom';
 	}
 

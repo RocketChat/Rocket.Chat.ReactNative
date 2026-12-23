@@ -1,4 +1,4 @@
-import { test } from '@e2e-dev/mobile';
+import { test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { account, data } from '~e2e/support/data';
@@ -15,7 +15,7 @@ import { casField, dismissPasswordManagerPrompt } from '~e2e/support/onboarding'
 
 const closeKeyboard = (fixtures: Fixtures) => hideKeyboard(fixtures, fixtures.screen.getByRole('button', /^(Done|selected)$/));
 
-test('logs in with CAS', { tags: ['test-7'] }, async fixtures => {
+test('logs in with CAS', { tags: ['test-7'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	await launchApp(fixtures);
 	await navigateToLogin(fixtures, data.candidateServer);

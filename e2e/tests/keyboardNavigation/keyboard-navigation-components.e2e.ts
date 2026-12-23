@@ -1,8 +1,8 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
-import { loginWithDeepLink, type Fixtures, LONG_TIMEOUT, goBack } from '~e2e/support/flows';
+import { loginToApp, type Fixtures, LONG_TIMEOUT, goBack } from '~e2e/support/flows';
 import {
 	expectLabel,
 	expectText,
@@ -34,12 +34,12 @@ afterEach(restoreKeyboardSettings);
 test(
 	'navigates accessibility switches, theme radios and alert options with a hardware keyboard',
 	{ tags: ['test-9'], platforms: ['android'], timeout: 600_000 },
-	async fixtures => {
+	async ({ fixtures }) => {
 		const { screen } = fixtures;
 		const user = await createUser();
 		await hideSoftKeyboardWithHardwareKeyboard();
 		await leaveTouchMode();
-		await loginWithDeepLink(fixtures, user);
+		await loginToApp(fixtures, user);
 
 		await expect(screen.getByText('Save your encryption password')).toBeVisible({ timeout: LONG_TIMEOUT });
 		await waitForFocus(fixtures, 'rooms-list-view-sidebar');

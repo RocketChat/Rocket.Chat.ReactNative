@@ -1,16 +1,15 @@
 import { type Model, Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
-import { MESSAGE_TYPE_ANY_LOAD } from '../constants/messageTypeLoad';
+import { MESSAGE_TYPE_ANY_LOAD, type MessageTypeLoad } from '../constants/messageTypeLoad';
 import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
-import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
 import database from '../database';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { Encryption } from '../encryption';
 import buildMessage from './helpers/buildMessage';
 import { generateLoadMoreId } from './helpers/generateLoadMoreId';
+import planMessageWrites from './helpers/planMessageWrites';
 import protectedFunction from './helpers/protectedFunction';
 
 interface IUpdateMessages {
@@ -20,21 +19,9 @@ interface IUpdateMessages {
 	loaderItem?: TMessageModel;
 }
 
-export default async function updateMessages({
-	rid,
-	update = [],
-	remove = [],
-	loaderItem
-}: IUpdateMessages): Promise<number | void> {
+export default function updateMessages({ rid, update = [], remove = [], loaderItem }: IUpdateMessages): Promise<number | void> {
 	if (!((update && update.length) || (remove && remove.length))) {
 		return Promise.resolve(0);
-	}
-
-	let sub = (await getSubscriptionByRoomId(rid)) as TSubscriptionModel;
-	if (!sub) {
-		sub = { id: rid } as any;
-		// TODO: If I didn't join the room I obviously don't have a subscription, this error catch is imperfect. Think of a way to handle the error when I actually try to open a room without subscription.
-		console.log('updateMessages: subscription not found');
 	}
 
 	const db = database.active;
@@ -42,35 +29,50 @@ export default async function updateMessages({
 		// Decrypt these messages
 		update = (await Encryption.decryptMessages(update)) as IMessage[];
 
-		const messagesIds: string[] = [...update.map(m => m._id as string), ...remove.map(m => m._id as string)];
+		const removedIds = new Set(remove.map(message => message._id as string));
+		const messageIdSet = new Set([...update.map(message => message._id), ...removedIds]);
+		const messageIds = [...messageIdSet];
+		const replacedLoaderIds = new Set(update.map(message => generateLoadMoreId(message._id)));
+		const requestedIds = [...messageIds, ...replacedLoaderIds];
+		if (loaderItem) {
+			requestedIds.push(loaderItem.id);
+		}
 		const msgCollection = db.get('messages');
 		const threadCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
-		const allMessagesRecords = await msgCollection
-			.query(Q.where('rid', rid), Q.or(Q.where('id', Q.oneOf(messagesIds)), Q.where('t', Q.oneOf(MESSAGE_TYPE_ANY_LOAD))))
-			.fetch();
-		const allThreadsRecords = await threadCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(messagesIds))).fetch();
-		const allThreadMessagesRecords = await threadMessagesCollection
-			.query(Q.where('subscription_id', rid), Q.where('id', Q.oneOf(messagesIds)))
-			.fetch();
-
+		const requestedRecords = await msgCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(requestedIds))).fetch();
+		const allMessagesRecords = requestedRecords.filter(
+			record => messageIdSet.has(record.id) || MESSAGE_TYPE_ANY_LOAD.includes(record.t as MessageTypeLoad)
+		);
+		const isLoaderGone = loaderItem && !allMessagesRecords.some(record => record.id === loaderItem.id);
+		if (isLoaderGone) {
+			return 0;
+		}
 		update = update.map(m => buildMessage(m)) as IMessage[];
+		const threads = update.filter(message => message.tlm);
+		const threadMessages = update.filter(message => message.tmid);
+		const allThreadsRecords =
+			threads.length || removedIds.size
+				? await threadCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(messageIds))).fetch()
+				: [];
+		const allThreadMessagesRecords =
+			threadMessages.length || removedIds.size
+				? await threadMessagesCollection.query(Q.where('subscription_id', rid), Q.where('id', Q.oneOf(messageIds))).fetch()
+				: [];
 
 		// filter loaders to delete
-		let loadersToDelete: TMessageModel[] = allMessagesRecords.filter(i1 =>
-			update.find(i2 => i1.id === generateLoadMoreId(i2._id as string))
-		);
+		let loadersToDelete = allMessagesRecords.filter(record => replacedLoaderIds.has(record.id));
 
 		// Delete
 		let msgsToDelete: TMessageModel[] = [];
 		let threadsToDelete: TThreadModel[] = [];
 		let threadMessagesToDelete: TThreadMessageModel[] = [];
 		if (remove && remove.length) {
-			msgsToDelete = allMessagesRecords.filter(i1 => remove.find(i2 => i1.id === i2._id));
+			msgsToDelete = allMessagesRecords.filter(record => removedIds.has(record.id));
 			msgsToDelete = msgsToDelete.map(m => m.prepareDestroyPermanently());
-			threadsToDelete = allThreadsRecords.filter(i1 => remove.find(i2 => i1.id === i2._id));
+			threadsToDelete = allThreadsRecords.filter(record => removedIds.has(record.id));
 			threadsToDelete = threadsToDelete.map(t => t.prepareDestroyPermanently());
-			threadMessagesToDelete = allThreadMessagesRecords.filter(i1 => remove.find(i2 => i1.id === i2._id));
+			threadMessagesToDelete = allThreadMessagesRecords.filter(record => removedIds.has(record.id));
 			threadMessagesToDelete = threadMessagesToDelete.map(tm => tm.prepareDestroyPermanently());
 		}
 
@@ -80,54 +82,48 @@ export default async function updateMessages({
 			loadersToDelete.push(loaderItem.prepareDestroyPermanently());
 		}
 
-		// filter messages
-		const filteredMsgsToCreate = update.filter(i1 => !allMessagesRecords.find(i2 => i1._id === i2.id));
-		const filteredMsgsToUpdate = allMessagesRecords.filter(i1 => update.find(i2 => i1.id === i2._id));
-
-		// filter threads
-		const allThreads = update.filter(m => m.tlm);
-		const filteredThreadsToCreate = allThreads.filter(i1 => !allThreadsRecords.find(i2 => i1._id === i2.id));
-		const filteredThreadsToUpdate = allThreadsRecords.filter(i1 =>
-			allThreads.find(i2 => i1.id === i2._id && i1._updatedAt < i2._updatedAt)
+		const messageWrites = planMessageWrites(update, allMessagesRecords);
+		const threadWrites = planMessageWrites(
+			threads,
+			allThreadsRecords,
+			(record, message) => record._updatedAt < message._updatedAt
 		);
-
-		// filter thread messages
-		const allThreadMessages = update.filter(m => m.tmid);
-		const filteredThreadMessagesToCreate = allThreadMessages.filter(i1 => !allThreadMessagesRecords.find(i2 => i1._id === i2.id));
-		const filteredThreadMessagesToUpdate = allThreadMessagesRecords.filter(i1 =>
-			allThreadMessages.find(i2 => i1.id === i2._id && i1._updatedAt < i2._updatedAt)
+		const threadMessageWrites = planMessageWrites(
+			threadMessages,
+			allThreadMessagesRecords,
+			(record, message) => record._updatedAt < message._updatedAt
 		);
 
 		// Create
-		const msgsToCreate = filteredMsgsToCreate.map(message =>
+		const msgsToCreate = messageWrites.create.map(message =>
 			msgCollection.prepareCreate(
 				protectedFunction((m: TMessageModel) => {
 					m._raw = sanitizedRaw({ id: message._id }, msgCollection.schema);
 					if (m.subscription) {
-						m.subscription.id = sub.id;
+						m.subscription.id = rid;
 					}
 					Object.assign(m, message);
 				})
 			)
 		);
-		const threadsToCreate = filteredThreadsToCreate.map(thread =>
+		const threadsToCreate = threadWrites.create.map(thread =>
 			threadCollection.prepareCreate(
 				protectedFunction((t: TThreadModel) => {
 					t._raw = sanitizedRaw({ id: thread._id }, threadCollection.schema);
 					if (t.subscription) {
-						t.subscription.id = sub.id;
+						t.subscription.id = rid;
 					}
 					Object.assign(t, thread);
 				})
 			)
 		);
-		const threadMessagesToCreate = filteredThreadMessagesToCreate.map(threadMessage =>
+		const threadMessagesToCreate = threadMessageWrites.create.map(threadMessage =>
 			threadMessagesCollection.prepareCreate(
 				protectedFunction((tm: TThreadMessageModel) => {
 					tm._raw = sanitizedRaw({ id: threadMessage._id }, threadMessagesCollection.schema);
 					Object.assign(tm, threadMessage);
 					if (tm.subscription) {
-						tm.subscription.id = sub.id;
+						tm.subscription.id = rid;
 					}
 					if (threadMessage.tmid) {
 						tm.rid = threadMessage.tmid;
@@ -138,30 +134,26 @@ export default async function updateMessages({
 		);
 
 		// Update
-		const msgsToUpdate = filteredMsgsToUpdate.map(message => {
-			const newMessage = update.find(m => m._id === message.id);
+		const msgsToUpdate = messageWrites.update.map(({ record: message, message: newMessage }) => {
 			try {
 				return message.prepareUpdate(
 					protectedFunction((m: TMessageModel) => {
 						const { attachments, urls } = m;
-						if (newMessage && !newMessage?.blocks) {
+						if (!newMessage.blocks) {
 							newMessage.blocks = null;
 						}
-						if (newMessage && !newMessage?.md) {
-							newMessage.md = undefined;
-						}
-						if (!m?.unread && newMessage?.unread) {
+						if (!m.unread && newMessage.unread) {
 							newMessage.unread = false;
 							m.unread = false;
 						}
 						Object.assign(m, newMessage);
 
 						// If image_url didn't change, keep the same attachments, trying to stick to already downloaded media inside att.title_link (starting with file://)
-						if (attachments?.[0]?.image_url === newMessage?.attachments?.[0]?.image_url) {
+						if (attachments?.[0]?.image_url === newMessage.attachments?.[0]?.image_url) {
 							m.attachments = attachments;
 						}
 
-						if (!newMessage?.urls?.length && urls?.length) {
+						if (!newMessage.urls?.length && urls?.length) {
 							m.urls = urls;
 						}
 					})
@@ -170,15 +162,14 @@ export default async function updateMessages({
 				return null;
 			}
 		});
-		const threadsToUpdate = filteredThreadsToUpdate.map(thread => {
-			const newThread = allThreads.find(t => t._id === thread.id);
+		const threadsToUpdate = threadWrites.update.map(({ record: thread, message: newThread }) => {
 			try {
 				return thread.prepareUpdate(
 					protectedFunction((t: TThreadModel) => {
 						const { urls } = t;
 						Object.assign(t, newThread);
 
-						if (!newThread?.urls?.length && urls?.length) {
+						if (!newThread.urls?.length && urls?.length) {
 							t.urls = urls;
 						}
 					})
@@ -187,18 +178,17 @@ export default async function updateMessages({
 				return null;
 			}
 		});
-		const threadMessagesToUpdate = filteredThreadMessagesToUpdate.map(threadMessage => {
-			const newThreadMessage = allThreadMessages.find(t => t._id === threadMessage.id);
+		const threadMessagesToUpdate = threadMessageWrites.update.map(({ record: threadMessage, message: newThreadMessage }) => {
 			try {
 				return threadMessage.prepareUpdate(
 					protectedFunction((tm: TThreadMessageModel) => {
 						const { urls } = tm;
-						if (newThreadMessage && !newThreadMessage?.blocks) {
+						if (!newThreadMessage.blocks) {
 							newThreadMessage.blocks = null;
 						}
 						Object.assign(tm, newThreadMessage);
 
-						if (!newThreadMessage?.urls?.length && urls?.length) {
+						if (!newThreadMessage.urls?.length && urls?.length) {
 							tm.urls = urls;
 						}
 						if (threadMessage.tmid) {

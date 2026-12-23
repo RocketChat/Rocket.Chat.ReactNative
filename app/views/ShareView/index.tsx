@@ -51,6 +51,8 @@ import {
 	type TMessageActionStore
 } from '~/containers/message/stores/MessageActionStore';
 import { appStart } from '~/actions/app';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 interface IShareViewState {
 	selected: IShareAttachment;
@@ -279,7 +281,7 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 			// Send attachment
 			if (attachments.length) {
 				// On server >= 8.4, description = alt text; caption moves to msg
-				await sendAttachments({
+				const unsaved = await sendAttachments({
 					attachments,
 					rid: room.rid,
 					tmid: this.getThreadId(thread),
@@ -288,6 +290,9 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 					altTextSupported: isAltTextSupported,
 					getMsg: ({ description }) => (isAltTextSupported ? description || msg : msg)
 				});
+				if (unsaved.length) {
+					this.returnComposerContents();
+				}
 
 				// Send text message
 			} else if (text.length) {
@@ -297,16 +302,20 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 				} as IUser);
 			}
 		} catch {
-			if (!this.isShareExtension) {
-				const text = this.messageComposerRef.current?.getText();
-				this.finishShareView(text, this.getSelectedMessageIds());
-			}
+			this.returnComposerContents();
 		}
 
 		// if it's share extension this should close
 		if (this.isShareExtension) {
 			sendLoadingEvent({ visible: false });
 			dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
+		}
+	};
+
+	returnComposerContents = () => {
+		if (!this.isShareExtension) {
+			const text = this.messageComposerRef.current?.getText();
+			this.finishShareView(text, this.getSelectedMessageIds());
 		}
 	};
 
@@ -440,7 +449,9 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 		const { theme } = this.props;
 		if (readOnly || isBlocked(room)) {
 			return (
-				<View style={[styles.container, styles.centered, { backgroundColor: themes[theme].surfaceHover }]} testID='share-view'>
+				<View
+					style={[styles.container, styles.centered, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceHover') }]}
+					testID='share-view'>
 					<Text style={[styles.title, { color: themes[theme].fontTitlesLabels }]}>
 						{isBlocked(room) ? I18n.t('This_room_is_blocked') : I18n.t('This_room_is_read_only')}
 					</Text>
@@ -448,7 +459,8 @@ class ShareView extends Component<IShareViewProps, IShareViewState> {
 			);
 		}
 		return (
-			<SafeAreaView style={{ backgroundColor: themes[theme].surfaceRoom }} testID='share-view'>
+			<SafeAreaView style={{ backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }} testID='share-view'>
+				<NativeHeaderSpacer />
 				{this.renderContent()}
 			</SafeAreaView>
 		);

@@ -1,15 +1,8 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 
+import { openRoom } from '~e2e/support/appduct';
 import { createRandomRoom, createUser, deleteCreatedUsers } from '~e2e/support/api';
-import {
-	loginWithDeepLink,
-	navigateToRoom,
-	sendMessage,
-	type Fixtures,
-	tapWhenVisible,
-	expectVisible,
-	openMessageActions
-} from '~e2e/support/flows';
+import { loginToApp, sendMessage, type Fixtures, tapWhenVisible, expectVisible, openMessageActions } from '~e2e/support/flows';
 
 afterEach(deleteCreatedUsers);
 
@@ -25,13 +18,13 @@ const scrollPickerUntilVisible = async ({ screen }: Fixtures, testId: string) =>
 test(
 	'reaches the last emoji of the people category on small screens',
 	{ tags: ['test-9'], platforms: ['ios'] },
-	async fixtures => {
+	async ({ fixtures }) => {
 		const message = 'random-message';
 		const user = await createUser();
 		const room = await createRandomRoom(user);
 
-		await loginWithDeepLink(fixtures, user);
-		await navigateToRoom(fixtures, room.name);
+		await loginToApp(fixtures, user);
+		await openRoom(fixtures, room.name);
 		await sendMessage(fixtures, message);
 
 		await openMessageActions(fixtures, message);

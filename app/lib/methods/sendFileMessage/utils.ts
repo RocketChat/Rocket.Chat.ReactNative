@@ -14,9 +14,25 @@ export const uploadQueue: { [index: string]: IFileUpload } = {};
 
 export const getUploadPath = (path: string, rid: string) => `${path}-${rid}`;
 
+export class UploadNotSavedError extends Error {
+	constructor(cause: unknown) {
+		super('Upload failed before it was saved', { cause });
+		this.name = 'UploadNotSavedError';
+	}
+}
+
 export function isUploadActive(path: string, rid: string): boolean {
 	return !!uploadQueue[getUploadPath(path, rid)];
 }
+
+export const isUploadCancelled = (uploadPath: string | null, upload: IFileUpload): boolean =>
+	!uploadPath || uploadQueue[uploadPath] !== upload;
+
+export const endUpload = (uploadPath: string | null, upload: IFileUpload): void => {
+	if (uploadPath && uploadQueue[uploadPath] === upload) {
+		delete uploadQueue[uploadPath];
+	}
+};
 
 export async function cancelUpload(item: TUploadModel, rid: string): Promise<void> {
 	const uploadPath = getUploadPath(item.path, rid);
@@ -84,6 +100,7 @@ export const createUploadRecord = async ({
 				await uploadRecord?.update(u => {
 					u.error = false;
 					u.progress = 0;
+					u.msg = fileInfo.msg;
 				});
 			});
 		}
@@ -102,7 +119,7 @@ export const createUploadRecord = async ({
 				});
 			});
 		} catch (e) {
-			throw e;
+			throw uploadRecord ? e : new UploadNotSavedError(e);
 		}
 	}
 	return [uploadPath, uploadRecord] as const;

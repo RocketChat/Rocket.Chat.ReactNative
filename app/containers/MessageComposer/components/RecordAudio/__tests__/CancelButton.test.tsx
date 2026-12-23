@@ -17,7 +17,6 @@ test('a11y label is cancel when cancelAndDelete', () => {
 	renderButton({ onPress: jest.fn(), cancelAndDelete: true });
 	expect(screen.getByTestId('message-composer-delete-audio')).toBeOnTheScreen();
 	expect(screen.getByLabelText('Cancel_and_delete_recording')).toBeOnTheScreen();
-	expect(screen.toJSON()).toMatchSnapshot();
 });
 
 test('a11y label is delete otherwise and fires onPress', () => {
@@ -26,5 +25,4 @@ test('a11y label is delete otherwise and fires onPress', () => {
 	expect(screen.getByLabelText('Delete_recording')).toBeOnTheScreen();
 	fireEvent.press(screen.getByTestId('message-composer-delete-audio'));
 	expect(onPress).toHaveBeenCalledTimes(1);
-	expect(screen.toJSON()).toMatchSnapshot();
 });

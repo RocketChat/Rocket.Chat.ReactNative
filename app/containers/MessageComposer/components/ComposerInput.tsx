@@ -37,6 +37,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import useIOSBackSwipeHandler from '../hooks/useIOSBackSwipeHandler';
 import { isExternalKeyboardConnected } from '~/lib/methods/helpers/externalInput';
+import { PasteMediaInput } from './PasteMediaInput';
 
 const defaultSelection: IInputSelection = { start: 0, end: 0 };
 
@@ -56,10 +57,11 @@ export const ComposerInput = memo(
 		const t = useComposerType();
 		const action = useMessageAction();
 		const focused = useFocused();
-		const { setFocused, setMicOrSend, setAutocompleteParams } = useMessageComposerApi();
+		const { setFocused, setMicOrSend, setAutocompleteParams, setDraftLoaded } = useMessageComposerApi();
 		const autocompleteType = useAutocompleteParams()?.type;
 		const textRef = useRef('');
 		const firstRender = useRef(true);
+		const isMountedRef = useRef(false);
 		const selectionRef = useRef<IInputSelection>(defaultSelection);
 		const dispatch = useDispatch();
 		const isMasterDetail = useMasterDetail();
@@ -203,10 +205,6 @@ export const ComposerInput = memo(
 			setFocused(true);
 		};
 
-		const onTouchStart: TextInputProps['onTouchStart'] = () => {
-			setFocused(true);
-		};
-
 		const onBlur: TextInputProps['onBlur'] = () => {
 			if (!iOSBackSwipe.current && !isExternalKeyboardConnected()) {
 				setFocused(false);
@@ -294,6 +292,14 @@ export const ComposerInput = memo(
 
 		useEffect(() => allowGrowingFromEmptyText(inputRef.current), [inputRef]);
 
+		useEffect(() => {
+			isMountedRef.current = true;
+			return () => {
+				isMountedRef.current = false;
+				setDraftLoaded(false);
+			};
+		}, [setDraftLoaded]);
+
 		// Draft/Canned Responses
 		useEffect(() => {
 			const setDraftMessage = async () => {
@@ -312,7 +318,11 @@ export const ComposerInput = memo(
 
 			if (action?.kind !== 'edit' && firstRender.current) {
 				firstRender.current = false;
-				setDraftMessage();
+				setDraftMessage().finally(() => {
+					if (isMountedRef.current) {
+						setDraftLoaded(true);
+					}
+				});
 			}
 			if (sharing) return;
 			if (usedCannedResponse) setInput(usedCannedResponse);
@@ -390,28 +400,31 @@ export const ComposerInput = memo(
 			focus
 		}));
 
+		const textInput = (
+			<TextInput
+				style={[styles.textInput, { color: colors.fontDefault }]}
+				accessibilityLabel={placeholder}
+				ref={component => {
+					inputRef.current = component;
+				}}
+				blurOnSubmit={false}
+				onChangeText={onChangeText}
+				onSelectionChange={onSelectionChange}
+				onFocus={onFocus}
+				onBlur={onBlur}
+				underlineColorAndroid='transparent'
+				defaultValue=''
+				multiline
+				{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
+				keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
+				// eslint-disable-next-line no-nested-ternary
+				testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
+			/>
+		);
+
 		return (
 			<View style={styles.container}>
-				<TextInput
-					style={[styles.textInput, { color: colors.fontDefault }]}
-					accessibilityLabel={placeholder}
-					ref={component => {
-						inputRef.current = component;
-					}}
-					blurOnSubmit={false}
-					onChangeText={onChangeText}
-					onTouchStart={onTouchStart}
-					onSelectionChange={onSelectionChange}
-					onFocus={onFocus}
-					onBlur={onBlur}
-					underlineColorAndroid='transparent'
-					defaultValue=''
-					multiline
-					{...(autocompleteType ? { autoComplete: 'off', autoCorrect: false, autoCapitalize: 'none' } : {})}
-					keyboardAppearance={theme === 'light' ? 'light' : 'dark'}
-					// eslint-disable-next-line no-nested-ternary
-					testID={`message-composer-input${tmid ? '-thread' : sharing ? '-share' : ''}`}
-				/>
+				{sharing ? textInput : <PasteMediaInput>{textInput}</PasteMediaInput>}
 				{isEmpty ? (
 					<Text
 						style={[styles.placeholder, { color: colors.fontAnnotation }]}

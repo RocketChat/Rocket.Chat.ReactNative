@@ -1,6 +1,6 @@
 import Markdown from '~/containers/markdown';
 import { useSetting } from '~/lib/hooks/useSetting';
-import { useMarkdownData, useMessageText, useOnLinkPress } from '~/containers/message/stores/MessageStore';
+import { useMarkdownData, useOnLinkPress } from '~/containers/message/stores/MessageStore';
 import { useMessageUser, useNavToRoomInfo } from '~/containers/message/stores/MessageRoomStore';
 import ContentWrapper from './ContentWrapper';
 
@@ -9,21 +9,19 @@ const MarkdownContent = () => {
 	const user = useMessageUser();
 	const onLinkPress = useOnLinkPress();
 	const navToRoomInfo = useNavToRoomInfo();
-	const { md, mentions, channels, t: type } = useMarkdownData();
-	const { messageText, isTranslated } = useMessageText();
+	const { msg, md, mentions, channels } = useMarkdownData();
 
 	return (
 		<ContentWrapper>
 			<Markdown
-				msg={messageText}
-				md={type !== 'e2e' ? md : undefined}
+				msg={msg}
+				md={md}
 				username={user?.username ?? ''}
 				channels={channels}
 				mentions={mentions}
 				navToRoomInfo={navToRoomInfo}
 				useRealName={useRealName}
 				onLinkPress={onLinkPress}
-				isTranslated={isTranslated}
 			/>
 		</ContentWrapper>
 	);

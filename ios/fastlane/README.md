@@ -15,13 +15,21 @@ For _fastlane_ installation instructions, see [Installing _fastlane_](https://do
 
 ## iOS
 
-### ios beta
+### ios upload_symbols
 
 ```sh
-[bundle exec] fastlane ios beta
+[bundle exec] fastlane ios upload_symbols
 ```
 
-Submit a new Beta Build to Apple TestFlight
+Upload the dSYMs of the built app to Crashlytics and Bugsnag
+
+### ios distribute
+
+```sh
+[bundle exec] fastlane ios distribute
+```
+
+Wait for App Store Connect to process an uploaded build, then set its changelog and distribute it
 
 ### ios build
 
@@ -30,14 +38,6 @@ Submit a new Beta Build to Apple TestFlight
 ```
 
 Build app
-
-### ios build_simulator
-
-```sh
-[bundle exec] fastlane ios build_simulator
-```
-
-Build app for Simulator
 
 ----
 

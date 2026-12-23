@@ -34,17 +34,15 @@ const roomMenuButton = (fixtures: Fixtures) => headerItem(fixtures, ROOM_MENU.te
 
 export const expectRoomMenuOptions = async (fixtures: Fixtures, options: readonly HeaderMenuEntry[]) => {
 	const { screen, platform } = fixtures;
+	const roomViewBox = platform === 'ios' ? await screen.getByTestId('room-view').first().boundingBox() : null;
 	await tapWhenVisible(fixtures, roomMenuButton(fixtures));
 	for (const option of [...options, ROOM_SEARCH]) {
 		await expect(headerMenuOption(fixtures, option)).toBeVisible({ timeout: LONG_TIMEOUT });
 	}
 	if (platform === 'android') {
 		await screen.getByTestId('action-sheet-handle').tap();
-	} else {
-		const roomViewBox = await screen.getByTestId('room-view').first().boundingBox();
-		if (roomViewBox) {
-			await screen.tapAt({ x: roomViewBox.x + roomViewBox.width / 2, y: roomViewBox.y + roomViewBox.height * 0.8 });
-		}
+	} else if (roomViewBox) {
+		await screen.tapAt({ x: roomViewBox.x + roomViewBox.width / 2, y: roomViewBox.y + roomViewBox.height * 0.8 });
 	}
 	await expect(headerMenuOption(fixtures, ROOM_SEARCH)).toBeHidden({ timeout: LONG_TIMEOUT });
 };

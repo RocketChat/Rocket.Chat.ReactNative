@@ -20,18 +20,27 @@ interface IBaseReturn extends Action {
 
 type TSubscribeRoom = IBaseReturn;
 type TUnsubscribeRoom = IBaseReturn;
+type TRemovedRoom = IBaseReturn;
+type TRoomRemovalFinished = IBaseReturn;
 
-type TRoom = Record<string, any>;
+interface IRoomRemovalDetails {
+	t?: string;
+	teamId?: string;
+}
+
+type TLeaveRoom = IRoomRemovalDetails & { rid: string };
+type TDeleteRoom = IRoomRemovalDetails & ({ rid: string; _id?: string } | { rid?: string; _id: string });
 
 interface ILeaveRoom extends Action {
 	roomType: ERoomType;
-	room: TRoom;
+	room: TLeaveRoom;
 	selected?: ISelected;
 }
 
 interface IDeleteRoom extends Action {
 	roomType: ERoomType;
-	room: TRoom;
+	room: TDeleteRoom;
+	rid: string;
 	selected?: ISelected;
 }
 
@@ -93,7 +102,7 @@ export function unsubscribeRoom(rid: string): TUnsubscribeRoom {
 	};
 }
 
-export function leaveRoom(roomType: ERoomType, room: TRoom, selected?: ISelected): ILeaveRoom {
+export function leaveRoom(roomType: ERoomType, room: TLeaveRoom, selected?: ISelected): ILeaveRoom {
 	return {
 		type: ROOM.LEAVE,
 		room,
@@ -102,10 +111,11 @@ export function leaveRoom(roomType: ERoomType, room: TRoom, selected?: ISelected
 	};
 }
 
-export function deleteRoom(roomType: ERoomType, room: TRoom, selected?: ISelected): IDeleteRoom {
+export function deleteRoom(roomType: ERoomType, room: TDeleteRoom, selected?: ISelected): IDeleteRoom {
 	return {
 		type: ROOM.DELETE,
 		room,
+		rid: room.rid || room._id!,
 		roomType,
 		selected
 	};
@@ -119,9 +129,17 @@ export function forwardRoom(rid: string, transferData: ITransferData): IForwardR
 	};
 }
 
-export function removedRoom(): Action {
+export function removedRoom(rid: string): TRemovedRoom {
 	return {
-		type: ROOM.REMOVED
+		type: ROOM.REMOVED,
+		rid
+	};
+}
+
+export function roomRemovalFinished(rid: string): TRoomRemovalFinished {
+	return {
+		type: ROOM.REMOVAL_FINISHED,
+		rid
 	};
 }
 

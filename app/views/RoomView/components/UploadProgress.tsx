@@ -19,7 +19,6 @@ import { cancelUpload, isUploadActive } from '~/lib/methods/sendFileMessage/util
 const styles = StyleSheet.create({
 	container: {
 		position: 'absolute',
-		top: 0,
 		width: '100%',
 		maxHeight: 246
 	},
@@ -57,6 +56,7 @@ const styles = StyleSheet.create({
 
 interface IUploadProgressProps {
 	width: number;
+	top: number;
 	rid: string;
 	user: Pick<IUser, 'id' | 'username' | 'token'>;
 	baseUrl: string;
@@ -186,14 +186,9 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 								{I18n.t('Uploading')} {item.name}
 							</Text>
 							<A11y.Index index={2}>
-								<CustomIcon
-									accessible
-									accessibilityLabel={I18n.t('Cancel_upload')}
-									name='close'
-									size={20}
-									color={themes[theme!].fontSecondaryInfo}
-									onPress={() => this.handleCancelUpload(item)}
-								/>
+								<TouchableOpacity accessibilityLabel={I18n.t('Cancel_upload')} onPress={() => this.handleCancelUpload(item)}>
+									<CustomIcon name='close' size={20} color={themes[theme!].fontSecondaryInfo} />
+								</TouchableOpacity>
 							</A11y.Index>
 						</View>
 					</A11y.Index>
@@ -225,14 +220,9 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 							</A11y.Index>
 						</View>
 						<A11y.Index index={3}>
-							<CustomIcon
-								accessible
-								accessibilityLabel={I18n.t('Cancel_upload')}
-								name='close'
-								size={20}
-								color={themes[theme!].fontSecondaryInfo}
-								onPress={() => this.deleteUpload(item)}
-							/>
+							<TouchableOpacity accessibilityLabel={I18n.t('Cancel_upload')} onPress={() => this.deleteUpload(item)}>
+								<CustomIcon name='close' size={20} color={themes[theme!].fontSecondaryInfo} />
+							</TouchableOpacity>
 						</A11y.Index>
 					</View>
 				</A11y.Index>
@@ -262,7 +252,8 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 
 	render() {
 		const { uploads } = this.state;
-		return <ScrollView style={styles.container}>{uploads.map((item, i) => this.renderItem(item, i))}</ScrollView>;
+		const { top } = this.props;
+		return <ScrollView style={[styles.container, { top }]}>{uploads.map((item, i) => this.renderItem(item, i))}</ScrollView>;
 	}
 }
 

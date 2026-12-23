@@ -1,11 +1,13 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createRandomRoom, createUser, deleteCreatedUsers } from '~e2e/support/api';
+import { openScreen } from '~e2e/support/appduct';
 import {
+	closeMenuOnSelectedOption,
 	expectAllVisible,
 	goBack,
-	loginWithDeepLink,
+	loginToApp,
 	type Fixtures,
 	LONG_TIMEOUT,
 	tapWhenUncovered,
@@ -17,27 +19,33 @@ afterEach(deleteCreatedUsers);
 
 const MEDIA_TYPES = ['image', 'video', 'audio'] as const;
 
+const DEFAULT_MEDIA_DOWNLOAD_LABEL = {
+	image: 'Wi-Fi and mobile data',
+	video: 'Wi-Fi',
+	audio: 'Wi-Fi'
+} as const;
+
 const checkMediaAutoDownloadOptions = async (fixtures: Fixtures, mediaType: (typeof MEDIA_TYPES)[number]) => {
 	const prefix = `media-auto-download-${mediaType}`;
 	await tapWhenUncovered(fixtures.screen.getByTestId(prefix));
 	if (fixtures.platform === 'ios') {
 		for (const option of ['Wi-Fi and mobile data', 'Wi-Fi', 'Never']) {
-			await expect(fixtures.screen.getByText(option, { exact: true }).last()).toBeVisible({ timeout: LONG_TIMEOUT });
+			await expect(fixtures.screen.getByRole('button', option)).toBeVisible({ timeout: LONG_TIMEOUT });
 		}
-		await fixtures.screen.getByTestId('checkmark').tap();
+		await closeMenuOnSelectedOption(fixtures, DEFAULT_MEDIA_DOWNLOAD_LABEL[mediaType]);
 		return;
 	}
 	await expectAllVisible(fixtures, [`${prefix}-wifi_mobile_data`, `${prefix}-wifi`, `${prefix}-never`]);
 	await fixtures.screen.getByTestId('action-sheet-handle').tap();
 };
 
-test('shows settings, clears cache and opens legal', { tags: ['test-2'] }, async fixtures => {
+test('shows settings, clears cache and opens legal', { tags: ['test-2'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	const user = await createUser();
 	const room = await createRandomRoom(user);
 	const settingsView = screen.getByTestId('settings-view');
 
-	await loginWithDeepLink(fixtures, user);
+	await loginToApp(fixtures, user);
 	await openSettings(fixtures);
 	await expectAllVisible(fixtures, [
 		'settings-view-language',
@@ -72,7 +80,7 @@ test('shows settings, clears cache and opens legal', { tags: ['test-2'] }, async
 	await clearLocalCache(fixtures);
 	await expect(screen.getByTestId(`rooms-list-view-item-${room.name}`)).toBeVisible({ timeout: LONG_TIMEOUT });
 
-	await openSettings(fixtures);
+	await openScreen(fixtures, 'SettingsView');
 	await tapWhenVisible(fixtures, 'settings-view-legal');
 	await expect(screen.getByTestId('legal-view')).toBeVisible({ timeout: LONG_TIMEOUT });
 	await expectAllVisible(fixtures, ['legal-terms-button', 'legal-privacy-button']);

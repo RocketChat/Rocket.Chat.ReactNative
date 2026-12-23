@@ -1,4 +1,4 @@
-import { afterEach, test } from '@e2e-dev/mobile';
+import { afterEach, test } from '~e2e/support/fixtures';
 import { expect } from 'e2e';
 
 import { createUser, deleteCreatedUsers } from '~e2e/support/api';
@@ -6,7 +6,7 @@ import { launchApp, navigateToLogin, LONG_TIMEOUT, fillWhenUncovered } from '~e2
 
 afterEach(deleteCreatedUsers);
 
-test('requests a password reset email', { tags: ['test-8'] }, async fixtures => {
+test('requests a password reset email', { tags: ['test-8'] }, async ({ fixtures }) => {
 	const { screen } = fixtures;
 	const user = await createUser();
 

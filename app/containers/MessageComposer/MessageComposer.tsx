@@ -1,9 +1,9 @@
 import { type ReactElement, type Ref, useRef, useImperativeHandle } from 'react';
-import { AccessibilityInfo, findNodeHandle, type LayoutChangeEvent } from 'react-native';
+import { AccessibilityInfo, findNodeHandle } from 'react-native';
 import { useBackHandler } from '@react-native-community/hooks';
 import { useIsFocused } from '@react-navigation/native';
 import { Q } from '@nozbe/watermelondb';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { useComposerRid, useComposerSharing, useComposerStoreApi, useComposerTmid } from './ComposerStore';
 import { useMessageActionKind, useMessageActionStoreApi } from '../message/stores/MessageActionStore';
@@ -30,13 +30,19 @@ import { lastGlyphLength } from './helpers/lastGlyphLength';
 import useShortnameToUnicode from '~/lib/hooks/useShortnameToUnicode';
 import { useCloseKeyboardWhenOrientationChanges } from './hooks/useCloseKeyboardWhenOrientationChanges';
 import { useEmojiKeyboard } from './hooks/useEmojiKeyboard';
+import { useComposerBottom } from './hooks/useComposerBottom';
+import { useReturnUnsavedAttachments } from './hooks/useReturnUnsavedAttachments';
 import EmojiPicker from '../EmojiPicker';
 import { MessageComposerContent } from './components/MessageComposerContent';
-import { useTheme } from '~/theme';
+import { KeyboardSpacer } from './components/KeyboardSpacer';
+import { ComposerSlot } from './components/ComposerSlot';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { getUserSelector } from '~/selectors/login';
 import { sendAttachments } from '~/lib/methods/sendFileMessage/sendAttachments';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
+
+const AUTOCOMPLETE_OVERLAP = hasLiquidGlass ? 0 : 4;
 
 export const MessageComposer = ({
 	forwardedRef,
@@ -63,15 +69,16 @@ export const MessageComposer = ({
 	const messageActionStore = useMessageActionStoreApi();
 	const actionKind = useMessageActionKind();
 	const alsoSendThreadToChannel = useAlsoSendThreadToChannel();
-	const { showEmojiKeyboard, showEmojiSearchbar, openEmojiSearchbar, resetKeyboard, keyboardHeight } = useEmojiKeyboard();
+	const { showEmojiKeyboard, showEmojiSearchbar, openEmojiSearchbar, resetKeyboard, keyboardHeight, toolbarHeight } =
+		useEmojiKeyboard();
 	const { setAlsoSendThreadToChannel, setAutocompleteParams, clearAttachments } = useMessageComposerApi();
 	const recordingAudio = useRecordingAudio();
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
-	const { colors } = useTheme();
 	const user = useAppSelector(state => getUserSelector(state));
 	const server = useAppSelector(state => state.server.server);
 	const altTextSupported = useAltTextSupported();
 	const attachments = useComposerAttachments();
+	const returnUnsavedAttachments = useReturnUnsavedAttachments(composerInputComponentRef);
 
 	const isFocused = useIsFocused();
 
@@ -94,11 +101,6 @@ export const MessageComposer = ({
 		setInput: (...args: Parameters<IMessageComposerRef['setInput']>) => composerInputComponentRef.current.setInput(...args),
 		focus: () => composerInputComponentRef.current.focus()
 	}));
-
-	const handleLayout = (event: LayoutChangeEvent) => {
-		const { height } = event.nativeEvent.layout;
-		contentHeight.set(height);
-	};
 
 	const handleSendMessage = async () => {
 		if (!rid) return;
@@ -134,36 +136,38 @@ export const MessageComposer = ({
 		}
 
 		if (attachments.length) {
+			clearAttachments();
+			messageActionStore.getState().actions.setQuoteMessageIds([]);
+
 			let quotedMessage: string | undefined;
 
 			if (quotedMessageIds.length) {
-				quotedMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds, tmid);
+				quotedMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);
 			}
 
-			try {
-				await sendAttachments({
-					attachments,
-					rid,
-					tmid,
-					server,
-					user: { id: user.id, token: user.token },
-					altTextSupported,
-					getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
+			const unsaved = await sendAttachments({
+				attachments,
+				rid,
+				tmid,
+				server,
+				user: { id: user.id, token: user.token },
+				altTextSupported,
+				getMsg: ({ description }, index) => (index === 0 ? description || quotedMessage || textFromInput : description)
+			});
+			if (unsaved.length) {
+				const carriedText = unsaved.includes(attachments[0]);
+				returnUnsavedAttachments({
+					attachments: unsaved,
+					text: carriedText ? textFromInput : undefined,
+					quotedMessageIds: carriedText ? quotedMessageIds : []
 				});
-			} catch (e) {
-				log(e);
-				composerInputComponentRef.current.setInput(textFromInput);
-				return;
 			}
-			clearAttachments();
-			messageActionStore.getState().actions.setQuoteMessageIds([]);
-			composerInputComponentRef.current?.setInput('');
 			return;
 		}
 
 		if (quotedMessageIds.length) {
-			const quoteMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds, tmid);
-			onSendMessage?.(quoteMessage);
+			const quoteMessage = await prepareQuoteMessage(textFromInput, quotedMessageIds);
+			onSendMessage?.(quoteMessage, alsoSendThreadToChannel);
 			return;
 		}
 
@@ -237,12 +241,12 @@ export const MessageComposer = ({
 		}
 	};
 
-	const emojiKeyboardStyle = useAnimatedStyle(() => ({
-		height: keyboardHeight.value
-	}));
+	const showEmojiPicker = showEmojiKeyboard && !showEmojiSearchbar;
+
+	const composerBottom = useComposerBottom(keyboardHeight);
 
 	const autocompleteStyle = useAnimatedStyle(() => ({
-		bottom: keyboardHeight.value + contentHeight.value - 4
+		bottom: composerBottom.value + contentHeight.value - AUTOCOMPLETE_OVERLAP
 	}));
 
 	return (
@@ -255,18 +259,19 @@ export const MessageComposer = ({
 				closeEmojiKeyboardAndAction,
 				focus: focusComposerInput
 			}}>
-			<MessageComposerContent
-				recordingAudio={recordingAudio}
-				action={actionKind}
-				showEmojiSearchbar={showEmojiSearchbar}
-				composerInputComponentRef={composerInputComponentRef}
-				composerInputRef={composerInputRef}
-				onLayout={handleLayout}>
-				{children}
-			</MessageComposerContent>
-			<Animated.View style={[emojiKeyboardStyle, { backgroundColor: colors.surfaceLight }]}>
-				{showEmojiKeyboard && !showEmojiSearchbar ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
-			</Animated.View>
+			<ComposerSlot composerHeight={contentHeight} composerBottom={composerBottom}>
+				<MessageComposerContent
+					recordingAudio={recordingAudio}
+					action={actionKind}
+					showEmojiSearchbar={showEmojiSearchbar}
+					composerInputComponentRef={composerInputComponentRef}
+					composerInputRef={composerInputRef}>
+					{children}
+				</MessageComposerContent>
+			</ComposerSlot>
+			<KeyboardSpacer keyboardHeight={keyboardHeight} composerBottom={composerBottom} toolbarHeight={toolbarHeight}>
+				{showEmojiPicker ? <EmojiPicker onItemClicked={onKeyboardItemSelected} isEmojiKeyboard /> : null}
+			</KeyboardSpacer>
 			<Autocomplete
 				onPress={item => composerInputComponentRef.current.onAutocompleteItemSelected(item)}
 				style={autocompleteStyle}

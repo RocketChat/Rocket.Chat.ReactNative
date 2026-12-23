@@ -2,7 +2,16 @@ import { expect } from 'e2e';
 
 import { groupMessageCount, type Credentials } from './api';
 import type { Fixtures } from './flows';
-import { firstVisible, LONG_TIMEOUT, PHOTOS_NOTIFICATIONS_PROMPT, succeeds, tapIfVisible, tapUntilVisible } from './flows';
+import {
+	firstVisible,
+	LONG_TIMEOUT,
+	PHOTOS_NOTIFICATIONS_PROMPT,
+	readOutcome,
+	succeeds,
+	tapIfVisible,
+	tapUntilVisible,
+	tapWhenUncovered
+} from './flows';
 
 const PHOTOS_APP = 'com.apple.mobileslideshow';
 const ANDROID_FILES_APP = 'com.google.android.documentsui';
@@ -54,12 +63,21 @@ export const openPhotoShareSheet = async (fixtures: Fixtures) => {
 	await expect(photoSelected).toBeVisible({ timeout: SHORT_TIMEOUT });
 };
 
+export const copyPhotoToClipboard = async (fixtures: Fixtures) => {
+	const { screen } = fixtures;
+	await openPhotoShareSheet(fixtures);
+	const copyPhoto = screen.getByText('Copy Photo');
+	await screen.scrollUntilVisible(copyPhoto, { direction: 'down', timeout: SHORT_TIMEOUT });
+	await tapWhenUncovered(copyPhoto);
+	await expect(screen.getByText(PHOTO_SELECTED)).toBeHidden({ timeout: SHORT_TIMEOUT });
+};
+
 export const shareToRocketChat = async ({ device, screen }: Fixtures, rocketChatApp: string) => {
 	const shareCell = screen.getByTestId('shareCell').filter({ hasText: 'Rocket.Chat' });
 	const shareList = screen.getByTestId('share-list-view');
 	await screen.scrollUntilVisible(shareCell, { direction: 'right', timeout: SHORT_TIMEOUT });
 	await shareCell.tap();
-	if (!(await succeeds(expect(shareList).toBeVisible({ timeout: SHARE_TARGET_RESPONSE_TIMEOUT })))) {
+	if ((await readOutcome(expect(shareList).toBeVisible({ timeout: SHARE_TARGET_RESPONSE_TIMEOUT }))) !== 'passed') {
 		await device.openApp(rocketChatApp);
 	}
 	await expect(shareList).toBeVisible({ timeout: LONG_TIMEOUT });

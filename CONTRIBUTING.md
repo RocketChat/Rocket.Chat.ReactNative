@@ -11,13 +11,16 @@ Refer to [React Native environment setup](https://reactnative.dev/docs/set-up-yo
 
 ### How to run
 
-Minimum Node version: 22.14.0
+Node version: 26.15.1, pinned in `package.json#volta`. Node 22.24.0+, 24.24.0+ and 26.15.1+ also work (`package.json#engines`); older releases miss the December 2026 security fixes.
 
-This project uses pnpm (pinned via `package.json#packageManager`). On a fresh machine, enable corepack once so the right pnpm version is picked up:
+This project uses pnpm (pinned via `package.json#packageManager`). On a fresh machine, install and enable corepack once so the right pnpm version is picked up (Node 25 and later no longer bundle it):
 
 ```sh
+npm install -g corepack
 corepack enable
 ```
+
+If `npm install -g corepack` fails with `EEXIST`, a global Yarn or pnpm install owns those binaries: run `npm uninstall -g yarn pnpm` first.
 
 Clone repository and install dependencies:
 ```sh
@@ -76,11 +79,11 @@ It's always important to ensure everything is working properly and that's why te
 
 ### Unit tests
 
-We use [Jest](https://jestjs.io/) and [Storybook](https://storybook.js.org/) on our tests.
+We use [Jest](https://jestjs.io/) for unit tests and [Storybook](https://storybook.js.org/) to develop UI components.
 
 #### Storybook
 
-Storybook is a tool for developing UI Components and has some plugins to make Jest generate snapshots of them.
+Storybook is a tool for developing UI Components in isolation.
 
 To open the Storybook, run `pnpm storybook:start`, and then use `pnpm android` or `pnpm ios` to launch it on your desired platform.
 
@@ -90,7 +93,7 @@ You'll see some tests like this:
 
 #### Jest
 
-We use Jest for our unit tests and to generate Storybook snapshots. We have a pre-commit hook enforcing preventing commits that breaks any test.
+We use Jest for our unit tests. We have a pre-commit hook enforcing preventing commits that breaks any test.
 
 To check for test issues on your code, run this on your terminal:
 

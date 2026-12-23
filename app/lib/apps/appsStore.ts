@@ -2,8 +2,10 @@ import { create } from 'zustand';
 
 import { type IAppActionButton, type TAppTranslations } from './definitions';
 import { normalizeLanguage } from './translations';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
 import log from '~/lib/methods/helpers/log';
 import { AppsApiError, getAppActionButtons, getAppsLanguages } from '~/lib/services/appsApiFetch';
+import { store as reduxStore } from '~/lib/store/auxStore';
 
 type TAppsState = {
 	actionButtons: IAppActionButton[];
@@ -12,6 +14,7 @@ type TAppsState = {
 
 type TAppsActions = {
 	fetchActionButtons: () => Promise<void>;
+	retrySkippedActionButtons: () => Promise<void>;
 	fetchTranslations: () => Promise<void>;
 	reset: () => void;
 };
@@ -21,6 +24,8 @@ const initialState: TAppsState = {
 	translations: {}
 };
 
+const serverHasActionButtons = () => compareServerVersion(reduxStore.getState().server.version, 'greaterThanOrEqualTo', '4.3.0');
+
 const logUnlessAppsUnavailable = (e: unknown) => {
 	if (e instanceof AppsApiError && e.status === 404) {
 		return;
@@ -29,18 +34,29 @@ const logUnlessAppsUnavailable = (e: unknown) => {
 };
 
 let actionButtonsRequest = 0;
+let actionButtonsSkipped = false;
 let translationsRequest = 0;
 
-export const useAppsStore = create<TAppsState & TAppsActions>(set => ({
+export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	...initialState,
 
 	fetchActionButtons: async () => {
+		actionButtonsSkipped = !serverHasActionButtons();
+		if (actionButtonsSkipped) {
+			return;
+		}
 		const current = ++actionButtonsRequest;
 		try {
 			const actionButtons = await getAppActionButtons();
 			if (current === actionButtonsRequest) set({ actionButtons });
 		} catch (e) {
 			logUnlessAppsUnavailable(e);
+		}
+	},
+
+	retrySkippedActionButtons: async () => {
+		if (actionButtonsSkipped) {
+			await get().fetchActionButtons();
 		}
 	},
 
@@ -62,6 +78,7 @@ export const useAppsStore = create<TAppsState & TAppsActions>(set => ({
 
 	reset: () => {
 		actionButtonsRequest += 1;
+		actionButtonsSkipped = false;
 		translationsRequest += 1;
 		set(initialState);
 	}
