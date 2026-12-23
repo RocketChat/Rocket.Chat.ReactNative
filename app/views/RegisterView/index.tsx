@@ -101,18 +101,11 @@ const RegisterView = ({ route }: RegisterViewProps) => {
 		if (!parsedCustomFields) {
 			return isValid;
 		}
-		let requiredCheck = true;
-		let minLengthCheck = true;
-		Object.keys(parsedCustomFields).forEach((key: string) => {
-			if (parsedCustomFields[key].required) {
-				requiredCheck = requiredCheck && customFields[key] && Boolean(customFields[key].trim());
-			}
-			const { minLength } = parsedCustomFields[key];
-			if (minLength !== undefined && customFields[key]) {
-				minLengthCheck = customFields[key]?.length > minLength;
-			}
+		const areCustomFieldsValid = Object.entries(parsedCustomFields).every(([key, { required, minLength = 0 }]) => {
+			const trimmedValue = customFields[key]?.trim();
+			return trimmedValue ? trimmedValue.length >= minLength : !required;
 		});
-		return isValid && minLengthCheck && requiredCheck;
+		return isValid && areCustomFieldsValid;
 	};
 
 	const onSubmit = async (data: any) => {
@@ -152,9 +145,12 @@ const RegisterView = ({ route }: RegisterViewProps) => {
 			} else if (error.data?.error === 'Username is already in use') {
 				setError('username', { message: `${I18n.t('Username_is_already_in_use')}`, type: 'validate' });
 				AccessibilityInfo.announceForAccessibility(I18n.t('Username_is_already_in_use'));
-			} else if (error.data?.error) {
+			} else {
 				logEvent(events.REGISTER_DEFAULT_SIGN_UP_F);
-				showErrorAlert(error.data.error, I18n.t('Oops'));
+				showErrorAlert(
+					error.data?.error || I18n.t('There_was_an_error_while_action', { action: I18n.t('creating_account') }),
+					I18n.t('Oops')
+				);
 			}
 		}
 		setSaving(false);
