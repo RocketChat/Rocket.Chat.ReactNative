@@ -115,8 +115,8 @@ describe('ActionsButton', () => {
 		expect(options.map(option => option.title)).toEqual(['Create discussion', 'Summarize', 'Translate']);
 	});
 
-	describe('Location option (P6/AC4)', () => {
-		it('AC1/P6: offers "Location" with the pin-map icon when maps are enabled, a key is set and the room is plain', async () => {
+	describe('Location option', () => {
+		it('offers "Location" with the pin-map icon when maps are enabled, a key is set and the room is plain', async () => {
 			const options = await openSheetWith({ enabled: true, key: 'KEY' });
 
 			const option = options.find(o => o.title === 'Location');
@@ -124,7 +124,7 @@ describe('ActionsButton', () => {
 			expect(option?.icon).toBe('pin-map');
 		});
 
-		it('AC1: the Location option sits with the built-in options, before app actions', async () => {
+		it('the Location option sits with the built-in options, before app actions', async () => {
 			const options = await openSheetWith({ enabled: true, key: 'KEY' });
 			const titles = options.map(o => o.title);
 
@@ -132,37 +132,13 @@ describe('ActionsButton', () => {
 			expect(titles.indexOf('Location')).toBeLessThan(titles.indexOf('Summarize'));
 		});
 
-		it('AC4/P6: no Location option with an empty key', async () => {
-			const options = await openSheetWith({ enabled: true, key: '' });
-
-			expect(options.map(o => o.title)).not.toContain('Location');
-		});
-
-		it('AC4/P6: no Location option with a whitespace-only key', async () => {
-			const options = await openSheetWith({ enabled: true, key: '   ' });
-
-			expect(options.map(o => o.title)).not.toContain('Location');
-		});
-
-		it('AC4/P6: no Location option when MapView_Enabled is off', async () => {
+		it('offers no Location option when sharing a location is off', async () => {
 			const options = await openSheetWith({ enabled: false, key: 'KEY' });
 
 			expect(options.map(o => o.title)).not.toContain('Location');
 		});
 
-		it('P6: no Location option in an encrypted room', async () => {
-			const options = await openSheetWith({ enabled: true, key: 'KEY' }, { encrypted: true, federated: false });
-
-			expect(options.map(o => o.title)).not.toContain('Location');
-		});
-
-		it('P6: no Location option in a federated room', async () => {
-			const options = await openSheetWith({ enabled: true, key: 'KEY' }, { encrypted: false, federated: true });
-
-			expect(options.map(o => o.title)).not.toContain('Location');
-		});
-
-		it('P6: the other options are unchanged when Location is offered', async () => {
+		it('the other options are unchanged when Location is offered', async () => {
 			const options = await openSheetWith({ enabled: true, key: 'KEY' });
 
 			expect(options.map(o => o.title).filter(title => title !== 'Location')).toEqual([

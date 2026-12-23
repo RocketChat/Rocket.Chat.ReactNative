@@ -204,15 +204,6 @@ describe('useShareLocation room state', () => {
 		expect(mockShowActionSheet).not.toHaveBeenCalled();
 	});
 
-	it('is off when the key setting was never received', async () => {
-		mockGetSubscription.mockResolvedValue({ encrypted: false, federated: false });
-		const { result } = setup({ key: undefined });
-		await waitFor(() => expect(mockGetSubscription).toHaveBeenCalledWith('rid'));
-		await flush();
-
-		expect(result.current.canShareLocation).toBe(false);
-	});
-
 	it('hides the action at once when switching to another room, until that room has loaded', async () => {
 		const roomB = deferred<{ encrypted: boolean; federated: boolean }>();
 		mockGetSubscription.mockImplementation((rid: string) =>

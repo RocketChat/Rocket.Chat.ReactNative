@@ -72,14 +72,14 @@ const textsInOrder = (): string[] => {
 };
 
 describe('ContentLayout with a location', () => {
-	it('P8: renders the location card after the text, attachments and url previews', () => {
+	it('renders the location card after the text, attachments and url previews', () => {
 		renderLayout({ location: { type: 'Point', coordinates: [10.5, 20.25] } });
 
 		const order = textsInOrder();
 		expect(order).toEqual(['att', 'content-stub', 'att', 'urls-stub', 'View location']);
 	});
 
-	it('P8: a message with attachments and a location renders both', () => {
+	it('a message with attachments and a location renders both', () => {
 		renderLayout({
 			attachments: [{ title: 'file' }],
 			location: { type: 'Point', coordinates: [10.5, 20.25] }
@@ -89,13 +89,13 @@ describe('ContentLayout with a location', () => {
 		expect(screen.getByText('View location')).toBeOnTheScreen();
 	});
 
-	it('P8: a message without a location renders exactly as before (no card)', () => {
+	it('a message without a location renders exactly as before (no card)', () => {
 		renderLayout({});
 
 		expect(textsInOrder()).toEqual(['att', 'content-stub', 'att', 'urls-stub']);
 	});
 
-	it('P8: a message with an invalid location renders exactly as before (no card)', () => {
+	it('a message with an invalid location renders exactly as before (no card)', () => {
 		renderLayout({ location: { type: 'Point', coordinates: [NaN, 1] } });
 
 		expect(textsInOrder()).toEqual(['att', 'content-stub', 'att', 'urls-stub']);

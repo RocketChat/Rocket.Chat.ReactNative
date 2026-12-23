@@ -22,7 +22,7 @@ describe('parseSettings', () => {
 });
 
 describe('parseSettings - map view', () => {
-	it('P11: keeps MapView_Enabled as a boolean and MapView_GMapsAPIKey as a string', () => {
+	it('keeps MapView_Enabled as a boolean and MapView_GMapsAPIKey as a string', () => {
 		const settings = [
 			{ _id: 'MapView_Enabled', valueAsBoolean: true },
 			{ _id: 'MapView_GMapsAPIKey', valueAsString: 'AIza-key' }
@@ -31,7 +31,7 @@ describe('parseSettings - map view', () => {
 		expect(parseSettings(settings)).toEqual({ MapView_Enabled: true, MapView_GMapsAPIKey: 'AIza-key' });
 	});
 
-	it('P11: keeps a false MapView_Enabled and an empty key (not dropped as undefined)', () => {
+	it('keeps a false MapView_Enabled and an empty key (not dropped as undefined)', () => {
 		const settings = [
 			{ _id: 'MapView_Enabled', valueAsBoolean: false },
 			{ _id: 'MapView_GMapsAPIKey', valueAsString: '' }
@@ -40,7 +40,7 @@ describe('parseSettings - map view', () => {
 		expect(parseSettings(settings)).toEqual({ MapView_Enabled: false, MapView_GMapsAPIKey: '' });
 	});
 
-	it('P11: _prepareSettings keeps both settings for the live-update path', () => {
+	it('_prepareSettings keeps both settings for the live-update path', () => {
 		const prepared = _prepareSettings([
 			{ _id: 'MapView_Enabled', value: true },
 			{ _id: 'MapView_GMapsAPIKey', value: 'AIza-key' },

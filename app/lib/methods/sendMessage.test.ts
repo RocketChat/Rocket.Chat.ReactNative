@@ -811,7 +811,7 @@ describe('sendMessage', () => {
 
 		const postedMessage = () => (mockPost.mock.calls[0][1] as { message: FakeRecord }).message;
 
-		it('P5: posts location as { type: Point, coordinates: [lng, lat] } in chat.sendMessage', async () => {
+		it('posts location as { type: Point, coordinates: [lng, lat] } in chat.sendMessage', async () => {
 			await sendMessage(rid, '', undefined, user, { location });
 
 			expect(mockPost).toHaveBeenCalledTimes(1);
@@ -824,7 +824,7 @@ describe('sendMessage', () => {
 			});
 		});
 
-		it('P5: stores the location on the Temp message record before the server answers', async () => {
+		it('stores the location on the Temp message record before the server answers', async () => {
 			const post = deferred();
 			mockPost.mockImplementation(async () => {
 				await post.promise;
@@ -842,7 +842,7 @@ describe('sendMessage', () => {
 			await send;
 		});
 
-		it('P5: carries the location on the Temp thread message record and posts the tmid', async () => {
+		it('carries the location on the Temp thread message record and posts the tmid', async () => {
 			seedHeader();
 			const post = deferred();
 			mockPost.mockImplementation(async () => {
@@ -862,7 +862,7 @@ describe('sendMessage', () => {
 			});
 		});
 
-		it('P5: a location can be sent in a thread together with tshow', async () => {
+		it('a location can be sent in a thread together with tshow', async () => {
 			const header = seedHeader();
 
 			await sendMessage(rid, '', tmid, user, { tshow: true, location });
@@ -874,7 +874,7 @@ describe('sendMessage', () => {
 			expect(postedMessage()).toEqual(expect.objectContaining({ tshow: true, tmid, location }));
 		});
 
-		it('P5: the options object carries tshow (a { tshow: true } reply is shown in the channel)', async () => {
+		it('the options object carries tshow (a { tshow: true } reply is shown in the channel)', async () => {
 			seedHeader();
 
 			await sendMessage(rid, 'reply', tmid, user, { tshow: true });
@@ -883,7 +883,7 @@ describe('sendMessage', () => {
 			expect(postedMessage()).toEqual(expect.objectContaining({ tshow: true }));
 		});
 
-		it('P5: a text send has no location key in the payload or in any record', async () => {
+		it('a text send has no location key in the payload or in any record', async () => {
 			seedHeader();
 
 			await sendMessage(rid, 'hello', undefined, user);
@@ -900,14 +900,14 @@ describe('sendMessage', () => {
 			});
 		});
 
-		it('P5: empty options behave like a text send (no location key)', async () => {
+		it('empty options behave like a text send (no location key)', async () => {
 			await sendMessage(rid, 'hello', undefined, user, {});
 
 			expect(postedMessage()).not.toHaveProperty('location');
 			expect(createdRecord('messages').location).toBeUndefined();
 		});
 
-		it('P5/AC6: a failed location send keeps the location on the Error record', async () => {
+		it('a failed location send keeps the location on the Error record', async () => {
 			mockPost.mockImplementation(() => Promise.reject(new Error('offline')));
 
 			await sendMessage(rid, '', undefined, user, { location });
@@ -917,7 +917,7 @@ describe('sendMessage', () => {
 			expect(record.location).toEqual(location);
 		});
 
-		it('P5: the optimistic record is written before the server is called', async () => {
+		it('the optimistic record is written before the server is called', async () => {
 			await sendMessage(rid, '', undefined, user, { location });
 
 			expect(createdRecord('messages').location).toEqual(location);
@@ -972,7 +972,7 @@ describe('sendMessage', () => {
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 
-		it('AC6/P5: resends the location kept on the record', async () => {
+		it('resends the location kept on the record', async () => {
 			await resendMessage(makeLocationModel({ location }) as any);
 
 			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ _id: 'messageId', rid, location }));
@@ -981,7 +981,7 @@ describe('sendMessage', () => {
 			});
 		});
 
-		it('AC6/P5: keeps both the tmid and the location when resending a thread reply', async () => {
+		it('keeps both the tmid and the location when resending a thread reply', async () => {
 			await resendMessage(makeLocationModel({ location }) as any, 'threadHeaderId');
 
 			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
@@ -989,7 +989,7 @@ describe('sendMessage', () => {
 			});
 		});
 
-		it('P5: resending a text message adds no location key', async () => {
+		it('resending a text message adds no location key', async () => {
 			await resendMessage(makeLocationModel({ msg: 'hello' }) as any);
 
 			const { message } = mockPost.mock.calls[0][1] as { message: FakeRecord };

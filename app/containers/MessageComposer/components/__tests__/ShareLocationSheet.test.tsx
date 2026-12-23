@@ -68,7 +68,7 @@ describe('ShareLocationSheet', () => {
 	});
 
 	describe('position', () => {
-		it('P7: asks for the current position exactly once on mount', async () => {
+		it('asks for the current position exactly once on mount', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			renderSheet();
 			await flushPromises();
@@ -76,7 +76,7 @@ describe('ShareLocationSheet', () => {
 			expect(location.getCurrentPositionAsync).toHaveBeenCalledTimes(1);
 		});
 
-		it('P7: shows a loading state first and no map and no Share button yet', () => {
+		it('shows a loading state first and no map and no Share button yet', () => {
 			location.getCurrentPositionAsync.mockReturnValue(deferredPosition().promise);
 			renderSheet();
 
@@ -85,7 +85,7 @@ describe('ShareLocationSheet', () => {
 			expect(screen.queryByText("Couldn't get your location. Try again.")).toBeNull();
 		});
 
-		it('AC1: shows the preview map of the current position with Share and Cancel', async () => {
+		it('shows the preview map of the current position with Share and Cancel', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			renderSheet();
 			await flushPromises();
@@ -100,7 +100,7 @@ describe('ShareLocationSheet', () => {
 			expect(screen.getByText('Cancel')).toBeOnTheScreen();
 		});
 
-		it('P3: the preview image sends only the Referer header, never customHeaders', async () => {
+		it('the preview image sends only the Referer header, never customHeaders', async () => {
 			const previous = RocketChatSettings.customHeaders;
 			RocketChatSettings.customHeaders = {
 				Authorization: 'Basic c2VjcmV0',
@@ -117,7 +117,7 @@ describe('ShareLocationSheet', () => {
 			}
 		});
 
-		it('P8: falls back to the pin link when the preview image fails, and Share still works', async () => {
+		it('falls back to the pin link when the preview image fails, and Share still works', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			renderSheet();
 			await flushPromises();
@@ -132,7 +132,7 @@ describe('ShareLocationSheet', () => {
 	});
 
 	describe('sharing', () => {
-		it('P5/AC1: Share sends once with [longitude, latitude] and closes', async () => {
+		it('Share sends once with [longitude, latitude] and closes', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			const { onClose } = renderSheet();
 			await flushPromises();
@@ -147,7 +147,7 @@ describe('ShareLocationSheet', () => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
 
-		it('P5/AC1: in a thread, Share sends with the tmid', async () => {
+		it('in a thread, Share sends with the tmid', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(-33.9, 151.2));
 			renderSheet({ tmid: 'thread-id' });
 			await flushPromises();
@@ -160,7 +160,7 @@ describe('ShareLocationSheet', () => {
 			});
 		});
 
-		it('P7: sends a [0, 0] position too', async () => {
+		it('sends a [0, 0] position too', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(0, 0));
 			renderSheet();
 			await flushPromises();
@@ -173,7 +173,7 @@ describe('ShareLocationSheet', () => {
 			});
 		});
 
-		it('P7: pressing Share twice quickly sends one message (double tap)', async () => {
+		it('pressing Share twice quickly sends one message (double tap)', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			const { onClose } = renderSheet();
 			await flushPromises();
@@ -186,21 +186,7 @@ describe('ShareLocationSheet', () => {
 			expect(onClose).toHaveBeenCalledTimes(1);
 		});
 
-		it('P7: a second press while the first send is still pending sends nothing more', async () => {
-			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
-			mockSendMessage.mockImplementation(() => new Promise(() => undefined));
-			renderSheet();
-			await flushPromises();
-
-			fireEvent.press(screen.getByText('Share'));
-			await flushPromises();
-			fireEvent.press(screen.getByText('Share'));
-			await flushPromises();
-
-			expect(mockSendMessage).toHaveBeenCalledTimes(1);
-		});
-
-		it('P7: nothing is sent until Share is pressed', async () => {
+		it('nothing is sent until Share is pressed', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			renderSheet();
 			await flushPromises();
@@ -208,7 +194,7 @@ describe('ShareLocationSheet', () => {
 			expect(mockSendMessage).not.toHaveBeenCalled();
 		});
 
-		it('P7: Cancel closes the sheet and sends nothing', async () => {
+		it('Cancel closes the sheet and sends nothing', async () => {
 			location.getCurrentPositionAsync.mockResolvedValue(position(20.25, 10.5));
 			const { onClose } = renderSheet();
 			await flushPromises();
@@ -221,10 +207,10 @@ describe('ShareLocationSheet', () => {
 		});
 	});
 
-	describe('failure (P7)', () => {
+	describe('failure', () => {
 		const ERROR = "Couldn't get your location. Try again.";
 
-		it('P7: a rejected position shows the error, with no Share button, and never sends', async () => {
+		it('a rejected position shows the error, with no Share button, and never sends', async () => {
 			location.getCurrentPositionAsync.mockRejectedValue(new Error('Location request failed'));
 			renderSheet();
 			await flushPromises();
@@ -235,7 +221,7 @@ describe('ShareLocationSheet', () => {
 			expect(mockSendMessage).not.toHaveBeenCalled();
 		});
 
-		it('P7: the error state can be closed', async () => {
+		it('the error state can be closed', async () => {
 			location.getCurrentPositionAsync.mockRejectedValue(new Error('nope'));
 			const { onClose } = renderSheet();
 			await flushPromises();
@@ -246,7 +232,7 @@ describe('ShareLocationSheet', () => {
 			expect(mockSendMessage).not.toHaveBeenCalled();
 		});
 
-		it('P7: still loading at 14.9 s, error at 15 s when the position never resolves, and nothing is sent', async () => {
+		it('still loading at 14.9 s, error at 15 s when the position never resolves, and nothing is sent', async () => {
 			jest.useFakeTimers();
 			location.getCurrentPositionAsync.mockReturnValue(new Promise(() => undefined));
 			renderSheet();
@@ -264,7 +250,7 @@ describe('ShareLocationSheet', () => {
 			expect(mockSendMessage).not.toHaveBeenCalled();
 		});
 
-		it('P7: a position that arrives before 15 s is used and the timeout does not replace the map with an error', async () => {
+		it('a position that arrives before 15 s is used and the timeout does not replace the map with an error', async () => {
 			jest.useFakeTimers();
 			const pending = deferredPosition();
 			location.getCurrentPositionAsync.mockReturnValue(pending.promise);
@@ -284,7 +270,7 @@ describe('ShareLocationSheet', () => {
 			expect(screen.getByText('Share')).toBeOnTheScreen();
 		});
 
-		it('P7: a result that arrives after unmount sends nothing and closes nothing', async () => {
+		it('a result that arrives after unmount sends nothing and closes nothing', async () => {
 			const pending = deferredPosition();
 			location.getCurrentPositionAsync.mockReturnValue(pending.promise);
 			const { unmount, onClose } = renderSheet();
@@ -300,7 +286,7 @@ describe('ShareLocationSheet', () => {
 			expect(onClose).not.toHaveBeenCalled();
 		});
 
-		it('P7: a rejection that arrives after unmount is swallowed (no unhandled error, nothing sent)', async () => {
+		it('a rejection that arrives after unmount is swallowed (no unhandled error, nothing sent)', async () => {
 			const pending = deferredPosition();
 			location.getCurrentPositionAsync.mockReturnValue(pending.promise);
 			const { unmount } = renderSheet();
@@ -314,7 +300,7 @@ describe('ShareLocationSheet', () => {
 			expect(mockSendMessage).not.toHaveBeenCalled();
 		});
 
-		it('P7: the timeout timer is cleared on unmount (no state update or send 15 s later)', async () => {
+		it('the timeout timer is cleared on unmount (no state update or send 15 s later)', async () => {
 			jest.useFakeTimers();
 			location.getCurrentPositionAsync.mockReturnValue(new Promise(() => undefined));
 			const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);

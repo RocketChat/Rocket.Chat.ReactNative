@@ -16,11 +16,11 @@ const msg = (extra: Record<string, unknown>) =>
 	}) as any;
 
 describe('formatLastMessage - location', () => {
-	it('P10/AC6: a location-only last message reads "<user> shared a location"', () => {
+	it('a location-only last message reads "<user> shared a location"', () => {
 		expect(formatLastMessage({ ...base, lastMessage: msg({ location }) })).toBe('rocket.cat shared a location');
 	});
 
-	it('P10: says "You" when the location was sent by me', () => {
+	it('says "You" when the location was sent by me', () => {
 		expect(
 			formatLastMessage({
 				...base,
@@ -30,7 +30,7 @@ describe('formatLastMessage - location', () => {
 		).toBe('You shared a location');
 	});
 
-	it('P10: uses the real name when useRealName is on', () => {
+	it('uses the real name when useRealName is on', () => {
 		expect(
 			formatLastMessage({
 				...base,
@@ -40,14 +40,14 @@ describe('formatLastMessage - location', () => {
 		).toBe('Rocket Cat shared a location');
 	});
 
-	it('P10: falls back to the username when useRealName is on but the user has no name', () => {
+	it('falls back to the username when useRealName is on but the user has no name', () => {
 		const lastMessage = msg({ location });
 		lastMessage.u = { _id: 'u1', username: 'rocket.cat' };
 
 		expect(formatLastMessage({ ...base, useRealName: true, lastMessage })).toBe('rocket.cat shared a location');
 	});
 
-	it('P10: "You" wins over the real name for my own location', () => {
+	it('"You" wins over the real name for my own location', () => {
 		expect(
 			formatLastMessage({
 				...base,
@@ -58,13 +58,13 @@ describe('formatLastMessage - location', () => {
 		).toBe('You shared a location');
 	});
 
-	it('P10: the same sentence is used in a direct message (no "name: " prefix)', () => {
+	it('the same sentence is used in a direct message (no "name: " prefix)', () => {
 		expect(formatLastMessage({ ...base, type: SubscriptionType.DIRECT, lastMessage: msg({ location }) })).toBe(
 			'rocket.cat shared a location'
 		);
 	});
 
-	it('P10: [0, 0] is a valid location', () => {
+	it('[0, 0] is a valid location', () => {
 		const lastMessage = msg({
 			location: { type: 'Point', coordinates: [0, 0] }
 		});
@@ -72,7 +72,7 @@ describe('formatLastMessage - location', () => {
 		expect(formatLastMessage({ ...base, lastMessage })).toBe('rocket.cat shared a location');
 	});
 
-	it('P10: a message with text and a location shows the text as before', () => {
+	it('a message with text and a location shows the text as before', () => {
 		expect(
 			formatLastMessage({
 				...base,
@@ -81,7 +81,7 @@ describe('formatLastMessage - location', () => {
 		).toBe('rocket.cat: look here');
 	});
 
-	it('P10: an invalid location does not produce the location sentence', () => {
+	it('an invalid location does not produce the location sentence', () => {
 		const lastMessage = msg({
 			location: { type: 'Point', coordinates: [NaN, 1] }
 		});
@@ -89,11 +89,11 @@ describe('formatLastMessage - location', () => {
 		expect(formatLastMessage({ ...base, lastMessage })).not.toContain('shared a location');
 	});
 
-	it('P10: a null location does not produce the location sentence', () => {
+	it('a null location does not produce the location sentence', () => {
 		expect(formatLastMessage({ ...base, lastMessage: msg({ location: null }) })).not.toContain('shared a location');
 	});
 
-	it('P10: attachments still read "sent an attachment"', () => {
+	it('attachments still read "sent an attachment"', () => {
 		expect(
 			formatLastMessage({
 				...base,
@@ -102,7 +102,7 @@ describe('formatLastMessage - location', () => {
 		).toBe('rocket.cat sent an attachment');
 	});
 
-	it('P10: a plain text message is unchanged', () => {
+	it('a plain text message is unchanged', () => {
 		expect(formatLastMessage({ ...base, lastMessage: msg({ msg: 'hello' }) })).toBe('rocket.cat: hello');
 	});
 });

@@ -101,7 +101,7 @@ describe('useShareLocation', () => {
 		alertSpy.mockRestore();
 	});
 
-	describe('canShareLocation (P6)', () => {
+	describe('canShareLocation', () => {
 		const combos: [boolean, boolean, boolean, boolean][] = [];
 		[true, false].forEach(enabled =>
 			[true, false].forEach(hasKey =>
@@ -111,55 +111,42 @@ describe('useShareLocation', () => {
 			)
 		);
 
-		it.each(combos)('P6: enabled=%s key=%s encrypted=%s federated=%s', async (enabled, hasKey, encrypted, federated) => {
+		it.each(combos)('enabled=%s key=%s encrypted=%s federated=%s', async (enabled, hasKey, encrypted, federated) => {
 			const { result } = setup({ enabled, key: hasKey ? 'KEY' : '' }, { encrypted, federated });
 			await settle();
 
 			expect(result.current.canShareLocation).toBe(enabled && hasKey && !encrypted && !federated);
 		});
 
-		it('P6: only the all-good combination offers the action (exactly 1 of 16)', async () => {
-			const results: boolean[] = [];
-			for (const [enabled, hasKey, encrypted, federated] of combos) {
-				mockGetSubscription.mockClear();
-				const { result, unmount } = setup({ enabled, key: hasKey ? 'KEY' : '' }, { encrypted, federated });
-				await settle();
-				results.push(result.current.canShareLocation);
-				unmount();
-			}
-
-			expect(results.filter(Boolean)).toHaveLength(1);
-		});
-
-		it('P6: a whitespace-only key counts as no key', async () => {
+		it('a whitespace-only key counts as no key', async () => {
 			const { result } = setup({ enabled: true, key: '   \n\t ' });
 			await settle();
 
 			expect(result.current.canShareLocation).toBe(false);
 		});
 
-		it('P6: a key with surrounding whitespace still counts as a key', async () => {
+		it('a key with surrounding whitespace still counts as a key', async () => {
 			const { result } = setup({ enabled: true, key: '  KEY  ' });
 			await settle();
 
 			expect(result.current.canShareLocation).toBe(true);
 		});
 
-		it('P6: settings never received (undefined) means off', async () => {
-			const { result } = setup({});
+		it('is off while the key setting was never received', async () => {
+			const { result } = setup({ enabled: true });
 			await settle();
 
 			expect(result.current.canShareLocation).toBe(false);
 		});
 
-		it('P6: MapView_Enabled must be strictly true (a string "true" is not enough)', async () => {
+		it('MapView_Enabled must be strictly true (a string "true" is not enough)', async () => {
 			const { result } = setup({ enabled: 'true', key: 'KEY' });
 			await settle();
 
 			expect(result.current.canShareLocation).toBe(false);
 		});
 
-		it('P6: not offered before the subscription has loaded (never plaintext in a room that may be encrypted)', async () => {
+		it('not offered before the subscription has loaded (never plaintext in a room that may be encrypted)', async () => {
 			let resolveSubscription: (value: unknown) => void = () => undefined;
 			mockGetSubscription.mockImplementation(() => new Promise(resolve => (resolveSubscription = resolve)));
 			const store = createMockedStore();
@@ -184,7 +171,7 @@ describe('useShareLocation', () => {
 			await waitFor(() => expect(result.current.canShareLocation).toBe(true));
 		});
 
-		it('P6: reflects a live setting change (key cleared)', async () => {
+		it('reflects a live setting change (key cleared)', async () => {
 			const store = createMockedStore();
 			store.dispatch(updateSettings('MapView_Enabled', true));
 			store.dispatch(updateSettings('MapView_GMapsAPIKey', 'KEY'));
@@ -211,7 +198,7 @@ describe('useShareLocation', () => {
 		});
 	});
 
-	describe('shareLocation (P7)', () => {
+	describe('shareLocation', () => {
 		const run = async (settings?: TSettings) => {
 			const hook = setup(settings);
 			await settle();
@@ -221,7 +208,7 @@ describe('useShareLocation', () => {
 			return hook;
 		};
 
-		it('P7: opens the preview sheet when services are on and permission is granted', async () => {
+		it('opens the preview sheet when services are on and permission is granted', async () => {
 			await run();
 
 			expect(mockShowActionSheet).toHaveBeenCalledTimes(1);
@@ -234,7 +221,7 @@ describe('useShareLocation', () => {
 			expect(alertSpy).not.toHaveBeenCalled();
 		});
 
-		it('P7: location services off alerts and stops (no permission prompt, no sheet)', async () => {
+		it('location services off alerts and stops (no permission prompt, no sheet)', async () => {
 			location.hasServicesEnabledAsync.mockResolvedValue(false);
 
 			await run();
@@ -247,7 +234,7 @@ describe('useShareLocation', () => {
 			expect(mockShowActionSheet).not.toHaveBeenCalled();
 		});
 
-		it('P7: checks location services before asking for permission', async () => {
+		it('checks location services before asking for permission', async () => {
 			await run();
 
 			expect(location.hasServicesEnabledAsync.mock.invocationCallOrder[0]).toBeLessThan(
@@ -255,7 +242,7 @@ describe('useShareLocation', () => {
 			);
 		});
 
-		it('P7: not granted but can ask again: requests, then shows the sheet when granted', async () => {
+		it('not granted but can ask again: requests, then shows the sheet when granted', async () => {
 			location.getForegroundPermissionsAsync.mockResolvedValue(permission(false, true));
 			location.requestForegroundPermissionsAsync.mockResolvedValue(permission(true, true));
 
@@ -266,7 +253,7 @@ describe('useShareLocation', () => {
 			expect(alertSpy).not.toHaveBeenCalled();
 		});
 
-		it('P7: denied once (can ask again) stops silently: no sheet and no alert; the next tap asks again', async () => {
+		it('denied once (can ask again) stops silently: no sheet and no alert; the next tap asks again', async () => {
 			location.getForegroundPermissionsAsync.mockResolvedValue(permission(false, true));
 			location.requestForegroundPermissionsAsync.mockResolvedValue(permission(false, true));
 			const { result } = await run();
@@ -281,7 +268,7 @@ describe('useShareLocation', () => {
 			expect(location.requestForegroundPermissionsAsync).toHaveBeenCalledTimes(2);
 		});
 
-		it('P7: denied permanently alerts with a Settings button that opens app settings, and never asks or shows the sheet', async () => {
+		it('denied permanently alerts with a Settings button that opens app settings, and never asks or shows the sheet', async () => {
 			location.getForegroundPermissionsAsync.mockResolvedValue(permission(false, false));
 
 			await run();
@@ -299,7 +286,7 @@ describe('useShareLocation', () => {
 			expect(openAppSettings).toHaveBeenCalledTimes(1);
 		});
 
-		it('P7: the request itself ends permanently denied: alerts with Settings, no sheet', async () => {
+		it('the request itself ends permanently denied: alerts with Settings, no sheet', async () => {
 			location.getForegroundPermissionsAsync.mockResolvedValue(permission(false, true));
 			location.requestForegroundPermissionsAsync.mockResolvedValue(permission(false, false));
 

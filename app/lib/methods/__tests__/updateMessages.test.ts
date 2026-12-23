@@ -504,7 +504,7 @@ describe('updateMessages', () => {
 		const location = { type: 'Point', coordinates: [10.5, 20.25] };
 		const newLocation = { type: 'Point', coordinates: [-1, 2] };
 
-		it('P4: stores location when creating a message', async () => {
+		it('stores location when creating a message', async () => {
 			setRecords('messages', []);
 
 			await updateMessages({
@@ -515,7 +515,7 @@ describe('updateMessages', () => {
 			expect(collections.messages.created[0].location).toEqual(location);
 		});
 
-		it('P4: stores location when creating a thread message', async () => {
+		it('stores location when creating a thread message', async () => {
 			setRecords('thread_messages', []);
 
 			await updateMessages({
@@ -526,7 +526,7 @@ describe('updateMessages', () => {
 			expect(collections.thread_messages.created[0].location).toEqual(location);
 		});
 
-		it('P4: stores location when creating a thread', async () => {
+		it('stores location when creating a thread', async () => {
 			setRecords('threads', []);
 
 			await updateMessages({
@@ -537,7 +537,7 @@ describe('updateMessages', () => {
 			expect(collections.threads.created[0].location).toEqual(location);
 		});
 
-		it('P4: a created message without location has none', async () => {
+		it('a created message without location has none', async () => {
 			setRecords('messages', []);
 
 			await updateMessages({
@@ -548,7 +548,7 @@ describe('updateMessages', () => {
 			expect(collections.messages.created[0].location).toBeUndefined();
 		});
 
-		it('P4: replaces the stored message location when the server sends a new one', async () => {
+		it('replaces the stored message location when the server sends a new one', async () => {
 			const record = makeFakeRecord('messages#m1', { location, unread: false });
 			setRecords('messages', [record]);
 
@@ -560,7 +560,7 @@ describe('updateMessages', () => {
 			expect(record.location).toEqual(newLocation);
 		});
 
-		it('P4: clears the stored message location when the update has no location', async () => {
+		it('clears the stored message location when the update has no location', async () => {
 			const record = makeFakeRecord('messages#m1', { location, unread: false });
 			setRecords('messages', [record]);
 
@@ -573,7 +573,7 @@ describe('updateMessages', () => {
 			expect(batched()).toContain(record);
 		});
 
-		it('P4: clears the stored message location when the update has location: null', async () => {
+		it('clears the stored message location when the update has location: null', async () => {
 			const record = makeFakeRecord('messages#m1', { location, unread: false });
 			setRecords('messages', [record]);
 
@@ -585,7 +585,7 @@ describe('updateMessages', () => {
 			expect(record.location == null).toBe(true);
 		});
 
-		it('P4: replaces the stored thread location when a newer update brings a new one', async () => {
+		it('replaces the stored thread location when a newer update brings a new one', async () => {
 			const thread = makeFakeRecord('threads#t1', { location, _updatedAt: 1 });
 			setRecords('threads', [thread]);
 
@@ -606,7 +606,7 @@ describe('updateMessages', () => {
 			expect(thread.location).toEqual(newLocation);
 		});
 
-		it('P4: clears the stored thread location when a newer update has no location', async () => {
+		it('clears the stored thread location when a newer update has no location', async () => {
 			const thread = makeFakeRecord('threads#t1', { location, _updatedAt: 1 });
 			setRecords('threads', [thread]);
 
@@ -618,7 +618,7 @@ describe('updateMessages', () => {
 			expect(thread.location).toBeUndefined();
 		});
 
-		it('P4: keeps the stored thread location when the update is not newer (record untouched)', async () => {
+		it('keeps the stored thread location when the update is not newer (record untouched)', async () => {
 			const thread = makeFakeRecord('threads#t1', { location, _updatedAt: 5 });
 			setRecords('threads', [thread]);
 
@@ -630,7 +630,7 @@ describe('updateMessages', () => {
 			expect(thread.location).toEqual(location);
 		});
 
-		it('P4: replaces the stored thread message location when a newer update brings a new one', async () => {
+		it('replaces the stored thread message location when a newer update brings a new one', async () => {
 			const threadMessage = makeFakeRecord('thread_messages#tm1', {
 				location,
 				_updatedAt: 1
@@ -654,7 +654,7 @@ describe('updateMessages', () => {
 			expect(threadMessage.location).toEqual(newLocation);
 		});
 
-		it('P4: clears the stored thread message location when a newer update has no location', async () => {
+		it('clears the stored thread message location when a newer update has no location', async () => {
 			const threadMessage = makeFakeRecord('thread_messages#tm1', {
 				location,
 				_updatedAt: 1

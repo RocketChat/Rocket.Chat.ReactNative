@@ -16,7 +16,7 @@ describe('model location field', () => {
 		['Message', Message],
 		['Thread', Thread],
 		['ThreadMessage', ThreadMessage]
-	])('P4: %s reads `location` from the JSON column', (_name, Model) => {
+	])('%s reads `location` from the JSON column', (_name, Model) => {
 		expect(make(Model, { location: JSON.stringify(location) }).location).toEqual(location);
 	});
 
@@ -48,7 +48,7 @@ describe('model location field', () => {
 		['Message', Message],
 		['Thread', Thread],
 		['ThreadMessage', ThreadMessage]
-	])('P4: %s.asPlain includes location', (_name, Model) => {
+	])('%s.asPlain includes location', (_name, Model) => {
 		const plain = make(Model, { location: JSON.stringify(location) }).asPlain();
 
 		expect(plain.location).toEqual(location);
@@ -58,7 +58,7 @@ describe('model location field', () => {
 		['Message', Message],
 		['Thread', Thread],
 		['ThreadMessage', ThreadMessage]
-	])('P4: %s.asPlain has no location value when the column is empty', (_name, Model) => {
+	])('%s.asPlain has no location value when the column is empty', (_name, Model) => {
 		const plain = make(Model, {}).asPlain();
 
 		expect(plain).toHaveProperty('location');
