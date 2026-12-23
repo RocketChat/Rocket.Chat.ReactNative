@@ -165,3 +165,44 @@ describe('countImplicitSubmissionFields', () => {
 		).toBe(2);
 	});
 });
+
+describe('countImplicitSubmissionFields with malformed or combined blocks', () => {
+	const plain = { type: 'plain_text_input', actionId: 'a' };
+	const date = { type: 'datepicker', actionId: 'd' };
+
+	it.each([
+		['null', null],
+		['a string', 'datepicker'],
+		['an object', { 0: date, length: 1 }],
+		['an array-like object', { length: 1, 0: date }]
+	])('counts 0 for an actions block whose elements is %s', (_, elements) => {
+		expect(countImplicitSubmissionFields([{ type: 'actions', elements }])).toBe(0);
+	});
+
+	it.each([
+		['null', null],
+		['a string', 'datepicker']
+	])('counts 0 for an accessory that is %s', (_, accessory) => {
+		expect(countImplicitSubmissionFields([{ type: 'section', accessory }])).toBe(0);
+	});
+
+	it.each([
+		['an element without type', { actionId: 'a' }],
+		['a wrong-case type', { type: 'DatePicker' }],
+		['a padded type', { type: ' datepicker ' }]
+	])('does not count %s', (_, element) => {
+		expect(countImplicitSubmissionFields([{ element }])).toBe(0);
+	});
+
+	it('counts element, actions elements and accessory of one block', () => {
+		expect(countImplicitSubmissionFields([{ type: 'actions', element: plain, elements: [date, date], accessory: date }])).toBe(4);
+	});
+
+	it('counts the same object referenced twice as two fields', () => {
+		expect(countImplicitSubmissionFields([{ element: plain, accessory: plain }])).toBe(2);
+	});
+
+	it('does not de-duplicate blocks that share an actionId', () => {
+		expect(countImplicitSubmissionFields([{ element: plain }, { element: plain }])).toBe(2);
+	});
+});

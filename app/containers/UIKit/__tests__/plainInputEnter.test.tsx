@@ -314,3 +314,92 @@ describe('plain_text_input on_enter_pressed dispatch', () => {
 		expect(props.submitOnEnter).toHaveBeenCalledTimes(1);
 	});
 });
+
+describe('plain_text_input typed value among several fields', () => {
+	const field = (blockId: string, actionId: string, extra: object = {}) => ({
+		type: 'input',
+		blockId,
+		label,
+		element: { type: 'plain_text_input', actionId, ...extra }
+	});
+
+	it('sends the typed value of its own field, not of another field', async () => {
+		const props = renderModal([
+			field('block-1', 'field', onEnter),
+			field('block-2', 'other'),
+			field('block-3', 'multi', { multiline: true })
+		]);
+		fireEvent.changeText(screen.getByTestId('uikit-input-other'), 'other-text');
+		fireEvent.changeText(screen.getByTestId('uikit-input-multi'), 'multi-text');
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'mine');
+
+		await pressEnter('uikit-input-field');
+
+		expect(props.action).toHaveBeenCalledTimes(1);
+		expect(props.action.mock.calls[0][0]).toMatchObject({ blockId: 'block-1', actionId: 'field', value: 'mine' });
+		expect(props.submitOnEnter).not.toHaveBeenCalled();
+	});
+});
+
+describe('plain_text_input multiline values', () => {
+	it.each([
+		['a non-empty string', 'false'],
+		['1', 1]
+	])('multiline %s never fires anything, even with on_enter_pressed', async (_, multiline) => {
+		const props = renderModal([singleLine({ multiline, ...onEnter })]);
+		props.state.mockClear();
+
+		await pressEnter();
+
+		expect(props.action).not.toHaveBeenCalled();
+		expect(props.state).not.toHaveBeenCalled();
+		expect(props.submitOnEnter).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['false', false],
+		['0', 0],
+		['null', null],
+		['undefined', undefined]
+	])('multiline %s behaves as single line', async (_, multiline) => {
+		const props = renderModal([singleLine({ multiline })]);
+
+		await pressEnter();
+
+		expect(props.submitOnEnter).toHaveBeenCalledTimes(1);
+		expect(props.action).not.toHaveBeenCalled();
+	});
+});
+
+describe('plain_text_input context changes between renders', () => {
+	it('uses the latest submitOnEnter after a rerender', async () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine()]);
+		const next = jest.fn();
+
+		rerenderWith([singleLine()], { ...props, submitOnEnter: next });
+		await pressEnter();
+
+		expect(next).toHaveBeenCalledTimes(1);
+		expect(props.submitOnEnter).not.toHaveBeenCalled();
+	});
+
+	it('does nothing after submitOnEnter is removed by a rerender', async () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine()]);
+
+		rerenderWith([singleLine()], { ...props, submitOnEnter: undefined });
+		await pressEnter();
+
+		expect(props.submitOnEnter).not.toHaveBeenCalled();
+		expect(props.action).not.toHaveBeenCalled();
+	});
+
+	it('switches from submit to blockAction when dispatchActionConfig is added by a rerender', async () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine()]);
+
+		rerenderWith([singleLine(onEnter)]);
+		await pressEnter();
+
+		expect(props.action).toHaveBeenCalledTimes(1);
+		expect(props.submitOnEnter).not.toHaveBeenCalled();
+	});
+});

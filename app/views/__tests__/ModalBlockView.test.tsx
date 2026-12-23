@@ -536,6 +536,74 @@ describe('ModalBlockView', () => {
 			expect(navigation.goBack).not.toHaveBeenCalled();
 		});
 
+		const emitBlocks = (blocks: object[]) =>
+			act(() =>
+				EventEmitter.emit('view-id', {
+					type: ModalActions.UPDATE,
+					appId: 'app-id',
+					viewId: 'view-id',
+					triggerId: 'trigger-1',
+					view: { ...modalData('trigger-1').view, appId: 'app-id', blocks }
+				} as unknown as IEmitUserInteraction)
+			);
+
+		it('keeps a value typed before a modal.update that does not change the field', async () => {
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+			emitBlocks([single('b', 'field')]);
+			await pressEnter();
+
+			expect(submittedState()).toEqual({ b: { field: 'abc' } });
+		});
+
+		it('lets a pending submit finish after an update that disables Enter, then Enter does nothing', async () => {
+			let resolveSubmit: (value: boolean) => void = () => {};
+			jest.mocked(triggerSubmitView).mockReturnValueOnce(
+				new Promise(resolve => {
+					resolveSubmit = resolve;
+				})
+			);
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+
+			await pressEnter();
+			emitBlocks([single('b', 'field'), single('c', 'second')]);
+			await act(async () => resolveSubmit(false));
+			await pressEnter();
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+		});
+
+		it('sends one blockAction with the typed value, ids and container for on_enter_pressed and never submits', async () => {
+			render(renderModal(modalData('trigger-1', [single('b', 'field', onEnter)]), mockNavigation()));
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+			await pressEnter();
+
+			expect(triggerBlockAction).toHaveBeenCalledTimes(1);
+			expect(jest.mocked(triggerBlockAction).mock.calls[0][0]).toMatchObject({
+				actionId: 'field',
+				blockId: 'b',
+				appId: 'app-id',
+				value: 'abc',
+				container: { id: 'view-id' }
+			});
+			expect(triggerSubmitView).not.toHaveBeenCalled();
+		});
+
+		it('includes the value of a successful on_enter_pressed blockAction in a later header submit', async () => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field', onEnter)]), navigation));
+			const { actions } = navigation.setOptions.mock.calls[0][0].headerRight().props;
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+			await pressEnter();
+			await act(async () => actions[0].onPress());
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+			expect(submittedState()).toEqual({ b: { field: 'abc' } });
+		});
+
 		it.each([
 			['a plain_text_input for a button', 'plain_text_input', 'button', () => screen.getByText('Go')],
 			['a button for a plain_text_input', 'button', 'plain_text_input', () => screen.getByTestId('uikit-input-element')]
