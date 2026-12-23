@@ -715,6 +715,17 @@ describe('recorded runs', () => {
 		await run.secondFileReturns();
 		saveTrace('two-files-returned', run.observations);
 	});
+
+	it('two-files-returned-after-an-edit', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.tapSendAgain(secondCaption);
+		await run.startEdit();
+		await run.fileReturns();
+		await run.secondFileReturns();
+		await run.cancelEdit();
+		saveTrace('two-files-returned-after-an-edit', run.observations);
+	});
 });
 
 describe('replays', () => {
@@ -846,6 +857,22 @@ describe('replays', () => {
 		await run.tapSendAgain(secondCaption);
 		await run.fileReturns();
 		await run.secondFileReturns();
+		await run.sendEverythingInComposer();
+		expect({
+			files: mockPostedMessages.length,
+			firstCaption: posted(caption),
+			secondCaption: posted(secondCaption)
+		}).toEqual({ files: 2, firstCaption: true, secondCaption: true });
+	});
+
+	it('ReturnedCaptionsKeepEachOther after an edit: two files that were not saved come back during an edit, and sending what is in the composer once the edit is cancelled sends both files and captions', async () => {
+		const run = await createUnsavedSend(database);
+		await run.tapSend();
+		await run.tapSendAgain(secondCaption);
+		await run.startEdit();
+		await run.fileReturns();
+		await run.secondFileReturns();
+		await run.cancelEdit();
 		await run.sendEverythingInComposer();
 		expect({
 			files: mockPostedMessages.length,

@@ -60,6 +60,7 @@ export const ComposerInput = memo(
 		const { setFocused, setMicOrSend, setAutocompleteParams, setDraftLoaded } = useMessageComposerApi();
 		const autocompleteType = useAutocompleteParams()?.type;
 		const textRef = useRef('');
+		const clearedAtRef = useRef(-Infinity);
 		const firstRender = useRef(true);
 		const isMountedRef = useRef(false);
 		const selectionRef = useRef<IInputSelection>(defaultSelection);
@@ -98,6 +99,7 @@ export const ComposerInput = memo(
 				if (text) {
 					inputRef.current?.setNativeProps?.({ text });
 				} else {
+					clearedAtRef.current = performance.now();
 					inputRef.current?.clear();
 					allowGrowingFromEmptyText(inputRef.current);
 				}
@@ -394,6 +396,7 @@ export const ComposerInput = memo(
 				return text;
 			},
 			getText: () => textRef.current,
+			getTimeSinceClear: () => performance.now() - clearedAtRef.current,
 			getSelection: () => selectionRef.current,
 			setInput,
 			onAutocompleteItemSelected,
