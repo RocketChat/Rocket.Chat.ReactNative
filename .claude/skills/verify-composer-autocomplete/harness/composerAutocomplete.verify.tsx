@@ -213,7 +213,7 @@ const recordedComposer = (platform: Platform) => {
 			deliverEvents();
 		},
 		debounceFires: () => advance(debounceMs, 'DebounceFires'),
-		pick: () => {
+		pick: (typeBeforeSelectionTimer?: () => void) => {
 			act(() => {
 				composerRef.current!.onAutocompleteItemSelected({
 					id: 'tropical_fish',
@@ -224,6 +224,7 @@ const recordedComposer = (platform: Platform) => {
 			observe('PickSuggestion');
 			deliverEvents();
 			advance(animationFrameMs, 'StopFrameRuns');
+			typeBeforeSelectionTimer?.();
 			advance(selectionTimerMs - animationFrameMs, 'SelectionTimerFires');
 		},
 		debounceFiresAfterPick: () => advance(debounceMs - selectionTimerMs, 'DebounceFires'),
@@ -290,6 +291,16 @@ describe('composer autocomplete, recorded against the model', () => {
 		composer.debounceFires();
 		expect(composer.listState()).toBe('open');
 		composer.save('send-before-debounce');
+	});
+
+	it('type-before-selection-timer: corrections follow the cursor when the 50 ms timer moves it out of a word typed after a pick', () => {
+		const composer = recordedComposer('ios');
+		composer.type(':tro');
+		composer.debounceFires();
+		composer.pick(() => composer.type(`${picked}:`));
+		composer.debounceFires();
+		expect(composer.listState()).toBe('closed');
+		composer.save('type-before-selection-timer');
 	});
 
 	it('pick-before-debounce: a pick within 500 ms of the last letter reopens the list (finding)', () => {

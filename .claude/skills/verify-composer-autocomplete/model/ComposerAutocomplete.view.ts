@@ -10,7 +10,9 @@ type Vars = {
 
 export const title = 'Composer autocomplete: the suggestion list, keyboard corrections and the 500 ms debounce';
 
-const isTriggerWord = (v: Vars) => (v.nativeText === ':tro' || v.nativeText === ':trop') && v.nativeCursor > 0;
+const isTriggerWord = (v: Vars) =>
+	((v.nativeText === ':tro' || v.nativeText === ':trop') && v.nativeCursor > 0) ||
+	(v.nativeText === ':tropical_fish: :' && v.nativeCursor === 17);
 
 const textLabel = (v: Vars) => {
 	if (v.nativeText === '') return 'empty composer';

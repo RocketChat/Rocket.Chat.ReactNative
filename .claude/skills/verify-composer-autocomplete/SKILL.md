@@ -15,10 +15,10 @@ metadata:
 Three checks, run by one script:
 
 - **Model check.** `model/ComposerAutocomplete.tla` is a TLA+ model of `ComposerInput`, checked by everystate (a TLA+ model checker that needs no Java) over every order of its events. It holds the text and cursor the keyboard shows, the queue of native events on their way to JS, the refs `rawTextRef` and `selectionRef`, the `typingAutocompleteWord` state (`typingWord`), the keyboard-corrections flag the TextInput gets (`keyboardOff`, from `keyboardCorrectionsOff`: `typingWord` on iOS, the open list on Android), whether the suggestion list is open, the text waiting in `debouncedOnChangeText`, setInput's 50 ms selection timer, and the `stopAutocomplete` animation frame of a pick.
-- **Conformance.** `harness/composerAutocomplete.verify.tsx` is a Jest test. It drives the real `ComposerInput` through seven runs, on the platform each run names (it mocks `isIOS` in `~/lib/methods/helpers/deviceInfo` with a live getter). The test plays the native side: it mocks the TextInput's `setNativeProps`, `clear` and `setSelection`, and fires `onChangeText` and `onSelectionChange` the way each platform does. It records one JSON line per model step, and `everystate conform` checks that each run is a behavior of the model. When the code and the model disagree, a run stops conforming.
+- **Conformance.** `harness/composerAutocomplete.verify.tsx` is a Jest test. It drives the real `ComposerInput` through eight runs, on the platform each run names (it mocks `isIOS` in `~/lib/methods/helpers/deviceInfo` with a live getter). The test plays the native side: it mocks the TextInput's `setNativeProps`, `clear` and `setSelection`, and fires `onChangeText` and `onSelectionChange` the way each platform does. It records one JSON line per model step, and `everystate conform` checks that each run is a behavior of the model. When the code and the model disagree, a run stops conforming.
 - **Mention insertion.** The same harness picks an `@` suggestion for every text of up to 5 letters from `' '`, `'a'` and `'@'`, at every cursor where `getAutocompleteTrigger` finds an `@` word (547 picks). It checks that the text `setInput` writes equals the text before the word, the mention, a space and the rest of the message, ignoring whitespace at the ends of the message (Send trims it). The wrong picks must equal, input by input and result by result, the recorded list in `harness/native2143Failures.json`.
 
-The model's texts are `""`, `"hi"`, `":tro"`, `":trop"`, `":trop "` and the picked `":tropical_fish: "`. A cursor is an offset into the text, so a `selectionRef` left from a longer text behaves as it does in the code: `getWordBeforeCursor` slices the whole text.
+The model's texts are `""`, `"hi"`, `":tro"`, `":trop"`, `":trop "` the picked `":tropical_fish: "` and `":tropical_fish: :"`, a `:` typed after the pick. A cursor is an offset into the text, so a `selectionRef` left from a longer text behaves as it does in the code: `getWordBeforeCursor` slices the whole text.
 
 ## Rules
 
@@ -57,7 +57,7 @@ From the repo root:
 .claude/skills/verify-composer-autocomplete/check.sh
 ```
 
-or `verify-gate run verify-composer-autocomplete`, which runs the same script and records the pass. It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. At the sync commit it took about 5 seconds wall clock on a warm Jest cache (11 seconds cold at the previous sync). The model has 1,005 distinct states (516 for the fix variant). It runs the model checks, the mutants and the harness in parallel, each model check with `-workers auto`. It exits 0 only when every line is `PASS`, `KNOWN`, `CAUGHT` or `CONFORMS`. Its lines:
+or `verify-gate run verify-composer-autocomplete`, which runs the same script and records the pass. It runs `everystate@0.4.6` through `pnpm dlx` and the harness through `pnpm jest`. It needs `node_modules` installed and GNU `timeout` (or `gtimeout`). It stops at 60 seconds and exits non-zero, because an unfinished check certifies nothing. At the sync commit it took about 5 seconds wall clock on a warm Jest cache (11 seconds cold at the previous sync). The model has 1,752 distinct states (819 for the fix variant). It runs the model checks, the mutants and the harness in parallel, each model check with `-workers auto`. It exits 0 only when every line is `PASS`, `KNOWN`, `CAUGHT` or `CONFORMS`. Its lines:
 
 - `DRIFT`: a line the model mirrors (the `ANCHORS` in `check.sh`) is gone or moved. The script also checks that React Native's iOS TextInput still sends no event for text set from JS (two `_comingFromJS = YES`, two `if (_comingFromJS) {`), that Android's `onSelectionChanged` still has no `isSettingTextFromJS` guard, and that `ComposerInput.tsx` does not cancel or flush the debounce. A `DRIFT` means: read the change, mirror it in the model if it changes behavior, then update the anchor.
 - `PASS current code`: the model has no violation of the three holding rules. This line is about the model only. A change to the real code shows up as `DRIFT` or as a run that does not conform.
@@ -69,7 +69,8 @@ or `verify-gate run verify-composer-autocomplete`, which runs the same script an
 Mutants:
 
 - `selection-skips-keyboard` (`KeyboardFollowsCursorWord`): `onSelectionChange` stops calling `syncKeyboardCorrections`. Type `:tro` with the text reported first: the stale cursor leaves corrections on.
-- `set-input-skips-keyboard` (`KeyboardFollowsCursorWord`): a pick does not recompute the switch, so corrections stay off after `:tropical_fish: `.
+- `set-input-skips-keyboard` (`KeyboardFollowsCursorWord`): Send does not recompute the switch, so corrections stay off on the empty composer after `:tro`.
+- `selection-timer-skips-keyboard` (`KeyboardFollowsCursorWord`): the 50 ms timer moves the cursor without recomputing the switch. Pick, type `:` before the timer runs: corrections stay off after the cursor moves back before the `:`.
 - `android-follows-cursor-word` (`KeyboardFollowsList`): Android follows `typingAutocompleteWord` as iOS does. Type `:tro`: corrections switch off when the keyboard reports the cursor, while the list is still closed.
 - `debounce-keeps-list` (`ListFollowsTyping`): the debounce leaves the list open when the word is no trigger.
 - `debounce-not-restarted` (`ListFollowsTyping`): a keystroke does not restart a pending debounce, so it runs with an older text.
@@ -82,6 +83,7 @@ Recorded runs (one `it` each in the harness; the trace files go to the `conforma
 - `move-cursor`: moving the cursor out of `:tro` and back switches corrections on and off.
 - `send-before-debounce`: Known finding 1, the Send path. Asserts that the list ends open.
 - `pick-before-debounce`: Known finding 1, the pick path. Asserts that the list ends open.
+- `type-before-selection-timer`: a `:` typed after a pick, before the 50 ms timer. The timer moves the cursor back before it, and corrections come back on.
 - `android-type`: on Android, corrections switch off when the debounce opens the list for `:tro` and back on when it closes the list after `:trop `, not on the keystrokes.
 - `android-pick`: on Android, text set from JS sends selection events (`allowGrowingFromEmptyText` sends two more after Send).
 
@@ -123,9 +125,9 @@ Then:
 
 ## Scope and assumptions
 
-- Bounds: the six texts above, one platform per run (both are checked), cursors at 0 or the end of the text, and every order of the events. Typing happens with the cursor at the end of the text. A pass covers this model, not longer texts or other triggers.
+- Bounds: the seven texts above, one platform per run (both are checked), cursors at 0 or the end of the text, and every order of the events. Typing happens with the cursor at the end of the text. A pass covers this model, not longer texts or other triggers.
 - `Trigger` covers `:` words. `@`, `#` and `!` words take the same path through `getAutocompleteTrigger`, which the helper's unit tests cover. The `/` command rules (`/preview` lookup, corrections back after the command name) are not modeled.
-- Assumptions with no citation: no keystroke, pick or Send while the native events of the last keystroke, the 50 ms timer or the pick's frame are pending; the native events of a keystroke reach JS before the 500 ms debounce runs; on both platforms the keyboard may report text and cursor in either order (Fabric on iOS sends the text first, so the model is a superset there); where `setNativeProps` leaves the native cursor (the model allows the start or the end).
+- Assumptions with no citation: no pick or Send while the native events of the last keystroke, the 50 ms timer or the pick's frame are pending; a keystroke may come while the timer is pending, but not while the other two are, and its native events reach JS before the timer runs; the native events of a keystroke reach JS before the 500 ms debounce runs; on both platforms the keyboard may report text and cursor in either order (Fabric on iOS sends the text first, so the model is a superset there); where `setNativeProps` leaves the native cursor (the model allows the start or the end).
 - The keyboard rules stop at the `autoCorrect`, `autoCapitalize` and `autoComplete` props of the TextInput. `ios/FocusedTextInputTraits.swift` makes the focused iOS keyboard apply them, and nothing here checks it. Check it on a device: typing `teh :trop teh ` must give `The :trop the `.
 - A toolbar mention after a trailing space is covered only by `MessageComposer.test.tsx`.
 - `focused` stays true: blur, the iOS back-swipe guard, and external keyboards are not modeled. Neither are drafts, edit and quote actions, `toolbarMention`, `addMarkdown`, and canned responses.
@@ -147,4 +149,4 @@ Then:
 | `MessageComposer.tsx`: the send handler (`setAutocompleteParams` close, then `getTextAndClear`)                                         | `Send`                                                                      | `send()`                                                            |
 | `react-native` `RCTTextInputComponentView.mm` (`_comingFromJS`, `notifyDelegate:NO`), `ReactEditText.kt` (`onSelectionChanged`)         | `JsSelectionEvents`                                                         | the fake native side of `recordedComposer`                          |
 
-Sync commit: `1cce87a21b`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `62cbf4c723`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.

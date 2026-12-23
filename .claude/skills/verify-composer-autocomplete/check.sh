@@ -25,7 +25,7 @@ MODEL="ComposerAutocomplete"
 HOLDING_RULES="KeyboardFollowsCursorWord KeyboardFollowsList ListFollowsTyping"
 KNOWN_RULE="AppTextClosesList"
 ALL_RULES="$HOLDING_RULES $KNOWN_RULE"
-TRACES="type-and-pick selection-first move-cursor send-before-debounce pick-before-debounce android-type android-pick"
+TRACES="type-and-pick selection-first move-cursor send-before-debounce pick-before-debounce type-before-selection-timer android-type android-pick"
 COMPOSER_INPUT="app/containers/MessageComposer/components/ComposerInput.tsx"
 TRIGGER="app/containers/MessageComposer/helpers/getAutocompleteTrigger.ts"
 
@@ -42,6 +42,7 @@ ANCHORS=(
 	"$COMPOSER_INPUT|inputRef.current?.setNativeProps?.({ text });"
 	"$COMPOSER_INPUT|inputRef.current?.setSelection?.(selection.start, selection.end);"
 	"$COMPOSER_INPUT|selectionRef.current = selection;"
+	"$COMPOSER_INPUT|syncKeyboardCorrections(rawTextRef.current, selection);"
 	"$COMPOSER_INPUT|syncTextState(text, selection);"
 	"$COMPOSER_INPUT|const debouncedOnChangeText = useDebouncedCallback(async (text: string) => {"
 	"$COMPOSER_INPUT|if (isTextEmpty || !focused) {"
@@ -238,12 +239,15 @@ mutant selection-skips-keyboard KeyboardFollowsCursorWord \
 	"/\ typingWord' = DisablesKeyboardCorrections(rawText, Head(events).cursor)" "/\ typingWord' = typingWord" &
 PIDS+=($!)
 mutant set-input-skips-keyboard KeyboardFollowsCursorWord \
-	"/\ typingWord' = DisablesKeyboardCorrections(Picked, TextLength(Picked))" "/\ typingWord' = typingWord" &
+	"/\ typingWord' = DisablesKeyboardCorrections(\"\", 0)" "/\ typingWord' = typingWord" &
+PIDS+=($!)
+mutant selection-timer-skips-keyboard KeyboardFollowsCursorWord \
+	"/\ typingWord' = DisablesKeyboardCorrections(rawText, selectionTimer)" "/\ typingWord' = typingWord" &
 PIDS+=($!)
 mutant android-follows-cursor-word KeyboardFollowsList \
 	'IF platform = "ios" THEN typing ELSE listState = "open"' "typing" &
 PIDS+=($!)
-mutant debounce-keeps-list ListFollowsTyping 'ELSE "closed"                                                    \* ComposerInput.tsx:155-157' "ELSE list" &
+mutant debounce-keeps-list ListFollowsTyping 'ELSE "closed"                                                    \* ComposerInput.tsx:156-158' "ELSE list" &
 PIDS+=($!)
 mutant debounce-not-restarted ListFollowsTyping \
 	"/\ debounce' = Head(events).text" "/\ debounce' = IF debounce = \"idle\" THEN Head(events).text ELSE debounce" &
