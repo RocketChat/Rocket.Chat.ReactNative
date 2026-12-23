@@ -16,13 +16,34 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { type NewMessageStackParamList } from '~/stacks/types';
 import { postMessage } from '~/lib/services/restApi';
 import MessagePreview from '~/containers/message/components/Preview';
+import { type IItemData } from '~/containers/UIKit/MultiSelect';
+import { type TAnyMessageModel } from '~/definitions/IMessage';
 import EventEmitter from '~/lib/methods/helpers/events';
+import log from '~/lib/methods/helpers/log';
 import { LISTENER } from '~/containers/Toast';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
+const forwardMessage = async (message: TAnyMessageModel, rooms: IItemData[]): Promise<IItemData[]> => {
+	try {
+		const permalink = await getPermalinkMessage(message);
+		const results = await Promise.allSettled(rooms.map(room => postMessage(room.value, `[ ](${permalink})\n`)));
+		return rooms.filter((_, index) => {
+			const result = results[index];
+			if (result.status === 'rejected') {
+				log(result.reason);
+				return true;
+			}
+			return false;
+		});
+	} catch (e) {
+		log(e);
+		return rooms;
+	}
+};
+
 const ForwardMessageView = () => {
-	const [rooms, setRooms] = useState<string[]>([]);
+	const [selectedRooms, setSelectedRooms] = useState<IItemData[]>([]);
 	const [sending, setSending] = useState(false);
 	const navigation = useNavigation();
 	const { colors } = useTheme();
@@ -41,19 +62,21 @@ const ForwardMessageView = () => {
 	useLayoutEffect(() => {
 		const handlePostMessage = async () => {
 			setSending(true);
-			const permalink = await getPermalinkMessage(message);
-			const msg = `[ ](${permalink})\n`;
-			try {
-				await Promise.all(rooms.map(roomId => postMessage(roomId, msg)));
+			const failedRooms = await forwardMessage(message, selectedRooms);
+			if (!failedRooms.length) {
 				EventEmitter.emit(LISTENER, { message: I18n.t('Message_has_been_shared') });
 				navigation.dispatch(StackActions.pop());
-			} catch (e: any) {
-				Alert.alert(I18n.t('Oops'), e.message);
+				return;
 			}
+			setSelectedRooms(failedRooms);
 			setSending(false);
+			Alert.alert(
+				I18n.t('Oops'),
+				I18n.t('Could_not_forward_message_to_rooms', { rooms: failedRooms.map(room => room.text.text).join(', ') })
+			);
 		};
 
-		const isSendButtonEnabled = rooms.length && !sending;
+		const isSendButtonEnabled = selectedRooms.length && !sending;
 		navigation.setOptions({
 			title: I18n.t('Forward_message'),
 			...headerRightActions([
@@ -66,11 +89,7 @@ const ForwardMessageView = () => {
 			]),
 			...headerLeftCloseModal(navigation)
 		});
-	}, [rooms, message, navigation, sending]);
-
-	const selectRooms = ({ value }: { value: string[] }) => {
-		setRooms(value);
-	};
+	}, [selectedRooms, message, navigation, sending]);
 
 	return (
 		<KeyboardView backgroundColor={screenBackgroundColor(colors, 'surfaceHover')}>
@@ -80,7 +99,9 @@ const ForwardMessageView = () => {
 						server={server}
 						userId={user.id}
 						token={user.token}
-						onRoomSelect={selectRooms}
+						selectedRooms={selectedRooms}
+						onRoomSelect={setSelectedRooms}
+						disabled={sending}
 						blockUnauthenticatedAccess={blockUnauthenticatedAccess}
 						serverVersion={serverVersion}
 					/>

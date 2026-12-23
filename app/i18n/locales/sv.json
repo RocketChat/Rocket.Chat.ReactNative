@@ -200,6 +200,7 @@
   "Converting_Team_To_Channel": "Konverterar team till kanal",
   "Copied_to_clipboard": "Kopierades till urklipp.",
   "Copy": "Kopiera",
+  "Could_not_forward_message_to_rooms": "Det gick inte att vidarebefordra meddelandet till: {{rooms}}",
   "Crash_report_disclaimer": "Vi spårar aldrig innehållet i chattar. Kraschrapporten och analyshändelserna innehåller bara information som vi behöver för att kunna identifiera och åtgärda fel.",
   "Create": "Skapa",
   "Create_A_New_Channel": "Skapa en ny kanal",

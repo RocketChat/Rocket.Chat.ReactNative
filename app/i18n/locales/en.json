@@ -231,6 +231,7 @@
   "Converting_Team_To_Channel": "Converting team to channel",
   "Copied_to_clipboard": "Copied to clipboard!",
   "Copy": "Copy",
+  "Could_not_forward_message_to_rooms": "Couldn't forward the message to: {{rooms}}",
   "Crash_report_disclaimer": "We never track the content of your chats. The crash report and analytics events only contains relevant information for us in order to identify and fix issues.",
   "Create": "Create",
   "Create_A_New_Channel": "Create a New Channel",
