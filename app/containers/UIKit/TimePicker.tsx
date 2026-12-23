@@ -60,16 +60,32 @@ const styles = StyleSheet.create({
 
 const TIME_ZONE = 'UTC';
 
-let activeDialog: { owner: object; commit: (date: Date) => void } | undefined;
+interface IAndroidDialog {
+	owner: object;
+	commit: (date: Date) => void;
+	closed: boolean;
+}
+
+let activeDialog: IAndroidDialog | undefined;
+let sheetOpens = 0;
+
+const nextSheetKey = () => {
+	sheetOpens += 1;
+	return sheetOpens;
+};
 
 const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: Date, testID: string) => {
-	activeDialog = { owner, commit };
+	const dialog: IAndroidDialog = { owner, commit, closed: false };
+	activeDialog = dialog;
 	DateTimePickerAndroid.open({
 		testID,
 		mode: 'time',
 		value,
 		timeZoneName: TIME_ZONE,
 		onChange: (event, date) => {
+			if (dialog.closed) {
+				return;
+			}
 			const target = activeDialog;
 			activeDialog = undefined;
 			if (event.type === 'set' && date) {
@@ -81,8 +97,9 @@ const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: D
 
 const closeAndroidDialog = (owner: object) => {
 	if (activeDialog?.owner === owner) {
+		activeDialog.closed = true;
 		activeDialog = undefined;
-		DateTimePickerAndroid.dismiss('time');
+		Promise.resolve(DateTimePickerAndroid.dismiss('time')).catch(() => undefined);
 	}
 };
 
@@ -187,7 +204,7 @@ const useTimePick = (value: string, action: ITimePicker['action']) => {
 		nextPick.current += 1;
 		const pick = nextPick.current;
 		dispatch({ type: 'pick', pick, date });
-		latestAction.current({ value: toTimeValue(date) }).then(
+		new Promise<boolean>(resolve => resolve(latestAction.current({ value: toTimeValue(date) }))).then(
 			ok => dispatch({ type: 'settle', pick, date, ok: ok !== false }),
 			() => dispatch({ type: 'settle', pick, date, ok: false })
 		);
@@ -259,7 +276,7 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		const initialTime = selected ?? currentTime();
 		if (!isAndroid) {
 			showActionSheet({
-				children: <TimePickerSheet initialTime={initialTime} onConfirm={commit} testID={testID} />
+				children: <TimePickerSheet key={nextSheetKey()} initialTime={initialTime} onConfirm={commit} testID={testID} />
 			});
 			return;
 		}
