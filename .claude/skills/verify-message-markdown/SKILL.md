@@ -90,13 +90,13 @@ A failure is a modeling error only when the harness disagrees with the app, not 
 1. **Flags.** The props on `EnrichedMarkdownText` in `app/containers/markdown/index.tsx` (`flavor`, `md4cFlags`) and the defaults in `node_modules/react-native-enriched-markdown/src/native/EnrichedMarkdownText.tsx` must match `harness/md4c_cli.cpp`.
 2. **Expected lists.** `expectedTargets` and `expectedVisibleText` in `harness/check.ts` mirror product rules on purpose: a leading `LINK` whose label is only whitespace is dropped and the rest of the paragraph kept (`resolveParagraphNodes`), an `IMAGE` source is percent-encoded like `encodeURI` but keeping valid `%XX` escapes and replacing lone surrogates (`percentEncodedImageSource`, from `percentEncodeUrl` in commit 9bb39b5e2d, "like the old Image component did"), unresolved mentions and channels render as plain text, `@all`/`@here` link to `user://all|here`, the current user gets `?me=1`, internal-scheme `LINK`s and mentions inside link labels are not links, custom emoji show no visible text and carry their name (`party_cat`, unescaped) as image alt text while an `IMAGE` carries none, and an ASCII emoticon such as `:*` shows as typed when the user's `convertAsciiEmoji` preference is off. If serialize.ts changes one of these rules on purpose, change it here too.
 3. **Transcriptions.** `appMessageRoot` and `replaceShortnameWithUnicode` copy app logic that can't be imported (hooks); each cites its source lines. If those lines changed, update the copy before judging a failure.
-4. **Context.** `buildContext` resolves two of every three mentioned users/channels and treats `party`, `cust` and `party_cat` (a name the serializer must escape) as custom emoji. `convertAsciiEmoji` is random per message. A failure that depends on the context stub, not on the message, is a harness problem.
+4. **Context.** `buildContext` resolves two of every three mentioned users/channels with a display name (`fname`) that only the discussion ID `oBQqALQgLGiATgdHp` shows, and treats `party`, `cust` and `party_cat` (a name the serializer must escape) as custom emoji. `convertAsciiEmoji` is random per message. A failure that depends on the context stub, not on the message, is a harness problem.
 
 Anything else is a real bug. Report the message string and the two lists; don't weaken the property or remove fragments from `FRAGMENTS` to make it pass.
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `f82ec6799e`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
+Last confirmed to describe the code at commit `12fd33a5ed`. A mention of a discussion shows the discussion's `fname`, which users type, so the harness gives one mentioned discussion a name full of markdown: it must show literally and add no link or image.
 
 A deterministic dense Message exercises both Mention indexes. The native targets must preserve the first username, display name, team, or Channel match and leave a Channel with a missing ID unresolved.
 
@@ -116,7 +116,7 @@ A deterministic dense Message exercises both Mention indexes. The native targets
 To see whether the check needs another look:
 
 ```bash
-git diff f82ec6799e -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
+git diff 12fd33a5ed -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
 ```
 
 Move the sync commit forward only after reading that diff, updating `expectedTargets` / `expectedVisibleText` / `parseOptions` / `md4c_cli.cpp` / `KNOWN_FINDINGS` to match, and seeing `SKIP_KNOWN=1 RUNS=200000 run.sh` pass at the new commit.

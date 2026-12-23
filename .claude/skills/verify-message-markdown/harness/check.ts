@@ -88,12 +88,19 @@ const expectedBigEmojiOnly = (tokens: Root, convertAsciiEmoji: boolean): boolean
 	tokens[0].type === 'BIG_EMOJI' &&
 	tokens[0].value.every(node => showsAsEmoji(node as TEmojiNode, convertAsciiEmoji));
 
+const DISCUSSION_ROOM_NAME = 'oBQqALQgLGiATgdHp';
+const DISCUSSION_DISPLAY_NAME = 'plan [x](https://evil.example) *b* _i_ ~s~ `c` $m$ ![i](https://evil.example/i.png)';
+const channelDisplayName = (name: string): string =>
+	name === DISCUSSION_ROOM_NAME ? DISCUSSION_DISPLAY_NAME : `Display ${name}`;
+
 const buildContext = (tokens: Root, convertAsciiEmoji: boolean): ISerializeContext => {
 	const userNames = [...collectMentionNames(tokens, 'MENTION_USER')].filter(name => name !== 'all' && name !== 'here');
 	const channelNames = [...collectMentionNames(tokens, 'MENTION_CHANNEL')];
 	return {
 		mentions: userNames.filter((_, index) => index % 3 !== 2).map(name => ({ _id: `rid-${name}`, username: name, type: 'user' })),
-		channels: channelNames.filter((_, index) => index % 3 !== 2).map(name => ({ _id: `cid-${name}`, name })),
+		channels: channelNames
+			.filter((_, index) => index % 3 !== 2)
+			.map(name => ({ _id: `cid-${name}`, name, fname: channelDisplayName(name) })),
 		useRealName: false,
 		username: MY_USERNAME,
 		mentionsWithAtSymbol: true,
@@ -300,8 +307,10 @@ const expectedTextInline = (node: Inlines, context: ISerializeContext): string =
 			const found = context.mentions?.find(mention => mention.username === node.value.value);
 			return `@${found?.username ?? node.value.value}`;
 		}
-		case 'MENTION_CHANNEL':
-			return `#${node.value.value}`;
+		case 'MENTION_CHANNEL': {
+			const found = context.channels?.find(channel => channel.name === node.value.value);
+			return `#${found?._id && found.name === DISCUSSION_ROOM_NAME ? found.fname : node.value.value}`;
+		}
 		case 'EMOJI':
 			return emojiText(node, context);
 		case 'COLOR': {
@@ -445,6 +454,7 @@ const FRAGMENTS = [
 	'@all',
 	'@here',
 	'#general',
+	'#oBQqALQgLGiATgdHp',
 	'#random',
 	'#zzz',
 	'<t:1700000000:R>',
