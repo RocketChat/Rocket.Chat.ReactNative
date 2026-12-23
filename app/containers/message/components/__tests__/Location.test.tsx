@@ -152,14 +152,12 @@ describe('Location message component', () => {
 			expect(h).toBeLessThanOrEqual(640);
 		});
 
-		it('P2: keeps the size inside [1, 640] when the width is not measured yet (0)', () => {
+		it('P2: requests no map while the width is not measured yet (0)', () => {
 			renderLocation(VALID, { width: 0 });
 
-			const [w, h] = (new URL(imageSource().uri).searchParams.get('size') as string).split('x').map(Number);
-			expect(w).toBeGreaterThanOrEqual(1);
-			expect(w).toBeLessThanOrEqual(640);
-			expect(h).toBeGreaterThanOrEqual(1);
-			expect(h).toBeLessThanOrEqual(640);
+			expect(screen.UNSAFE_queryByType(ExpoImage)).toBeNull();
+			expect(screen.getByLabelText('Shared location')).toBeOnTheScreen();
+			expect(screen.queryByText('View location')).toBeNull();
 		});
 
 		it('P8/AC5: pressing the map opens maps with latitude/longitude from [lng, lat]', () => {

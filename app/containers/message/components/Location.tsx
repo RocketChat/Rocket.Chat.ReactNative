@@ -44,14 +44,36 @@ const styles = StyleSheet.create({
 const LocationCard = ({ coordinates }: { coordinates: TLocationCoordinates }) => {
 	const apiKey = useStaticMapApiKey();
 	const baseUrl = useBaseUrl();
-	const maxSize = useContext(WidthAwareContext);
+	const width = useContext(WidthAwareContext);
 	const { colors } = useTheme();
 	const [failedImageUri, setFailedImageUri] = useState<string | null>(null);
 
 	const label = I18n.t('Shared_location');
-	const imageUri = apiKey ? buildStaticMapUrl({ ...coordinates, apiKey, width: maxSize }) : '';
-	const showImage = !!imageUri && imageUri !== failedImageUri;
+	const imageUri = apiKey && width ? buildStaticMapUrl({ ...coordinates, apiKey, width }) : '';
+	const showLink = !apiKey || (!!imageUri && imageUri === failedImageUri);
 	const referer = `${baseUrl.replace(/\/+$/, '')}/`;
+
+	const renderMap = () => {
+		if (showLink) {
+			return (
+				<View style={styles.link}>
+					<CustomIcon name='pin-map' size={20} color={colors.fontInfo} />
+					<Text style={[styles.linkText, { color: colors.fontInfo }]}>{I18n.t('View_location')}</Text>
+				</View>
+			);
+		}
+		if (!imageUri) {
+			return <View style={styles.image} />;
+		}
+		return (
+			<Image
+				source={{ uri: imageUri, headers: { Referer: referer } }}
+				style={styles.image}
+				contentFit='cover'
+				onError={() => setFailedImageUri(imageUri)}
+			/>
+		);
+	};
 
 	return (
 		<MessageActionTouchable
@@ -59,19 +81,7 @@ const LocationCard = ({ coordinates }: { coordinates: TLocationCoordinates }) =>
 			accessibilityRole='link'
 			accessibilityLabel={label}
 			style={[styles.card, { borderColor: colors.strokeLight }]}>
-			{showImage ? (
-				<Image
-					source={{ uri: imageUri, headers: { Referer: referer } }}
-					style={styles.image}
-					contentFit='cover'
-					onError={() => setFailedImageUri(imageUri)}
-				/>
-			) : (
-				<View style={styles.link}>
-					<CustomIcon name='pin-map' size={20} color={colors.fontInfo} />
-					<Text style={[styles.linkText, { color: colors.fontInfo }]}>{I18n.t('View_location')}</Text>
-				</View>
-			)}
+			{renderMap()}
 		</MessageActionTouchable>
 	);
 };

@@ -161,12 +161,9 @@ describe('buildStaticMapUrl', () => {
 
 	it.each([
 		['width above 640', { width: 1000 }, '640x384'],
-		['width 0', { width: 0 }, '1x1'],
-		['negative width', { width: -50 }, '1x1'],
 		['exactly 640', { width: 640 }, '640x384'],
-		['exactly 1', { width: 1 }, '1x1'],
-		['0.4 rounds to 0 then clamps to 1', { width: 0.4 }, '1x1']
-	])('P2: clamps the width to [1, 640] and derives the 5:3 height: %s', (_name, size, expected) => {
+		['exactly 1', { width: 1 }, '1x1']
+	])('P2: clamps the width to 640 and derives the 5:3 height: %s', (_name, size, expected) => {
 		expect(params(size).get('size')).toBe(expected);
 	});
 

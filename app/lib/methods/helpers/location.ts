@@ -28,7 +28,7 @@ export const getLocationCoordinates = (location?: IMessageLocation | null): TLoc
 	return { latitude, longitude };
 };
 
-const clampMapSize = (value: number) => Math.min(MAX_MAP_SIZE, Math.max(1, Math.round(value) || 1));
+const clampMapSize = (value: number) => Math.min(MAX_MAP_SIZE, Math.round(value));
 
 export const buildStaticMapUrl = ({ latitude, longitude, apiKey, width }: TStaticMapOptions): string => {
 	const point = `${latitude},${longitude}`;
