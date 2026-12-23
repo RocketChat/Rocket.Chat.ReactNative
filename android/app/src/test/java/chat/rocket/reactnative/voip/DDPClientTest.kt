@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 private class StubWebSocket : WebSocket {
@@ -166,5 +167,121 @@ class DDPClientTest {
         // connect2's own timeout still fires normally
         looper.idleFor(11_000, TimeUnit.MILLISECONDS)
         assertEquals(listOf(false), cb2Outcomes)
+    }
+    @Test
+    fun `socket closed after connect notifies onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, disconnects)
+    }
+
+    @Test
+    fun `socket failure after connect notifies onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, disconnects)
+    }
+
+    @Test
+    fun `stale socket close does not notify onDisconnected`() {
+        val client = DDPClient()
+        client.testSetActiveWebSocket(StubWebSocket())
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onClosed(StubWebSocket(), 1000, "")
+        client.SocketListener {}.onFailure(StubWebSocket(), IOException("reset"), null)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, disconnects)
+    }
+
+    @Test
+    fun `socket replaced before the queued close runs does not notify onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        client.testSetActiveWebSocket(StubWebSocket())
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, disconnects)
+    }
+
+    @Test
+    fun `close and failure from the active socket notify once`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(1, disconnects)
+    }
+
+    @Test
+    fun `a stale socket's connected frame does not complete the handshake`() {
+        val client = DDPClient()
+        client.testSetActiveWebSocket(StubWebSocket())
+        val outcomes = mutableListOf<Boolean>()
+        client.testStartConnectTimeout(10_000) { outcomes.add(it) }
+
+        client.SocketListener {}.onMessage(StubWebSocket(), """{"msg":"connected"}""")
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(emptyList<Boolean>(), outcomes)
+    }
+
+    @Test
+    fun `a socket failure during the handshake fails the connect right away`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        val outcomes = mutableListOf<Boolean>()
+        client.testStartConnectTimeout(10_000) { outcomes.add(it) }
+
+        client.SocketListener {}.onFailure(socket, IOException("reset"), null)
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf(false), outcomes)
+    }
+
+    @Test
+    fun `disconnect clears onDisconnected`() {
+        val client = DDPClient()
+        val socket = StubWebSocket()
+        client.testSetActiveWebSocket(socket)
+        var disconnects = 0
+        client.onDisconnected = { disconnects++ }
+
+        client.disconnect()
+        client.testSetActiveWebSocket(socket)
+        client.SocketListener {}.onClosed(socket, 1000, "")
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(0, disconnects)
     }
 }
