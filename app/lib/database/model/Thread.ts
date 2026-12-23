@@ -86,6 +86,8 @@ export default class Thread extends Model {
 
 	@field('draft_message') declare draftMessage: string | null;
 
+	@json('md', sanitizer, { memo: true }) declare md: IMessage['md'];
+
 	asPlain() {
 		return {
 			id: this.id,
@@ -122,7 +124,8 @@ export default class Thread extends Model {
 			e2e: this.e2e,
 			draftMessage: this.draftMessage,
 			content: this.content,
-			location: this.location
+			location: this.location,
+			md: this.md
 		};
 	}
 }

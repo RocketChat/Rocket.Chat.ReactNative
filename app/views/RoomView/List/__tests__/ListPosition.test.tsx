@@ -5,8 +5,13 @@ import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { RoomTopInsetContext } from '../../stores/RoomTopInsetContext';
 import List from '../components/List';
 
+let mockComposerOverlap = 0;
 jest.mock('@legendapp/list/reanimated', () => ({ AnimatedLegendList: require('react-native').View }));
-jest.mock('~/containers/MessageComposer/ComposerStore', () => ({ useIsAutocompleteVisible: () => false }));
+jest.mock('~/containers/MessageComposer/ComposerStore', () => ({
+	useIsAutocompleteVisible: () => false,
+	useFloatingComposerOverlap: () => mockComposerOverlap,
+	useComposerSharing: () => false
+}));
 jest.mock('~/containers/Separator/FloatingDateSeparator', () => () => null);
 jest.mock('../components/NavBottomFAB', () => () => null);
 
@@ -32,7 +37,7 @@ it('centers the search result in a new history window and only follows the end i
 		<RoomTopInsetContext.Provider value={0}>{renderWindow(true, messages)}</RoomTopInsetContext.Provider>
 	);
 	const list = () => screen.getByTestId('room-view-messages');
-	expect(list()).toHaveProp('initialScrollIndex', { index: 25, viewPosition: 0.5 });
+	expect(list()).toHaveProp('initialScrollIndex', { index: 25, viewPosition: 0.5, viewOffset: 0 });
 	expect(list()).toHaveProp('initialScrollAtEnd', false);
 	expect(list()).toHaveProp('maintainScrollAtEnd', false);
 	rerender(<RoomTopInsetContext.Provider value={117}>{renderWindow(true, messages)}</RoomTopInsetContext.Provider>);
@@ -41,8 +46,21 @@ it('centers the search result in a new history window and only follows the end i
 	expect(list()).not.toHaveProp('initialScrollIndex');
 	expect(list()).toHaveProp('initialScrollAtEnd', true);
 	expect(list()).toHaveProp('maintainScrollAtEnd', {
-		on: { dataChange: true, footerLayout: true, itemLayout: true, layout: false }
+		on: { dataChange: true, footerLayout: false, itemLayout: true, layout: false }
 	});
+});
+
+it('centers the search result between the top inset and the floating composer', () => {
+	mockComposerOverlap = 217;
+	const messages = Array.from({ length: 50 }, (_, index) => ({ id: String(index + 5) })) as TAnyMessageModel[];
+	render(<RoomTopInsetContext.Provider value={117}>{renderWindow(true, messages)}</RoomTopInsetContext.Provider>);
+
+	expect(screen.getByTestId('room-view-messages')).toHaveProp('initialScrollIndex', {
+		index: 25,
+		viewPosition: 0.5,
+		viewOffset: -50
+	});
+	mockComposerOverlap = 0;
 });
 
 it('keeps the history edge from overscrolling while older messages are available', () => {

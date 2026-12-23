@@ -238,23 +238,8 @@ export const getMessageTranslation = (
 	return null;
 };
 
-export const getMessageFromAttachment = (attachment: IAttachment, translateLanguage?: string): string | undefined => {
-	let msg = attachment.description;
-	if (translateLanguage) {
-		const translatedMessage = attachment.translations?.[translateLanguage];
-		if (translatedMessage) {
-			msg = translatedMessage;
-		}
-	}
-	return msg;
-};
+export const getAttachmentTranslation = (attachment: IAttachment, translateLanguage?: string): string | undefined =>
+	translateLanguage ? attachment.translations?.[translateLanguage] || undefined : undefined;
 
-export const getPreviewMessageFromAttachment = (attachment: IAttachment, translateLanguage?: string): string | undefined => {
-	if (translateLanguage) {
-		const translated = attachment.translations?.[translateLanguage];
-		if (translated) {
-			return translated;
-		}
-	}
-	return attachment.description ?? attachment.title;
-};
+export const getPreviewMessageFromAttachment = (attachment: IAttachment, translateLanguage?: string): string | undefined =>
+	getAttachmentTranslation(attachment, translateLanguage) ?? attachment.description ?? attachment.title;

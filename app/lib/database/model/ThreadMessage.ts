@@ -86,6 +86,8 @@ export default class ThreadMessage extends Model {
 
 	@json('location', sanitizer, { memo: true }) declare location: IMessage['location'];
 
+	@json('md', sanitizer, { memo: true }) declare md: IMessage['md'];
+
 	asPlain() {
 		return {
 			id: this.id,
@@ -122,7 +124,8 @@ export default class ThreadMessage extends Model {
 			draftMessage: this.draftMessage,
 			e2e: this.e2e,
 			content: this.content,
-			location: this.location
+			location: this.location,
+			md: this.md
 		};
 	}
 }

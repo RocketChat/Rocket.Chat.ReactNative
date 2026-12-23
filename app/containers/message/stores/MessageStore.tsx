@@ -12,10 +12,11 @@ import {
 import { createStore, useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
 import { Keyboard } from 'react-native';
+import { type Root } from '@rocket.chat/message-parser';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
-import { getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
+import { getAttachmentTranslation, getMessageSeparators, getMessageTranslation, type TMessageSeparators } from '../utils';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { useDebounce } from '~/lib/methods/helpers/debounce';
@@ -227,9 +228,6 @@ export const useContentData = (): Pick<TAnyMessageModel, 'mentions' | 'channels'
 export const useInfoData = (): Pick<TAnyMessageModel, 't' | 'comment'> =>
 	useMessageStore(useShallow(s => ({ t: s.item.t, comment: s.item.comment })));
 
-export const useMarkdownData = (): Pick<TAnyMessageModel, 'md' | 'mentions' | 'channels' | 't'> =>
-	useMessageStore(useShallow(s => ({ md: s.item.md, mentions: s.item.mentions, channels: s.item.channels, t: s.item.t })));
-
 export const useAttachments = (): TAnyMessageModel['attachments'] => useMessageField(item => item.attachments);
 
 export const useMessageHeaderMeta = (): Pick<TAnyMessageModel, 'ts' | 'unread' | 'pinned' | 't'> =>
@@ -333,6 +331,26 @@ export const useTranslateLanguage = (): string | undefined => {
 	return useMessageStore(s => autoTranslateLanguageFor(s.item, user?.username, roomTranslateLanguage));
 };
 
+export interface IAttachmentDescription {
+	msg?: string;
+	md?: Root;
+}
+
+const useIsE2EMessage = (): boolean => useMessageField(item => item.t === E2E_MESSAGE_TYPE);
+
+export const useAttachmentDescription = (): ((attachment: IAttachment) => IAttachmentDescription) => {
+	const translateLanguage = useTranslateLanguage();
+	const isE2EMessage = useIsE2EMessage();
+
+	return attachment => {
+		const translation = getAttachmentTranslation(attachment, translateLanguage);
+		return {
+			msg: translation ?? attachment.description,
+			md: isE2EMessage || translation ? undefined : attachment.descriptionMd
+		};
+	};
+};
+
 export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTranslated: boolean } => {
 	const user = useMessageUser();
 	const roomTranslateLanguage = useRoomTranslateLanguage();
@@ -349,6 +367,15 @@ export const useMessageText = (): { messageText: TAnyMessageModel['msg']; isTran
 			return { messageText, isTranslated };
 		})
 	);
+};
+
+export const useMarkdownData = (): Pick<TAnyMessageModel, 'msg' | 'md' | 'mentions' | 'channels'> => {
+	const { messageText, isTranslated } = useMessageText();
+	const isE2EMessage = useIsE2EMessage();
+	const { md, mentions, channels } = useMessageStore(
+		useShallow(s => ({ md: s.item.md, mentions: s.item.mentions, channels: s.item.channels }))
+	);
+	return { msg: messageText, md: isE2EMessage || isTranslated ? undefined : md, mentions, channels };
 };
 
 export const useThreadBadgeColor = (): string | undefined => useMessageStore(s => s.threadBadgeColor);

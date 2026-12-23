@@ -148,9 +148,6 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 						if (!newMessage.blocks) {
 							newMessage.blocks = null;
 						}
-						if (!newMessage.md) {
-							newMessage.md = undefined;
-						}
 						clearAbsentLocation(newMessage);
 						if (!m.unread && newMessage.unread) {
 							newMessage.unread = false;

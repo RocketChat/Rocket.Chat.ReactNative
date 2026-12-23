@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export default appSchema({
-	version: 33,
+	version: 35,
 	tables: [
 		tableSchema({
 			name: 'subscriptions',
@@ -175,7 +175,8 @@ export default appSchema({
 				{ name: 'e2e', type: 'string', isOptional: true },
 				{ name: 'content', type: 'string', isOptional: true },
 				{ name: 'draft_message', type: 'string', isOptional: true },
-				{ name: 'location', type: 'string', isOptional: true }
+				{ name: 'location', type: 'string', isOptional: true },
+				{ name: 'md', type: 'string', isOptional: true }
 			]
 		}),
 		tableSchema({
@@ -214,7 +215,8 @@ export default appSchema({
 				{ name: 'translations', type: 'string', isOptional: true },
 				{ name: 'e2e', type: 'string', isOptional: true },
 				{ name: 'content', type: 'string', isOptional: true },
-				{ name: 'location', type: 'string', isOptional: true }
+				{ name: 'location', type: 'string', isOptional: true },
+				{ name: 'md', type: 'string', isOptional: true }
 			]
 		}),
 		tableSchema({
@@ -246,6 +248,7 @@ export default appSchema({
 				{ name: 'size', type: 'number' },
 				{ name: 'type', type: 'string', isOptional: true },
 				{ name: 'store', type: 'string', isOptional: true },
+				{ name: 'msg', type: 'string', isOptional: true },
 				{ name: 'progress', type: 'number' },
 				{ name: 'error', type: 'boolean' }
 			]

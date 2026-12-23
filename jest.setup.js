@@ -153,6 +153,11 @@ jest.mock('expo-video', () => ({
 	VideoView: jest.fn(() => null)
 }));
 
+jest.mock('expo-glass-effect', () => ({
+	...jest.requireActual('expo-glass-effect'),
+	isLiquidGlassAvailable: () => false
+}));
+
 jest.mock('./app/lib/methods/search', () => ({
 	search: () => []
 }));
