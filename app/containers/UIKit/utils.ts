@@ -15,18 +15,28 @@ const IMPLICIT_SUBMISSION_TYPES = ['datepicker', 'time_picker', 'static_select',
 const isImplicitSubmissionField = (element: any) =>
 	element?.type === 'plain_text_input' ? !element.multiline : IMPLICIT_SUBMISSION_TYPES.includes(element?.type);
 
+export const flattenConditionalBlocks = (blocks: any[]): any[] =>
+	blocks.flatMap(block => {
+		if (block?.type !== 'conditional') {
+			return [block];
+		}
+		return Array.isArray(block.render) ? block.render.filter((child: any) => child?.type !== 'conditional') : [];
+	});
+
 export const getBlockElements = (block: any): any[] => {
-	if (block?.type === 'conditional') {
-		return Array.isArray(block.render)
-			? block.render.flatMap((child: any) => (child?.type === 'conditional' ? [] : getBlockElements(child)))
-			: [];
-	}
 	const actionsElements = block?.type === 'actions' && Array.isArray(block.elements) ? block.elements : [];
 	return [block?.element, ...actionsElements, block?.accessory].filter(Boolean);
 };
 
+const layoutBlockShape = (block: any): string => {
+	const contextElements = block?.type === 'context' && Array.isArray(block.elements) ? block.elements : [];
+	return `${block?.type}(${[...getBlockElements(block), ...contextElements].map(element => element?.type).join(',')})`;
+};
+
+export const blockShape = (block: any): string => flattenConditionalBlocks([block]).map(layoutBlockShape).join('|');
+
 export const countImplicitSubmissionFields = (blocks?: unknown): number =>
-	Array.isArray(blocks) ? blocks.flatMap(getBlockElements).filter(isImplicitSubmissionField).length : 0;
+	Array.isArray(blocks) ? flattenConditionalBlocks(blocks).flatMap(getBlockElements).filter(isImplicitSubmissionField).length : 0;
 
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),

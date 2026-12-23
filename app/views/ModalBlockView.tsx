@@ -1,4 +1,4 @@
-import { Component, Fragment, type ReactElement } from 'react';
+import { Component, type ReactElement } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,7 +10,7 @@ import EventEmitter from '../lib/methods/helpers/events';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
-import { countImplicitSubmissionFields, getBlockElements, getInitialValue, textParser } from '../containers/UIKit/utils';
+import { countImplicitSubmissionFields, flattenConditionalBlocks, getInitialValue, textParser } from '../containers/UIKit/utils';
 import { type MasterDetailInsideStackParamList } from '../stacks/MasterDetailStack/types';
 import { ContainerTypes, ModalActions, type TModalAction } from '../containers/UIKit/interfaces';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
@@ -85,13 +85,6 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 	}
 	return [element.actionId, { value: getInitialValue(element), blockId }];
 };
-const blockShape = (block: any): string => {
-	if (block?.type === 'conditional') {
-		return `conditional[${(Array.isArray(block.render) ? block.render : []).map(blockShape).join('|')}]`;
-	}
-	const contextElements = block?.type === 'context' && Array.isArray(block.elements) ? block.elements : [];
-	return `${block?.type}(${[...getBlockElements(block), ...contextElements].map(element => element?.type).join(',')})`;
-};
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 
@@ -146,8 +139,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		super(props);
 		this.submitting = false;
 		const data = props.route.params?.data;
-		this.values = data.view.blocks
-			.flatMap((block: any) => (block?.type === 'conditional' && Array.isArray(block.render) ? block.render : [block]))
+		this.values = flattenConditionalBlocks(data.view.blocks)
 			.filter(filterInputFields)
 			.map(mapElementToState)
 			.reduce(reduceState, {});
@@ -310,32 +302,25 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		const { view } = data;
 		const { blocks } = view;
 		const submitOnEnter = countImplicitSubmissionFields(blocks) === 1 ? this.submit : undefined;
-		// Key must change when block structure changes so the tree remounts and hook count matches.
-		// Kept stable when only form values change (typing) so the input keeps focus.
-		const modalKey = `${data.viewId}-${blocks.length}-${blocks
-			.map((b: any, index: number) => `${b.blockId || b.type}-${index}-${blockShape(b)}`)
-			.join('-')}`;
 		return (
 			<KeyboardView>
 				<InsetScrollView>
-					<Fragment key={modalKey}>
-						<A11yGateProvider>
-							<MessageRoomProvider>
-								<MessageProvider item={EMPTY_MESSAGE}>
-									<ModalBlockWithContext
-										action={this.action}
-										state={this.changeState}
-										{...data}
-										blocks={blocks}
-										errors={errors}
-										language={language}
-										values={values}
-										submitOnEnter={submitOnEnter}
-									/>
-								</MessageProvider>
-							</MessageRoomProvider>
-						</A11yGateProvider>
-					</Fragment>
+					<A11yGateProvider>
+						<MessageRoomProvider>
+							<MessageProvider item={EMPTY_MESSAGE}>
+								<ModalBlockWithContext
+									action={this.action}
+									state={this.changeState}
+									{...data}
+									blocks={blocks}
+									errors={errors}
+									language={language}
+									values={values}
+									submitOnEnter={submitOnEnter}
+								/>
+							</MessageProvider>
+						</MessageRoomProvider>
+					</A11yGateProvider>
 				</InsetScrollView>
 				<LoadingIndicator loading={loading} />
 			</KeyboardView>
