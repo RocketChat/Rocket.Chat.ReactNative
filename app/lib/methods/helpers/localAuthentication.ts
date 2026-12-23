@@ -5,7 +5,6 @@ import { sha256 } from 'js-sha256';
 
 import dayjs from '~/lib/dayjs';
 import UserPreferences from '../userPreferences';
-import { store } from '~/lib/store/auxStore';
 import database from '~/lib/database';
 import { getServerTimeSync } from '~/lib/services/getServerTimeSync';
 import { biometricTrustStore } from '~/lib/biometricTrustStore';
@@ -18,7 +17,6 @@ import {
 	PASSCODE_KEY
 } from '~/lib/constants/localAuthentication';
 import I18n from '~/i18n';
-import { setLocalAuthenticated } from '~/actions/login';
 import {
 	type BiometricInvalidationReason,
 	type BiometricPromptCopy,
@@ -29,6 +27,7 @@ import { type TServerModel } from '~/definitions/IServer';
 import log from './log';
 import EventEmitter from './events';
 import { isIOS } from './deviceInfo';
+import { isUnlockPromptOpen, trackLockCheck, trackUnlockPrompt } from './screenLockStore';
 
 export const saveLastLocalAuthenticationSession = async (
 	server: string,
@@ -322,6 +321,30 @@ const needsUnlock = (
 	return !timesync || relockReason !== 'none' || isSessionExpired;
 };
 
+interface ILockCheckOutcome {
+	timesync: number | null;
+	hasAskedForPasscode: boolean;
+}
+
+const unlockIfNeeded = async (server: string, serverRecord: TServerModel): Promise<ILockCheckOutcome> => {
+	const timesync = await getServerTimeSync(server);
+	const passcodeCheck = await checkHasPasscode({});
+
+	if (passcodeCheck?.newPasscode) {
+		await resetAttempts();
+		return { timesync, hasAskedForPasscode: false };
+	}
+
+	const relockReason = await getRelockReason();
+	if (!needsUnlock(serverRecord, timesync, relockReason)) {
+		return { timesync, hasAskedForPasscode: false };
+	}
+
+	await hideSplashScreen();
+	await trackUnlockPrompt(() => handleLocalAuthentication({ relockReason }));
+	return { timesync, hasAskedForPasscode: true };
+};
+
 export const localAuthenticate = async (server: string): Promise<void> => {
 	const serversDB = database.servers;
 	const serversCollection = serversDB.get('servers');
@@ -337,39 +360,12 @@ export const localAuthenticate = async (server: string): Promise<void> => {
 		return;
 	}
 
-	const wasUnlocked = store.getState().login.isLocalAuthenticated;
-	store.dispatch(setLocalAuthenticated(false));
-
-	const timesync = await getServerTimeSync(server);
-	const passcodeCheck = await checkHasPasscode({});
-
-	if (passcodeCheck?.newPasscode) {
-		await resetAttempts();
-		store.dispatch(setLocalAuthenticated(true));
-		await saveLastLocalAuthenticationSession(server, serverRecord, timesync);
+	const { timesync, hasAskedForPasscode } = await trackLockCheck(() => unlockIfNeeded(server, serverRecord));
+	const authenticatedTimesync = hasAskedForPasscode ? await getServerTimeSync(server) : timesync;
+	if (isUnlockPromptOpen()) {
 		return;
 	}
-
-	const relockReason = await getRelockReason();
-
-	if (needsUnlock(serverRecord, timesync, relockReason)) {
-		await hideSplashScreen();
-		store.dispatch(setLocalAuthenticated(false));
-		await handleLocalAuthentication({ relockReason });
-		store.dispatch(setLocalAuthenticated(true));
-
-		const timesyncAfterUnlock = await getServerTimeSync(server);
-		await saveLastLocalAuthenticationSession(server, serverRecord, timesyncAfterUnlock);
-		return;
-	}
-
-	const isAnotherUnlockPending = !wasUnlocked;
-	if (isAnotherUnlockPending) {
-		return;
-	}
-
-	store.dispatch(setLocalAuthenticated(true));
-	await saveLastLocalAuthenticationSession(server, serverRecord, timesync);
+	await saveLastLocalAuthenticationSession(server, serverRecord, authenticatedTimesync);
 };
 
 export const supportedBiometryLabel = async (): Promise<string | null> => {

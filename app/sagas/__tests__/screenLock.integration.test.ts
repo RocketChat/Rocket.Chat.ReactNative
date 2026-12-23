@@ -57,18 +57,20 @@ import { all, call } from 'redux-saga/effects';
 import { APP_STATE, SERVER as SERVER_ACTIONS } from '~/actions/actionsTypes';
 import { appInit, appStart } from '~/actions/app';
 import { connectSuccess } from '~/actions/connect';
-import { clearUser, loginSuccess } from '~/actions/login';
+import { loginSuccess } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
 import { CURRENT_SERVER, TOKEN_KEY } from '~/lib/constants/keys';
 import {
 	ATTEMPTS_KEY,
+	CHANGE_PASSCODE_EMITTER,
 	LOCAL_AUTHENTICATE_EMITTER,
 	LOCKED_OUT_TIMER_KEY,
 	PASSCODE_KEY
 } from '~/lib/constants/localAuthentication';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { localAuthenticate, logUnlessUserCanceled } from '~/lib/methods/helpers/localAuthentication';
+import { useScreenLockStore } from '~/lib/methods/helpers/screenLockStore';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { getServerTimeSync } from '~/lib/services/getServerTimeSync';
 import { setUserPresenceAway } from '~/lib/services/restApi';
@@ -110,6 +112,7 @@ const addServerRecord = (id: string) => {
 const startProcess = () => {
 	cancelSagaTasks();
 	openPrompt = null;
+	useScreenLockStore.setState(useScreenLockStore.getInitialState(), true);
 	({ store, dispatchedActions } = createRecordingStore(function* root() {
 		yield all([call(initRoot), call(stateRoot)]);
 	}));
@@ -158,11 +161,12 @@ const killAndRelaunch = async () => {
 const hasOpenedWorkspace = () => dispatchedActions.some(({ type }) => type === SERVER_ACTIONS.SELECT_REQUEST);
 
 const delayNextTimeSync = () => {
+	const requestedAt = Date.now();
 	let answer: () => void = () => undefined;
 	jest.mocked(getServerTimeSync).mockImplementationOnce(
 		() =>
 			new Promise(resolve => {
-				answer = () => resolve(Date.now());
+				answer = () => resolve(requestedAt);
 			})
 	);
 	return () => answer();
@@ -279,18 +283,6 @@ describe('screen lock across background, foreground and relaunch', () => {
 		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
 	});
 
-	it('does not lock a workspace that was in use until it left when the user signed in during this run', async () => {
-		store.dispatch(clearUser());
-		signIn();
-		passTime(PAST_AUTO_LOCK);
-		await goToBackground();
-		passTime(WITHIN_AUTO_LOCK);
-
-		await goToForeground();
-
-		expect(openPrompt).toBeNull();
-	});
-
 	it('counts the app as unlocked again after a lock check that needs no passcode', async () => {
 		await goToBackground();
 		passTime(WITHIN_AUTO_LOCK);
@@ -302,5 +294,88 @@ describe('screen lock across background, foreground and relaunch', () => {
 		await goToForeground();
 
 		expect(openPrompt).toBeNull();
+	});
+
+	it('asks for the passcode after a kill when an older lock check answers behind the prompt of another workspace', async () => {
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+		const answerOlderCheck = delayNextTimeSync();
+		await goToForeground();
+		mockServerRecords[OTHER_SERVER].lastLocalAuthenticatedSession = new Date(Date.now() - PAST_AUTO_LOCK);
+		localAuthenticate(OTHER_SERVER).catch(logUnlessUserCanceled);
+		await flushSagaMicrotasks();
+		expect(openPrompt).not.toBeNull();
+		answerOlderCheck();
+		await flushSagaMicrotasks();
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('asks for the passcode after a kill when an older lock check answers behind the prompt of the same workspace', async () => {
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK - 2_000);
+		const answerOlderCheck = delayNextTimeSync();
+		await goToForeground();
+		await goToBackground();
+		passTime(2_000);
+		await goToForeground();
+		expect(openPrompt).not.toBeNull();
+		answerOlderCheck();
+		await flushSagaMicrotasks();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('asks for the passcode after a kill when the app starts over behind the prompt of another workspace', async () => {
+		mockServerRecords[OTHER_SERVER].lastLocalAuthenticatedSession = new Date(Date.now() - PAST_AUTO_LOCK);
+		localAuthenticate(OTHER_SERVER).catch(logUnlessUserCanceled);
+		await flushSagaMicrotasks();
+		store.dispatch(appInit());
+		await flushSagaMicrotasks();
+		signIn();
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('does not lock an app that was in use until it left when an earlier lock check failed', async () => {
+		await goToBackground();
+		jest.mocked(getServerTimeSync).mockRejectedValueOnce(new Error('time request failed'));
+		await goToForeground();
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await goToForeground();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('clears an old wrong-passcode count when the user chooses a new passcode', async () => {
+		UserPreferences.removeItem(PASSCODE_KEY);
+		await AsyncStorage.setItem(ATTEMPTS_KEY, '3');
+		const choosePasscode = EventEmitter.addEventListener(
+			CHANGE_PASSCODE_EMITTER,
+			({ submit }: { submit: (passcode: string) => void }) => submit('135790')
+		);
+
+		await goToBackground();
+		await goToForeground();
+		EventEmitter.removeListener(CHANGE_PASSCODE_EMITTER, choosePasscode);
+
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
 	});
 });
