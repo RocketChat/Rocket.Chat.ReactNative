@@ -109,6 +109,14 @@ describe('countImplicitSubmissionFields', () => {
 		).toBe(0);
 	});
 
+	it('does not count a conditional nested in a conditional, which is not rendered', () => {
+		const nested = {
+			type: 'conditional',
+			render: [{ type: 'conditional', render: [input({ type: 'plain_text_input', actionId: 'b' })] }]
+		};
+		expect(countImplicitSubmissionFields([input({ type: 'plain_text_input', actionId: 'a' }), nested])).toBe(1);
+	});
+
 	it('returns 0 for an empty list', () => {
 		expect(countImplicitSubmissionFields([])).toBe(0);
 	});

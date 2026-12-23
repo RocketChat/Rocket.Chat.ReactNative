@@ -131,6 +131,26 @@ describe('ModalBlockView', () => {
 		});
 	});
 
+	it('opens and submits the other fields when a conditional block has no render list', async () => {
+		jest.mocked(triggerSubmitView).mockReset().mockResolvedValue(false);
+		const blocks = [
+			{ type: 'conditional' },
+			{
+				type: 'input',
+				blockId: 'b',
+				label: { type: 'plain_text', text: 'b' },
+				element: { type: 'plain_text_input', actionId: 'field', initialValue: 'preset' }
+			}
+		];
+		const navigation = mockNavigation();
+		render(renderModal(modalData('trigger-1', blocks), navigation));
+		const { actions } = navigation.setOptions.mock.calls[0][0].headerRight().props;
+
+		await act(async () => actions[0].onPress());
+
+		expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({ b: { field: 'preset' } });
+	});
+
 	describe('closing', () => {
 		it('closes once the app accepts the submit', async () => {
 			jest.mocked(triggerSubmitView).mockResolvedValueOnce(true);
@@ -645,6 +665,81 @@ describe('ModalBlockView', () => {
 			expect(submittedState()).toEqual({ b: { field: 'preset' } });
 		});
 
+		const anchor = single('anchor', 'anchor');
+		const select = { type: 'static_select', actionId: 's', options: [], placeholder: { type: 'plain_text', text: 'Pick' } };
+		it.each([
+			[
+				'a section with a select accessory into an input with a select',
+				[{ type: 'section', blockId: 'b', text: { type: 'plain_text', text: 'x' }, accessory: select }],
+				[{ type: 'input', blockId: 'b', label: { type: 'plain_text', text: 'x' }, element: select }]
+			],
+			[
+				'an input with a plain_text_input into an actions block with one',
+				[single('b', 'f')],
+				[{ type: 'actions', blockId: 'b', elements: [{ type: 'plain_text_input', actionId: 'f' }] }]
+			],
+			[
+				'a section inside a conditional into an input inside a conditional',
+				[
+					{
+						type: 'conditional',
+						render: [{ type: 'section', blockId: 'q', text: { type: 'plain_text', text: 'x' }, accessory: select }]
+					}
+				],
+				[
+					{
+						type: 'conditional',
+						render: [{ type: 'input', blockId: 'q', label: { type: 'plain_text', text: 'x' }, element: select }]
+					}
+				]
+			],
+			[
+				'a context block with two buttons into one with a single button',
+				[
+					{
+						type: 'context',
+						blockId: 'ctx',
+						elements: [
+							{ type: 'button', actionId: 'b1', text: { type: 'plain_text', text: 'One' } },
+							{ type: 'button', actionId: 'b2', text: { type: 'plain_text', text: 'Two' } }
+						]
+					}
+				],
+				[
+					{
+						type: 'context',
+						blockId: 'ctx',
+						elements: [{ type: 'button', actionId: 'b1', text: { type: 'plain_text', text: 'One' } }]
+					}
+				]
+			]
+		])('renders after modal.update turns %s', (_, from, to) => {
+			render(renderModal(modalData('trigger-1', [anchor, ...from]), mockNavigation()));
+
+			emitBlocks([anchor, ...to]);
+
+			expect(screen.getByTestId('uikit-input-anchor')).toBeTruthy();
+		});
+
+		it('shows the initialDate of an untouched datepicker', () => {
+			const { language } = mockedStore.getState().login.user;
+			render(
+				renderModal(
+					modalData('trigger-1', [
+						{
+							type: 'input',
+							blockId: 'd',
+							label: { type: 'plain_text', text: 'Date' },
+							element: { type: 'datepicker', actionId: 'date', initialDate: '2020-01-01' }
+						}
+					]),
+					mockNavigation()
+				)
+			);
+
+			expect(screen.getByText(new Date(2020, 0, 1).toLocaleDateString(language))).toBeTruthy();
+		});
+
 		it('keeps showing the picked date after modal.update remounts the blocks', () => {
 			const { language } = mockedStore.getState().login.user;
 			const dateBlock = {
@@ -663,8 +758,8 @@ describe('ModalBlockView', () => {
 			act(() => mockContextProps.state({ actionId: 'date', blockId: 'd', value: '2024-05-06' }));
 			emitBlocks([dateBlock, actionsBlock('static_select')]);
 
-			expect(screen.getByText(new Date('2024-05-06').toLocaleDateString(language))).toBeTruthy();
-			expect(screen.queryByText(new Date('2020-01-01').toLocaleDateString(language))).toBeNull();
+			expect(screen.getByText(new Date(2024, 4, 6).toLocaleDateString(language))).toBeTruthy();
+			expect(screen.queryByText(new Date(2020, 0, 1).toLocaleDateString(language))).toBeNull();
 		});
 
 		const pendingBlockAction = () => {
