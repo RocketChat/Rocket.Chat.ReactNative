@@ -14,12 +14,13 @@ import {
 	useThreadPosition
 } from '../stores/MessageStore';
 import { useIsReadReceiptEnabled, useRoomTranslateLanguage } from '../stores/MessageRoomStore';
+import { getChannelMentionLabel, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
 import { useSetting } from '~/lib/hooks/useSetting';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
 
 const stripMentions = (label: string, mentions: IUserMention[] = [], channels: IUserChannel[] = []) => {
-	let result = label;
+	let result = replaceDiscussionMentions(label, channels);
 	mentions?.forEach(item => {
 		if (item?.username) {
 			result = result.replaceAll(`@${item.username}`, item.username);
@@ -27,7 +28,8 @@ const stripMentions = (label: string, mentions: IUserMention[] = [], channels: I
 	});
 	channels?.forEach(item => {
 		if (item?.name) {
-			result = result.replaceAll(`#${item.name}`, item.name);
+			const channelLabel = getChannelMentionLabel(item);
+			result = result.replaceAll(`#${channelLabel}`, () => channelLabel);
 		}
 	});
 	return result;

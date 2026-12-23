@@ -5,7 +5,10 @@ import { type IHeaderAction } from '~/lib/methods/helpers/navigation/headerActio
 import { type RoomState, type RoomStore } from '~/views/RoomView/definitions';
 import { useOmnichannelActions, useRoomActions, useThreadActions } from '~/views/RoomView/hooks/useRoomHeaderActions';
 import { useNativeRoomHeader } from '~/views/RoomView/hooks/useNativeRoomHeader';
+import { getDiscussionChannels } from '~/lib/database/services/Discussion';
 import { RoomViewHeader } from '../RoomViewHeader';
+
+jest.mock('~/lib/database/services/Discussion', () => ({ getDiscussionChannels: jest.fn() }));
 
 const mockSetOptions = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -107,6 +110,16 @@ describe('on the JS header', () => {
 });
 
 describe('on the native header bar', () => {
+	it('titles a thread with the name of the discussion its first message mentions', async () => {
+		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
+
+		render(<RoomViewHeader rid='rid-1' tmid='tmid-1' name='see #oBQqALQgLGiATgdHp' roomStore={makeRoomStore()} />);
+		await act(async () => {});
+
+		expect(getDiscussionChannels).toHaveBeenCalledWith(['oBQqALQgLGiATgdHp'], 'tmid-1');
+		expect(jest.mocked(useNativeRoomHeader).mock.lastCall?.[0].title).toBe('see #Release planning');
+	});
+
 	it('drives the title through the native header instead of a JS title', () => {
 		render(<RoomViewHeader rid='rid-1' roomStore={makeRoomStore()} />);
 

@@ -85,6 +85,17 @@ describe('useMessageAccessibilityLabel', () => {
 		).toBe(`alice ${HOUR} hey alice check general.`);
 	});
 
+	it('reads a mentioned discussion by its display name', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: 'check #oBQqALQgLGiATgdHp not #oBQqALQgLGiATgdHp-notes',
+					channels: [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]
+				})
+			)
+		).toBe(`alice ${HOUR} check Release planning not #oBQqALQgLGiATgdHp-notes.`);
+	});
+
 	it('appends "Message was read" when read receipts are enabled and the message is read', () => {
 		expect(renderLabel(buildItem({ unread: false }), { isReadReceiptEnabled: true })).toBe(
 			`alice ${HOUR} hello world. Message was read`

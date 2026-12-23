@@ -55,6 +55,19 @@ describe('markdown serialize', () => {
 		expect(result).toBe('[**design\\-team**](<user://t1?team=1>)');
 	});
 
+	it('shows a discussion mention with its display name, linked to the discussion', () => {
+		const channels = [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release *planning*' }];
+
+		expect(serialize('#oBQqALQgLGiATgdHp', { channels })).toBe('[**Release \\*planning\\***](<channel://d1>)');
+		expect(serialize('#oBQqALQgLGiATgdHp-notes', { channels })).toBe('\\#oBQqALQgLGiATgdHp\\-notes');
+	});
+
+	it('shows a channel mention as typed when its display name differs', () => {
+		const channels = [{ _id: 'c1', name: 'my-channel', fname: 'My Channel' }];
+
+		expect(serialize('#my-channel', { channels })).toBe('[**my\\-channel**](<channel://c1>)');
+	});
+
 	it('renders an unknown user mention as plain text', () => {
 		expect(serialize('@unknown-user')).toBe('@unknown\\-user');
 	});

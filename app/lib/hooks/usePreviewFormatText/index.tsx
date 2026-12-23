@@ -3,8 +3,9 @@ import removeMarkdown from 'remove-markdown';
 import useShortnameToUnicode from '../useShortnameToUnicode';
 import { formatText } from '~/lib/helpers/formatText';
 import { formatHyperlink } from '~/lib/helpers/formatHyperlink';
+import { type IMentionedChannel, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
 
-const usePreviewFormatText = (msg: string) => {
+const usePreviewFormatText = (msg: string, channels?: IMentionedChannel[]) => {
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
 
 	let m = formatText(msg);
@@ -17,7 +18,7 @@ const usePreviewFormatText = (msg: string) => {
 	// Removes sequential empty spaces to remove leading empty space on quotes at the rooms list view
 	m = m.replace(/\s+/g, ' ');
 	m = m.replace(/\n+/g, ' ');
-	return m;
+	return replaceDiscussionMentions(m, channels);
 };
 
 export default usePreviewFormatText;

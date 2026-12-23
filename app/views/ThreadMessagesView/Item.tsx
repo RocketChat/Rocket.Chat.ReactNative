@@ -7,6 +7,7 @@ import sharedStyles from '../Styles';
 import { themes } from '~/lib/constants/colors';
 import { MarkdownPreview } from '~/containers/markdown';
 import { formatDateThreads, makeThreadName } from '~/lib/methods/helpers/room';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import ThreadDetails from '~/containers/ThreadDetails';
 import { type TThreadModel } from '~/definitions/IThread';
 import Touch from '~/containers/Touch';
@@ -68,6 +69,8 @@ export interface IItem {
 const Item = ({ item, useRealName, user, badgeColor, onPress, toggleFollowThread }: IItem): ReactElement => {
 	const { theme } = useTheme();
 	const username = (useRealName && item?.u?.name) || item?.u?.username;
+	const threadName = makeThreadName(item);
+	const channels = useDiscussionChannels({ text: threadName, channels: item.channels });
 	let time;
 	if (item?.ts) {
 		time = formatDateThreads(item.ts);
@@ -88,7 +91,7 @@ const Item = ({ item, useRealName, user, badgeColor, onPress, toggleFollowThread
 						<Text style={[styles.time, { color: themes[theme].fontSecondaryInfo }]}>{time}</Text>
 					</View>
 					<View style={styles.messageContainer}>
-						<MarkdownPreview msg={makeThreadName(item)} numberOfLines={2} style={styles.markdown} />
+						<MarkdownPreview msg={threadName} channels={channels} numberOfLines={2} style={styles.markdown} />
 						{badgeColor ? <View style={[styles.badge, { backgroundColor: badgeColor }]} /> : null}
 					</View>
 					<ThreadDetails item={item} user={user} toggleFollowThread={toggleFollowThread} style={styles.threadDetails} />
