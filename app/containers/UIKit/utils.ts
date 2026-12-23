@@ -11,8 +11,10 @@ export const getInitialValue = ({
 	initialValue,
 	initialOption,
 	initialTime
-}: Pick<IElement, 'initialValue' | 'initialOption' | 'initialTime'>) =>
-	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value) ?? initialTime ?? undefined;
+}: Pick<IElement, 'initialValue' | 'initialOption' | 'initialTime'>) => {
+	const seeded = initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
+	return seeded ?? initialTime ?? seeded;
+};
 
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),

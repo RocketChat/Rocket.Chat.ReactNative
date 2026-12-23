@@ -74,6 +74,8 @@ const nextSheetKey = () => {
 	return sheetOpens;
 };
 
+const isValidDate = (date?: Date): date is Date => date instanceof Date && !Number.isNaN(date.getTime());
+
 const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: Date, testID: string) => {
 	const dialog: IAndroidDialog = activeDialog ? Object.assign(activeDialog, { owner, commit }) : { owner, commit, closed: false };
 	activeDialog = dialog;
@@ -89,7 +91,7 @@ const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: D
 			if (activeDialog === dialog) {
 				activeDialog = undefined;
 			}
-			if (event.type === 'set' && date) {
+			if (event.type === 'set' && isValidDate(date)) {
 				dialog.commit(date);
 			}
 		}
@@ -235,7 +237,7 @@ const TimePickerSheet = ({ initialTime, onConfirm, testID }: ITimePickerSheet) =
 				timeZoneName={TIME_ZONE}
 				style={styles.wheel}
 				value={pending}
-				onValueChange={(_event, date) => date && setPending(date)}
+				onValueChange={(_event, date) => isValidDate(date) && setPending(date)}
 				textColor={colors.fontTitlesLabels}
 			/>
 			<Button
