@@ -1849,6 +1849,30 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - react-native-nano-icons (1.0.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-FabricComponents
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - react-native-netinfo (12.0.1):
     - hermes-engine
     - RCTRequired
@@ -3250,6 +3274,7 @@ DEPENDENCIES:
   - react-native-external-keyboard (from `../node_modules/react-native-external-keyboard`)
   - react-native-keyboard-controller (from `../node_modules/react-native-keyboard-controller`)
   - "react-native-menu (from `../node_modules/@react-native-menu/menu`)"
+  - react-native-nano-icons (from `../node_modules/react-native-nano-icons`)
   - "react-native-netinfo (from `../node_modules/@react-native-community/netinfo`)"
   - react-native-safe-area-context (from `../node_modules/react-native-safe-area-context`)
   - "react-native-slider (from `../node_modules/@react-native-community/slider`)"
@@ -3535,6 +3560,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-keyboard-controller"
   react-native-menu:
     :path: "../node_modules/@react-native-menu/menu"
+  react-native-nano-icons:
+    :path: "../node_modules/react-native-nano-icons"
   react-native-netinfo:
     :path: "../node_modules/@react-native-community/netinfo"
   react-native-safe-area-context:
@@ -3789,6 +3816,7 @@ SPEC CHECKSUMS:
   react-native-external-keyboard: 309a6ce7f30b19ef01475de875f9fe4197cbb8ad
   react-native-keyboard-controller: 28674e22124bc0e20f286708c03bd5bef3cc7aa2
   react-native-menu: 5e6a531793db994316e54e541ed4f60cb69a41d9
+  react-native-nano-icons: 81f507fff6a6b4b5178a5b202a8d276258c5c680
   react-native-netinfo: 41575e101c171319fbcf82dfa5fa5df852d6b40d
   react-native-safe-area-context: 7b143af09becaf26ba247b9a82d355f91b77b9b0
   react-native-slider: 7b0d47528230540cf07c1c951dbceaf863f2c3d5

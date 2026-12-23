@@ -29,7 +29,6 @@
 	"dependencies": {
 		"@appduct/react-native": "0.16.0",
 		"@bugsnag/react-native": "8.4.0",
-		"@expo/vector-icons": "^15.0.3",
 		"@hookform/resolvers": "^2.9.10",
 		"@legendapp/list": "3.9.3",
 		"@lodev09/react-native-true-sheet": "~3.7.0",
@@ -117,6 +116,7 @@
 		"react-native-mime-types": "2.3.0",
 		"react-native-mmkv": "^4.3.2",
 		"react-native-modal": "13.0.1",
+		"react-native-nano-icons": "1.0.0",
 		"react-native-nitro-modules": "^0.37.1",
 		"react-native-notifier": "1.6.1",
 		"react-native-picker-select": "9.0.1",
