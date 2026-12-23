@@ -60,6 +60,32 @@ const styles = StyleSheet.create({
 
 const TIME_ZONE = 'UTC';
 
+let activeDialog: { owner: object; commit: (date: Date) => void } | undefined;
+
+const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: Date, testID: string) => {
+	activeDialog = { owner, commit };
+	DateTimePickerAndroid.open({
+		testID,
+		mode: 'time',
+		value,
+		timeZoneName: TIME_ZONE,
+		onChange: (event, date) => {
+			const target = activeDialog;
+			activeDialog = undefined;
+			if (event.type === 'set' && date) {
+				target?.commit(date);
+			}
+		}
+	});
+};
+
+const closeAndroidDialog = (owner: object) => {
+	if (activeDialog?.owner === owner) {
+		activeDialog = undefined;
+		DateTimePickerAndroid.dismiss('time');
+	}
+};
+
 export const parseTime = (time?: unknown): Date | undefined => {
 	const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null;
 	if (!match) {
@@ -161,7 +187,10 @@ const useTimePick = (value: string, action: ITimePicker['action']) => {
 		nextPick.current += 1;
 		const pick = nextPick.current;
 		dispatch({ type: 'pick', pick, date });
-		latestAction.current({ value: toTimeValue(date) }).then(ok => dispatch({ type: 'settle', pick, date, ok: ok !== false }));
+		latestAction.current({ value: toTimeValue(date) }).then(
+			ok => dispatch({ type: 'settle', pick, date, ok: ok !== false }),
+			() => dispatch({ type: 'settle', pick, date, ok: false })
+		);
 	};
 
 	return { selected: state.pending ? state.pending.date : state.confirmed, commit };
@@ -177,6 +206,7 @@ const TimePickerSheet = ({ initialTime, onConfirm, testID }: ITimePickerSheet) =
 	const { colors } = useTheme();
 	const { hideActionSheet } = useActionSheet();
 	const [pending, setPending] = useState(initialTime);
+	const confirmed = useRef(false);
 
 	return (
 		<View style={styles.sheet}>
@@ -195,6 +225,10 @@ const TimePickerSheet = ({ initialTime, onConfirm, testID }: ITimePickerSheet) =
 				testID={`${testID}-confirm`}
 				style={styles.sheetButton}
 				onPress={() => {
+					if (confirmed.current) {
+						return;
+					}
+					confirmed.current = true;
 					hideActionSheet();
 					onConfirm(pending);
 				}}
@@ -207,17 +241,13 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const { theme } = useTheme();
 	const { showActionSheet } = useActionSheet();
 	const { selected, commit } = useTimePick(value, action);
-	const dialogOpen = useRef(false);
+	const dialogOwner = useRef({});
 	const placeholder = element?.placeholder;
 
-	useEffect(
-		() => () => {
-			if (dialogOpen.current) {
-				DateTimePickerAndroid.dismiss('time');
-			}
-		},
-		[]
-	);
+	useEffect(() => {
+		const owner = dialogOwner.current;
+		return () => closeAndroidDialog(owner);
+	}, []);
 
 	const colors = themes[theme];
 	const text = getDisplayText(selected, placeholder);
@@ -233,19 +263,7 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 			});
 			return;
 		}
-		dialogOpen.current = true;
-		DateTimePickerAndroid.open({
-			testID: `${testID}-native`,
-			mode: 'time',
-			value: initialTime,
-			timeZoneName: TIME_ZONE,
-			onChange: (event, date) => {
-				dialogOpen.current = false;
-				if (event.type === 'set' && date) {
-					commit(date);
-				}
-			}
-		});
+		openAndroidDialog(dialogOwner.current, commit, initialTime, `${testID}-native`);
 	};
 
 	return (

@@ -165,7 +165,7 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 	}
 
 	time_picker(element: IElement, context: BlockContext): ReactElement {
-		return <TimePickerBlock key={`${element.blockId}-${element.actionId}`} element={element} context={context} />;
+		return <TimePickerBlock key={element.actionId} element={element} context={context} />;
 	}
 
 	image(element: IElement, context: BlockContext): ReactElement {

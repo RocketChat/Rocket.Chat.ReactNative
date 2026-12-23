@@ -14,6 +14,10 @@ module.exports = class TimeZoneEnvironment extends NativeEnvironment {
 
 	async teardown() {
 		await super.teardown();
-		process.env.TZ = this.previousTimeZone;
+		if (this.previousTimeZone === undefined) {
+			delete process.env.TZ;
+		} else {
+			process.env.TZ = this.previousTimeZone;
+		}
 	}
 };
