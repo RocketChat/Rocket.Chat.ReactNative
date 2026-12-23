@@ -17,7 +17,7 @@ interface IMultiSelectContentProps {
 	options?: IItemData[];
 	multiselect: boolean;
 	select: Dispatch<any>;
-	onChange: ({ value }: { value: string[] }) => void;
+	onChange: ({ value, items }: { value: string[]; items: IItemData[] }) => void;
 	setCurrentValue: Dispatch<SetStateAction<string>>;
 	onHide: Function;
 	selectedItems: IItemData[];
@@ -44,9 +44,9 @@ export const MultiSelectContent = memo(
 				}
 				setSelected(newSelect);
 				select(newSelect);
-				onChange({ value: newSelect.map(s => s.value) });
+				onChange({ value: newSelect.map(s => s.value), items: newSelect });
 			} else {
-				onChange({ value });
+				onChange({ value, items: [item] });
 				setCurrentValue(text);
 				onHide();
 			}

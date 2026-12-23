@@ -227,6 +227,7 @@
   "Converting_Team_To_Channel": "Convertendo time para canal",
   "Copied_to_clipboard": "Copiado para a área de transferência!",
   "Copy": "Copiar",
+  "Could_not_forward_message_to_rooms": "Não foi possível encaminhar a mensagem para: {{rooms}}",
   "Crash_report_disclaimer": "Nós não rastreamos o conteúdo das suas conversas. O relatório de erros e os eventos do analytics apenas contém informações relevantes para identificarmos problemas e corrigí-los.",
   "Create": "Criar",
   "Create_A_New_Channel": "Criar um novo canal",

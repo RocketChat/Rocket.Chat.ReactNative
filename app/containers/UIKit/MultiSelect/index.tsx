@@ -19,12 +19,12 @@ export interface IItemData {
 
 interface IMultiSelectWithMultiSelect extends IMultiSelect {
 	multiselect: true;
-	onChange: ({ value }: { value: string[] }) => void;
+	onChange: ({ value, items }: { value: string[]; items: IItemData[] }) => void;
 }
 
 interface IMultiSelectWithoutMultiSelect extends IMultiSelect {
 	multiselect?: false;
-	onChange: ({ value }: { value: any }) => void;
+	onChange: ({ value, items }: { value: any; items: IItemData[] }) => void;
 }
 
 interface IMultiSelect {
@@ -36,6 +36,7 @@ interface IMultiSelect {
 	onClose?: () => void;
 	inputStyle?: TextStyle;
 	value?: any[];
+	selectedItems?: IItemData[];
 	disabled?: boolean;
 	innerInputStyle?: object;
 	testID?: string;
@@ -49,6 +50,7 @@ export const MultiSelect = memo(
 		context,
 		loading,
 		value: values,
+		selectedItems,
 		multiselect = false,
 		onSearch,
 		onClose = () => {},
@@ -58,7 +60,8 @@ export const MultiSelect = memo(
 		testID
 	}: IMultiSelectWithMultiSelect | IMultiSelectWithoutMultiSelect) => {
 		const { colors } = useTheme();
-		const [selected, select] = useState<IItemData[]>(Array.isArray(values) ? values : []);
+		const [internalSelected, select] = useState<IItemData[]>(Array.isArray(values) ? values : []);
+		const selected = selectedItems ?? internalSelected;
 		const [currentValue, setCurrentValue] = useState('');
 
 		const { showActionSheet, hideActionSheet } = useActionSheet();
@@ -110,9 +113,9 @@ export const MultiSelect = memo(
 					newSelect = selected.filter((s: any) => s.value !== value);
 				}
 				select(newSelect);
-				onChange({ value: newSelect.map(s => s.value) });
+				onChange({ value: newSelect.map(s => s.value), items: newSelect });
 			} else {
-				onChange({ value });
+				onChange({ value, items: [item] });
 				setCurrentValue(text);
 			}
 		};

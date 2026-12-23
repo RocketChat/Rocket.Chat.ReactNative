@@ -182,6 +182,7 @@
   "Converting_Team_To_Channel": "Preoblikovanje ekipe v kanal",
   "Copied_to_clipboard": "Kopirano v odložišče!",
   "Copy": "Kopiraj",
+  "Could_not_forward_message_to_rooms": "Sporočila ni bilo mogoče posredovati v: {{rooms}}",
   "Crash_report_disclaimer": "Nikoli ne spremljamo vsebine vaših klepetov. Poročilo o sesutju in dogodki analitike vsebujejo samo ustrezne informacije za nas, da bi prepoznali in odpravljali težave.",
   "Create": "Ustvari",
   "Create_A_New_Channel": "Ustvarite nov kanal",

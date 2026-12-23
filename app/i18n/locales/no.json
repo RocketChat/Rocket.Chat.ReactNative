@@ -220,6 +220,7 @@
   "Converting_Team_To_Channel": "Konverter arbeidsområde til kanal",
   "Copied_to_clipboard": "Kopiert til utklippstavlen!",
   "Copy": "Kopiere",
+  "Could_not_forward_message_to_rooms": "Kunne ikke videresende meldingen til: {{rooms}}",
   "Crash_report_disclaimer": "Vi sporer aldri innholdet i chattene dine. Krasjrapporten og analysehendelsene inneholder kun relevant informasjon for oss for å identifisere og fikse problemer.",
   "Create": "Skape",
   "Create_A_New_Channel": "Opprett en ny kanal",

@@ -200,6 +200,7 @@
   "Converting_Team_To_Channel": "Muunnetaan tiimiä kanavaksi",
   "Copied_to_clipboard": "Kopioitu leikepöydälle!",
   "Copy": "Kopioi",
+  "Could_not_forward_message_to_rooms": "Viestiä ei voitu välittää kohteisiin: {{rooms}}",
   "Crash_report_disclaimer": "Keskustelujesi sisältöä ei seurata. Kaatumisraportti ja analytiikkatapahtumat sisältävät vain olennaiset tiedot, jotta pystymme tunnistamaan ja korjaamaan ongelmat.",
   "Create": "Luo",
   "Create_A_New_Channel": "Luo uusi kanava Channel",

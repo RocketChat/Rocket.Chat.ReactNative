@@ -17,7 +17,9 @@ const SelectPersonOrChannel = ({
 	server,
 	token,
 	userId,
+	selectedRooms,
 	onRoomSelect,
+	disabled,
 	blockUnauthenticatedAccess,
 	serverVersion
 }: IForwardMessageViewSelectRoom): ReactElement => {
@@ -60,7 +62,9 @@ const SelectPersonOrChannel = ({
 			<Text style={[styles.label, { color: colors.fontDefault }]}>{I18n.t('Person_or_channel')}</Text>
 			<MultiSelect
 				onSearch={getRooms}
-				onChange={onRoomSelect}
+				onChange={({ items }) => onRoomSelect(items)}
+				selectedItems={selectedRooms}
+				disabled={disabled}
 				options={rooms.map(room => ({
 					value: room.rid,
 					text: { text: getRoomTitle(room) },

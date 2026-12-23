@@ -131,6 +131,7 @@
   "Converted__roomName__to_a_channel": "konverterte #{{roomName}} til en kanal",
   "Converted__roomName__to_a_team": "konverterte #{{roomName}} til et team",
   "Copy": "Kopi",
+  "Could_not_forward_message_to_rooms": "Kunne ikkje vidaresende meldinga til: {{rooms}}",
   "Create": "Skape",
   "Create_A_New_Channel": "Opprett en ny kanal",
   "Create_account": "Opprett en konto",
