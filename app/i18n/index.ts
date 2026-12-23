@@ -1,4 +1,4 @@
-import i18n from 'i18n-js';
+import untypedI18n from 'i18n-js';
 import { I18nManager } from 'react-native';
 import * as RNLocalize from 'react-native-localize';
 
@@ -8,6 +8,14 @@ import { isRTL } from './isRTL';
 import englishJson from './locales/en.json';
 
 type TTranslatedKeys = keyof typeof englishJson;
+
+type Ti18n = {
+	isRTL: boolean;
+	t(scope: TTranslatedKeys, options?: any): string;
+	isTranslated: (text?: string) => boolean;
+} & typeof untypedI18n;
+
+const i18n = untypedI18n as Ti18n;
 
 export { isRTL };
 
@@ -174,7 +182,7 @@ export const setLanguage = (l?: string) => {
 	I18nManager.forceRTL(isRTL(locale));
 	I18nManager.swapLeftAndRightInRTL(isRTL(locale));
 	// TODO: Review this logic
-	Object.assign(i18n, { isRTL: I18nManager.isRTL });
+	i18n.isRTL = I18nManager.isRTL;
 	dayjs.locale(toDayJsLocale(locale));
 };
 
@@ -187,15 +195,9 @@ export const setDeviceLanguage = () => {
 	setLanguage(languageTag);
 };
 
-Object.assign(i18n, { isTranslated: (text?: string) => text !== undefined && text in englishJson });
+i18n.isTranslated = (text?: string) => text !== undefined && text in englishJson;
 
 setDeviceLanguage();
 i18n.fallbacks = true;
 
-type Ti18n = {
-	isRTL: boolean;
-	t(scope: TTranslatedKeys, options?: any): string;
-	isTranslated: (text?: string) => boolean;
-} & typeof i18n;
-
-export default i18n as Ti18n;
+export default i18n;
