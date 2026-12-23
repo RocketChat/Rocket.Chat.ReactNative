@@ -126,7 +126,7 @@ describe('ModalBlockView', () => {
 		});
 	});
 
-	it('AC5/P4: submits the initialTime of a time_picker untouched by the user and omits one without initialTime', async () => {
+	it('submits the initialTime of a time_picker untouched by the user and omits one without initialTime', async () => {
 		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
 		const input = (blockId: string, element: object) => ({
 			type: 'input',
@@ -151,7 +151,7 @@ describe('ModalBlockView', () => {
 		expect(jest.mocked(triggerSubmitView).mock.calls.at(-1)![0].payload.view.state).toEqual({ 'time-block': { time: '08:15' } });
 	});
 
-	it('AC4/P4: submits a time picked in a time_picker through the block state', async () => {
+	it('submits a time picked in a time_picker through the block state', async () => {
 		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
 		renderHeader(
 			mockNavigation(),

@@ -15,7 +15,7 @@ const pickTime = (testId: string, date: Date) =>
 	});
 
 describe('time_picker integration attacks', () => {
-	test('P5: a section accessory time_picker routes a pick to the block action, not state', async () => {
+	test('a section accessory time_picker routes a pick to the block action, not state', async () => {
 		const action = jest.fn().mockResolvedValue(undefined);
 		const state = jest.fn();
 		const blocks = [
@@ -41,7 +41,7 @@ describe('time_picker integration attacks', () => {
 		expect(state).not.toHaveBeenCalled();
 	});
 
-	test('P5: a modal actions block time_picker routes a pick to the block action as HH:mm', async () => {
+	test('a modal actions block time_picker routes a pick to the block action as HH:mm', async () => {
 		const action = jest.fn().mockResolvedValue(undefined);
 		const state = jest.fn();
 		const blocks = [{ type: 'actions', appId: 'app', blockId: 'acts', elements: [{ type: 'time_picker', actionId: 't' }] }];
@@ -58,7 +58,7 @@ describe('time_picker integration attacks', () => {
 		expect(state).not.toHaveBeenCalled();
 	});
 
-	test('P5: a modal time_picker without blockId still sends a value to state', async () => {
+	test('a modal time_picker without blockId still sends a value to state', async () => {
 		const state = jest.fn();
 		const blocks = [
 			{ type: 'input', appId: 'app', label: { type: 'plain_text', text: 'L' }, element: { type: 'time_picker', actionId: 't' } }
@@ -75,7 +75,7 @@ describe('time_picker integration attacks', () => {
 		expect(state).toHaveBeenCalledWith(expect.objectContaining({ actionId: 't', value: '14:05' }));
 	});
 
-	test('P5: a time_picker without actionId renders and sends under the empty action id', async () => {
+	test('a time_picker without actionId renders and sends under the empty action id', async () => {
 		const state = jest.fn();
 		const blocks = [
 			{ type: 'input', appId: 'app', blockId: 'b', label: { type: 'plain_text', text: 'L' }, element: { type: 'time_picker' } }
@@ -92,7 +92,7 @@ describe('time_picker integration attacks', () => {
 		expect(state).toHaveBeenCalledWith(expect.objectContaining({ blockId: 'b', actionId: '', value: '00:00' }));
 	});
 
-	test('P4: a stored empty-string value wins over initialTime and shows no time', () => {
+	test('a stored empty-string value wins over initialTime and shows no time', () => {
 		const blocks = [
 			{
 				type: 'input',
@@ -111,7 +111,7 @@ describe('time_picker integration attacks', () => {
 		expect(screen.queryByText('8:15 AM')).toBeNull();
 	});
 
-	test('P1: a state callback that throws makes the field revert to the previous time', async () => {
+	test('a state callback that throws makes the field revert to the previous time', async () => {
 		const state = jest.fn().mockImplementation(() => {
 			throw new Error('boom');
 		});

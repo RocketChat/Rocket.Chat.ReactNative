@@ -294,7 +294,7 @@ describe('MessageBlock', () => {
 				);
 			});
 
-		it('AC1/AC4/P5: renders a modal time_picker input and routes a confirmed pick to state as HH:mm', async () => {
+		it('renders a modal time_picker input and routes a confirmed pick to state as HH:mm', async () => {
 			const state = jest.fn();
 			const blocks = [
 				{
@@ -330,7 +330,7 @@ describe('MessageBlock', () => {
 			);
 		});
 
-		it('P4: shows the stored modal value over initialTime', () => {
+		it('shows the stored modal value over initialTime', () => {
 			const blocks = [
 				{
 					type: 'input',
@@ -350,7 +350,7 @@ describe('MessageBlock', () => {
 			expect(screen.queryByText('8:15 AM')).toBeNull();
 		});
 
-		it('AC6/P5: routes a confirmed pick in a message actions block to the block action as HH:mm', async () => {
+		it('routes a confirmed pick in a message actions block to the block action as HH:mm', async () => {
 			const action = jest.fn().mockResolvedValue(undefined);
 			const blocks = [
 				{

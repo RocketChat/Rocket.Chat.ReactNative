@@ -67,7 +67,7 @@ const submitState = async (blocks: object[]) => {
 const label = { type: 'plain_text', text: 'L' };
 
 describe('ModalBlockView time_picker seeding attacks', () => {
-	test('AC5/P4: a time_picker inside an actions block is seeded from initialTime and its sibling without one is absent', async () => {
+	test('a time_picker inside an actions block is seeded from initialTime and its sibling without one is absent', async () => {
 		const state = await submitState([
 			{
 				type: 'actions',
@@ -82,7 +82,7 @@ describe('ModalBlockView time_picker seeding attacks', () => {
 		expect(state).toEqual({ acts: { a: '08:15' } });
 	});
 
-	test('AC5: an input time_picker with initialTime null is treated as absent', async () => {
+	test('an input time_picker with initialTime null is treated as absent', async () => {
 		const state = await submitState([
 			{ type: 'input', blockId: 'n', label, element: { type: 'time_picker', actionId: 't', initialTime: null } },
 			{ type: 'input', blockId: 'k', label, element: { type: 'time_picker', actionId: 'k', initialTime: '07:00' } }
@@ -91,7 +91,7 @@ describe('ModalBlockView time_picker seeding attacks', () => {
 		expect(state).toEqual({ k: { k: '07:00' } });
 	});
 
-	test('AC5/P4: an invalid initialTime is seeded as the raw string', async () => {
+	test('an invalid initialTime is seeded as the raw string', async () => {
 		const state = await submitState([
 			{ type: 'input', blockId: 'x', label, element: { type: 'time_picker', actionId: 't', initialTime: '25:00' } }
 		]);
@@ -99,7 +99,7 @@ describe('ModalBlockView time_picker seeding attacks', () => {
 		expect(state).toEqual({ x: { t: '25:00' } });
 	});
 
-	test('AC4: a pick on one time_picker replaces only its own seed', async () => {
+	test('a pick on one time_picker replaces only its own seed', async () => {
 		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
 		const navigation = { replace: jest.fn(), setOptions: jest.fn(), goBack: jest.fn() };
 		render(

@@ -58,7 +58,7 @@ const nativeProps = () => screen.UNSAFE_getByType(DateTimePicker).props;
 describe('TimePicker attack: interleaved actions', () => {
 	beforeEach(() => setAndroid(false));
 
-	test('P3: an older failure resolving after a newer success does not overwrite the newer pick', async () => {
+	test('an older failure resolving after a newer success does not overwrite the newer pick', async () => {
 		const first = deferred();
 		const second = deferred();
 		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
@@ -73,7 +73,7 @@ describe('TimePicker attack: interleaved actions', () => {
 		expect(label()).toBe('11:00 AM');
 	});
 
-	test('P3: a newer failure restores the last pick the app accepted, not the one still pending', async () => {
+	test('a newer failure restores the last pick the app accepted, not the one still pending', async () => {
 		const first = deferred();
 		const second = deferred();
 		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
@@ -88,7 +88,7 @@ describe('TimePicker attack: interleaved actions', () => {
 		expect(label()).toBe('10:00 AM');
 	});
 
-	test('P3: when both overlapping picks fail the field shows the time before the first pick', async () => {
+	test('when both overlapping picks fail the field shows the time before the first pick', async () => {
 		const first = deferred();
 		const second = deferred();
 		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
@@ -156,7 +156,7 @@ describe('TimePicker attack: real Android event flow (onValueChange / onDismiss 
 	beforeEach(() => setAndroid(true));
 	afterEach(() => setAndroid(false));
 
-	test('AC7/P3: onDismiss sends nothing, hides the picker and keeps the time', async () => {
+	test('onDismiss sends nothing, hides the picker and keeps the time', async () => {
 		const { action } = renderPicker({ value: '09:30' });
 		open();
 
@@ -167,7 +167,7 @@ describe('TimePicker attack: real Android event flow (onValueChange / onDismiss 
 		expect(label()).toBe('9:30 AM');
 	});
 
-	test('P3: onNeutralButtonPress sends nothing and hides the picker', async () => {
+	test('onNeutralButtonPress sends nothing and hides the picker', async () => {
 		const { action } = renderPicker({ value: '09:30' });
 		open();
 
@@ -177,7 +177,7 @@ describe('TimePicker attack: real Android event flow (onValueChange / onDismiss 
 		expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
 	});
 
-	test('P1/P3: onValueChange without a type field sends once and hides the picker', async () => {
+	test('onValueChange without a type field sends once and hides the picker', async () => {
 		const { action } = renderPicker({ value: '09:30' });
 		open();
 		const date = at(14, 5);
@@ -189,7 +189,7 @@ describe('TimePicker attack: real Android event flow (onValueChange / onDismiss 
 		expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
 	});
 
-	test('P1: the native picker opens on the shown time again after a cancel', async () => {
+	test('the native picker opens on the shown time again after a cancel', async () => {
 		renderPicker({ value: '09:30' });
 		open();
 		await act(async () => nativeProps().onDismiss());
@@ -225,11 +225,11 @@ describe('TimePicker attack: hostile values', () => {
 		['dot separator', '09.30'],
 		['hours only with colon', '09:'],
 		['plus sign', '+9:30']
-	])('P2: parseTime rejects %s', (_name, input) => {
+	])('parseTime rejects %s', (_name, input) => {
 		expect(parseTime(input)).toBeUndefined();
 	});
 
-	test('P2: parseTime drops seconds and milliseconds from the date it returns', () => {
+	test('parseTime drops seconds and milliseconds from the date it returns', () => {
 		const parsed = parseTime('23:59:59')!;
 		expect([parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), parsed.getMilliseconds()]).toEqual([23, 59, 0, 0]);
 	});
@@ -238,7 +238,7 @@ describe('TimePicker attack: hostile values', () => {
 describe('TimePicker attack: DST', () => {
 	afterEach(() => jest.useRealTimers());
 
-	test('P2: every parsed minute keeps its wall-clock hour and minute on a spring-forward day', () => {
+	test('every parsed minute keeps its wall-clock hour and minute on a spring-forward day', () => {
 		jest.useFakeTimers({ now: new Date(2024, 2, 10, 12, 0), doNotFake: ['nextTick', 'setImmediate'] });
 		const wrong: string[] = [];
 		for (let hour = 0; hour < 24; hour += 1) {
@@ -252,7 +252,7 @@ describe('TimePicker attack: DST', () => {
 		expect(wrong).toEqual([]);
 	});
 
-	test('P2: every parsed minute keeps its wall-clock hour and minute on a fall-back day', () => {
+	test('every parsed minute keeps its wall-clock hour and minute on a fall-back day', () => {
 		jest.useFakeTimers({ now: new Date(2024, 10, 3, 12, 0), doNotFake: ['nextTick', 'setImmediate'] });
 		const wrong: string[] = [];
 		for (let hour = 0; hour < 24; hour += 1) {
