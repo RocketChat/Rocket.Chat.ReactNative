@@ -9,6 +9,7 @@ import { selectServerSuccess } from '~/actions/server';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { MessageRoomProvider } from '~/containers/message/stores/MessageRoomStore';
 import { MessageProvider } from '~/containers/message/stores/MessageStore';
+import { messagesStatus } from '~/lib/constants/messagesStatus';
 import { openLocationInMaps } from '~/lib/methods/helpers/location';
 import * as LocationModule from '../Location';
 
@@ -240,6 +241,24 @@ describe('Location message component', () => {
 			fireEvent.press(screen.getByText('View location'));
 
 			expect(mockedOpen).toHaveBeenCalledWith({ latitude: 20.25, longitude: 10.5 }, expect.any(String));
+		});
+	});
+
+	describe('undelivered message', () => {
+		it.each([
+			['failed', messagesStatus.ERROR],
+			['still sending', messagesStatus.TEMP]
+		])('shows the "View location" link and requests no map for a %s message', (_name, status) => {
+			renderLocation(VALID, { extra: { status } });
+
+			expect(screen.UNSAFE_queryByType(ExpoImage)).toBeNull();
+			expect(screen.getByText('View location')).toBeOnTheScreen();
+		});
+
+		it('requests the map once the message is sent', () => {
+			renderLocation(VALID, { extra: { status: messagesStatus.SENT } });
+
+			expect(screen.UNSAFE_getAllByType(ExpoImage)).toHaveLength(1);
 		});
 	});
 

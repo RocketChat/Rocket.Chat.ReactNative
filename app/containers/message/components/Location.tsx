@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 
 import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { WidthAwareContext, WidthAwareView } from './WidthAwareView';
-import { useLocation } from '../stores/MessageStore';
+import { useLocation, useMessageStatus } from '../stores/MessageStore';
 import { useBaseUrl } from '../stores/MessageRoomStore';
 import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import { useTheme } from '~/theme';
@@ -45,12 +45,14 @@ const LocationCard = ({ coordinates }: { coordinates: TLocationCoordinates }) =>
 	const apiKey = useStaticMapApiKey();
 	const baseUrl = useBaseUrl();
 	const width = useContext(WidthAwareContext);
+	const { isTemp: undelivered } = useMessageStatus();
 	const { colors } = useTheme();
 	const [failedImageUri, setFailedImageUri] = useState<string | null>(null);
 
 	const label = I18n.t('Shared_location');
-	const imageUri = apiKey && width ? buildStaticMapUrl({ ...coordinates, apiKey, width }) : '';
-	const showLink = !apiKey || (!!imageUri && imageUri === failedImageUri);
+	const canRequestMap = !!apiKey && !undelivered;
+	const imageUri = canRequestMap && width ? buildStaticMapUrl({ ...coordinates, apiKey, width }) : '';
+	const showLink = !canRequestMap || (!!imageUri && imageUri === failedImageUri);
 	const referer = `${baseUrl.replace(/\/+$/, '')}/`;
 
 	const renderMap = () => {
