@@ -21,7 +21,6 @@ enum FocusedTextInputTraits {
       guard
         let textInput = object_getIvar(component, textInputVariable) as? UIView & UITextInput,
         textInput.isFirstResponder,
-        textInput.markedTextRange == nil,
         KeyboardTraits(of: textInput) != previousTraits
       else {
         return
