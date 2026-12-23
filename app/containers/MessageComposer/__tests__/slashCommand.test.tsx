@@ -9,13 +9,16 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { addSettings, clearSettings } from '~/actions/settings';
 import { selectServerRequest } from '~/actions/server';
 import { createMessageActionStore, MessageActionProvider } from '~/containers/message/stores/MessageActionStore';
+import { type IShareAttachment } from '~/definitions/IAttachment';
 import database from '~/lib/database';
 import SlashCommand from '~/lib/database/model/SlashCommand';
 import appSchema from '~/lib/database/schema/app';
 import { runSlashCommand } from '~/lib/services/restApi';
+import { TwoFactorCancelledError } from '~/lib/services/twoFactor/twoFactorCancelled';
 import { initStore } from '~/lib/store/auxStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import { ComposerProvider } from '../ComposerStore';
+import { useAlsoSendThreadToChannel, useMessageComposerApi } from '../context';
 import { type IMessageComposerRef } from '../interfaces';
 import { MessageComposerContainer } from '../MessageComposerContainer';
 
@@ -29,6 +32,15 @@ jest.mock('~/lib/database/services/Message', () => ({
 	getMessageById: () => Promise.resolve({ id: 'message', msg: 'message being edited' })
 }));
 
+type TMessageActions = ReturnType<ReturnType<typeof createMessageActionStore>['getState']>['actions'];
+
+const photo = {
+	filename: 'photo.jpg',
+	mime: 'image/jpeg',
+	path: 'file:///photo.jpg',
+	size: 1,
+	canUpload: true
+} as IShareAttachment;
 const commandFailed = 'Something went wrong while executing command: /shrug';
 
 const createDatabaseWithCommands = async (...commands: string[]) => {
@@ -52,6 +64,15 @@ const createDatabaseWithCommands = async (...commands: string[]) => {
 	return db;
 };
 
+let composerApi: ReturnType<typeof useMessageComposerApi>;
+let alsoSendsThreadToChannel: boolean;
+
+const ComposerProbe = () => {
+	composerApi = useMessageComposerApi();
+	alsoSendsThreadToChannel = useAlsoSendThreadToChannel();
+	return null;
+};
+
 const renderComposer = async (tmid?: string) => {
 	const composer = createRef<IMessageComposerRef>();
 	const onSendMessage = jest.fn();
@@ -60,7 +81,9 @@ const renderComposer = async (tmid?: string) => {
 		<Provider store={mockedStore}>
 			<MessageActionProvider store={messageActionStore}>
 				<ComposerProvider rid='room' tmid={tmid} t='c' roomTitle='general' onSendMessage={onSendMessage}>
-					<MessageComposerContainer ref={composer} />
+					<MessageComposerContainer ref={composer}>
+						<ComposerProbe />
+					</MessageComposerContainer>
 				</ComposerProvider>
 			</MessageActionProvider>
 		</Provider>
@@ -80,16 +103,21 @@ const renderComposer = async (tmid?: string) => {
 	};
 };
 
+const waitForReturnedText = () => act(() => new Promise<void>(resolve => setTimeout(resolve, 400)));
+
 const holdCommand = () => {
-	let fail = () => {};
+	let fail: (error: Error) => void = () => {};
 	jest.mocked(runSlashCommand).mockReturnValueOnce(
 		new Promise((_resolve, reject) => {
-			fail = () => reject(new Error('Network request failed'));
+			fail = reject;
 		})
 	);
 	return {
 		started: () => waitFor(() => expect(runSlashCommand).toHaveBeenCalledTimes(1)),
-		fail: () => act(async () => fail())
+		fail: async (error: Error = new Error('Network request failed')) => {
+			await act(async () => fail(error));
+			await waitForReturnedText();
+		}
 	};
 };
 
@@ -156,6 +184,16 @@ describe('sending text that starts with a slash', () => {
 		expect(onSendMessage).not.toHaveBeenCalled();
 	});
 
+	it('posts an unknown command as a message while the commands of the Workspace are not loaded', async () => {
+		allowUnrecognizedCommands(false);
+		jest.replaceProperty(database, 'active', await createDatabaseWithCommands());
+		const { send, onSendMessage } = await renderComposer();
+
+		send('/shrug foo');
+
+		await waitFor(() => expect(onSendMessage).toHaveBeenCalledWith('/shrug foo', false));
+	});
+
 	it.each([
 		['the Workspace allows unrecognized commands', () => allowUnrecognizedCommands(true)],
 		['the Workspace does not send the setting', () => {}]
@@ -196,6 +234,59 @@ describe('when a command fails', () => {
 
 		expect(composerText()).toBe('next message');
 		expect(Alert.alert).toHaveBeenCalledWith('', commandFailed, expect.anything(), expect.anything());
+	});
+
+	it.each([
+		['a file was attached', () => composerApi.addAttachments([photo])],
+		['a message was quoted', (actions: TMessageActions) => actions.requestQuote('message')]
+	])('does not put the text into a composer where %s meanwhile', async (_title, fillComposer) => {
+		const command = holdCommand();
+		const { send, composerText, messageActions } = await renderComposer();
+		send('/shrug foo');
+		await command.started();
+		await act(async () => fillComposer(messageActions));
+
+		await command.fail();
+
+		expect(composerText()).toBe('');
+	});
+
+	it('returns the text with "Also send to channel" still on', async () => {
+		const command = holdCommand();
+		const { send, composerText } = await renderComposer('thread');
+		await act(async () => composerApi.setAlsoSendThreadToChannel(true));
+		send('/shrug foo');
+		await command.started();
+
+		await command.fail();
+
+		expect(composerText()).toBe('/shrug foo');
+		expect(alsoSendsThreadToChannel).toBe(true);
+	});
+
+	it('leaves "Also send to channel" off for text typed while the command was running', async () => {
+		const command = holdCommand();
+		const { send, type } = await renderComposer('thread');
+		await act(async () => composerApi.setAlsoSendThreadToChannel(true));
+		send('/shrug foo');
+		await command.started();
+		type('next message');
+
+		await command.fail();
+
+		expect(alsoSendsThreadToChannel).toBe(false);
+	});
+
+	it('returns the text without an error when the user cancels two-factor authentication', async () => {
+		const command = holdCommand();
+		const { send, composerText } = await renderComposer();
+		send('/shrug foo');
+		await command.started();
+
+		await command.fail(new TwoFactorCancelledError());
+
+		expect(composerText()).toBe('/shrug foo');
+		expect(Alert.alert).not.toHaveBeenCalled();
 	});
 
 	it('returns the text once a message edit that started meanwhile ends', async () => {

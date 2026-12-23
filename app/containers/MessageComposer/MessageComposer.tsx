@@ -74,7 +74,9 @@ export const MessageComposer = ({
 	const altTextSupported = useAltTextSupported();
 	const attachments = useComposerAttachments();
 	const returnUnsavedAttachments = useReturnUnsavedAttachments(composerInputComponentRef);
-	const sendSlashCommand = useSlashCommand(text => returnUnsavedAttachments({ attachments: [], text, quotedMessageIds: [] }));
+	const sendSlashCommand = useSlashCommand(text =>
+		returnUnsavedAttachments({ attachments: [], text, quotedMessageIds: [], alsoSendThreadToChannel })
+	);
 
 	const isFocused = useIsFocused();
 
