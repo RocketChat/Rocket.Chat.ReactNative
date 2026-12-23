@@ -17,13 +17,12 @@ import Button from '~/containers/Button';
 import SafeAreaView from '~/containers/SafeAreaView';
 import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
 import { type TextInputInstance } from '~/containers/TextInput/TextInput';
-import { LISTENER } from '~/containers/Toast';
 import { type IProfileParams } from '~/definitions/IProfile';
 import { TwoFactorMethods } from '~/definitions/ITotp';
 import I18n from '~/i18n';
 import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
 import { headerLeftDrawer, headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import scrollPersistTaps from '~/lib/methods/helpers/scrollPersistTaps';
 import { saveUserProfile } from '~/lib/services/restApi';
@@ -197,7 +196,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 			saving: false
 		});
 		dispatch(setUser({ ...updatedUser, customFields }));
-		EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully') });
+		showToast(I18n.t('Profile_saved_successfully'));
 	};
 
 	const setFieldErrorsFromResponse = (e: any, email: string | null) => {

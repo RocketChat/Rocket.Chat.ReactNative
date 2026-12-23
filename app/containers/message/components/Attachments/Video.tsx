@@ -9,12 +9,11 @@ import { type IAttachment } from '~/definitions/IAttachment';
 import I18n from '~/i18n';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { fileDownload } from '~/lib/methods/helpers/fileDownload';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import { CustomIcon } from '~/containers/CustomIcon';
 import RCActivityIndicator from '~/containers/ActivityIndicator';
-import { LISTENER } from '~/containers/Toast';
 import Markdown from '~/containers/markdown';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
@@ -158,7 +157,7 @@ const Video = ({ file, showAttachment, author, msg, md }: IMessageVideo): ReactE
 	const _onPress = async () => {
 		if (!isPlayable(currentFile)) {
 			if (isIOS) {
-				EventEmitter.emit(LISTENER, { message: I18n.t('Unsupported_format') });
+				showToast(I18n.t('Unsupported_format'));
 			} else {
 				await downloadVideoToGallery(url);
 			}
@@ -171,10 +170,10 @@ const Video = ({ file, showAttachment, author, msg, md }: IMessageVideo): ReactE
 		try {
 			const fileDownloaded = await fileDownload(uri, file);
 			if (fileDownloaded) {
-				EventEmitter.emit(LISTENER, { message: I18n.t('saved_to_gallery') });
+				showToast(I18n.t('saved_to_gallery'));
 			}
 		} catch (error) {
-			EventEmitter.emit(LISTENER, { message: I18n.t('error-save-video') });
+			showToast(I18n.t('error-save-video'));
 		}
 	};
 

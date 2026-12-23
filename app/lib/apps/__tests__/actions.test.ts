@@ -9,7 +9,7 @@ import {
 	triggerSubmitView,
 	withTriggerId
 } from '../actions';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter, uikitViewEvent } from '~/lib/methods/helpers/emitter';
 import fetch from '~/lib/methods/helpers/fetch';
 import Navigation from '~/lib/navigation/appNavigation';
 import { showToast } from '~/lib/methods/helpers/showToast';
@@ -21,10 +21,6 @@ jest.mock('~/lib/methods/helpers/random', () => ({
 jest.mock('~/lib/methods/helpers/fetch', () => jest.fn());
 
 jest.mock('~/lib/methods/helpers/log', () => jest.fn());
-
-jest.mock('~/lib/methods/helpers/events', () => ({
-	emit: jest.fn()
-}));
 
 jest.mock('~/lib/methods/helpers/showToast', () => ({
 	showToast: jest.fn()
@@ -46,7 +42,7 @@ jest.mock('~/lib/services/sdk', () => ({
 }));
 
 const mockedFetch = fetch as jest.MockedFunction<typeof fetch>;
-const mockedEmit = EventEmitter.emit as jest.MockedFunction<typeof EventEmitter.emit>;
+const mockedEmit = jest.spyOn(emitter, 'emit');
 const mockedNavigate = Navigation.navigate as jest.MockedFunction<typeof Navigation.navigate>;
 
 const triggerId = 'trigger-fixed-id';
@@ -115,7 +111,7 @@ describe('actions', () => {
 
 			handlePayloadUserInteraction(ModalActions.CLOSE, { triggerId, viewId: 'view-id' });
 
-			expect(mockedEmit).toHaveBeenCalledWith('view-id', {
+			expect(mockedEmit).toHaveBeenCalledWith(uikitViewEvent('view-id'), {
 				type: ModalActions.CLOSE,
 				triggerId,
 				appId: 'app-id',
@@ -231,7 +227,7 @@ describe('actions', () => {
 			await blockAction();
 
 			expect(mockedEmit).toHaveBeenCalledWith(
-				'view-id',
+				uikitViewEvent('view-id'),
 				expect.objectContaining({ type, appId: 'app-id', triggerId, viewId: 'view-id' })
 			);
 		});

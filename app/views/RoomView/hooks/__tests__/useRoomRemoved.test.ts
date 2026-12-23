@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react-native';
 import { createStore } from 'zustand';
 
 import I18n from '~/i18n';
-import EventEmitterReal from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import Navigation from '~/lib/navigation/appNavigation';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import { type TRoomOrPreview } from '~/definitions/TRoom';
@@ -29,7 +29,7 @@ describe('useRoomRemoved', () => {
 	it('emits a popToTop navigation and error alert when the removed room matches the current rid', () => {
 		renderRoomRemoved('rid-removed-alert', true, { rid: 'rid-removed-alert', t: 'c' });
 
-		EventEmitterReal.emit('ROOM_REMOVED', { rid: 'rid-removed-alert' });
+		emitter.emit('ROOM_REMOVED', { rid: 'rid-removed-alert' });
 
 		expect(mockPopToTop).toHaveBeenCalledWith(true);
 		expect(mockShowErrorAlert).toHaveBeenCalledWith(I18n.t('You_were_removed_from_channel', { channel: 'Room' }), I18n.t('Oops'));
@@ -38,7 +38,7 @@ describe('useRoomRemoved', () => {
 	it('does not show an error alert when the removed room is a livechat room', () => {
 		renderRoomRemoved('rid-removed-livechat', false, { rid: 'rid-removed-livechat', t: 'l' });
 
-		EventEmitterReal.emit('ROOM_REMOVED', { rid: 'rid-removed-livechat' });
+		emitter.emit('ROOM_REMOVED', { rid: 'rid-removed-livechat' });
 
 		expect(mockPopToTop).toHaveBeenCalledWith(false);
 		expect(mockShowErrorAlert).not.toHaveBeenCalled();
@@ -47,7 +47,7 @@ describe('useRoomRemoved', () => {
 	it('ignores room-removed events for a different rid', () => {
 		renderRoomRemoved('rid-removed-ignore', false, { rid: 'rid-removed-ignore', t: 'c' });
 
-		EventEmitterReal.emit('ROOM_REMOVED', { rid: 'some-other-rid' });
+		emitter.emit('ROOM_REMOVED', { rid: 'some-other-rid' });
 
 		expect(mockPopToTop).not.toHaveBeenCalled();
 		expect(mockShowErrorAlert).not.toHaveBeenCalled();

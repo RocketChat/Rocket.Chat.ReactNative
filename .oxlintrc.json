@@ -34,6 +34,10 @@
 					{
 						"group": ["../../**"],
 						"message": "Use a ~/ alias for imports two or more directories up."
+					},
+					{
+						"group": ["**/helpers/events"],
+						"message": "The legacy events helper is gone. Use emitter and TEmitterEvents from ~/lib/methods/helpers/emitter."
 					}
 				],
 				"paths": [
@@ -70,6 +74,10 @@
 							{
 								"group": ["../../**"],
 								"message": "Use a ~/ alias for imports two or more directories up."
+							},
+							{
+								"group": ["**/helpers/events"],
+								"message": "The legacy events helper is gone. Use emitter and TEmitterEvents from ~/lib/methods/helpers/emitter."
 							}
 						],
 						"paths": [

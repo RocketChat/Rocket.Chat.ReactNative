@@ -14,7 +14,6 @@ import { AvatarWithEdit } from '~/containers/Avatar';
 import { sendLoadingEvent } from '~/containers/Loading';
 import SafeAreaView from '~/containers/SafeAreaView';
 import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
-import { LISTENER } from '~/containers/Toast';
 import { MultiSelect } from '~/containers/UIKit/MultiSelect';
 import { type IBaseScreen } from '~/definitions';
 import { type IRoomSettings } from '~/definitions/IRoom';
@@ -24,7 +23,7 @@ import KeyboardView from '~/containers/KeyboardView';
 import { type ModalStackParamList } from '~/stacks/MasterDetailStack/types';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { getServerError } from '~/lib/methods/helpers/getServerError';
 import { MessageTypeValues } from './messageTypes';
@@ -230,7 +229,7 @@ const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 				logEvent(events.RI_EDIT_SAVE_F);
 				showErrorAlert(saveFailedMessage);
 			} else {
-				EventEmitter.emit(LISTENER, { message: I18n.t('Settings_succesfully_changed') });
+				showToast(I18n.t('Settings_succesfully_changed'));
 			}
 		}, 100);
 	};
