@@ -1,14 +1,13 @@
-export interface IMentionedChannel {
-	name: string;
-	fname?: string;
-}
+import { type IUserChannel } from '~/definitions/IMessage';
 
-const DISCUSSION_ROOM_NAME = /^[23456789ABCDEFGHJKLMNPQRSTWXYZabcdefghijkmnopqrstuvwxyz]{17}$/;
+export type TMentionedChannel = Pick<IUserChannel, 'name' | 'fname'>;
+
+const DISCUSSION_ROOM_NAME = /^(?=.*[2-9A-Z])[23456789ABCDEFGHJKLMNPQRSTWXYZabcdefghijkmnopqrstuvwxyz]{17}$/;
 const CHANNEL_MENTION = /(^|[\s(*~|>])#([\p{L}\p{N}_.-]+)/gu;
 
 const isDiscussionRoomName = (name: string): boolean => DISCUSSION_ROOM_NAME.test(name);
 
-export const getChannelMentionLabel = ({ name, fname }: IMentionedChannel): string =>
+export const getChannelMentionLabel = ({ name, fname }: TMentionedChannel): string =>
 	fname && isDiscussionRoomName(name) ? fname : name;
 
 export const getMentionedDiscussionNames = (text: string): string[] => {
@@ -16,7 +15,7 @@ export const getMentionedDiscussionNames = (text: string): string[] => {
 	return [...new Set(mentionedNames.filter(isDiscussionRoomName))];
 };
 
-export const replaceDiscussionMentions = (text: string, channels?: IMentionedChannel[]): string => {
+export const replaceDiscussionMentions = (text: string, channels?: TMentionedChannel[]): string => {
 	if (!channels?.length) {
 		return text;
 	}

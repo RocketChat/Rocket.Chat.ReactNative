@@ -2,6 +2,7 @@ import Markdown from '~/containers/markdown';
 import { useSetting } from '~/lib/hooks/useSetting';
 import { useMarkdownData, useOnLinkPress } from '~/containers/message/stores/MessageStore';
 import { useMessageUser, useNavToRoomInfo } from '~/containers/message/stores/MessageRoomStore';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import ContentWrapper from './ContentWrapper';
 
 const MarkdownContent = () => {
@@ -9,7 +10,8 @@ const MarkdownContent = () => {
 	const user = useMessageUser();
 	const onLinkPress = useOnLinkPress();
 	const navToRoomInfo = useNavToRoomInfo();
-	const { msg, md, mentions, channels } = useMarkdownData();
+	const { msg, md, mentions, channels: messageChannels } = useMarkdownData();
+	const channels = useDiscussionChannels({ text: msg, channels: messageChannels });
 
 	return (
 		<ContentWrapper>

@@ -110,14 +110,15 @@ describe('on the JS header', () => {
 });
 
 describe('on the native header bar', () => {
-	it('titles a thread with the name of the discussion its first message mentions', async () => {
-		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
+	it('looks up the discussions a thread title mentions from the thread parent', async () => {
+		const discussion = { _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' };
+		jest.mocked(getDiscussionChannels).mockResolvedValue([discussion]);
 
 		render(<RoomViewHeader rid='rid-1' tmid='tmid-1' name='see #oBQqALQgLGiATgdHp' roomStore={makeRoomStore()} />);
 		await act(async () => {});
 
 		expect(getDiscussionChannels).toHaveBeenCalledWith(['oBQqALQgLGiATgdHp'], 'tmid-1');
-		expect(jest.mocked(useNativeRoomHeader).mock.lastCall?.[0].title).toBe('see #Release planning');
+		expect(jest.mocked(useNativeRoomHeader).mock.lastCall?.[0].titleChannels).toEqual([discussion]);
 	});
 
 	it('drives the title through the native header instead of a JS title', () => {

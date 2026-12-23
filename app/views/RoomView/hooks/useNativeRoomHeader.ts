@@ -92,7 +92,7 @@ const useRoomHeaderContent = (
 	const connectionSubtitle = getConnectionSubtitle({ connecting, connected });
 	const typing = !tmid && usersTyping.length > 0;
 	const subtitle = connectionSubtitle ?? getSubtitle({ fields, tmid, usersTyping, activeUser });
-	const plainTitle = usePreviewFormatText(fields.title ?? '');
+	const plainTitle = usePreviewFormatText(fields.title ?? '', fields.titleChannels);
 	const formattedSubtitle = usePreviewFormatText(subtitle ?? '');
 	const hasStatusExpiry = fields.type === 'd' && connected && !!formatStatusExpiry(activeUser?.statusExpiresAt);
 	const showsRoomSubtitle = !connectionSubtitle && !tmid && !typing;

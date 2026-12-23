@@ -10,6 +10,7 @@ describe('getChannelMentionLabel', () => {
 
 	it('keeps the mentioned name of a channel whose display name differs', () => {
 		expect(getChannelMentionLabel({ name: 'my-channel', fname: 'My Channel' })).toBe('my-channel');
+		expect(getChannelMentionLabel({ name: 'marketingsupports', fname: 'Marketing Supports!' })).toBe('marketingsupports');
 	});
 
 	it('keeps the discussion ID when the display name is unknown', () => {

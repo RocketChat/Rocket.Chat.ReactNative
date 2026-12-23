@@ -6,12 +6,15 @@ import { isGroupChat } from '~/lib/methods/helpers/isGroupChat';
 import { isInviteSubscription } from '~/lib/methods/isInviteSubscription';
 import { type IOmnichannelSource } from '~/definitions/IRoom';
 import { type ISubscription, type IVisitor } from '~/definitions/ISubscription';
+import { type IUserChannel } from '~/definitions/IMessage';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { type RoomStore } from '../definitions';
 import { fromSubscription } from '../stores/RoomStoreContext';
 
 export interface IHeaderFields {
 	prid?: string;
 	title: string;
+	titleChannels?: IUserChannel[];
 	parentTitle: string;
 	teamMain: boolean;
 	subtitle?: string;
@@ -23,8 +26,10 @@ export interface IHeaderFields {
 	disabled: boolean;
 }
 
-export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?: string): IHeaderFields =>
-	useStore(
+export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?: string): IHeaderFields => {
+	const titleChannels = useDiscussionChannels({ text: tmid ? threadName : undefined, messageId: tmid });
+
+	return useStore(
 		roomStore,
 		useShallow((s): IHeaderFields => {
 			const room = s.room;
@@ -34,6 +39,7 @@ export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?
 			return {
 				prid: room?.prid,
 				title,
+				titleChannels,
 				teamMain: fromSubscription(r => !!r.teamMain, false)(s),
 				parentTitle,
 				subtitle: fromSubscription(r => r.topic, undefined)(s),
@@ -46,3 +52,4 @@ export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?
 			};
 		})
 	);
+};

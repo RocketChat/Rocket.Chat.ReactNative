@@ -24,7 +24,7 @@ export const useDiscussionChannels = ({
 	messageId
 }: IUseDiscussionChannelsParams): IUserChannel[] | undefined => {
 	const [localChannels, setLocalChannels] = useState<IUserChannel[]>([]);
-	const unnamedDiscussions = getUnnamedDiscussions(text ?? '', channels);
+	const unnamedDiscussions = getUnnamedDiscussions(String(text ?? ''), channels);
 
 	useEffect(() => {
 		if (!unnamedDiscussions) {

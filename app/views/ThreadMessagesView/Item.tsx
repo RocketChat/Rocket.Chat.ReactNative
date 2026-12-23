@@ -70,7 +70,7 @@ const Item = ({ item, useRealName, user, badgeColor, onPress, toggleFollowThread
 	const { theme } = useTheme();
 	const username = (useRealName && item?.u?.name) || item?.u?.username;
 	const threadName = makeThreadName(item);
-	const channels = useDiscussionChannels({ text: threadName, channels: item.channels });
+	const channels = useDiscussionChannels({ text: threadName, channels: item.channels, messageId: item.id });
 	let time;
 	if (item?.ts) {
 		time = formatDateThreads(item.ts);

@@ -15,7 +15,11 @@ jest.mock('~/containers/CustomIcon', () => ({
 	iconAssetName: (name: string) => `icon.${name}`,
 	hasIcon: () => true
 }));
-jest.mock('~/lib/hooks/usePreviewFormatText', () => ({ __esModule: true, default: (text: string) => text.replaceAll('*', '') }));
+jest.mock('~/lib/hooks/usePreviewFormatText', () => ({
+	__esModule: true,
+	default: (text: string, channels: { name: string; fname: string }[] = []) =>
+		channels.reduce((title, { name, fname }) => title.replace(name, fname), text.replaceAll('*', ''))
+}));
 jest.mock('~/lib/hooks/useUserStatusColor', () => ({ useUserStatusColor: (status: string) => status }));
 jest.mock('~/lib/methods/getUsersPresence', () => ({ getUserPresence: jest.fn() }));
 jest.mock('~/lib/methods/helpers/formatStatusExpiry', () => ({ formatStatusExpiry: (expiry?: string) => expiry }));
@@ -68,6 +72,14 @@ it('keeps the parent subtitle and moves its icon below the Thread title while us
 	);
 	expect(latestOptions().headerSubtitleIcon).toEqual({ type: 'xcasset', name: 'icon.channel-public', tintColor: 'title' });
 	expect(latestOptions()).toMatchObject({ headerTitle: 'Thread', headerSubtitle: '*Parent*', headerTitleIcon: undefined });
+});
+
+it('names the discussion a Thread title mentions without treating its name as markdown', () => {
+	const titleChannels = [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: '*Release* plan' }];
+	renderHook(() =>
+		useNativeRoomHeader({ ...fields, title: 'see #oBQqALQgLGiATgdHp', titleChannels }, 'thread', undefined, jest.fn())
+	);
+	expect(latestOptions().headerTitle).toBe('see #*Release* plan');
 });
 
 it('clears the expiry clock during typing and updates the colored presence image', () => {

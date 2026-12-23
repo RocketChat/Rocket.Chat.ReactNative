@@ -15,6 +15,7 @@ import { mockedStore } from '~/reducers/mockedStore';
 import ThreadItem from '~/views/ThreadMessagesView/Item';
 import CollapsibleQuote from '../Attachments/CollapsibleQuote';
 import Reply from '../Attachments/Reply';
+import MarkdownContent from '../Content/MarkdownContent';
 import PreviewContent from '../Content/PreviewContent';
 import RepliedThread from '../RepliedThread';
 
@@ -103,6 +104,37 @@ describe('texts that arrive without channels', () => {
 
 		expect(await screen.findByText('see #Release planning and #general')).toBeTruthy();
 		expect(mockGetDiscussionChannels).toHaveBeenCalledWith([DISCUSSION_NAME], 'thread-1');
+	});
+
+	it('names the discussion in a message the server has not confirmed yet', async () => {
+		mockGetDiscussionChannels.mockResolvedValue([discussion]);
+		renderInMessage(<MarkdownContent />, { msg: TEXT });
+
+		await waitFor(() =>
+			expect(screen.UNSAFE_getByType(EnrichedMarkdownText).props.markdown).toBe(
+				'see [**Release planning**](<channel://d1>) and \\#general'
+			)
+		);
+	});
+
+	it('names the discussion in the threads list from the stored thread parent', async () => {
+		mockGetDiscussionChannels.mockResolvedValue([discussion]);
+		const thread = { id: 'thread-1', msg: TEXT, u: { username: 'alice' } } as unknown as TThreadModel;
+		renderInMessage(
+			<ThreadItem item={thread} useRealName={false} user={{ id: 'u1' }} onPress={jest.fn()} toggleFollowThread={jest.fn()} />
+		);
+
+		expect(await screen.findByText('see #Release planning and #general')).toBeTruthy();
+		expect(mockGetDiscussionChannels).toHaveBeenCalledWith([DISCUSSION_NAME], 'thread-1');
+	});
+
+	it.each([
+		['a quote', Reply],
+		['a collapsible quote', CollapsibleQuote]
+	])('shows a numeric text in %s', (_, Attachment) => {
+		renderInMessage(<Attachment attachment={{ text: 123 as unknown as string, title: 'Quote', collapsed: false }} />);
+
+		expect(screen.UNSAFE_getByType(EnrichedMarkdownText).props.markdown).toBe('123');
 	});
 
 	it('keeps the ID when the app does not know the discussion', async () => {

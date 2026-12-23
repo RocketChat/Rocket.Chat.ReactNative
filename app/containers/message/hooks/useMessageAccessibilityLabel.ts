@@ -15,6 +15,7 @@ import {
 } from '../stores/MessageStore';
 import { useIsReadReceiptEnabled, useRoomTranslateLanguage } from '../stores/MessageRoomStore';
 import { getChannelMentionLabel, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { useSetting } from '~/lib/hooks/useSetting';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
@@ -38,9 +39,10 @@ const stripMentions = (label: string, mentions: IUserMention[] = [], channels: I
 export const useMessageAccessibilityLabel = (): string => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
 	const roomTranslateLanguage = useRoomTranslateLanguage();
-	const { attachments, mentions, channels, comment, t: type } = useContentData();
+	const { attachments, mentions, channels: messageChannels, comment, t: type } = useContentData();
 	const { u: author, role } = useMessageAuthor();
 	const { messageText, isTranslated } = useMessageText();
+	const channels = useDiscussionChannels({ text: messageText, channels: messageChannels });
 	const { tmid } = useThreadData();
 	const { isThreadReply, isThreadSequential } = useThreadPosition();
 	const isInfo = useIsInfoMessage();

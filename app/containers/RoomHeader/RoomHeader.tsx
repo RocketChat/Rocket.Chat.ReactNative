@@ -11,9 +11,11 @@ import sharedStyles from '~/views/Styles';
 import { MarkdownPreview } from '../markdown';
 import RoomTypeIcon from '../RoomTypeIcon';
 import { CustomIcon } from '../CustomIcon';
+import { type IUserChannel } from '~/definitions/IMessage';
 import { type TUserStatus } from '~/definitions/TUserStatus';
 import { type IOmnichannelSource } from '~/definitions/IRoom';
 import { type ISubscription } from '~/definitions/ISubscription';
+import { replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
 import { formatStatusExpiry } from '~/lib/methods/helpers/formatStatusExpiry';
 import { useTheme } from '~/theme';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
@@ -66,6 +68,7 @@ type TRoomHeaderSubTitle = {
 
 type TRoomHeaderHeaderTitle = {
 	title?: string;
+	titleChannels?: IUserChannel[];
 	tmid?: string;
 	prid?: string;
 	scale: number;
@@ -74,6 +77,7 @@ type TRoomHeaderHeaderTitle = {
 
 interface IRoomHeader {
 	title?: string;
+	titleChannels?: IUserChannel[];
 	subtitle?: string;
 	statusExpiresAt?: string;
 	type: string;
@@ -130,7 +134,7 @@ const SubTitle = memo(({ usersTyping, subtitle, formattedStatusExpiry, renderFun
 	return null;
 });
 
-const HeaderTitle = memo(({ title, tmid, prid, scale, testID }: TRoomHeaderHeaderTitle) => {
+const HeaderTitle = memo(({ title, titleChannels, tmid, prid, scale, testID }: TRoomHeaderHeaderTitle) => {
 	const { colors } = useTheme();
 	const { isLargeFontScale } = useResponsiveLayout();
 
@@ -143,11 +147,15 @@ const HeaderTitle = memo(({ title, tmid, prid, scale, testID }: TRoomHeaderHeade
 		);
 	}
 
-	return <MarkdownPreview msg={title} style={[styles.title, titleStyle]} testID={testID} />;
+	return <MarkdownPreview msg={title} channels={titleChannels} style={[styles.title, titleStyle]} testID={testID} />;
 });
+
+const getTitleAccessibilityLabel = (title = '', titleChannels?: IUserChannel[]): string =>
+	replaceDiscussionMentions(title, titleChannels);
 
 const Header = ({
 	title,
+	titleChannels,
 	subtitle,
 	statusExpiresAt,
 	parentTitle,
@@ -188,10 +196,11 @@ const Header = ({
 	const fullSubtitleAccessibilityLabel = formattedStatusExpiry
 		? `${subtitleAccessibilityLabel || ''}, ${formattedStatusExpiry}`
 		: subtitleAccessibilityLabel || '';
+	const titleAccessibilityLabel = getTitleAccessibilityLabel(title, titleChannels);
 	const accessibilityLabel =
 		type === 'd' && subtitleAccessibilityLabel === statusAccessibilityLabel
-			? `${title}. ${fullSubtitleAccessibilityLabel}.`
-			: `${statusAccessibilityLabel} ${title} ${fullSubtitleAccessibilityLabel}.`;
+			? `${titleAccessibilityLabel}. ${fullSubtitleAccessibilityLabel}.`
+			: `${statusAccessibilityLabel} ${titleAccessibilityLabel} ${fullSubtitleAccessibilityLabel}.`;
 
 	if (!portrait && !tmid && !isMasterDetail) {
 		if (usersTyping.length > 0 || subtitle) {
@@ -251,7 +260,7 @@ const Header = ({
 							abacAttributes={abacAttributes}
 						/>
 					)}
-					<HeaderTitle title={title} tmid={tmid} prid={prid} scale={scale} testID={testID} />
+					<HeaderTitle title={title} titleChannels={titleChannels} tmid={tmid} prid={prid} scale={scale} testID={testID} />
 				</View>
 				<SubTitle
 					usersTyping={tmid ? [] : usersTyping}

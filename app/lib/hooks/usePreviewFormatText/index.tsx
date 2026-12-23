@@ -3,9 +3,9 @@ import removeMarkdown from 'remove-markdown';
 import useShortnameToUnicode from '../useShortnameToUnicode';
 import { formatText } from '~/lib/helpers/formatText';
 import { formatHyperlink } from '~/lib/helpers/formatHyperlink';
-import { type IMentionedChannel, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
+import { type TMentionedChannel, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
 
-const usePreviewFormatText = (msg: string, channels?: IMentionedChannel[]) => {
+const usePreviewFormatText = (msg: string, channels?: TMentionedChannel[]) => {
 	const { formatShortnameToUnicode } = useShortnameToUnicode();
 
 	let m = formatText(msg);
