@@ -3,12 +3,10 @@ import { Q } from '@nozbe/watermelondb';
 import database from '../database';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { Encryption } from '../encryption';
-import type { IMessage, TMessageModel } from '~/definitions/IMessage';
-import { isLoginReady } from '../services/waitForLoginReady';
+import type { IMessage } from '~/definitions/IMessage';
 import { store } from '../store/auxStore';
 import { E2E_MESSAGE_TYPE } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
-import getSingleMessage from './getSingleMessage';
 import {
 	deliverMessage,
 	findStoredMessage,
@@ -28,58 +26,38 @@ export const getMessageIdsToResend = async (): Promise<string[]> => {
 	return messages.map(({ id }) => id);
 };
 
-const buildMessageToSend = ({ id, subscription, msg, tmid, tshow }: TMessageModel) =>
-	({
-		_id: id,
-		rid: subscription?.id ?? '',
-		msg,
-		...(tmid && { tmid }),
-		...(tmid && tshow && { tshow })
-	}) as IMessage;
-
-const wouldExposeEncryptedMessage = async (message: IMessage, stored: TMessageModel) => {
+const wouldExposeEncryptedMessage = async (message: IMessage, wasEncrypted: boolean) => {
 	if (message.t === E2E_MESSAGE_TYPE) {
 		return false;
 	}
-	if (stored.t === E2E_MESSAGE_TYPE) {
+	if (wasEncrypted) {
 		return true;
 	}
 	const subscription = await getSubscriptionByRoomId(message.rid);
 	return !!subscription?.encrypted && store.getState().settings.E2E_Enable !== false;
 };
 
-const confirmRefusal = async (messageId: string, delivery: TMessageDelivery): Promise<TMessageDelivery> => {
-	if (delivery.outcome !== 'refused') {
-		return delivery;
-	}
-	try {
-		return { outcome: 'sent', message: await getSingleMessage(messageId) };
-	} catch {
-		return delivery;
-	}
-};
-
 const resend = async (messageId: string, isAutomatic: boolean): Promise<TMessageDelivery | null> => {
 	const session = getDeliverySession();
 	const stored = await findStoredMessage(session, messageId);
-	if (!stored || stored.status === messagesStatus.SENT || (isAutomatic && !stored.resendOnReconnect)) {
+	if (!stored || (isAutomatic && !stored.isWaiting)) {
 		return null;
 	}
-
-	const message = await Encryption.encryptMessage(buildMessageToSend(stored));
-	if (isAutomatic && (!message || (await wouldExposeEncryptedMessage(message, stored)))) {
-		return { outcome: 'not-attempted' };
-	}
-	if (!message) {
-		const delivery: TMessageDelivery = { outcome: isLoginReady() ? 'refused' : 'not-attempted' };
-		await saveDelivery({ messageId, session, delivery });
+	const save = async (delivery: TMessageDelivery) => {
+		await saveDelivery({ messageId, session, delivery, isAutomatic, wasWaiting: stored.isWaiting });
 		return delivery;
+	};
+	if (stored.status === messagesStatus.SENT) {
+		return save({ outcome: 'sent' });
 	}
 
-	await markAsSending({ messageId, session });
-	const delivery = await confirmRefusal(messageId, await deliverMessage(message, session));
-	await saveDelivery({ messageId, session, delivery, isAutomatic });
-	return delivery;
+	const message = await Encryption.encryptMessage(stored.message);
+	if (!message || (isAutomatic && (await wouldExposeEncryptedMessage(message, stored.isEncrypted)))) {
+		return save({ outcome: 'held' });
+	}
+
+	const isStillUnsent = await markAsSending(messageId, session);
+	return isStillUnsent ? save(await deliverMessage({ message, session, isAutomatic })) : null;
 };
 
 export const resendStoredMessage = (

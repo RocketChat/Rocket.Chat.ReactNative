@@ -31,7 +31,7 @@ describe('resend on reconnect migration', () => {
 			)
 			.run('failed', 'hello', 2, 'rid-1');
 
-		const migration = migrations.sortedMigrations.find(({ toVersion }) => toVersion === currentSchema.version);
+		const migration = migrations.sortedMigrations.find(({ toVersion }) => toVersion === 35);
 		database.exec(encodeMigrationSteps(migration?.steps ?? []));
 
 		expect(database.prepare('SELECT msg, status, resend_on_reconnect FROM messages').all()).toEqual([

@@ -4,6 +4,7 @@ import { act, render } from '@testing-library/react-native';
 import MessageErrorActions, { type IMessageErrorActions } from './MessageErrorActions';
 import database from '../lib/database';
 import log from '../lib/methods/helpers/log';
+import { messagesStatus } from '../lib/constants/messagesStatus';
 import { type TMessageModel } from '../definitions/IMessage';
 import { FakeDatabase, type FakeModel } from '../lib/database/__tests__/mockedWatermelonDB';
 
@@ -84,6 +85,18 @@ describe('MessageErrorActions handleDelete', () => {
 		expect(db.collections.messages.get('tmid-1')?.tcount).toBeNull();
 		expect(db.collections.messages.get('tmid-1')?.tlm).toBeNull();
 		expect(message._preparedState).toBeNull();
+	});
+
+	it('keeps a message that was sent while the options were open', async () => {
+		const message = db.add('messages', 'msg-1', { status: messagesStatus.ERROR });
+		const ref = renderComponent();
+		ref.current?.showMessageErrorActions(message as unknown as TMessageModel);
+		message.status = messagesStatus.SENT;
+
+		const { options } = mockShowActionSheet.mock.calls[0][0];
+		await act(() => options.find((o: { icon: string }) => o.icon === 'delete').onPress());
+
+		expect(db.batches).toEqual([]);
 	});
 
 	it('decrements the thread count when other messages remain', async () => {

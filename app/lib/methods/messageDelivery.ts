@@ -6,7 +6,9 @@ import log from './helpers/log';
 import normalizeMessage from './helpers/normalizeMessage';
 import type { IMessage, TMessageModel } from '~/definitions/IMessage';
 import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
+import { getSingleMessage } from '../services/restApi';
 import sdk from '../services/sdk';
+import { isLoginReady } from '../services/waitForLoginReady';
 import { E2E_MESSAGE_TYPE } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
 
@@ -19,14 +21,12 @@ export interface IDeliverySession {
 
 export type TMessageDelivery =
 	| { outcome: 'sent'; message?: IMessage }
-	| { outcome: 'refused' | 'unanswered' | 'not-attempted' }
+	| { outcome: 'refused' | 'unanswered' | 'unconfirmed' | 'not-attempted' | 'held' }
 	| { outcome: 'rate-limited'; retryAfterMs: number };
 
 const sendsInFlight = new Map<string, Promise<unknown>>();
 
 export const isSendInFlight = (messageId: string) => sendsInFlight.has(messageId);
-
-export const hasSendsInFlight = () => sendsInFlight.size > 0;
 
 export const waitForSendsInFlight = () => Promise.allSettled([...sendsInFlight.values()]);
 
@@ -62,10 +62,18 @@ const getFailedDelivery = (error: any, wasLoggedIn: boolean): TMessageDelivery =
 	return { outcome: 'refused' };
 };
 
-export const deliverMessage = async (message: IMessage, session: IDeliverySession): Promise<TMessageDelivery> => {
-	if (!isCurrentWorkspace(session)) {
-		return { outcome: 'not-attempted' };
+const confirmRefusal = async (messageId: string): Promise<TMessageDelivery> => {
+	const wasLoggedIn = !!sdk.currentLogin;
+	try {
+		const result = await getSingleMessage(messageId);
+		return result.success ? { outcome: 'sent', message: result.message } : { outcome: 'refused' };
+	} catch (e) {
+		const answer = getFailedDelivery(e, wasLoggedIn);
+		return answer.outcome === 'unanswered' ? { outcome: 'unconfirmed' } : answer;
 	}
+};
+
+const postMessage = async (message: IMessage): Promise<TMessageDelivery> => {
 	const wasLoggedIn = !!sdk.currentLogin;
 	try {
 		// @ts-ignore
@@ -74,6 +82,22 @@ export const deliverMessage = async (message: IMessage, session: IDeliverySessio
 	} catch (e) {
 		return getFailedDelivery(e, wasLoggedIn);
 	}
+};
+
+export const deliverMessage = async ({
+	message,
+	session,
+	isAutomatic = false
+}: {
+	message: IMessage;
+	session: IDeliverySession;
+	isAutomatic?: boolean;
+}): Promise<TMessageDelivery> => {
+	if (!isCurrentWorkspace(session) || (isAutomatic && !isLoginReady())) {
+		return { outcome: 'not-attempted' };
+	}
+	const delivery = await postMessage(message);
+	return delivery.outcome === 'refused' && isCurrentWorkspace(session) ? confirmRefusal(message._id) : delivery;
 };
 
 const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
@@ -102,62 +126,90 @@ const findRecord = async <T>(find: Promise<T>): Promise<T | null> => {
 	}
 };
 
-export const findStoredMessage = ({ db }: IDeliverySession, messageId: string): Promise<TMessageModel | null> =>
-	findRecord(db.get('messages').find(messageId));
+export interface IStoredMessage {
+	message: IMessage;
+	status: number | null | undefined;
+	isEncrypted: boolean;
+	isWaiting: boolean;
+}
 
-const updateMessageCopies = async ({
+const findCopies = async (db: TAppDatabase, messageId: string) => ({
+	roomCopy: await findRecord<TMessageModel>(db.get('messages').find(messageId)),
+	threadCopy: await findRecord<TThreadMessageModel>(db.get('thread_messages').find(messageId))
+});
+
+export const findStoredMessage = async ({ db }: IDeliverySession, messageId: string): Promise<IStoredMessage | null> => {
+	const { roomCopy, threadCopy } = await findCopies(db, messageId);
+	const copy = roomCopy ?? threadCopy;
+	if (!copy) {
+		return null;
+	}
+	const tmid = roomCopy ? roomCopy.tmid : threadCopy?.rid;
+	const message = {
+		_id: messageId,
+		rid: copy.subscription?.id ?? '',
+		msg: copy.msg,
+		...(tmid && { tmid }),
+		...(tmid && roomCopy?.tshow && { tshow: true })
+	} as IMessage;
+	return {
+		message,
+		status: copy.status,
+		isEncrypted: copy.t === E2E_MESSAGE_TYPE,
+		isWaiting: !!roomCopy?.resendOnReconnect
+	};
+};
+
+const saveStatus = ({
 	messageId,
 	session,
-	updateCopy,
-	updateMessage
+	status,
+	resendOnReconnect,
+	serverMessage = null
 }: {
 	messageId: string;
 	session: IDeliverySession;
-	updateCopy: (record: TMessageModel | TThreadMessageModel) => void;
-	updateMessage?: (record: TMessageModel) => void;
-}) => {
+	status: number;
+	resendOnReconnect: boolean;
+	serverMessage?: IMessage | null;
+}): Promise<boolean> => {
 	const db = getSessionDatabase(session);
-	await db.write(async () => {
-		const message = await findRecord(db.get('messages').find(messageId));
-		const threadMessage = await findRecord(db.get('thread_messages').find(messageId));
+	return db.write(async () => {
+		const { roomCopy, threadCopy } = await findCopies(db, messageId);
+		const wasUnsent = [roomCopy, threadCopy].some(copy => copy && copy.status !== messagesStatus.SENT);
 		const updates: Model[] = [];
-		if (message) {
+		if (roomCopy) {
 			updates.push(
-				message.prepareUpdate(m => {
-					updateCopy(m);
-					updateMessage?.(m);
+				roomCopy.prepareUpdate(m => {
+					applySendResult(m, status, serverMessage);
+					m.resendOnReconnect = resendOnReconnect && m.status !== messagesStatus.SENT;
 				})
 			);
 		}
-		if (threadMessage) {
-			updates.push(threadMessage.prepareUpdate(updateCopy));
+		if (threadCopy) {
+			updates.push(threadCopy.prepareUpdate(m => applySendResult(m, status, serverMessage)));
 		}
 		await db.batch(updates);
+		return wasUnsent;
 	});
 };
 
-export const markAsSending = ({ messageId, session }: { messageId: string; session: IDeliverySession }) =>
-	updateMessageCopies({
-		messageId,
-		session,
-		updateCopy: record => {
-			if (record.status !== messagesStatus.SENT) {
-				record.status = messagesStatus.TEMP;
-			}
-		},
-		updateMessage: record => {
-			record.resendOnReconnect = true;
-		}
-	});
+export const markAsSending = (messageId: string, session: IDeliverySession) =>
+	saveStatus({ messageId, session, status: messagesStatus.TEMP, resendOnReconnect: true });
 
-const shouldResendOnReconnect = ({ outcome }: TMessageDelivery, isAutomatic: boolean) => {
+const shouldResendOnReconnect = (
+	{ outcome }: TMessageDelivery,
+	{ isAutomatic, wasWaiting }: { isAutomatic: boolean; wasWaiting: boolean }
+) => {
 	switch (outcome) {
 		case 'not-attempted':
+		case 'unconfirmed':
 			return true;
 		case 'unanswered':
 			return !isAutomatic;
+		case 'held':
 		case 'rate-limited':
-			return isAutomatic;
+			return wasWaiting;
 		default:
 			return false;
 	}
@@ -167,24 +219,23 @@ export const saveDelivery = async ({
 	messageId,
 	session,
 	delivery,
-	isAutomatic = false
+	isAutomatic = false,
+	wasWaiting = false
 }: {
 	messageId: string;
 	session: IDeliverySession;
 	delivery: TMessageDelivery;
 	isAutomatic?: boolean;
+	wasWaiting?: boolean;
 }) => {
 	const isSent = delivery.outcome === 'sent';
-	const status = isSent ? messagesStatus.SENT : messagesStatus.ERROR;
-	const serverMessage = isSent ? (normalizeMessage(delivery.message) as IMessage | null) : null;
 	try {
-		await updateMessageCopies({
+		await saveStatus({
 			messageId,
 			session,
-			updateCopy: record => applySendResult(record, status, serverMessage),
-			updateMessage: record => {
-				record.resendOnReconnect = record.status !== messagesStatus.SENT && shouldResendOnReconnect(delivery, isAutomatic);
-			}
+			status: isSent ? messagesStatus.SENT : messagesStatus.ERROR,
+			resendOnReconnect: shouldResendOnReconnect(delivery, { isAutomatic, wasWaiting }),
+			serverMessage: isSent ? (normalizeMessage(delivery.message) as IMessage | null) : null
 		});
 	} catch (e) {
 		log(e);

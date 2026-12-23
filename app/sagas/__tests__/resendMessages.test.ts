@@ -6,7 +6,7 @@ import createSagaMiddleware, { type Task } from 'redux-saga';
 
 import { connectRequest, connectSuccess, disconnect } from '~/actions/connect';
 import { encryptionSet } from '~/actions/encryption';
-import { loginRequest, loginSuccess, logout } from '~/actions/login';
+import { deleteAccount, loginRequest, loginSuccess, logout } from '~/actions/login';
 import { APP_STATE } from '~/actions/actionsTypes';
 import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
@@ -251,6 +251,87 @@ describe('messages that failed for lack of connection', () => {
 		expect(postedTexts()).toEqual(['early']);
 	});
 
+	it('are not overtaken by later ones while the oldest is still unanswered', async () => {
+		const { answer, fail } = hangingAnswer();
+		store.dispatch(disconnect());
+		post.mockImplementation(() => answer);
+		const sending = sendMessage(ROOM_ID, 'first', undefined, USER);
+		await settle(1);
+		post.mockImplementation(connectionLost);
+		await sendMessage(ROOM_ID, 'second', undefined, USER);
+
+		reconnect();
+		await settle(30_000);
+		expect(post).not.toHaveBeenCalled();
+
+		fail();
+		await sending;
+		await settle(1000);
+		expect(postedTexts()).toEqual(['first', 'second']);
+	});
+
+	it.each([
+		['accepted', accepted, ['first', 'second']],
+		['lost', connectionLost, ['first']]
+	])('stay in order when the keys become ready before the first one is %s', async (_, answer, expected) => {
+		await failOffline('first', 'second');
+		reconnect(() => new Promise((resolve, reject) => setTimeout(() => answer().then(resolve, reject), 6000)));
+		await settle(500);
+
+		store.dispatch(encryptionSet(true));
+		await settle(5400);
+		expect(postedTexts()).toEqual(['first']);
+
+		await settle(20_000);
+		expect(postedTexts()).toEqual(expected);
+	});
+
+	it('wait as long as the server asks even when the keys become ready meanwhile', async () => {
+		await failOffline('hello');
+		reconnect(rateLimited(30));
+		await settle(1000);
+
+		store.dispatch(encryptionSet(true));
+		await settle(28_000);
+
+		expect(postedTexts()).toEqual(['hello']);
+	});
+
+	it('stay in the queue when Resend is tapped while the server rate limits', async () => {
+		await failOffline('hello');
+		reconnect(rateLimited(30));
+		await settle(10_000);
+		await resendMessage(await storedMessage('hello'));
+
+		post.mockImplementation(accepted);
+		await settle(60_000);
+
+		expect((await storedMessage('hello')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('are sent in a Room that is not encrypted', async () => {
+		await createRecord('subscriptions', { id: ROOM_ID, encrypted: false });
+		await failOffline('hello');
+
+		reconnect();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['hello']);
+	});
+
+	it('include a manual Resend the app was closed during', async () => {
+		await createRecord('messages', { id: 'old', msg: 'old', status: messagesStatus.ERROR });
+		const { answer, accept } = hangingAnswer();
+		post.mockImplementation(() => answer);
+		const resending = resendMessage({ id: 'old' });
+		await settle(100);
+
+		const { status, resendOnReconnect } = await storedMessage('old');
+		accept();
+		await resending;
+		expect({ status, resendOnReconnect }).toEqual({ status: messagesStatus.TEMP, resendOnReconnect: true });
+	});
+
 	it('keep their thread', async () => {
 		await createRecord('messages', { id: 'parent', msg: 'parent', status: messagesStatus.SENT });
 		loseConnection();
@@ -277,6 +358,43 @@ describe('messages that stay as they are', () => {
 
 		expect(post).not.toHaveBeenCalled();
 		expect((await storedMessage('refused')).status).toBe(messagesStatus.ERROR);
+	});
+
+	it('the server rate limited a message sent while online', async () => {
+		post.mockImplementation(rateLimited(30));
+		await sendMessage(ROOM_ID, 'hello', undefined, USER);
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('their automatic resend was used by a Resend that the server refused in the meantime', async () => {
+		await failOffline('first', 'second');
+		const { answer, accept } = hangingAnswer();
+		reconnect(() => answer as Promise<unknown>);
+		await settle(100);
+		post.mockImplementation(refusedByServer);
+		await resendMessage(await storedMessage('second'));
+		accept();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['first', 'second']);
+	});
+
+	it('they were deleted while being encrypted', async () => {
+		await failOffline('hello');
+		encryptMessage.mockImplementation(async message => {
+			const stored = await storedMessage('hello');
+			await db.write(() => stored.destroyPermanently());
+			return message;
+		});
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
 	});
 
 	it('they failed before the app tracked the reason', async () => {
@@ -328,6 +446,22 @@ describe('messages the server already has', () => {
 		expect((await storedMessage('lost answer')).status).toBe(messagesStatus.SENT);
 	});
 
+	it.each([
+		['the connection is lost', connectionLost],
+		['the server rate limits', rateLimited(30)]
+	])('become sent later when %s while asking for the message', async (_, getAnswer) => {
+		await failOffline('lost answer');
+		get.mockImplementation(getAnswer);
+		reconnect(refusedByServer);
+		await settle(1000);
+
+		get.mockImplementation(accepted);
+		reconnect(refusedByServer);
+		await settle(1000);
+
+		expect((await storedMessage('lost answer')).status).toBe(messagesStatus.SENT);
+	});
+
 	it('are posted once when Resend is tapped during the automatic resend', async () => {
 		await failOffline('hello');
 		const { answer, accept } = hangingAnswer();
@@ -362,7 +496,9 @@ describe('messages the server already has', () => {
 describe('leaving the workspace', () => {
 	it.each([
 		['logging out', () => store.dispatch(logout())],
-		['switching workspace', () => store.dispatch(connectRequest())]
+		['switching workspace', () => store.dispatch(connectRequest())],
+		['losing the connection', () => store.dispatch(disconnect())],
+		['deleting the account', () => store.dispatch(deleteAccount())]
 	])('stops the resend when %s', async (_, leave) => {
 		await failOffline('first', 'second');
 		reconnect();
@@ -371,6 +507,24 @@ describe('leaving the workspace', () => {
 		await settle(10_000);
 
 		expect(postedTexts()).toEqual(['first']);
+	});
+
+	it('sends nothing when the user logs out while the message is being encrypted', async () => {
+		await failOffline('hello');
+		let finishEncryption: () => void = () => undefined;
+		encryptMessage.mockImplementation(
+			message =>
+				new Promise(resolve => {
+					finishEncryption = () => resolve(message);
+				})
+		);
+		reconnect();
+		await settle(100);
+		store.dispatch(logout());
+		finishEncryption();
+		await settle(100);
+
+		expect(post).not.toHaveBeenCalled();
 	});
 
 	it.each(['sent', 'resent'])(
@@ -444,6 +598,39 @@ describe('encrypted messages', () => {
 		store.dispatch(encryptionSet(true));
 		await settle(1000);
 		expect(post).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		['the Room is removed', (room: any) => room.destroyPermanently()],
+		['the Room stops being encrypted', (room: any) => room.update((r: any) => (r.encrypted = false))]
+	])('written before the keys were loaded never go out as plain text when %s', async (_, change) => {
+		await createRecord('subscriptions', { id: ROOM_ID, encrypted: true });
+		encryptMessage.mockResolvedValue(undefined);
+		await failOffline('secret');
+		encryptMessage.mockImplementation(message => Promise.resolve(message));
+		const room = await db.get('subscriptions').find(ROOM_ID);
+		await db.write(() => change(room));
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('left as sending when the app was closed show the error while they wait for the keys', async () => {
+		await createRecord('messages', {
+			id: 'left',
+			msg: 'left',
+			t: E2E_MESSAGE_TYPE,
+			status: messagesStatus.TEMP,
+			resend_on_reconnect: true
+		});
+
+		reconnect();
+		await settle(1000);
+
+		const { status, resendOnReconnect } = await storedMessage('left');
+		expect({ status, resendOnReconnect }).toEqual({ status: messagesStatus.ERROR, resendOnReconnect: true });
 	});
 
 	it('keep their automatic resend when the keys become ready while the app is offline', async () => {

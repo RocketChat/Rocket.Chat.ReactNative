@@ -1,19 +1,20 @@
 import { type Action } from 'redux';
-import { takeLatest } from 'redux-saga/effects';
-import { call, delay, race, take } from 'typed-redux-saga';
+import { buffers } from 'redux-saga';
+import { takeLeading } from 'redux-saga/effects';
+import { actionChannel, call, delay, flush, race, take } from 'typed-redux-saga';
 
 import { DELETE_ACCOUNT, ENCRYPTION, LOGIN, LOGOUT, METEOR } from '../actions/actionsTypes';
 import { type IEncryptionSet } from '../actions/encryption';
 import log from '../lib/methods/helpers/log';
-import { hasSendsInFlight, waitForSendsInFlight } from '../lib/methods/messageDelivery';
+import { waitForSendsInFlight } from '../lib/methods/messageDelivery';
 import { getMessageIdsToResend, resendStoredMessageAutomatically } from '../lib/methods/resendStoredMessage';
 import { isLoginReady } from '../lib/services/waitForLoginReady';
 
-const SENDS_IN_FLIGHT_GRACE_MS = 5000;
 const INTERVAL_BETWEEN_RESENDS_MS = 300;
 
-const canStartResending = (action: Action) =>
-	action.type === LOGIN.SUCCESS || (action.type === ENCRYPTION.SET && (action as IEncryptionSet).enabled);
+const areKeysReady = (action: Action) => action.type === ENCRYPTION.SET && !!(action as IEncryptionSet).enabled;
+
+const canStartResending = (action: Action) => action.type === LOGIN.SUCCESS || areKeysReady(action);
 
 const resendWaitingMessages = function* resendWaitingMessages() {
 	const messageIds = yield* call(getMessageIdsToResend);
@@ -23,23 +24,28 @@ const resendWaitingMessages = function* resendWaitingMessages() {
 			yield* delay(delivery.retryAfterMs);
 			delivery = yield* call(resendStoredMessageAutomatically, messageId);
 		}
-		if (delivery?.outcome === 'unanswered') {
-			return;
+		if (delivery?.outcome === 'unanswered' || delivery?.outcome === 'unconfirmed') {
+			return false;
 		}
 		yield* delay(INTERVAL_BETWEEN_RESENDS_MS);
 	}
+	return true;
 };
 
-const resendAfterSendsInFlight = function* resendAfterSendsInFlight() {
+const resendInOrder = function* resendInOrder() {
+	const keysReady = yield* actionChannel(areKeysReady, buffers.sliding<Action>(1));
 	try {
-		yield* race({ settled: call(waitForSendsInFlight), timeout: delay(SENDS_IN_FLIGHT_GRACE_MS) });
-		yield* call(resendWaitingMessages);
-		if (hasSendsInFlight()) {
+		let isConnectionAnswering = true;
+		let keysBecameReady = true;
+		while (isConnectionAnswering && keysBecameReady) {
 			yield* call(waitForSendsInFlight);
-			yield* call(resendWaitingMessages);
+			isConnectionAnswering = yield* call(resendWaitingMessages);
+			keysBecameReady = (yield* flush(keysReady)).length > 0;
 		}
 	} catch (e) {
 		log(e);
+	} finally {
+		keysReady.close();
 	}
 };
 
@@ -48,13 +54,13 @@ const handleReconnection = function* handleReconnection() {
 		return;
 	}
 	yield* race({
-		resent: call(resendAfterSendsInFlight),
+		resent: call(resendInOrder),
 		interrupted: take([METEOR.REQUEST, METEOR.DISCONNECT, LOGOUT, DELETE_ACCOUNT])
 	});
 };
 
 const root = function* root() {
-	yield takeLatest(canStartResending, handleReconnection);
+	yield takeLeading(canStartResending, handleReconnection);
 };
 
 export default root;

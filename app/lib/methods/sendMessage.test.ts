@@ -91,6 +91,8 @@ jest.mock('../encryption', () => ({
 }));
 
 const mockPost = jest.fn<Promise<any>, unknown[]>(() => Promise.resolve({ success: true, message: {} }));
+const mockGetSingleMessage = jest.fn<Promise<any>, [string]>();
+jest.mock('../services/restApi', () => ({ getSingleMessage: (messageId: string) => mockGetSingleMessage(messageId) }));
 jest.mock('../services/sdk', () => ({
 	__esModule: true,
 	default: {
@@ -118,6 +120,7 @@ describe('sendMessage', () => {
 		mockEncryptMessage.mockReset();
 		mockEncryptMessage.mockImplementation(defaultEncryptMessage);
 		mockPost.mockImplementation(() => Promise.resolve({ success: true, message: {} }));
+		mockGetSingleMessage.mockResolvedValue({ success: false });
 	});
 
 	describe('sendMessage', () => {
@@ -397,6 +400,15 @@ describe('sendMessage', () => {
 			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
 		});
 
+		it('marks the message as sent when the server rejects it because it already has it', async () => {
+			mockPost.mockImplementation(() => Promise.reject({ status: 400 }));
+			mockGetSingleMessage.mockResolvedValue({ success: true, message: {} });
+
+			await sendMessage(rid, 'hello', undefined, user);
+
+			expect(createdRecord('messages').status).toBe(messagesStatus.SENT);
+		});
+
 		it('marks the message as errored when the request rejects', async () => {
 			mockPost.mockImplementation(() => Promise.reject(new Error('offline')));
 
@@ -431,7 +443,7 @@ describe('sendMessage', () => {
 
 			await sendMessage(rid, 'hello', undefined, user);
 
-			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
+			expect(createdRecord('messages')).toMatchObject({ status: messagesStatus.ERROR, t: E2E_MESSAGE_TYPE });
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 	});
@@ -612,18 +624,17 @@ describe('sendMessage', () => {
 			expect(record.tshow).toBe(true);
 		});
 
-		it('keeps the thread id and confirms the message when the thread header is missing', async () => {
+		it('keeps the reply in its thread when the thread header is missing', async () => {
 			mockGetCollection('messages');
 
 			await sendMessage(rid, 'reply', tmid, user);
 
-			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: `Record messages#${tmid} not found` }));
 			const record = createdRecord('messages');
 			expect(record.tmid).toBe(tmid);
 			expect(record.tmsg).toBeUndefined();
 			expect(record.status).toBe(messagesStatus.SENT);
 			expect(batchedFrom('threads')).toHaveLength(0);
-			expect(batchedFrom('thread_messages')).toHaveLength(0);
+			expect(createdRecord('thread_messages')).toMatchObject({ rid: tmid, msg: 'reply', status: messagesStatus.SENT });
 			expect(mockPost).toHaveBeenCalled();
 		});
 
@@ -694,6 +705,35 @@ describe('sendMessage', () => {
 			await resend();
 
 			expect(roomCopy.status).toBe(messagesStatus.SENT);
+			expect(threadCopy.status).toBe(messagesStatus.SENT);
+		});
+
+		it('sends a reply that is only stored in its thread', async () => {
+			const threadCopy = makeRecord('thread_messages#messageId', {
+				msg: 'reply',
+				rid: 'threadHeaderId',
+				subscription: { id: rid },
+				status: messagesStatus.ERROR
+			});
+			mockGetCollection('messages');
+			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
+
+			await resend();
+
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: { _id: 'messageId', rid, msg: 'reply', tmid: 'threadHeaderId' }
+			});
+			expect(threadCopy.status).toBe(messagesStatus.SENT);
+		});
+
+		it('clears the error of the thread copy when the Room copy was already sent', async () => {
+			storeFailedMessage({ status: messagesStatus.SENT });
+			const threadCopy = makeRecord('thread_messages#messageId', { status: messagesStatus.ERROR });
+			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
+
+			await resend();
+
+			expect(mockPost).not.toHaveBeenCalled();
 			expect(threadCopy.status).toBe(messagesStatus.SENT);
 		});
 

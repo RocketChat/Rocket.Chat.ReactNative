@@ -69,6 +69,7 @@ async function createAndSendMessage({
 		const messageDate = new Date();
 		const status = message ? messagesStatus.TEMP : messagesStatus.ERROR;
 		const resendOnReconnect = !!message || !isLoginReady();
+		const type = message ? (message.t as MessageType) : E2E_MESSAGE_TYPE;
 
 		try {
 			await db.write(async () => {
@@ -115,33 +116,32 @@ async function createAndSendMessage({
 								})
 							);
 						}
-
-						// Create the message sent in ThreadMessages collection
-						batch.push(
-							threadMessagesCollection.prepareCreate(tm => {
-								tm._raw = sanitizedRaw({ id: messageId }, threadMessagesCollection.schema);
-								if (tm.subscription) {
-									tm.subscription.id = rid;
-								}
-								tm.rid = tmid;
-								tm.msg = msg;
-								tm.ts = messageDate;
-								tm._updatedAt = messageDate;
-								tm.status = status;
-								tm.u = {
-									_id: user.id || '1',
-									username: user.username,
-									name: user.name
-								};
-								tm.t = message?.t as MessageType;
-								if (message?.t === E2E_MESSAGE_TYPE) {
-									tm.e2e = E2E_STATUS.DONE as E2EType;
-								}
-							})
-						);
 					} catch (e) {
 						log(e);
 					}
+
+					batch.push(
+						threadMessagesCollection.prepareCreate(tm => {
+							tm._raw = sanitizedRaw({ id: messageId }, threadMessagesCollection.schema);
+							if (tm.subscription) {
+								tm.subscription.id = rid;
+							}
+							tm.rid = tmid;
+							tm.msg = msg;
+							tm.ts = messageDate;
+							tm._updatedAt = messageDate;
+							tm.status = status;
+							tm.u = {
+								_id: user.id || '1',
+								username: user.username,
+								name: user.name
+							};
+							tm.t = type;
+							if (type === E2E_MESSAGE_TYPE) {
+								tm.e2e = E2E_STATUS.DONE as E2EType;
+							}
+						})
+					);
 				}
 
 				// Create the message sent in Messages collection
@@ -166,8 +166,8 @@ async function createAndSendMessage({
 							m.tmsg = tMessageRecord?.msg;
 							m.tshow = tshow;
 						}
-						m.t = message?.t as MessageType;
-						if (message?.t === E2E_MESSAGE_TYPE) {
+						m.t = type;
+						if (type === E2E_MESSAGE_TYPE) {
 							m.e2e = E2E_STATUS.DONE as E2EType;
 						}
 					})
@@ -194,7 +194,7 @@ async function createAndSendMessage({
 		}
 
 		if (message) {
-			const delivery = await deliverMessage(message, session);
+			const delivery = await deliverMessage({ message, session });
 			await saveDelivery({ messageId, session, delivery });
 		}
 	} catch (e) {
