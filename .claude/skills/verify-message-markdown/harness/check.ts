@@ -89,9 +89,16 @@ const expectedBigEmojiOnly = (tokens: Root, convertAsciiEmoji: boolean): boolean
 	tokens[0].value.every(node => showsAsEmoji(node as TEmojiNode, convertAsciiEmoji));
 
 const DISCUSSION_ROOM_NAME = 'oBQqALQgLGiATgdHp';
-const DISCUSSION_DISPLAY_NAME = 'plan [x](https://evil.example) *b* _i_ ~s~ `c` $m$ ![i](https://evil.example/i.png)';
-const channelDisplayName = (name: string): string =>
-	name === DISCUSSION_ROOM_NAME ? DISCUSSION_DISPLAY_NAME : `Display ${name}`;
+const DISCUSSION_DISPLAY_NAME = ' plan [x](https://evil.example) *b* _i_ ~s~ `c` $m$ ![i](https://evil.example/i.png) ';
+const UNNAMED_DISCUSSION_ROOM_NAME = 'xK7mPqR2tYwZa9BcD';
+const channelDisplayName = (name: string): string | undefined => {
+	if (name === UNNAMED_DISCUSSION_ROOM_NAME) return undefined;
+	return name === DISCUSSION_ROOM_NAME ? DISCUSSION_DISPLAY_NAME : `Display ${name}`;
+};
+
+const GENERATED_NAME_CHARACTERS = '23456789ABCDEFGHJKLMNPQRSTWXYZabcdefghijkmnopqrstuvwxyz';
+const isGeneratedRoomName = (name: string): boolean =>
+	name.length === 17 && [...name].every(character => GENERATED_NAME_CHARACTERS.includes(character)) && /[2-9A-Z]/.test(name);
 
 const buildContext = (tokens: Root, convertAsciiEmoji: boolean): ISerializeContext => {
 	const userNames = [...collectMentionNames(tokens, 'MENTION_USER')].filter(name => name !== 'all' && name !== 'here');
@@ -264,16 +271,16 @@ const emojiText = (node: TEmojiNode, context: ISerializeContext): string => {
 	return context.formatShortnameToUnicode(`:${node.shortCode}:`);
 };
 
-const collectEmojiAndColorTexts = (tokens: unknown, context: ISerializeContext, out: string[] = []): string[] => {
-	if (Array.isArray(tokens)) tokens.forEach(token => collectEmojiAndColorTexts(token, context, out));
+const collectOrderedTexts = (tokens: unknown, context: ISerializeContext, out: string[] = []): string[] => {
+	if (Array.isArray(tokens)) tokens.forEach(token => collectOrderedTexts(token, context, out));
 	else if (tokens && typeof tokens === 'object') {
 		const node = tokens as Record<string, unknown>;
-		if (node.type === 'EMOJI' || node.type === 'COLOR') {
+		if (node.type === 'EMOJI' || node.type === 'COLOR' || node.type === 'MENTION_CHANNEL') {
 			const text = expectedTextInline(node as Inlines, context);
 			if (text) out.push(text);
 			return out;
 		}
-		Object.values(node).forEach(child => collectEmojiAndColorTexts(child, context, out));
+		Object.values(node).forEach(child => collectOrderedTexts(child, context, out));
 	}
 	return out;
 };
@@ -309,7 +316,7 @@ const expectedTextInline = (node: Inlines, context: ISerializeContext): string =
 		}
 		case 'MENTION_CHANNEL': {
 			const found = context.channels?.find(channel => channel.name === node.value.value);
-			return `#${found?._id && found.name === DISCUSSION_ROOM_NAME ? found.fname : node.value.value}`;
+			return `#${(found?._id && isGeneratedRoomName(found.name) && found.fname?.trim()) || node.value.value}`;
 		}
 		case 'EMOJI':
 			return emojiText(node, context);
@@ -454,7 +461,10 @@ const FRAGMENTS = [
 	'@all',
 	'@here',
 	'#general',
-	'#oBQqALQgLGiATgdHp',
+	`#${DISCUSSION_ROOM_NAME}`,
+	`#${UNNAMED_DISCUSSION_ROOM_NAME}`,
+	'#marketingsupports',
+	`#${DISCUSSION_ROOM_NAME}-notes`,
 	'#random',
 	'#zzz',
 	'<t:1700000000:R>',
@@ -660,11 +670,11 @@ const checkRoot = async (
 			`isBigEmojiOnly is ${bigEmojiOnly}, expected ${expectedBig}: the big size applies only when every emoji in a lone BIG_EMOJI block shows as an emoji`
 		);
 	}
-	const emojiAndColorTexts = collectEmojiAndColorTexts(tokens, context);
-	const missingText = missingInOrder(emojiAndColorTexts, renderedText);
+	const orderedTexts = collectOrderedTexts(tokens, context);
+	const missingText = missingInOrder(orderedTexts, renderedText);
 	if (missingText !== undefined) {
 		problems.push(
-			`emoji/color text ${JSON.stringify(missingText)} not shown: expected in order ${JSON.stringify(emojiAndColorTexts)}, rendered text ${JSON.stringify(renderedText)}`
+			`emoji/color/channel mention text ${JSON.stringify(missingText)} not shown: expected in order ${JSON.stringify(orderedTexts)}, rendered text ${JSON.stringify(renderedText)}`
 		);
 	}
 	if (problems.length) {
