@@ -28,7 +28,7 @@ describe('getMentionedDiscussionNames', () => {
 		expect(getMentionedDiscussionNames(`#${DISCUSSION_NAME} #general (#${DISCUSSION_NAME})`)).toEqual([DISCUSSION_NAME]);
 	});
 
-	it.each(['[', '_', '`', '😀', '❤️', '👍🏽', '1️⃣', ':smile:', ':)', '@all', '[docs](https://rocket.chat)'])(
+	it.each(['[', '_', '`', '😀', '❤️', '👍🏽', '1️⃣', 'ℹ️', ':smile:', ':)', '@all', '[docs](https://rocket.chat)'])(
 		'finds a discussion mentioned right after %p',
 		precedingText => {
 			expect(getMentionedDiscussionNames(`${precedingText}#${DISCUSSION_NAME}`)).toEqual([DISCUSSION_NAME]);
@@ -42,7 +42,8 @@ describe('replaceDiscussionMentions', () => {
 		[`see #${DISCUSSION_NAME}, then #${DISCUSSION_NAME}`, 'see #Release planning, then #Release planning'],
 		[`(#${DISCUSSION_NAME})`, '(#Release planning)'],
 		[`[#${DISCUSSION_NAME}]`, '[#Release planning]'],
-		[`😀#${DISCUSSION_NAME}`, '😀#Release planning']
+		[`😀#${DISCUSSION_NAME}`, '😀#Release planning'],
+		[`#${DISCUSSION_NAME}\u0301`, '#Release planning\u0301']
 	])('shows the discussion name in %p', (text, expected) => {
 		expect(replaceDiscussionMentions(text, [discussion])).toBe(expected);
 	});
@@ -52,6 +53,8 @@ describe('replaceDiscussionMentions', () => {
 		`#${DISCUSSION_NAME}é`,
 		`#team-${DISCUSSION_NAME}`,
 		`word#${DISCUSSION_NAME}`,
+		`cafe\u0301#${DISCUSSION_NAME}`,
+		`हि#${DISCUSSION_NAME}`,
 		`https://rocket.chat/#${DISCUSSION_NAME}`,
 		`https://rocket.chat/?tab=#${DISCUSSION_NAME}`,
 		DISCUSSION_NAME
