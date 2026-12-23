@@ -24,6 +24,7 @@ jest.mock('~/lib/methods/getServerInfo', () => ({
 
 jest.mock('~/lib/methods/getSettings', () => ({
 	getLoginSettings: jest.fn(),
+	getSettings: jest.fn(),
 	setSettings: jest.fn()
 }));
 
@@ -80,7 +81,7 @@ import { applyBasicAuth } from '~/lib/methods/serverBasicAuth';
 import { CURRENT_SERVER, TOKEN_KEY, getBasicAuthKey, getUserTokenKey } from '~/lib/constants/keys';
 import { getLoggedUserById } from '~/lib/database/services/LoggedUser';
 import { getServerInfo } from '~/lib/methods/getServerInfo';
-import { getLoginSettings } from '~/lib/methods/getSettings';
+import { getLoginSettings, getSettings } from '~/lib/methods/getSettings';
 import { connect, getLoginServices } from '~/lib/services/connect';
 import sdk from '~/lib/services/sdk';
 import { getServerById } from '~/lib/database/services/Server';
@@ -271,6 +272,83 @@ describe('selectServer saga — version and name fallback', () => {
 
 		const success = dispatchedActions.find(action => action.type === SERVER.SELECT_SUCCESS);
 		expect(success).toMatchObject({ server: SERVER_URL, version: '6.9.0', name: 'Stored A' });
+	});
+});
+
+describe('selectServer saga — settings after the server version is refreshed', () => {
+	const settingsRequests: Array<{ server: string; version: string }> = [];
+
+	beforeEach(() => {
+		settingsRequests.length = 0;
+		UserPreferences.setString(`${TOKEN_KEY}-${SERVER_URL}`, USER_ID);
+		UserPreferences.setString(getUserTokenKey(SERVER_URL, USER_ID), TOKEN);
+		jest.mocked(getLoggedUserById).mockResolvedValue({ id: USER_ID, token: TOKEN } as any);
+	});
+
+	afterEach(() => {
+		jest.mocked(getSettings).mockReset();
+		jest.mocked(getServerInfo).mockReset();
+		jest.mocked(getServerById).mockReset();
+	});
+
+	const openWorkspace = async (savedVersion: string) => {
+		const { store } = setupStore();
+		jest.mocked(getSettings).mockImplementation(server => {
+			settingsRequests.push({ server, version: store.getState().server.version });
+			return Promise.resolve();
+		});
+		store.dispatch(selectServerRequest(SERVER_URL, savedVersion));
+		await flushSagaMicrotasks();
+		return store;
+	};
+
+	const storeServerRecord = (version: string) => {
+		const record = { version, update: (change: (r: unknown) => void) => Promise.resolve(change(record)) };
+		jest.mocked(getServerById).mockResolvedValue(record as any);
+	};
+
+	it('fetches settings again with the reported version after a server upgrade', async () => {
+		storeServerRecord('6.13.0');
+		jest.mocked(getServerInfo).mockResolvedValue({ success: true, version: '9.0.0' } as any);
+		await openWorkspace('6.13.0');
+
+		expect(settingsRequests).toEqual([{ server: SERVER_URL, version: '9.0.0' }]);
+	});
+
+	it('sends no second settings request when the server version did not change', async () => {
+		storeServerRecord('9.0.0');
+		jest.mocked(getServerInfo).mockResolvedValue({ success: true, version: '9.0.0' } as any);
+		await openWorkspace('9.0.0');
+
+		expect(settingsRequests).toEqual([]);
+	});
+
+	it('opens with the saved version and no second settings request when offline', async () => {
+		storeServerRecord('6.13.0');
+		jest.mocked(getServerInfo).mockResolvedValue({ success: false, message: 'offline' });
+		const store = await openWorkspace('6.13.0');
+
+		expect(store.getState().app.root).toBe(RootEnum.ROOT_INSIDE);
+		expect(store.getState().server).toMatchObject({ connected: true, version: '6.13.0' });
+		expect(settingsRequests).toEqual([]);
+	});
+
+	it('sends no second settings request for a workspace left before its version arrived', async () => {
+		let answerServerInfo: (info: any) => void = () => {};
+		storeServerRecord('6.13.0');
+		jest.mocked(getServerInfo).mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					answerServerInfo = resolve;
+				})
+		);
+		const store = await openWorkspace('6.13.0');
+		store.dispatch(selectServerRequest(OLD_SERVER, '9.0.0', false));
+		answerServerInfo({ success: true, version: '9.0.0' });
+		await flushSagaMicrotasks();
+
+		expect(store.getState().server.server).toBe(OLD_SERVER);
+		expect(settingsRequests).toEqual([]);
 	});
 });
 
