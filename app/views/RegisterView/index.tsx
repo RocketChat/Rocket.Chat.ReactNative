@@ -102,7 +102,7 @@ const RegisterView = ({ route }: RegisterViewProps) => {
 			return isValid;
 		}
 		const areCustomFieldsValid = Object.entries(parsedCustomFields).every(([key, { required, minLength = 0 }]) => {
-			const trimmedValue = customFields[key]?.trim();
+			const trimmedValue = String(customFields[key] || '').trim();
 			return trimmedValue ? trimmedValue.length >= minLength : !required;
 		});
 		return isValid && areCustomFieldsValid;

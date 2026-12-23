@@ -94,6 +94,12 @@ describe('RegisterView', () => {
 			expect(registerButton()).toBeEnabled();
 		});
 
+		it('checks a number set as the default value by its digits', async () => {
+			await renderValidForm({ badge: { type: 'text', defaultValue: 12345, minLength: 5 } });
+
+			expect(registerButton()).toBeEnabled();
+		});
+
 		it('refuses an empty required field without a minimum length', async () => {
 			await renderValidForm({ badge: { type: 'text', required: true } });
 
