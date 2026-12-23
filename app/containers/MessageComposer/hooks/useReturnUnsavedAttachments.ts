@@ -26,8 +26,8 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 		}
 		unsavedSends.forEach(({ attachments, text, quotedMessageIds }) => {
 			addAttachments(attachments);
-			if (text) {
-				const { getText, setInput } = composerInputRef.current;
+			const { getText, setInput } = composerInputRef.current;
+			if (text && (attachments.length || !getText())) {
 				setInput([getText(), text].filter(Boolean).join('\n'));
 			}
 			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);

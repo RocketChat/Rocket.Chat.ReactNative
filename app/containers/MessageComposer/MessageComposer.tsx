@@ -2,7 +2,6 @@ import { type ReactElement, type Ref, useRef, useImperativeHandle } from 'react'
 import { AccessibilityInfo, findNodeHandle } from 'react-native';
 import { useBackHandler } from '@react-native-community/hooks';
 import { useIsFocused } from '@react-navigation/native';
-import { Q } from '@nozbe/watermelondb';
 import { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { useComposerRid, useComposerSharing, useComposerStoreApi, useComposerTmid } from './ComposerStore';
@@ -19,11 +18,6 @@ import {
 import { type IComposerInput, type IMessageComposerRef } from './interfaces';
 import { EventTypes } from '../EmojiPicker/interfaces';
 import { type IEmoji } from '~/definitions/IEmoji';
-import database from '~/lib/database';
-import { sanitizeLikeString } from '~/lib/database/utils';
-import { withTriggerId } from '~/lib/apps/actions';
-import { runSlashCommand } from '~/lib/services/restApi';
-import log from '~/lib/methods/helpers/log';
 import { prepareQuoteMessage } from './helpers/prepareQuoteMessage';
 import { insertEmojiAtCursor } from './helpers/insertEmojiAtCursor';
 import { lastGlyphLength } from './helpers/lastGlyphLength';
@@ -32,6 +26,7 @@ import { useCloseKeyboardWhenOrientationChanges } from './hooks/useCloseKeyboard
 import { useEmojiKeyboard } from './hooks/useEmojiKeyboard';
 import { useComposerBottom } from './hooks/useComposerBottom';
 import { useReturnUnsavedAttachments } from './hooks/useReturnUnsavedAttachments';
+import { useSlashCommand } from './hooks/useSlashCommand';
 import EmojiPicker from '../EmojiPicker';
 import { MessageComposerContent } from './components/MessageComposerContent';
 import { KeyboardSpacer } from './components/KeyboardSpacer';
@@ -79,6 +74,7 @@ export const MessageComposer = ({
 	const altTextSupported = useAltTextSupported();
 	const attachments = useComposerAttachments();
 	const returnUnsavedAttachments = useReturnUnsavedAttachments(composerInputComponentRef);
+	const sendSlashCommand = useSlashCommand(text => returnUnsavedAttachments({ attachments: [], text, quotedMessageIds: [] }));
 
 	const isFocused = useIsFocused();
 
@@ -171,23 +167,8 @@ export const MessageComposer = ({
 			return;
 		}
 
-		// Slash command
-		if (textFromInput[0] === '/') {
-			const db = database.active;
-			const commandsCollection = db.get('slash_commands');
-			const command = textFromInput.replace(/ .*/, '').slice(1);
-			const likeString = sanitizeLikeString(command);
-			const slashCommand = await commandsCollection.query(Q.where('id', Q.like(`${likeString}%`))).fetch();
-			if (slashCommand.length > 0) {
-				try {
-					const messageWithoutCommand = textFromInput.replace(/([^\s]+)/, '').trim();
-					const [{ appId }] = slashCommand;
-					await withTriggerId(appId, triggerId => runSlashCommand(command, rid, messageWithoutCommand, triggerId, tmid));
-				} catch (e) {
-					log(e);
-				}
-				return;
-			}
+		if (await sendSlashCommand(textFromInput)) {
+			return;
 		}
 
 		// Text message

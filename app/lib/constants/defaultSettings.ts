@@ -192,6 +192,9 @@ export const defaultSettings = {
 	Message_AllowStarring: {
 		type: 'valueAsBoolean'
 	},
+	Message_AllowUnrecognizedSlashCommand: {
+		type: 'valueAsBoolean'
+	},
 	Message_AudioRecorderEnabled: {
 		type: 'valueAsBoolean'
 	},
