@@ -651,6 +651,60 @@ describe('ModalBlockView', () => {
 			expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
 		});
 
+		it('keeps the loading indicator until the last of two pending on_enter_pressed blockActions settles', async () => {
+			const resolveFirst = pendingBlockAction();
+			const resolveSecond = pendingBlockAction();
+			render(renderModal(modalData('trigger-1', [single('b', 'field', onEnter)]), mockNavigation()));
+
+			await pressEnter();
+			await pressEnter();
+			await resolveFirst(false);
+
+			expect(screen.getByTestId('uikit-input-field-loading')).toBeTruthy();
+			await resolveSecond(false);
+			expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
+		});
+
+		it('shows loading while a keystroke in a plain_text_input inside an actions block is pending', async () => {
+			const resolveAction = pendingBlockAction();
+			render(
+				renderModal(
+					modalData('trigger-1', [
+						{ type: 'actions', blockId: 'b', elements: [{ type: 'plain_text_input', actionId: 'field', blockId: 'b' }] }
+					]),
+					mockNavigation()
+				)
+			);
+
+			await act(async () => {
+				fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'a');
+			});
+
+			expect(screen.getByTestId('uikit-input-field-loading')).toBeTruthy();
+			await resolveAction(false);
+			expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
+		});
+
+		it('writes a pending block action on one field when the user types in another field meanwhile', async () => {
+			const resolveAction = pendingBlockAction();
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field'), single('c', 'other')]), navigation));
+			const { actions } = navigation.setOptions.mock.calls[0][0].headerRight().props;
+
+			let pending: Promise<void> = Promise.resolve();
+			act(() => {
+				pending = mockBlockAction({ actionId: 'field', value: 'F', blockId: 'b' });
+			});
+			fireEvent.changeText(screen.getByTestId('uikit-input-other'), 'G');
+			await resolveAction(false);
+			await act(async () => {
+				await pending;
+			});
+			await act(async () => actions[0].onPress());
+
+			expect(submittedState()).toEqual({ b: { field: 'F' }, c: { other: 'G' } });
+		});
+
 		it.each([
 			['in order', ['first', 'second']],
 			['out of order', ['second', 'first']]
