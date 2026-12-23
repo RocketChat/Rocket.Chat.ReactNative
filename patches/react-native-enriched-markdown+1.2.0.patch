@@ -1142,7 +1142,7 @@ index 0000000..163e898
 +  }
 +}
 diff --git a/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp b/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp
-index 8133045..2539112 100644
+index 8133045..a56dd90 100644
 --- a/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp
 +++ b/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.cpp
 @@ -1,4 +1,5 @@
@@ -1185,26 +1185,61 @@ index 8133045..2539112 100644
  } // namespace
  
  void MarkdownContainerShadowNode::setMeasurementsManager(
-@@ -129,9 +157,17 @@ Size MarkdownContainerShadowNode::measureWithSlots(const LayoutContext &layoutCo
- // Only new props change the rendered markdown. When a parent is cloned, React Native's adoptYogaChild
- // re-clones its children without new props, and dirtying those clones re-measures every settled message
- // whenever the list above grows.
--bool MarkdownContainerShadowNode::shouldNewRevisionDirtyMeasurement(const ShadowNode & /*sourceShadowNode*/,
-+bool MarkdownContainerShadowNode::shouldNewRevisionDirtyMeasurement(const ShadowNode &sourceShadowNode,
-                                                                     const ShadowNodeFragment &fragment) const {
--  return fragment.props != nullptr;
-+  if (fragment.props == nullptr) {
-+    return false;
-+  }
-+  if (fragment.props == sourceShadowNode.getProps()) {
-+    return false;
+@@ -42,6 +70,16 @@ void MarkdownContainerShadowNode::dirtyLayoutIfNeeded() {
+   }
+ }
+ 
++void MarkdownContainerShadowNode::dirtyLayoutIfPropsAffectIt(const ShadowNode &sourceShadowNode) {
++  if (getProps() == sourceShadowNode.getProps()) {
++    return;
 +  }
 +  const auto &previous = static_cast<const EnrichedMarkdownProps &>(*sourceShadowNode.getProps());
-+  const auto &next = static_cast<const EnrichedMarkdownProps &>(*fragment.props);
-+  return layoutAffectingProps(toDynamic(previous)) != layoutAffectingProps(toDynamic(next));
++  if (layoutAffectingProps(toDynamic(previous)) != layoutAffectingProps(toDynamic(getConcreteProps()))) {
++    dirtyLayout();
++  }
++}
++
+ std::vector<BlockSlotChild> MarkdownContainerShadowNode::slotChildren() const {
+   std::vector<BlockSlotChild> children;
+   for (const auto &child : getChildren()) {
+@@ -126,12 +164,11 @@ Size MarkdownContainerShadowNode::measureWithSlots(const LayoutContext &layoutCo
+   return size;
+ }
+ 
+-// Only new props change the rendered markdown. When a parent is cloned, React Native's adoptYogaChild
+-// re-clones its children without new props, and dirtying those clones re-measures every settled message
+-// whenever the list above grows.
++// React Native calls this on the clone, passing the clone itself as the source, so the previous props are
++// already gone. The clone constructor compares them instead, in dirtyLayoutIfPropsAffectIt.
+ bool MarkdownContainerShadowNode::shouldNewRevisionDirtyMeasurement(const ShadowNode & /*sourceShadowNode*/,
+-                                                                    const ShadowNodeFragment &fragment) const {
+-  return fragment.props != nullptr;
++                                                                    const ShadowNodeFragment & /*fragment*/) const {
++  return false;
  }
  
  Size MarkdownContainerShadowNode::measureContent(const LayoutContext &layoutContext,
+diff --git a/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.h b/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.h
+index fe02d5b..3df698c 100644
+--- a/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.h
++++ b/node_modules/react-native-enriched-markdown/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/MarkdownContainerShadowNode.h
+@@ -30,6 +30,7 @@ public:
+       slotMeasurement_.slotHeightsChecked = false;
+     }
+     dirtyLayoutIfNeeded();
++    dirtyLayoutIfPropsAffectIt(sourceShadowNode);
+   }
+ 
+   // Slot children are ShadowNode children Yoga ignores; this node measures and
+@@ -45,6 +46,8 @@ public:
+ 
+   void dirtyLayoutIfNeeded();
+ 
++  void dirtyLayoutIfPropsAffectIt(const ShadowNode &sourceShadowNode);
++
+   Size measureContent(const LayoutContext &layoutContext, const LayoutConstraints &layoutConstraints) const override;
+ 
+   void layout(LayoutContext layoutContext) override;
 diff --git a/node_modules/react-native-enriched-markdown/cpp/enrmrkd/enrmrkd.c b/node_modules/react-native-enriched-markdown/cpp/enrmrkd/enrmrkd.c
 index e51807d..e0c2a22 100644
 --- a/node_modules/react-native-enriched-markdown/cpp/enrmrkd/enrmrkd.c
