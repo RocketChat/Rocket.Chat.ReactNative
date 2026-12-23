@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 
-import { useRowHeight } from './useGetItemLayout';
+import { useRowHeight } from './useListLayout';
 
 export const useSectionReveal = (collapsedGroups: ReadonlySet<string>, rowCount: number) => {
 	const rowHeight = useRowHeight();

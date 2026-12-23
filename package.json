@@ -247,18 +247,14 @@
 		"install": {
 			"exclude": [
 				"typescript",
-				"react-native-keyboard-controller"
+				"react-native-keyboard-controller",
+				"react-native-reanimated",
+				"react-native-worklets"
 			]
 		}
 	},
 	"engines": {
 		"node": "^22.24.0 || ^24.24.0 || >=26.15.1"
-	},
-	"reanimated": {
-		"staticFeatureFlags": {
-			"USE_LEGACY_LAYOUT_ANIMATIONS_PROXY": true,
-			"ENABLE_SHARED_ELEMENT_TRANSITIONS": false
-		}
 	},
 	"codegenConfig": {
 		"name": "SSLPinning",
