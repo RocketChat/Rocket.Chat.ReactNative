@@ -121,6 +121,8 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	private values: IValues;
 
+	private actionSequence: Record<string, { sent: number; stored: number }> = {};
+
 	static navigationOptions = ({ route }: Pick<IModalBlockViewProps, 'route'>) => {
 		const data = route.params?.data;
 		const { view } = data;
@@ -255,6 +257,10 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		const sequence = this.actionSequence[actionId] ?? { sent: 0, stored: 0 };
+		sequence.sent += 1;
+		this.actionSequence[actionId] = sequence;
+		const sent = sequence.sent;
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -270,6 +276,10 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			this.close();
 			return;
 		}
+		if (sent < sequence.stored) {
+			return;
+		}
+		sequence.stored = sent;
 		this.changeState({ actionId, value, blockId });
 	};
 

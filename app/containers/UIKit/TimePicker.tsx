@@ -132,6 +132,7 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const confirmedPick = useRef(0);
 	const latestSettled = useRef(true);
 	const mounted = useRef(true);
+	const latestAction = useRef(action);
 
 	if (!Object.is(value, prevValue)) {
 		setPrevValue(value);
@@ -142,6 +143,10 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		confirmed.current = parseTime(value);
 		confirmedPick.current = latestPick.current;
 	}, [value]);
+
+	useEffect(() => {
+		latestAction.current = action;
+	}, [action]);
 
 	useEffect(() => {
 		mounted.current = true;
@@ -160,7 +165,7 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		const pick = latestPick.current;
 		latestSettled.current = false;
 		setSelected(date);
-		action({ value: toTimeValue(date) }).then(ok => {
+		latestAction.current({ value: toTimeValue(date) }).then(ok => {
 			if (ok !== false && pick > confirmedPick.current) {
 				confirmed.current = date;
 				confirmedPick.current = pick;

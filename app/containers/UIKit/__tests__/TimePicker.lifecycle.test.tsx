@@ -139,6 +139,24 @@ describe('TimePicker: sheet ownership', () => {
 	});
 });
 
+describe('TimePicker: sheet target', () => {
+	test('confirming a sheet sends the pick through the action of the latest render', async () => {
+		const props = { element, language: 'en', context: BlockContext.FORM, loading: false, value: '', error: '' };
+		const opened = jest.fn().mockResolvedValue(true);
+		const latest = jest.fn().mockResolvedValue(true);
+		const { rerender } = renderWithActionSheet(<TimePicker {...(props as any)} action={opened} />);
+		openSheet();
+
+		rerender(<TimePicker {...(props as any)} action={latest} />);
+		await act(async () => {
+			fireEvent.press(screen.getByTestId('uikit-time-picker-when-confirm'));
+		});
+
+		expect(latest).toHaveBeenCalledTimes(1);
+		expect(opened).not.toHaveBeenCalled();
+	});
+});
+
 describe('TimePicker: server value during a pending pick', () => {
 	test('an older pick succeeding after a newer server value keeps the server value', async () => {
 		const first = deferred();
