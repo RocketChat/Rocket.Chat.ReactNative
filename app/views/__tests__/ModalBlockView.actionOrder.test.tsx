@@ -139,4 +139,19 @@ describe('ModalBlockView: block action responses settling out of order', () => {
 
 		expect(await submittedState(navigation)).toEqual({ acts: { when: '10:00', other: '11:00' } });
 	});
+
+	test.each([['__proto__'], ['constructor'], ['toString']])(
+		"an action named %p doesn't break sequencing for an action named 'sent'",
+		async actionId => {
+			jest.mocked(triggerBlockAction).mockResolvedValue(false);
+			const navigation = renderModal();
+
+			await act(() => mockBlockAction({ actionId, value: '10:00', blockId: 'acts' }));
+			await act(() => mockBlockAction({ actionId: 'sent', value: '11:00', blockId: 'acts' }));
+
+			expect(Object.prototype).not.toHaveProperty('sent');
+			const state = await submittedState(navigation);
+			expect(state.acts.sent).toBe('11:00');
+		}
+	);
 });

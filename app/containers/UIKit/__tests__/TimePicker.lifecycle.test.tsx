@@ -141,13 +141,15 @@ describe('TimePicker: sheet ownership', () => {
 
 describe('TimePicker: sheet target', () => {
 	test('confirming a sheet sends the pick through the action of the latest render', async () => {
-		const props = { element, language: 'en', context: BlockContext.FORM, loading: false, value: '', error: '' };
 		const opened = jest.fn().mockResolvedValue(true);
 		const latest = jest.fn().mockResolvedValue(true);
-		const { rerender } = renderWithActionSheet(<TimePicker {...(props as any)} action={opened} />);
+		const picker = (action: jest.Mock) => (
+			<TimePicker element={element} language='en' context={BlockContext.FORM} loading={false} value='' error='' action={action} />
+		);
+		const { rerender } = renderWithActionSheet(picker(opened));
 		openSheet();
 
-		rerender(<TimePicker {...(props as any)} action={latest} />);
+		rerender(picker(latest));
 		await act(async () => {
 			fireEvent.press(screen.getByTestId('uikit-time-picker-when-confirm'));
 		});
