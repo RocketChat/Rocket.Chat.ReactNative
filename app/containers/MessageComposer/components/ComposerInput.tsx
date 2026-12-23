@@ -120,11 +120,12 @@ export const ComposerInput = memo(
 					setTimeout(() => {
 						inputRef.current?.setSelection?.(selection.start, selection.end);
 						selectionRef.current = selection;
+						syncKeyboardCorrections(rawTextRef.current, selection);
 					}, 50);
 				}
 				syncTextState(text, selection);
 			},
-			[saveDraft, inputRef, syncTextState]
+			[saveDraft, inputRef, syncTextState, syncKeyboardCorrections]
 		);
 
 		const focus = (delay = 300) => {

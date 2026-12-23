@@ -304,6 +304,21 @@ describe('ComposerInput', () => {
 		expect(input.props.autoCorrect).toBe(false);
 	});
 
+	it('gives keyboard corrections back when the delayed selection moves the cursor out of a word typed in the meantime', () => {
+		const { composerRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		act(() => composerRef.current?.setInput('@bo ', { start: 4, end: 4 }));
+		typeText(input, '@bo @');
+		expect(input.props.autoCorrect).toBe(false);
+
+		act(() => jest.advanceTimersByTime(50));
+
+		expect(composerRef.current?.getSelection()).toEqual({ start: 4, end: 4 });
+		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
 	it('delays explicit native selection by exactly 50 ms while getText is already updated', () => {
 		const { composerRef, inputRef } = renderInput();
 
