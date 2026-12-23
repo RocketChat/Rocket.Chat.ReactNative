@@ -209,9 +209,15 @@ conformance() {
 		echo "FAIL    conformance: the harness did not pass (see $dir/jest.log)"
 		return 1
 	fi
-	grep -o "mention insertion: [0-9]* picks.*" "$dir/jest.log" | head -1 | sed 's/^/PASS    /'
+	local failed=0 trace picks
+	picks="$(grep -o -m 1 "mention insertion: [0-9]* picks.*" "$dir/jest.log" || true)"
+	if [ -n "$picks" ]; then
+		echo "PASS    $picks"
+	else
+		echo "FAIL    mention insertion: the harness reported no picks (see $dir/jest.log)"
+		failed=1
+	fi
 	printf 'SPECIFICATION Spec\nINVARIANTS %s\n' "$HOLDING_RULES" >"$dir/conform.cfg"
-	local failed=0 trace
 	for trace in $TRACES; do
 		if [ ! -f "$dir/$trace.jsonl" ]; then
 			echo "FAIL    conformance $trace: no recorded run (see $dir/jest.log)"
