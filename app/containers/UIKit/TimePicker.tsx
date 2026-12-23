@@ -75,7 +75,7 @@ const nextSheetKey = () => {
 };
 
 const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: Date, testID: string) => {
-	const dialog: IAndroidDialog = { owner, commit, closed: false };
+	const dialog: IAndroidDialog = activeDialog ? Object.assign(activeDialog, { owner, commit }) : { owner, commit, closed: false };
 	activeDialog = dialog;
 	DateTimePickerAndroid.open({
 		testID,
@@ -86,10 +86,11 @@ const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: D
 			if (dialog.closed) {
 				return;
 			}
-			const target = activeDialog;
-			activeDialog = undefined;
+			if (activeDialog === dialog) {
+				activeDialog = undefined;
+			}
 			if (event.type === 'set' && date) {
-				target?.commit(date);
+				dialog.commit(date);
 			}
 		}
 	});
