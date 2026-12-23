@@ -3,14 +3,20 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import MessageActionTouchable from './Touchable/MessageActionTouchable';
-import { WidthAwareContext } from './WidthAwareView';
+import { WidthAwareContext, WidthAwareView } from './WidthAwareView';
 import { useLocation } from '../stores/MessageStore';
 import { useBaseUrl } from '../stores/MessageRoomStore';
 import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import { useTheme } from '~/theme';
 import { CustomIcon } from '~/containers/CustomIcon';
 import I18n from '~/i18n';
-import { buildStaticMapUrl, getLocationCoordinates, MAP_ASPECT_RATIO, openLocationInMaps } from '~/lib/methods/helpers/location';
+import {
+	buildStaticMapUrl,
+	getLocationCoordinates,
+	MAP_ASPECT_RATIO,
+	openLocationInMaps,
+	type TLocationCoordinates
+} from '~/lib/methods/helpers/location';
 import sharedStyles from '~/views/Styles';
 
 const styles = StyleSheet.create({
@@ -35,18 +41,12 @@ const styles = StyleSheet.create({
 	}
 });
 
-export const Location = () => {
-	const location = useLocation();
-	const coordinates = getLocationCoordinates(location);
+const LocationCard = ({ coordinates }: { coordinates: TLocationCoordinates }) => {
 	const apiKey = useStaticMapApiKey();
 	const baseUrl = useBaseUrl();
 	const maxSize = useContext(WidthAwareContext);
 	const { colors } = useTheme();
 	const [failedImageUri, setFailedImageUri] = useState<string | null>(null);
-
-	if (!coordinates) {
-		return null;
-	}
 
 	const label = I18n.t('Shared_location');
 	const imageUri = apiKey ? buildStaticMapUrl({ ...coordinates, apiKey, width: maxSize }) : '';
@@ -73,5 +73,19 @@ export const Location = () => {
 				</View>
 			)}
 		</MessageActionTouchable>
+	);
+};
+
+export const Location = () => {
+	const coordinates = getLocationCoordinates(useLocation());
+
+	if (!coordinates) {
+		return null;
+	}
+
+	return (
+		<WidthAwareView>
+			<LocationCard coordinates={coordinates} />
+		</WidthAwareView>
 	);
 };

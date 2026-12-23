@@ -10,7 +10,6 @@ import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { MessageRoomProvider } from '~/containers/message/stores/MessageRoomStore';
 import { MessageProvider } from '~/containers/message/stores/MessageStore';
 import { openLocationInMaps } from '~/lib/methods/helpers/location';
-import { WidthAwareContext } from '../WidthAwareView';
 import * as LocationModule from '../Location';
 
 jest.mock('~/lib/methods/helpers/location', () => ({
@@ -39,6 +38,13 @@ const makeStore = (options: { key?: string; enabled?: boolean } = {}) => {
 	return store;
 };
 
+const layOut = (width: number) =>
+	act(() => {
+		fireEvent(screen.UNSAFE_root.findAll(node => node.props.onLayout)[0], 'layout', {
+			nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } }
+		});
+	});
+
 const renderLocation = (location: unknown, { store = makeStore(), width = 300, extra = {} as Record<string, unknown> } = {}) => {
 	const item = {
 		id: 'msg-id',
@@ -52,15 +58,17 @@ const renderLocation = (location: unknown, { store = makeStore(), width = 300, e
 		<Provider store={s}>
 			<MessageRoomProvider>
 				<MessageProvider item={it}>
-					<WidthAwareContext.Provider value={width}>
-						<Location />
-					</WidthAwareContext.Provider>
+					<Location />
 				</MessageProvider>
 			</MessageRoomProvider>
 		</Provider>
 	);
 
-	return { ...render(tree(item, store)), store };
+	const result = render(tree(item, store));
+	if (width && screen.toJSON()) {
+		layOut(width);
+	}
+	return { ...result, store };
 };
 
 const imageSource = () =>
