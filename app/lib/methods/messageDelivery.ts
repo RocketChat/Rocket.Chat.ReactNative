@@ -9,14 +9,17 @@ import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { getSingleMessage } from '../services/restApi';
 import sdk from '../services/sdk';
 import { isLoginReady } from '../services/waitForLoginReady';
+import { store } from '../store/auxStore';
 import { E2E_MESSAGE_TYPE } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
 
 const DEFAULT_RATE_LIMIT_RESET_SECONDS = 60;
+const ANSWER_DEADLINE_MS = 60_000;
 
 export interface IDeliverySession {
 	db: TAppDatabase;
 	host: string | null;
+	userId: string | undefined;
 }
 
 export type TMessageDelivery =
@@ -40,7 +43,19 @@ export const trackSend = async <T>(messageId: string, send: () => Promise<T>): P
 	}
 };
 
-export const getDeliverySession = (): IDeliverySession => ({ db: database.active, host: sdk.host });
+export const settleInTime = <T>(answer: Promise<T>, fallback: T): Promise<T> => {
+	let deadline: ReturnType<typeof setTimeout>;
+	const noAnswer = new Promise<T>(resolve => {
+		deadline = setTimeout(() => resolve(fallback), ANSWER_DEADLINE_MS);
+	});
+	return Promise.race([answer, noAnswer]).finally(() => clearTimeout(deadline));
+};
+
+const getCurrentUserId = (): string | undefined => store.getState().login.user?.id;
+
+export const getDeliverySession = (): IDeliverySession => ({ db: database.active, host: sdk.host, userId: getCurrentUserId() });
+
+export const isSameUser = ({ userId }: IDeliverySession) => getCurrentUserId() === userId;
 
 const isCurrentWorkspace = ({ host }: IDeliverySession) => sdk.host === host;
 
@@ -53,7 +68,7 @@ const getRateLimitResetMs = (reason: unknown) => {
 
 const getFailedDelivery = (error: any, wasLoggedIn: boolean): TMessageDelivery => {
 	const status = error?.status;
-	if (typeof status !== 'number' || (status === 401 && !wasLoggedIn)) {
+	if (typeof status !== 'number' || status >= 500 || (status === 401 && !wasLoggedIn)) {
 		return { outcome: 'unanswered' };
 	}
 	if (status === 429) {
@@ -62,26 +77,22 @@ const getFailedDelivery = (error: any, wasLoggedIn: boolean): TMessageDelivery =
 	return { outcome: 'refused' };
 };
 
-const confirmRefusal = async (messageId: string): Promise<TMessageDelivery> => {
+const requestDelivery = (request: () => Promise<{ success: boolean; message?: IMessage }>): Promise<TMessageDelivery> => {
 	const wasLoggedIn = !!sdk.currentLogin;
-	try {
-		const result = await getSingleMessage(messageId);
-		return result.success ? { outcome: 'sent', message: result.message } : { outcome: 'refused' };
-	} catch (e) {
-		const answer = getFailedDelivery(e, wasLoggedIn);
-		return answer.outcome === 'unanswered' ? { outcome: 'unconfirmed' } : answer;
-	}
+	const ask = async (): Promise<TMessageDelivery> => {
+		try {
+			const { success, message } = await request();
+			return success ? { outcome: 'sent', message } : { outcome: 'refused' };
+		} catch (e) {
+			return getFailedDelivery(e, wasLoggedIn);
+		}
+	};
+	return settleInTime<TMessageDelivery>(ask(), { outcome: 'unanswered' });
 };
 
-const postMessage = async (message: IMessage): Promise<TMessageDelivery> => {
-	const wasLoggedIn = !!sdk.currentLogin;
-	try {
-		// @ts-ignore
-		const result: { success: boolean; message?: IMessage } = await sdk.post('chat.sendMessage', { message });
-		return result.success ? { outcome: 'sent', message: result.message } : { outcome: 'refused' };
-	} catch (e) {
-		return getFailedDelivery(e, wasLoggedIn);
-	}
+const confirmRefusal = async (messageId: string): Promise<TMessageDelivery> => {
+	const confirmation = await requestDelivery(() => getSingleMessage(messageId));
+	return confirmation.outcome === 'unanswered' ? { outcome: 'unconfirmed' } : confirmation;
 };
 
 export const deliverMessage = async ({
@@ -96,7 +107,11 @@ export const deliverMessage = async ({
 	if (!isCurrentWorkspace(session) || (isAutomatic && !isLoginReady())) {
 		return { outcome: 'not-attempted' };
 	}
-	const delivery = await postMessage(message);
+	if (!isSameUser(session)) {
+		return { outcome: 'held' };
+	}
+	// @ts-ignore
+	const delivery = await requestDelivery(() => sdk.post('chat.sendMessage', { message }));
 	return delivery.outcome === 'refused' && isCurrentWorkspace(session) ? confirmRefusal(message._id) : delivery;
 };
 
@@ -126,7 +141,10 @@ const findRecord = async <T>(find: Promise<T>): Promise<T | null> => {
 	}
 };
 
+type TMessageTable = 'messages' | 'thread_messages';
+
 export interface IStoredMessage {
+	table: TMessageTable;
 	message: IMessage;
 	status: number | null | undefined;
 	isEncrypted: boolean;
@@ -153,6 +171,7 @@ export const findStoredMessage = async ({ db }: IDeliverySession, messageId: str
 		...(tmid && roomCopy?.tshow && { tshow: true })
 	} as IMessage;
 	return {
+		table: roomCopy ? 'messages' : 'thread_messages',
 		message,
 		status: copy.status,
 		isEncrypted: copy.t === E2E_MESSAGE_TYPE,
@@ -172,13 +191,16 @@ const saveStatus = ({
 	status: number;
 	resendOnReconnect: boolean;
 	serverMessage?: IMessage | null;
-}): Promise<boolean> => {
+}): Promise<TMessageTable[]> => {
 	const db = getSessionDatabase(session);
 	return db.write(async () => {
 		const { roomCopy, threadCopy } = await findCopies(db, messageId);
-		const wasUnsent = [roomCopy, threadCopy].some(copy => copy && copy.status !== messagesStatus.SENT);
 		const updates: Model[] = [];
+		const unsentIn: TMessageTable[] = [];
 		if (roomCopy) {
+			if (roomCopy.status !== messagesStatus.SENT) {
+				unsentIn.push('messages');
+			}
 			updates.push(
 				roomCopy.prepareUpdate(m => {
 					applySendResult(m, status, serverMessage);
@@ -187,10 +209,13 @@ const saveStatus = ({
 			);
 		}
 		if (threadCopy) {
+			if (threadCopy.status !== messagesStatus.SENT) {
+				unsentIn.push('thread_messages');
+			}
 			updates.push(threadCopy.prepareUpdate(m => applySendResult(m, status, serverMessage)));
 		}
 		await db.batch(updates);
-		return wasUnsent;
+		return unsentIn;
 	});
 };
 

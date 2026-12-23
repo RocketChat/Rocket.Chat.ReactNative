@@ -4,6 +4,7 @@ import database from '../database';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { Encryption } from '../encryption';
 import type { IMessage } from '~/definitions/IMessage';
+import { isLoginReady } from '../services/waitForLoginReady';
 import { store } from '../store/auxStore';
 import { E2E_MESSAGE_TYPE } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
@@ -14,6 +15,7 @@ import {
 	isSendInFlight,
 	markAsSending,
 	saveDelivery,
+	settleInTime,
 	type TMessageDelivery,
 	trackSend
 } from './messageDelivery';
@@ -51,13 +53,13 @@ const resend = async (messageId: string, isAutomatic: boolean): Promise<TMessage
 		return save({ outcome: 'sent' });
 	}
 
-	const message = await Encryption.encryptMessage(stored.message);
+	const message = await settleInTime(Encryption.encryptMessage(stored.message), undefined);
 	if (!message || (isAutomatic && (await wouldExposeEncryptedMessage(message, stored.isEncrypted)))) {
-		return save({ outcome: 'held' });
+		return save({ outcome: isLoginReady() ? 'held' : 'not-attempted' });
 	}
 
-	const isStillUnsent = await markAsSending(messageId, session);
-	return isStillUnsent ? save(await deliverMessage({ message, session, isAutomatic })) : null;
+	const unsentIn = await markAsSending(messageId, session);
+	return unsentIn.includes(stored.table) ? save(await deliverMessage({ message, session, isAutomatic })) : null;
 };
 
 export const resendStoredMessage = (

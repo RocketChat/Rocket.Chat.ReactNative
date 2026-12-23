@@ -35,13 +35,11 @@ const resendWaitingMessages = function* resendWaitingMessages() {
 const resendInOrder = function* resendInOrder() {
 	const keysReady = yield* actionChannel(areKeysReady, buffers.sliding<Action>(1));
 	try {
-		let isConnectionAnswering = true;
-		let keysBecameReady = true;
-		while (isConnectionAnswering && keysBecameReady) {
+		let isConnectionAnswering: boolean;
+		do {
 			yield* call(waitForSendsInFlight);
 			isConnectionAnswering = yield* call(resendWaitingMessages);
-			keysBecameReady = (yield* flush(keysReady)).length > 0;
-		}
+		} while (isConnectionAnswering && (yield* flush(keysReady)).length > 0);
 	} catch (e) {
 		log(e);
 	} finally {

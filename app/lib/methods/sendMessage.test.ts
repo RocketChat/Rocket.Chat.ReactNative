@@ -100,6 +100,8 @@ jest.mock('../services/sdk', () => ({
 	}
 }));
 
+jest.mock('../store/auxStore', () => ({ store: { getState: () => ({ login: { user: { id: 'userId' } } }) } }));
+
 jest.mock('../services/waitForLoginReady', () => ({ isLoginReady: () => true }));
 
 jest.mock('./helpers/log', () => ({

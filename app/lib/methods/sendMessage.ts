@@ -8,7 +8,14 @@ import { Encryption } from '../encryption';
 import type { E2EType, IMessage, MessageType, TMessageModel } from '~/definitions/IMessage';
 import type { IUser } from '~/definitions/IUser';
 import { isLoginReady } from '../services/waitForLoginReady';
-import { deliverMessage, getDeliverySession, saveDelivery, trackSend } from './messageDelivery';
+import {
+	deliverMessage,
+	getDeliverySession,
+	type IDeliverySession,
+	isSameUser,
+	saveDelivery,
+	trackSend
+} from './messageDelivery';
 import { resendStoredMessage } from './resendStoredMessage';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
@@ -23,7 +30,7 @@ export async function resendMessage({ id }: Pick<TMessageModel, 'id'>): Promise<
 
 type TMessageAuthor = Partial<Pick<IUser, 'id' | 'username' | 'name'>>;
 
-export function sendMessage(
+export async function sendMessage(
 	rid: string,
 	text: string,
 	tmid: string | undefined,
@@ -31,33 +38,10 @@ export function sendMessage(
 	tshow?: boolean
 ): Promise<void> {
 	const messageId = random(17);
-	return trackSend(messageId, () => createAndSendMessage({ messageId, rid, text, tmid, user, tshow }));
-}
-
-async function createAndSendMessage({
-	messageId,
-	rid,
-	text,
-	tmid,
-	user,
-	tshow
-}: {
-	messageId: string;
-	rid: string;
-	text: string;
-	tmid: string | undefined;
-	user: TMessageAuthor;
-	tshow?: boolean;
-}): Promise<void> {
 	try {
 		const session = getDeliverySession();
+		const wasLoginReady = isLoginReady();
 		const msg = closeUnclosedCodeBlock(text);
-		const { db } = session;
-		const subsCollection = db.get('subscriptions');
-		const msgCollection = db.get('messages');
-		const threadCollection = db.get('threads');
-		const threadMessagesCollection = db.get('thread_messages');
-
 		const message = await Encryption.encryptMessage({
 			_id: messageId,
 			rid,
@@ -65,10 +49,45 @@ async function createAndSendMessage({
 			tmid,
 			tshow
 		} as IMessage);
+		await trackSend(messageId, () =>
+			storeAndDeliverMessage({ messageId, session, wasLoginReady, message, rid, msg, tmid, user, tshow })
+		);
+	} catch (e) {
+		log(e);
+	}
+}
+
+async function storeAndDeliverMessage({
+	messageId,
+	session,
+	wasLoginReady,
+	message,
+	rid,
+	msg,
+	tmid,
+	user,
+	tshow
+}: {
+	messageId: string;
+	session: IDeliverySession;
+	wasLoginReady: boolean;
+	message: IMessage | undefined;
+	rid: string;
+	msg: string;
+	tmid: string | undefined;
+	user: TMessageAuthor;
+	tshow?: boolean;
+}): Promise<void> {
+	try {
+		const { db } = session;
+		const subsCollection = db.get('subscriptions');
+		const msgCollection = db.get('messages');
+		const threadCollection = db.get('threads');
+		const threadMessagesCollection = db.get('thread_messages');
 
 		const messageDate = new Date();
 		const status = message ? messagesStatus.TEMP : messagesStatus.ERROR;
-		const resendOnReconnect = !!message || !isLoginReady();
+		const resendOnReconnect = isSameUser(session) && (!!message || !wasLoginReady);
 		const type = message ? (message.t as MessageType) : E2E_MESSAGE_TYPE;
 
 		try {

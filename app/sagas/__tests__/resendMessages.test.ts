@@ -270,6 +270,44 @@ describe('messages that failed for lack of connection', () => {
 		expect(postedTexts()).toEqual(['first', 'second']);
 	});
 
+	it('go out in order after a send that never gets an answer is given up', async () => {
+		store.dispatch(disconnect());
+		post.mockImplementation(() => new Promise(() => undefined));
+		sendMessage(ROOM_ID, 'first', undefined, USER);
+		await settle(1);
+		await failOffline('second');
+
+		reconnect();
+		await settle(90_000);
+
+		expect(postedTexts()).toEqual(['first', 'second']);
+		expect((await storedMessage('first')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('are not blocked by one whose encryption never finishes', async () => {
+		await failOffline('first', 'second');
+		encryptMessage.mockImplementation(message =>
+			message.msg === 'first' ? new Promise(() => undefined) : Promise.resolve(message)
+		);
+
+		reconnect();
+		await settle(90_000);
+
+		expect(postedTexts()).toEqual(['second']);
+	});
+
+	it.each([502, 503, 504])('include one answered with a %s while the workspace restarts', async status => {
+		const gatewayError = () => Promise.reject({ status, data: { error: 'unavailable' } });
+		post.mockImplementation(gatewayError);
+		get.mockImplementation(gatewayError);
+		await sendMessage(ROOM_ID, 'hello', undefined, USER);
+
+		reconnect();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['hello']);
+	});
+
 	it.each([
 		['accepted', accepted, ['first', 'second']],
 		['lost', connectionLost, ['first']]
@@ -387,6 +425,22 @@ describe('messages that stay as they are', () => {
 		await failOffline('hello');
 		encryptMessage.mockImplementation(async message => {
 			const stored = await storedMessage('hello');
+			await db.write(() => stored.destroyPermanently());
+			return message;
+		});
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('a reply was deleted from the Room while being encrypted', async () => {
+		await createRecord('messages', { id: 'parent', msg: 'parent', status: messagesStatus.SENT });
+		loseConnection();
+		await sendMessage(ROOM_ID, 'reply', 'parent', USER, true);
+		encryptMessage.mockImplementation(async message => {
+			const stored = await storedMessage('reply');
 			await db.write(() => stored.destroyPermanently());
 			return message;
 		});
@@ -527,6 +581,27 @@ describe('leaving the workspace', () => {
 		expect(post).not.toHaveBeenCalled();
 	});
 
+	it('never sends a message under the next user when the first one logs out while it is being encrypted', async () => {
+		let finishEncryption: () => void = () => undefined;
+		encryptMessage.mockImplementationOnce(
+			message =>
+				new Promise(resolve => {
+					finishEncryption = () => resolve(message);
+				})
+		);
+		const sending = sendMessage(ROOM_ID, 'hello', undefined, USER);
+		await settle();
+		store.dispatch(logout());
+		finishEncryption();
+		await sending;
+
+		store.dispatch(connectSuccess());
+		store.dispatch(loginSuccess({ id: 'next-user-id', username: 'next', name: 'Next' }));
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
 	it.each(['sent', 'resent'])(
 		'sends nothing to the next workspace while a message is being %s, and keeps it waiting',
 		async kind => {
@@ -642,6 +717,19 @@ describe('encrypted messages', () => {
 		await settle(1000);
 
 		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('are sent once the keys are ready after Resend was tapped offline without them', async () => {
+		encryptMessage.mockResolvedValue(undefined);
+		await sendMessage(ROOM_ID, 'secret', undefined, USER);
+		loseConnection();
+		await resendMessage(await storedMessage('secret'));
+		encryptMessage.mockImplementation(encrypted);
+
+		reconnect();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['secret']);
 	});
 
 	it('are left alone when the user has no key for the Room', async () => {
