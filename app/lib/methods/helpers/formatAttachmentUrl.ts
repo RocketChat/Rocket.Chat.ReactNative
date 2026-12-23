@@ -4,10 +4,13 @@ import { getOrigin } from './getOrigin';
 import { isImageBase64 } from '../isImageBase64';
 import { store } from '~/lib/store/auxStore';
 
+// Query params that authenticate a protected file; they never name a different file.
+export const AUTH_QUERY_PARAMS = { token: 'rc_token', userId: 'rc_uid' } as const;
+
 function setParamInUrl({ url, token, userId }: { url: string; token: string; userId: string }) {
 	const urlObj = new URL(url);
-	urlObj.searchParams.set('rc_token', token);
-	urlObj.searchParams.set('rc_uid', userId);
+	urlObj.searchParams.set(AUTH_QUERY_PARAMS.token, token);
+	urlObj.searchParams.set(AUTH_QUERY_PARAMS.userId, userId);
 	return urlObj.toString();
 }
 

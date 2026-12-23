@@ -1,16 +1,15 @@
-import { getAudioUrl, getAudioUrlToCache } from './getAudioUrl';
+import { type IAttachment } from '~/definitions/IAttachment';
 import { store } from '../store/auxStore';
 import { getFilePath } from './handleMediaDownload';
+import { getAttachmentDownload } from './helpers/attachmentDownload';
 import { getUserSelector } from '~/selectors/login';
 
-export const getFilePathAudio = ({ audioUrl, audioType }: { audioUrl?: string; audioType?: string }): string | null => {
-	const baseUrl = store.getState().server.server;
-	const cdnPrefix = store.getState().settings.CDN_PREFIX as string;
+export const getFilePathAudio = (attachment: IAttachment): string | null => {
+	const { server } = store.getState().server;
 	const { id: userId, token } = getUserSelector(store.getState());
-	const url = getAudioUrl({ baseUrl, cdnPrefix, audioUrl });
 	return getFilePath({
-		urlToCache: getAudioUrlToCache({ token, userId, url }),
+		urlToCache: getAttachmentDownload(attachment, { userId, token, server }, 'audio').cacheKey,
 		type: 'audio',
-		mimeType: audioType
+		mimeType: attachment.audio_type
 	});
 };

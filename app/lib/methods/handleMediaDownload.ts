@@ -1,6 +1,7 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as mime from 'react-native-mime-types';
 import isEmpty from 'lodash/isEmpty';
+import { sha256 } from 'js-sha256';
 import { type Model } from '@nozbe/watermelondb';
 
 import { type IAttachment, type TAttachmentEncryption } from '~/definitions/IAttachment';
@@ -15,6 +16,7 @@ import { getThreadMessageById } from '../database/services/ThreadMessage';
 import database from '../database';
 import { getThreadById } from '../database/services/Thread';
 import { headers } from './helpers/fetch';
+import { AUTH_QUERY_PARAMS } from './helpers/formatAttachmentUrl';
 
 export type MediaTypes = 'audio' | 'image' | 'video';
 export type TDownloadState = 'to-download' | 'loading' | 'downloaded';
@@ -125,8 +127,45 @@ export const getFilePath = ({
 	const folderPath = getFolderPath(urlToCache);
 	const urlWithoutQueryString = urlToCache.split('?')[0];
 	const filename = sanitizeFileName(getFilename({ type, mimeType, url: urlWithoutQueryString }));
-	const filePath = `${folderPath}${filename}`;
-	return filePath;
+	const urlHash = getUrlHash(urlToCache);
+	if (!urlHash) {
+		return `${folderPath}${filename}`;
+	}
+	const extensionIndex = filename.lastIndexOf('.');
+	return `${folderPath}${filename.substring(0, extensionIndex)}-${urlHash}${filename.substring(extensionIndex)}`;
+};
+
+// The same query can arrive form-encoded (URLSearchParams) or raw, so hash its decoded form.
+const decodeQueryPart = (part: string) => {
+	try {
+		return decodeURIComponent(part.replace(/\+/g, ' '));
+	} catch {
+		return part;
+	}
+};
+
+const UPLOAD_PATH = /^\/file-upload\/[^/]+\/[^/]+$/;
+
+// The cache folder and filename come from the key's last two path segments. Only the workspace's own
+// relative upload path (/file-upload/<id>/<name>) is unique by those; any other key (a.com/x/img.png and
+// b.com/x/img.png, /apps/a/charts/t.png and /apps/b/charts/t.png) hashes its location, and keys that
+// differ only in the query (chart?c=1 and chart?c=2) hash the query.
+const getUrlHash = (url: string): string => {
+	const [location, ...query] = url.split('#')[0].split('?');
+	const isUpload = UPLOAD_PATH.test(location);
+	const params = query
+		.join('?')
+		.split('&')
+		.filter(Boolean)
+		.map(param => {
+			const [key, ...value] = param.split('=');
+			return [decodeQueryPart(key), decodeQueryPart(value.join('='))];
+		})
+		.filter(([key]) => !(Object.values(AUTH_QUERY_PARAMS) as string[]).includes(key));
+	if (!params.length && isUpload) {
+		return '';
+	}
+	return sha256(JSON.stringify(isUpload ? params : [location, params])).substring(0, 12);
 };
 
 const getFolderPath = (fileUrl: string) => {
@@ -202,29 +241,13 @@ export async function cancelDownload(messageUrl: string): Promise<void> {
 	}
 }
 
-export const matchDownloadUrl = (att: IAttachment, downloadUrl: string) =>
-	(att.image_url && downloadUrl.includes(att.image_url)) ||
-	(att.audio_url && downloadUrl.includes(att.audio_url)) ||
-	(att.video_url && downloadUrl.includes(att.video_url));
-
-const mapAttachments = ({
-	attachments,
-	uri,
-	encryption,
-	downloadUrl
-}: {
-	attachments?: IAttachment[];
-	uri: string;
-	encryption: boolean;
-	downloadUrl: string;
-}): TMessageModel['attachments'] =>
+const mapAttachments = (attachments: IAttachment[] | undefined, encryption: boolean): TMessageModel['attachments'] =>
 	attachments?.map(att => ({
 		...att,
-		title_link: matchDownloadUrl(att, downloadUrl) ? uri : att.title_link,
 		e2e: encryption ? 'done' : undefined
 	}));
 
-export const persistMessage = async (messageId: string, uri: string, encryption: boolean, downloadUrl: string) => {
+export const persistMessage = async (messageId: string, encryption: boolean) => {
 	const db = database.active;
 
 	await db.write(async () => {
@@ -233,7 +256,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 		if (messageRecord) {
 			batch.push(
 				messageRecord.prepareUpdate(m => {
-					m.attachments = mapAttachments({ attachments: m.attachments, uri, encryption, downloadUrl });
+					m.attachments = mapAttachments(m.attachments, encryption);
 				})
 			);
 		}
@@ -241,7 +264,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 		if (threadRecord) {
 			batch.push(
 				threadRecord.prepareUpdate(m => {
-					m.attachments = mapAttachments({ attachments: m.attachments, uri, encryption, downloadUrl });
+					m.attachments = mapAttachments(m.attachments, encryption);
 				})
 			);
 		}
@@ -249,7 +272,7 @@ export const persistMessage = async (messageId: string, uri: string, encryption:
 		if (threadMessageRecord) {
 			batch.push(
 				threadMessageRecord.prepareUpdate(m => {
-					m.attachments = mapAttachments({ attachments: m.attachments, uri, encryption, downloadUrl });
+					m.attachments = mapAttachments(m.attachments, encryption);
 				})
 			);
 		}
@@ -264,6 +287,7 @@ export function downloadMediaFile({
 	type,
 	mimeType,
 	downloadUrl,
+	cacheKey = downloadUrl,
 	encryption,
 	originalChecksum
 }: {
@@ -271,6 +295,7 @@ export function downloadMediaFile({
 	type: MediaTypes;
 	mimeType?: string;
 	downloadUrl: string;
+	cacheKey?: string;
 	encryption?: TAttachmentEncryption;
 	originalChecksum?: string;
 }): Promise<string> {
@@ -283,7 +308,7 @@ export function downloadMediaFile({
 			}
 		};
 		try {
-			const path = getFilePath({ type, mimeType, urlToCache: downloadUrl });
+			const path = getFilePath({ type, mimeType, urlToCache: cacheKey });
 			if (!path) {
 				return reject();
 			}
@@ -307,7 +332,7 @@ export function downloadMediaFile({
 				}
 			}
 
-			await persistMessage(messageId, result.uri, !!encryption, downloadUrl);
+			await persistMessage(messageId, !!encryption);
 
 			emitResult(result.uri);
 			return resolve(result.uri);

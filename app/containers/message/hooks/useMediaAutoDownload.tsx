@@ -11,45 +11,17 @@ import {
 	downloadMediaFile,
 	getMediaCache,
 	isDownloadActive,
-	type MediaTypes,
 	type TDownloadState
 } from '~/lib/methods/handleMediaDownload';
 import { emitter } from '~/lib/methods/helpers/emitter';
-import { formatAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
+import {
+	getAttachmentDownload,
+	getAttachmentMediaProperty,
+	getAttachmentMediaType,
+	getAttachmentOriginalUrl
+} from '~/lib/methods/helpers/attachmentDownload';
 import { useBaseUrl, useMessageUser } from '../stores/MessageRoomStore';
 import { useMessageId } from '../stores/MessageStore';
-
-const getFileType = (file: IAttachment): MediaTypes | null => {
-	if (file.image_url) {
-		return 'image';
-	}
-	if (file.video_url) {
-		return 'video';
-	}
-	if (file.audio_url) {
-		return 'audio';
-	}
-	return null;
-};
-
-const getFileProperty = (file: IAttachment, fileType: MediaTypes, property: 'url' | 'type') => {
-	if (fileType && file[`${fileType}_${property}`]) {
-		return file[`${fileType}_${property}`];
-	}
-};
-
-const getOriginalURL = (file: IAttachment): string | null => {
-	if (file.image_url) {
-		return file.image_url;
-	}
-	if (file.video_url) {
-		return file.video_url;
-	}
-	if (file.audio_url) {
-		return file.audio_url;
-	}
-	return null;
-};
 
 export type TDownloadEvent = 'download_started' | 'download_succeeded' | 'download_failed' | 'download_canceled' | 'cache_hit';
 
@@ -77,21 +49,20 @@ export const useMediaAutoDownload = ({
 	author?: IUserMessage;
 	showAttachment?: (file: IAttachment) => void;
 }) => {
-	const fileType = getFileType(file) ?? 'image';
+	const fileType = getAttachmentMediaType(file) ?? 'image';
 	const id = useMessageId();
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
 	const [status, dispatchDownloadEvent] = useReducer(downloadStatusReducer, 'to-download');
-	const [fileOverrides, setFileOverrides] = useState<Partial<IAttachment> | null>(null);
-	const currentFile = fileOverrides ? { ...file, ...fileOverrides } : file;
-	const originalUrl = getOriginalURL(file);
-	const url = formatAttachmentUrl(
-		file.title_link || getFileProperty(currentFile, fileType, 'url'),
-		user.id,
-		user.token,
-		baseUrl,
-		originalUrl
-	);
+	const [isDecrypted, setIsDecrypted] = useState(false);
+	const [localFile, setLocalFile] = useState<{ from: string | null; uri: string } | null>(null);
+	const originalUrl = getAttachmentOriginalUrl(file);
+	const localTitleLink = localFile && localFile.from === originalUrl ? localFile.uri : undefined;
+	const currentFile: IAttachment =
+		isDecrypted || localTitleLink
+			? { ...file, e2e: isDecrypted ? 'done' : file.e2e, title_link: localTitleLink ?? file.title_link }
+			: file;
+	const { url, cacheKey } = getAttachmentDownload(file, { userId: user.id, token: user.token, server: baseUrl }, fileType);
 	const isEncrypted = currentFile.e2e === 'pending';
 	const needsChecksum = isEncrypted || (!!file.encryption && currentFile.e2e !== 'done');
 	const cacheCheck = useRef<Promise<boolean>>(Promise.resolve(false));
@@ -119,7 +90,7 @@ export const useMediaAutoDownload = ({
 	};
 
 	const download = async () => {
-		const mimeType = getFileProperty(currentFile, fileType, 'type');
+		const mimeType = getAttachmentMediaProperty(currentFile, fileType, 'type');
 		const originalChecksum = file.hashes?.sha256;
 		hasTriedDownload.current = true;
 		const thisDownload = ++latestDownload.current;
@@ -128,6 +99,7 @@ export const useMediaAutoDownload = ({
 			const uri = await downloadMediaFile({
 				messageId: id,
 				downloadUrl: url,
+				cacheKey,
 				type: fileType,
 				mimeType,
 				encryption: file.encryption,
@@ -146,21 +118,21 @@ export const useMediaAutoDownload = ({
 	};
 
 	const updateCurrentFile = (uri: string) => {
-		setFileOverrides(prev => ({ ...prev, title_link: uri }));
+		setLocalFile({ from: originalUrl, uri });
 		dispatchDownloadEvent('download_succeeded');
 	};
 
 	const setDecrypted = () => {
 		if (isEncrypted) {
-			setFileOverrides(prev => ({ ...prev, e2e: 'done' }));
+			setIsDecrypted(true);
 		}
 	};
 
 	const checkCache = async () => {
 		const result = await getMediaCache({
 			type: fileType,
-			mimeType: getFileProperty(currentFile, fileType, 'type'),
-			urlToCache: url
+			mimeType: getAttachmentMediaProperty(currentFile, fileType, 'type'),
+			urlToCache: cacheKey
 		});
 		if (!result?.exists) {
 			return false;
@@ -248,7 +220,7 @@ export const useMediaAutoDownload = ({
 		showAttachment(currentFile);
 	};
 
-	const fileUri = status === 'downloaded' && file.encryption && currentFile.title_link ? currentFile.title_link : url;
+	const fileUri = status === 'downloaded' && localTitleLink ? localTitleLink : url;
 
 	return {
 		status,
