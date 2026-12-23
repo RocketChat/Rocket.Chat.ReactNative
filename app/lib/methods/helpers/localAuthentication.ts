@@ -345,10 +345,13 @@ const needsUnlock = (
 	return !timesync || relockReason !== 'none' || isSessionExpired;
 };
 
+const MAX_SESSION_CORRECTION_DELAY = 3000;
+
 const correctSessionToServerTime = async (serverRecord: TServerModel, enteredAt: number): Promise<void> => {
 	const timesync = await getServerTimeSync(serverRecord.id);
-	if (timesync) {
-		const elapsedSinceEntered = Date.now() - enteredAt;
+	const elapsedSinceEntered = Date.now() - enteredAt;
+	const isAnsweredInTime = elapsedSinceEntered >= 0 && elapsedSinceEntered <= MAX_SESSION_CORRECTION_DELAY;
+	if (timesync && isAnsweredInTime) {
 		await saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, timesync - elapsedSinceEntered);
 	}
 };

@@ -620,6 +620,37 @@ describe('screen lock across background, foreground and relaunch', () => {
 		expect(openPrompt).not.toBeNull();
 	});
 
+	it('does not count a short trip to the background twice when it delays the server time requested on unlock', async () => {
+		await lockApp();
+		const answerAfterUnlock = delayNextTimeSync();
+		await enterRightPasscode();
+		await goToBackground();
+		passTime(35_000);
+		answerAfterUnlock();
+		await flushSagaMicrotasks();
+		setServerClockAhead(0);
+
+		await goToForeground();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('asks for the passcode after the auto-lock time when the device clock moved back right after the unlock', async () => {
+		const clockJump = 3_600_000;
+		await lockApp();
+		const answerAfterUnlock = delayNextTimeSync();
+		await enterRightPasscode();
+		passTime(-clockJump);
+		answerAfterUnlock();
+		await flushSagaMicrotasks();
+		setServerClockAhead(clockJump);
+		passTime(PAST_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
 	it('asks for the passcode once when the time answer of a cold launch is handled after a long suspension', async () => {
 		mockServerRecords[SERVER].lastLocalAuthenticatedSession = new Date(Date.now() - PAST_AUTO_LOCK);
 		const answerLaunchCheck = delayNextTimeSync();
