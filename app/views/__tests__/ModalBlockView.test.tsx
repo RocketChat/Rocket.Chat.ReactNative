@@ -11,6 +11,7 @@ import { type IEmitUserInteraction, ModalActions } from '~/containers/UIKit/inte
 import EventEmitter from '~/lib/methods/helpers/events';
 import { mockedStore } from '~/reducers/mockedStore';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
+import RNPickerSelect from 'react-native-picker-select';
 
 jest.mock(
 	'~/containers/KeyboardView',
@@ -759,28 +760,6 @@ describe('ModalBlockView', () => {
 			expect(screen.getByText(new Date(2020, 0, 1).toLocaleDateString(language))).toBeTruthy();
 		});
 
-		it('keeps showing the picked date after modal.update remounts the blocks', () => {
-			const { language } = mockedStore.getState().login.user;
-			const dateBlock = {
-				type: 'input',
-				blockId: 'd',
-				label: { type: 'plain_text', text: 'Date' },
-				element: { type: 'datepicker', actionId: 'date', initialDate: '2020-01-01' }
-			};
-			const actionsBlock = (type: string) => ({
-				type: 'actions',
-				blockId: 'act',
-				elements: [{ type, actionId: 'element', text: { type: 'plain_text', text: 'Go' }, options: [] }]
-			});
-			render(renderModal(modalData('trigger-1', [dateBlock, actionsBlock('button')]), mockNavigation()));
-
-			act(() => mockContextProps.state({ actionId: 'date', blockId: 'd', value: '2024-05-06' }));
-			emitBlocks([dateBlock, actionsBlock('static_select')]);
-
-			expect(screen.getByText(new Date(2024, 4, 6).toLocaleDateString(language))).toBeTruthy();
-			expect(screen.queryByText(new Date(2020, 0, 1).toLocaleDateString(language))).toBeNull();
-		});
-
 		const pendingBlockAction = () => {
 			let resolveAction: (value: boolean) => void = () => {};
 			jest.mocked(triggerBlockAction).mockReturnValueOnce(
@@ -790,6 +769,91 @@ describe('ModalBlockView', () => {
 			);
 			return (value: boolean) => act(async () => resolveAction(value));
 		};
+
+		it('keeps showing the picked date after modal.update moves the date block', () => {
+			const { language } = mockedStore.getState().login.user;
+			const dateBlock = {
+				type: 'input',
+				blockId: 'd',
+				label: { type: 'plain_text', text: 'Date' },
+				element: { type: 'datepicker', actionId: 'date', initialDate: '2020-01-01' }
+			};
+			const intro = { type: 'section', blockId: 'intro', text: { type: 'plain_text', text: 'Intro' } };
+			render(renderModal(modalData('trigger-1', [dateBlock]), mockNavigation()));
+
+			act(() => mockContextProps.state({ actionId: 'date', blockId: 'd', value: '2024-05-06' }));
+			emitBlocks([intro, dateBlock]);
+
+			expect(screen.getByText(new Date(2024, 4, 6).toLocaleDateString(language))).toBeTruthy();
+			expect(screen.queryByText(new Date(2020, 0, 1).toLocaleDateString(language))).toBeNull();
+		});
+
+		const contextBlock = (lines: string[]) => ({
+			type: 'context',
+			blockId: 'ctx',
+			elements: lines.map(text => ({ type: 'plain_text', text }))
+		});
+
+		it('keeps a static_select pick on screen when modal.update changes another block before the action settles', async () => {
+			const selectBlock = {
+				type: 'actions',
+				blockId: 'act',
+				elements: [
+					{
+						type: 'static_select',
+						actionId: 'pick',
+						blockId: 'act',
+						placeholder: { type: 'plain_text', text: 'Pick' },
+						options: [
+							{ text: { type: 'plain_text', text: 'A' }, value: 'a' },
+							{ text: { type: 'plain_text', text: 'B' }, value: 'b' }
+						]
+					}
+				]
+			};
+			render(renderModal(modalData('trigger-1', [selectBlock, contextBlock(['one'])]), mockNavigation()));
+			let settle: (value: boolean) => void = () => {};
+			const reply = new Promise<boolean>(resolve => {
+				settle = resolve;
+			});
+			jest.mocked(triggerBlockAction).mockReturnValue(reply);
+
+			await act(async () => {
+				screen.UNSAFE_getByType(RNPickerSelect).instance.onValueChange('b', 2);
+			});
+			emitBlocks([selectBlock, contextBlock(['one', 'two'])]);
+			await act(async () => settle(false));
+
+			expect(screen.UNSAFE_getByType(RNPickerSelect).props.value).toBe('b');
+		});
+
+		it.each([
+			[
+				'a multi_static_select in an actions block',
+				{
+					type: 'actions',
+					blockId: 'act',
+					elements: [
+						{
+							type: 'multi_static_select',
+							actionId: 'multi',
+							blockId: 'act',
+							placeholder: { type: 'plain_text', text: 'Pick' },
+							options: [{ text: { type: 'plain_text', text: 'A' }, value: 'a' }]
+						}
+					]
+				},
+				() => screen.getByText('0 selecteds')
+			],
+			['a plain_text_input', single('b', 'field'), () => screen.getByTestId('uikit-input-field')]
+		])('keeps %s mounted when modal.update changes another block', (_, block, find) => {
+			render(renderModal(modalData('trigger-1', [block, contextBlock(['one'])]), mockNavigation()));
+			const before = find();
+
+			emitBlocks([block, contextBlock(['one', 'two'])]);
+
+			expect(find()).toBe(before);
+		});
 
 		it('keeps text typed while an on_enter_pressed blockAction is pending', async () => {
 			const resolveAction = pendingBlockAction();
