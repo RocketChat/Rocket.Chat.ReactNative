@@ -7,7 +7,6 @@ static NSString *const KeyboardChangedEvent = @"externalKeyboardChanged";
 @implementation ExternalInputModule
 {
   BOOL _hasExternalKeyboard;
-  BOOL _hasInitializedKeyboardState;
   BOOL _hasListeners;
 }
 
@@ -32,7 +31,6 @@ RCT_EXPORT_MODULE(ExternalInput);
                                                object:nil];
 
     _hasExternalKeyboard = [GCKeyboard coalescedKeyboard] != nil;
-    _hasInitializedKeyboardState = YES;
   }
   return self;
 }
@@ -61,7 +59,6 @@ RCT_EXPORT_MODULE(ExternalInput);
 - (void)setExternalKeyboardConnected:(BOOL)connected
 {
   _hasExternalKeyboard = connected;
-  _hasInitializedKeyboardState = YES;
   if (_hasListeners) {
     [self sendEventWithName:KeyboardChangedEvent body:nil];
   }
@@ -79,9 +76,7 @@ RCT_EXPORT_MODULE(ExternalInput);
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(isExternalKeyboardConnected)
 {
-  BOOL fallbackFromCoalesced = [GCKeyboard coalescedKeyboard] != nil;
-  BOOL hasExternalKeyboard = _hasInitializedKeyboardState ? _hasExternalKeyboard : fallbackFromCoalesced;
-  return @(hasExternalKeyboard);
+  return @(_hasExternalKeyboard);
 }
 
 @end
