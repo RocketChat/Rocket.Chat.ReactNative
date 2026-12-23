@@ -53,9 +53,13 @@ jest.mock('~/lib/hooks/usePermissions', () => ({
 jest.mock('~/lib/hooks/useMasterDetail', () => ({
 	useMasterDetail: () => false
 }));
-jest.mock('~/lib/database/services/Subscription', () => ({
-	getSubscriptionByRoomId: jest.fn()
-}));
+jest.mock('~/lib/database/services/Subscription', () => {
+	const getSubscriptionByRoomId = jest.fn();
+	return {
+		getSubscriptionByRoomId,
+		observeSubscriptionByRoomId: (rid: string) => require('rxjs').defer(() => Promise.resolve(getSubscriptionByRoomId(rid)))
+	};
+});
 
 jest.mock('../BaseButton', () => {
 	const ReactActual = jest.requireActual('react');

@@ -1,4 +1,4 @@
-import { createElement, useEffect, useRef, useState } from 'react';
+import { createElement, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import * as Location from 'expo-location';
 
@@ -10,33 +10,11 @@ import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useSetting } from '~/lib/hooks/useSetting';
+import { useSubscription } from '~/lib/hooks/useSubscription';
 import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import { openAppSettings } from '~/lib/methods/helpers/openAppSettings';
 import log from '~/lib/methods/helpers/log';
 import { getUserSelector } from '~/selectors/login';
-
-const useRoomSubscription = (rid: string | undefined): TSubscriptionModel | null => {
-	const [loaded, setLoaded] = useState<{ rid?: string; subscription: TSubscriptionModel | null }>({ subscription: null });
-
-	useEffect(() => {
-		if (!rid) {
-			return;
-		}
-		let cancelled = false;
-		const loadSubscription = async () => {
-			const subscription = await getSubscriptionByRoomId(rid);
-			if (!cancelled) {
-				setLoaded({ rid, subscription });
-			}
-		};
-		loadSubscription();
-		return () => {
-			cancelled = true;
-		};
-	}, [rid]);
-
-	return loaded.rid === rid ? loaded.subscription : null;
-};
 
 const resolveForegroundPermission = async () => {
 	const current = await Location.getForegroundPermissionsAsync();
@@ -46,7 +24,7 @@ const resolveForegroundPermission = async () => {
 	return Location.requestForegroundPermissionsAsync();
 };
 
-const isShareableRoom = (subscription: TSubscriptionModel | null) =>
+const isShareableRoom = (subscription: TSubscriptionModel | null | undefined) =>
 	!!subscription && !subscription.encrypted && !subscription.federated;
 
 const canShareInRoom = async (rid: string) => isShareableRoom(await getSubscriptionByRoomId(rid));
@@ -65,7 +43,7 @@ export const useShareLocation = () => {
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const mapViewEnabled = useSetting('MapView_Enabled') === true;
 	const apiKey = useStaticMapApiKey();
-	const subscription = useRoomSubscription(rid);
+	const subscription = useSubscription(rid);
 
 	const mapReady = mapViewEnabled && !!apiKey;
 	const canShareLocation = mapReady && isShareableRoom(subscription);

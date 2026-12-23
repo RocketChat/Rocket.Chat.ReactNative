@@ -1,4 +1,5 @@
 import { Q } from '@nozbe/watermelondb';
+import { catchError, defer, type Observable, of, switchMap } from 'rxjs';
 
 import database from '..';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
@@ -31,3 +32,9 @@ export const getSubscriptionByRoomId = async (rid: string): Promise<TSubscriptio
 		return null;
 	}
 };
+
+export const observeSubscriptionByRoomId = (rid: string): Observable<TSubscriptionModel | null> =>
+	defer(() => getCollection(database.active).query(Q.where('id', rid)).observe()).pipe(
+		switchMap(([subscription]) => (subscription ? subscription.observe() : of(null))),
+		catchError(() => of(null))
+	);

@@ -1,107 +1,89 @@
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
+import { Subject } from 'rxjs';
 
 import { useSubscription } from './useSubscription';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
+import { observeSubscriptionByRoomId } from '../database/services/Subscription';
 
 jest.mock('../database/services/Subscription', () => ({
-	getSubscriptionByRoomId: jest.fn()
+	observeSubscriptionByRoomId: jest.fn()
 }));
 
-const mockedGetSubscriptionByRoomId = jest.mocked(getSubscriptionByRoomId);
+const mockedObserve = jest.mocked(observeSubscriptionByRoomId);
 
-const createDeferred = <T>() => {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>(res => {
-		resolve = res;
-	});
-
-	return { promise, resolve };
+const rooms = new Map<string, Subject<any>>();
+const room = (rid: string) => {
+	if (!rooms.has(rid)) {
+		rooms.set(rid, new Subject());
+	}
+	return rooms.get(rid) as Subject<any>;
 };
+
+const renderSubscription = (rid?: string) =>
+	renderHook(({ rid: current }: { rid?: string }) => useSubscription(current), { initialProps: { rid } });
 
 describe('useSubscription', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		rooms.clear();
+		mockedObserve.mockImplementation(rid => room(rid));
 	});
 
-	it('should return undefined and skip loading when rid is missing', () => {
-		const { result } = renderHook(() => useSubscription());
+	it('returns undefined and observes nothing without a rid', () => {
+		const { result } = renderSubscription();
 
 		expect(result.current).toBeUndefined();
-		expect(mockedGetSubscriptionByRoomId).not.toHaveBeenCalled();
+		expect(mockedObserve).not.toHaveBeenCalled();
 	});
 
-	it('should load subscription for the provided rid', async () => {
-		const subscription = { id: 'sub-1', rid: 'room-1' } as any;
-		mockedGetSubscriptionByRoomId.mockResolvedValue(subscription);
+	it('returns the subscription of the rid', () => {
+		const subscription = { id: 'room-1', encrypted: false };
+		const { result } = renderSubscription('room-1');
 
-		const { result } = renderHook(() => useSubscription('room-1'));
+		act(() => room('room-1').next(subscription));
 
-		await waitFor(() => expect(result.current).toBe(subscription));
-		expect(mockedGetSubscriptionByRoomId).toHaveBeenCalledWith('room-1');
+		expect(result.current).toBe(subscription);
 	});
 
-	it('should keep the current subscription while loading the next rid', async () => {
-		const firstSubscription = { id: 'sub-1', rid: 'room-1' } as any;
-		const secondSubscription = { id: 'sub-2', rid: 'room-2' } as any;
-		const secondRequest = createDeferred<typeof secondSubscription | null>();
+	it('re-renders with the changed fields when the stored subscription updates', () => {
+		const subscription = { id: 'room-1', encrypted: false };
+		const { result } = renderHook(() => useSubscription('room-1')?.encrypted);
+		act(() => room('room-1').next(subscription));
+		expect(result.current).toBe(false);
 
-		mockedGetSubscriptionByRoomId.mockResolvedValueOnce(firstSubscription).mockImplementationOnce(() => secondRequest.promise);
+		subscription.encrypted = true;
+		act(() => room('room-1').next(subscription));
 
-		const { result, rerender } = renderHook(({ rid }: { rid?: string }) => useSubscription(rid), {
-			initialProps: { rid: 'room-1' }
-		});
+		expect(result.current).toBe(true);
+	});
 
-		await waitFor(() => expect(result.current).toBe(firstSubscription));
+	it('returns undefined when the room has no subscription', () => {
+		const { result } = renderSubscription('room-1');
+
+		act(() => room('room-1').next(null));
+
+		expect(result.current).toBeUndefined();
+	});
+
+	it('returns undefined for a new rid until its subscription arrives', () => {
+		const second = { id: 'room-2' };
+		const { result, rerender } = renderSubscription('room-1');
+		act(() => room('room-1').next({ id: 'room-1' }));
 
 		rerender({ rid: 'room-2' });
-
-		expect(result.current).toBe(firstSubscription);
-
-		await act(async () => {
-			secondRequest.resolve(secondSubscription);
-			await secondRequest.promise;
-		});
-
-		await waitFor(() => expect(result.current).toBe(secondSubscription));
-	});
-
-	it('should return undefined when the lookup does not find a subscription', async () => {
-		mockedGetSubscriptionByRoomId.mockResolvedValue(null);
-
-		const { result } = renderHook(() => useSubscription('room-1'));
-
-		await waitFor(() => expect(mockedGetSubscriptionByRoomId).toHaveBeenCalledWith('room-1'));
 		expect(result.current).toBeUndefined();
+
+		act(() => room('room-2').next(second));
+		expect(result.current).toBe(second);
 	});
 
-	it('should ignore stale requests when rid changes', async () => {
-		const firstSubscription = { id: 'sub-1', rid: 'room-1' } as any;
-		const secondSubscription = { id: 'sub-2', rid: 'room-2' } as any;
-		const firstRequest = createDeferred<typeof firstSubscription | null>();
-		const secondRequest = createDeferred<typeof secondSubscription | null>();
-
-		mockedGetSubscriptionByRoomId
-			.mockImplementationOnce(() => firstRequest.promise)
-			.mockImplementationOnce(() => secondRequest.promise);
-
-		const { result, rerender } = renderHook(({ rid }: { rid?: string }) => useSubscription(rid), {
-			initialProps: { rid: 'room-1' }
-		});
-
+	it('ignores updates of the previous rid after switching', () => {
+		const second = { id: 'room-2' };
+		const { result, rerender } = renderSubscription('room-1');
 		rerender({ rid: 'room-2' });
+		act(() => room('room-2').next(second));
 
-		await act(async () => {
-			firstRequest.resolve(firstSubscription);
-			await firstRequest.promise;
-		});
+		act(() => room('room-1').next({ id: 'room-1' }));
 
-		expect(result.current).toBeUndefined();
-
-		await act(async () => {
-			secondRequest.resolve(secondSubscription);
-			await secondRequest.promise;
-		});
-
-		await waitFor(() => expect(result.current).toBe(secondSubscription));
+		expect(result.current).toBe(second);
 	});
 });

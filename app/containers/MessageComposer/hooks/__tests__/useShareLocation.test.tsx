@@ -21,9 +21,13 @@ jest.mock('expo-location', () => ({
 	Accuracy: { Balanced: 3, High: 4 }
 }));
 
-jest.mock('~/lib/database/services/Subscription', () => ({
-	getSubscriptionByRoomId: jest.fn()
-}));
+jest.mock('~/lib/database/services/Subscription', () => {
+	const getSubscriptionByRoomId = jest.fn();
+	return {
+		getSubscriptionByRoomId,
+		observeSubscriptionByRoomId: (rid: string) => require('rxjs').defer(() => Promise.resolve(getSubscriptionByRoomId(rid)))
+	};
+});
 jest.mock('~/lib/methods/helpers/openAppSettings', () => ({
 	openAppSettings: jest.fn()
 }));

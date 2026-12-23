@@ -3,13 +3,14 @@ import { Alert } from 'react-native';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 import * as ExpoLocation from 'expo-location';
+import { BehaviorSubject } from 'rxjs';
 
 import { useShareLocation } from '../useShareLocation';
 import { ComposerProvider } from '../../ComposerStore';
 import { createMockedStore } from '~/reducers/mockedStore';
 import { updateSettings } from '~/actions/settings';
 import { setUser } from '~/actions/login';
-import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
+import { getSubscriptionByRoomId, observeSubscriptionByRoomId } from '~/lib/database/services/Subscription';
 import log from '~/lib/methods/helpers/log';
 
 jest.mock('expo-location', () => ({
@@ -19,9 +20,15 @@ jest.mock('expo-location', () => ({
 	getCurrentPositionAsync: jest.fn(),
 	Accuracy: { Balanced: 3, High: 4 }
 }));
-jest.mock('~/lib/database/services/Subscription', () => ({
-	getSubscriptionByRoomId: jest.fn()
-}));
+jest.mock('~/lib/database/services/Subscription', () => {
+	const getSubscriptionByRoomId = jest.fn();
+	return {
+		getSubscriptionByRoomId,
+		observeSubscriptionByRoomId: jest.fn((rid: string) =>
+			require('rxjs').defer(() => Promise.resolve(getSubscriptionByRoomId(rid)))
+		)
+	};
+});
 jest.mock('~/lib/methods/helpers/log', () => ({
 	__esModule: true,
 	default: jest.fn()
@@ -107,6 +114,19 @@ describe('useShareLocation room state', () => {
 
 		expect(mockShowActionSheet).not.toHaveBeenCalled();
 		expect(location.hasServicesEnabledAsync).not.toHaveBeenCalled();
+	});
+
+	it('hides the action while the open room is encrypted and shows it again once it is eligible', async () => {
+		const room = new BehaviorSubject<{ encrypted: boolean; federated: boolean }>({ encrypted: false, federated: false });
+		(observeSubscriptionByRoomId as jest.Mock).mockReturnValueOnce(room);
+		const { result } = setup();
+		expect(result.current.canShareLocation).toBe(true);
+
+		act(() => room.next({ encrypted: true, federated: false }));
+		expect(result.current.canShareLocation).toBe(false);
+
+		act(() => room.next({ encrypted: false, federated: false }));
+		expect(result.current.canShareLocation).toBe(true);
 	});
 
 	it('gives the sheet a check that follows the room becoming encrypted', async () => {
