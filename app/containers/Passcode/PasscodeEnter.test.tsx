@@ -1,5 +1,6 @@
-import { fireEvent, render, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { sha256 } from 'js-sha256';
 
 import PasscodeEnter from './PasscodeEnter';
 import { ATTEMPTS_KEY, LOCKED_OUT_TIMER_KEY, MAX_ATTEMPTS, PASSCODE_LENGTH } from '~/lib/constants/localAuthentication';
@@ -25,6 +26,7 @@ jest.mock('~/lib/biometricTrustStore', () => ({
 	}
 }));
 
+let mockStoredPasscode: string | null = null;
 jest.mock('../../lib/methods/userPreferences', () => ({
 	__esModule: true,
 	default: {
@@ -33,7 +35,7 @@ jest.mock('../../lib/methods/userPreferences', () => ({
 		getString: jest.fn(),
 		setString: jest.fn()
 	},
-	useUserPreferences: () => [null, jest.fn()]
+	useUserPreferences: () => [mockStoredPasscode, jest.fn()]
 }));
 
 jest.mock('../../i18n', () => ({ t: (key: string) => key }));
@@ -182,5 +184,78 @@ describe('PasscodeEnter failed attempts', () => {
 		await waitFor(() => expect(getByText('Passcode_app_locked_title')).toBeTruthy());
 		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBe(String(MAX_ATTEMPTS));
 		await expect(AsyncStorage.getItem(LOCKED_OUT_TIMER_KEY)).resolves.not.toBeNull();
+	});
+});
+
+describe('PasscodeEnter right passcode', () => {
+	beforeEach(async () => {
+		jest.clearAllMocks();
+		await AsyncStorage.clear();
+		mockStoredPasscode = sha256('1'.repeat(PASSCODE_LENGTH));
+	});
+
+	afterEach(() => {
+		mockStoredPasscode = null;
+		jest.useRealTimers();
+	});
+
+	it('reports when the passcode was entered, however late the app gets to check it', async () => {
+		const finishProcess = jest.fn();
+		const { getByTestId } = render(<PasscodeEnter hasBiometry={false} finishProcess={finishProcess} />);
+		await waitFor(() => expect(getByTestId('passcode-button-1')).toBeTruthy());
+		jest.useFakeTimers();
+		const enteredAt = Date.now();
+
+		for (let i = 0; i < PASSCODE_LENGTH; i += 1) {
+			fireEvent.press(getByTestId('passcode-button-1'));
+		}
+		jest.setSystemTime(enteredAt + 3_600_000);
+		jest.runOnlyPendingTimers();
+
+		expect(finishProcess).toHaveBeenCalledWith(enteredAt);
+	});
+
+	it('ignores a wrong passcode entered while the right one is being checked', async () => {
+		await AsyncStorage.setItem(ATTEMPTS_KEY, String(MAX_ATTEMPTS - 1));
+		const finishProcess = jest.fn();
+		const { getByTestId, queryByText } = render(<PasscodeEnter hasBiometry={false} finishProcess={finishProcess} />);
+		await waitFor(() => expect(getByTestId('passcode-button-1')).toBeTruthy());
+
+		for (let i = 0; i < PASSCODE_LENGTH; i += 1) {
+			fireEvent.press(getByTestId('passcode-button-1'));
+		}
+		fireEvent.press(getByTestId('passcode-button-backspace'));
+		fireEvent.press(getByTestId('passcode-button-2'));
+		await act(() => new Promise(resolve => setTimeout(resolve, 300)));
+
+		expect(finishProcess).toHaveBeenCalledTimes(1);
+		expect(queryByText('Passcode_app_locked_title')).toBeNull();
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBe(String(MAX_ATTEMPTS - 1));
+		await expect(AsyncStorage.getItem(LOCKED_OUT_TIMER_KEY)).resolves.toBeNull();
+	});
+
+	it('ignores a wrong passcode still being checked when biometry unlocks', async () => {
+		let finishBiometry: (result: { kind: string }) => void = () => undefined;
+		mockedBiometryAuth.mockImplementationOnce(
+			() =>
+				new Promise(resolve => {
+					finishBiometry = resolve;
+				})
+		);
+		const finishProcess = jest.fn();
+		const { getByTestId } = render(<PasscodeEnter hasBiometry finishProcess={finishProcess} />);
+		await waitFor(() => expect(mockedBiometryAuth).toHaveBeenCalledTimes(1));
+
+		for (let i = 0; i < PASSCODE_LENGTH; i += 1) {
+			fireEvent.press(getByTestId('passcode-button-2'));
+		}
+		await act(() => {
+			finishBiometry({ kind: 'success' });
+			return Promise.resolve();
+		});
+		await act(() => new Promise(resolve => setTimeout(resolve, 300)));
+
+		expect(finishProcess).toHaveBeenCalledTimes(1);
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
 	});
 });

@@ -17,6 +17,7 @@ import Touch from '../containers/Touch';
 interface IData {
 	submit?: () => void;
 	cancel?: () => void;
+	onPasscodeAccepted?: (enteredAt: number) => void;
 	hasBiometry?: boolean;
 	canClose?: boolean;
 	reason?: BiometricInvalidationReason;
@@ -65,15 +66,16 @@ const ScreenLockedView = () => {
 		};
 	}, [showScreenLock]);
 
-	const settle = (id: number, callback?: () => void) => {
+	const settle = (id: number, afterHide?: () => void, beforeHide?: () => void) => {
 		if (id !== currentRequestId.current) {
 			return;
 		}
-		defer(callback || null);
+		beforeHide?.();
+		defer(afterHide || null);
 		setData({});
 	};
 
-	const onSubmit = () => settle(requestId, data.submit);
+	const onSubmit = (enteredAt: number) => settle(requestId, data.submit, () => data.onPasscodeAccepted?.(enteredAt));
 
 	const onCancel = () => settle(requestId, data.cancel);
 

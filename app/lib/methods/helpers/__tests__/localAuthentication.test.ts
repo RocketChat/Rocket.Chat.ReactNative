@@ -1,18 +1,17 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import EventEmitter from './events';
-import UserPreferences from '../userPreferences';
+import EventEmitter from '../events';
+import UserPreferences from '../../userPreferences';
 import database from '~/lib/database';
 import { getServerTimeSync } from '~/lib/services/getServerTimeSync';
-import { store as reduxStore } from '~/lib/store/auxStore';
 import {
 	biometryAuth,
 	checkHasPasscode,
 	enableBiometry,
 	handleLocalAuthentication,
 	localAuthenticate
-} from './localAuthentication';
+} from '../localAuthentication';
 import { biometricTrustStore } from '~/lib/biometricTrustStore';
 import { type BiometricTrustState } from '~/definitions/IBiometricTrustStore';
 import {
@@ -37,7 +36,7 @@ jest.mock('expo-local-authentication', () => ({
 
 jest.mock('react-native-bootsplash', () => ({ hide: jest.fn(() => Promise.resolve()) }));
 
-jest.mock('../userPreferences', () => ({
+jest.mock('../../userPreferences', () => ({
 	__esModule: true,
 	default: {
 		getBool: jest.fn(),
@@ -57,9 +56,8 @@ jest.mock('~/lib/database', () => ({
 	}
 }));
 
-jest.mock('~/lib/store/auxStore', () => ({ store: { dispatch: jest.fn() } }));
 jest.mock('~/lib/services/getServerTimeSync', () => ({ getServerTimeSync: jest.fn(() => Promise.resolve(Date.now())) }));
-jest.mock('../../../i18n', () => ({ t: (key: string) => key }));
+jest.mock('~/i18n', () => ({ t: (key: string) => key }));
 
 jest.mock('~/lib/biometricTrustStore', () => ({
 	biometricTrustStore: {
@@ -77,7 +75,7 @@ jest.mock('~/lib/biometricTrustStore', () => ({
 	}
 }));
 
-jest.mock('./events', () => ({
+jest.mock('../events', () => ({
 	__esModule: true,
 	default: { emit: jest.fn(), addEventListener: jest.fn(), removeListener: jest.fn() }
 }));
@@ -85,7 +83,7 @@ jest.mock('./events', () => ({
 // biometryAuth branches on platform (verify() proves presence on iOS only), so the flag has to be
 // switchable per test. A getter keeps it live — the module reads `isIOS` at call time, not import time.
 let mockIsIOS = true;
-jest.mock('./deviceInfo', () => ({
+jest.mock('../deviceInfo', () => ({
 	get isIOS() {
 		return mockIsIOS;
 	},
@@ -96,7 +94,6 @@ jest.mock('./deviceInfo', () => ({
 
 const mockedEmit = EventEmitter.emit as jest.Mock;
 const mockedGetString = UserPreferences.getString as jest.Mock;
-const mockedDispatch = reduxStore.dispatch as jest.Mock;
 const mockedGetServerTimeSync = getServerTimeSync as jest.Mock;
 const mockedServersGet = database.servers.get as unknown as jest.Mock;
 const mockedServersWrite = database.servers.write as unknown as jest.Mock;
@@ -141,7 +138,10 @@ describe('handleLocalAuthentication', () => {
 		mockedInvalidate.mockResolvedValue(undefined);
 		mockedEmit.mockImplementation((event, payload) => {
 			if (event === LOCAL_AUTHENTICATE_EMITTER && payload?.submit) {
-				setImmediate(() => payload.submit());
+				setImmediate(() => {
+					payload.onPasscodeAccepted?.(Date.now());
+					payload.submit();
+				});
 			}
 		});
 	});
@@ -385,13 +385,16 @@ describe('localAuthenticate', () => {
 		mockedIsEnrolled.mockResolvedValue(true);
 		mockedDisenroll.mockResolvedValue(undefined);
 		mockedInvalidate.mockResolvedValue(undefined);
-		mockedGetServerTimeSync.mockResolvedValueOnce(1_000_000).mockResolvedValueOnce(1_000_001);
+		mockedGetServerTimeSync.mockResolvedValueOnce(1_000_000);
 		mockedServersGet.mockReturnValue({ find: mockedFindServer });
 		mockedServersWrite.mockImplementation(callback => callback());
 		mockedMultiRemove.mockResolvedValue(undefined);
 		mockedEmit.mockImplementation((event, payload) => {
 			if (event === LOCAL_AUTHENTICATE_EMITTER && payload?.submit) {
-				setImmediate(() => payload.submit());
+				setImmediate(() => {
+					payload.onPasscodeAccepted?.(Date.now());
+					payload.submit();
+				});
 			}
 		});
 	});
@@ -411,9 +414,6 @@ describe('localAuthenticate', () => {
 		await localAuthenticate('server-id');
 
 		expect(lastEmitPayload()).toMatchObject({ hasBiometry: false, reason: 'trustLost' });
-		expect(mockedGetServerTimeSync).toHaveBeenCalledTimes(2);
-		expect(mockedDispatch).toHaveBeenNthCalledWith(1, expect.objectContaining({ isLocalAuthenticated: false }));
-		expect(mockedDispatch).toHaveBeenNthCalledWith(2, expect.objectContaining({ isLocalAuthenticated: true }));
 	});
 
 	it('fail closed on warm resume: hasEnrollment() rejects inside the auto-lock window → forces passcode, keeps biometry', async () => {
@@ -765,7 +765,10 @@ describe('handleLocalAuthentication relockReason option', () => {
 		mockedIsEnrollmentValid.mockResolvedValue(true);
 		mockedEmit.mockImplementation((event, payload) => {
 			if (event === LOCAL_AUTHENTICATE_EMITTER && payload?.submit) {
-				setImmediate(() => payload.submit());
+				setImmediate(() => {
+					payload.onPasscodeAccepted?.(Date.now());
+					payload.submit();
+				});
 			}
 		});
 	});

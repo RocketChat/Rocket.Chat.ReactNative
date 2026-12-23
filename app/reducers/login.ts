@@ -24,7 +24,6 @@ export interface IUserLogin {
 
 export interface ILogin {
 	user: Partial<IUser>;
-	isLocalAuthenticated: boolean;
 	isAuthenticated: boolean;
 	isFetching: boolean;
 	error: Record<string, any>;
@@ -38,7 +37,6 @@ const isSubsetOf = (fields: Partial<IUser>, user: Partial<IUser>) =>
 const userAfterLogin = (previous: Partial<IUser>, loggedIn: Partial<IUser>) => (dequal(previous, loggedIn) ? previous : loggedIn);
 
 export const initialState: ILogin = {
-	isLocalAuthenticated: true,
 	isAuthenticated: false,
 	isFetching: false,
 	user: {},
@@ -93,8 +91,7 @@ export default function login(state = initialState, action: TActionsLogin): ILog
 			return {
 				...state,
 				user: {},
-				isAuthenticated: false,
-				isLocalAuthenticated: false
+				isAuthenticated: false
 			};
 		case types.LOGIN.SET_SERVICES:
 			return {
@@ -117,16 +114,6 @@ export default function login(state = initialState, action: TActionsLogin): ILog
 							}
 						: { profile: {}, preferences: {} }
 				}
-			};
-		case types.LOGIN.SET_LOCAL_AUTHENTICATED:
-			return {
-				...state,
-				isLocalAuthenticated: action.isLocalAuthenticated
-			};
-		case types.DELETE_ACCOUNT:
-			return {
-				...state,
-				isLocalAuthenticated: false
 			};
 		default:
 			return state;
