@@ -34,7 +34,10 @@ describe('model location field', () => {
 			['missing coordinates', { type: 'Point' }],
 			['a single coordinate', { type: 'Point', coordinates: [10] }],
 			['string coordinates', { type: 'Point', coordinates: ['10', '20'] }],
-			['a string', 'somewhere']
+			['a string', 'somewhere'],
+			['another GeoJSON type', { type: 'LineString', coordinates: [10, 20] }],
+			['no type', { coordinates: [10, 20] }],
+			['a non-string type', { type: 1, coordinates: [10, 20] }]
 		])('reads a stored location with %s as no location', (_case, stored) => {
 			expect(make(Model, { location: JSON.stringify(stored) }).location).toBeUndefined();
 		});
