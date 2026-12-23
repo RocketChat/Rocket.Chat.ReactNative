@@ -468,19 +468,46 @@ describe('saving thread messages', () => {
 		expect(batched.some((r: any) => r._id === 'R1' && r._raw)).toBe(false);
 	});
 
-	it('updates stale records via prepareUpdate while retaining existing attachments', async () => {
-		const storedAttachments = [{ image_url: '/file/old.png', title_link: 'file://old.png' }];
-		const local = makeLocalThreadMessage({ id: 'R1', updatedAt: OLD, attachments: storedAttachments });
+	it('stores an edited description on a stale record without losing the downloaded file', async () => {
+		const local = makeLocalThreadMessage({
+			id: 'R1',
+			updatedAt: OLD,
+			attachments: [{ audio_url: '/file/a.mp3', title_link: 'file:///a.mp3', description: 'old' }]
+		});
 		local.msg = 'old';
 		setThreadMessageRecords([local]);
-		mockThread([reply('R1', NEW, { msg: 'new', attachments: [{ image_url: '/file/new.png' }] })]);
+		mockThread([
+			reply('R1', NEW, {
+				msg: 'new',
+				attachments: [{ audio_url: '/file/a.mp3', title_link: '/file/a.mp3', description: 'new' }]
+			})
+		]);
 
 		await loadThreadMessages({ tmid: TMID, rid: RID });
 
 		expect(local.prepareUpdate).toHaveBeenCalledTimes(1);
 		expect(local.msg).toBe('new');
-		expect(local.attachments).toBe(storedAttachments);
+		expect(local.attachments).toEqual([{ audio_url: '/file/a.mp3', title_link: 'file:///a.mp3', description: 'new' }]);
 		expect(batched).toContain(local);
+	});
+
+	it('stores an edited description on the thread parent without losing the downloaded file', async () => {
+		const storedParent = makeLocalThreadMessage({
+			id: TMID,
+			updatedAt: OLD,
+			attachments: [{ image_url: '/file/p.png', title_link: 'file:///p.png', description: 'old' }]
+		});
+		mockedGetThreadById.mockResolvedValue(storedParent);
+		mockThread([
+			{
+				...buildParent(NEW, []),
+				attachments: [{ image_url: '/file/p.png', title_link: '/file/p.png', description: 'new' }]
+			}
+		]);
+
+		await loadThreadMessages({ tmid: TMID, rid: RID });
+
+		expect(storedParent.attachments).toEqual([{ image_url: '/file/p.png', title_link: 'file:///p.png', description: 'new' }]);
 	});
 
 	it('updates stale records from thread messages whose _updatedAt is an ISO string', async () => {
@@ -496,8 +523,7 @@ describe('saving thread messages', () => {
 
 	it('writes a full legacy response and uses the first payload when a newer duplicate qualifies it', async () => {
 		const parent = buildParent(NEW, []);
-		const attachments = [{ image_url: '/file/cached.png', title_link: 'file://cached.png' }];
-		const stored = makeLocalThreadMessage({ id: 'R1', updatedAt: OLD, attachments });
+		const stored = makeLocalThreadMessage({ id: 'R1', updatedAt: OLD });
 		const messages = Array.from({ length: 55 }, (_, index) => reply(`R${index + 1}`, NEW));
 		messages[0] = reply('R1', OLD, { msg: 'first payload' });
 		mockedGetState.mockReturnValueOnce({ server: { version: '8.7.0' } });
@@ -509,7 +535,6 @@ describe('saving thread messages', () => {
 
 		expect(mockedGetThreadMessages).toHaveBeenCalledTimes(1);
 		expect(stored.msg).toBe('first payload');
-		expect(stored.attachments).toBe(attachments);
 		expect(batched.map(record => record._id)).toEqual([TMID, ...messages.slice(1).map(message => message._id), 'R1']);
 		expect(areOlderThreadMessagesMissing(TMID)).toBe(false);
 	});

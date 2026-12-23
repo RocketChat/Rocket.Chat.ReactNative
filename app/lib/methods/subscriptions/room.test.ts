@@ -205,6 +205,26 @@ describe('RoomSubscription', () => {
 		});
 	});
 
+	it('keeps the decrypted file of an encrypted message while taking its edited description', async () => {
+		const messageRecord = makeFakeRecord('messages#m1', {
+			t: 'e2e',
+			attachments: [{ image_url: '/file/a.png', title_link: 'file:///a.png', description: 'old', e2e: 'done' }]
+		});
+		(getMessageById as jest.Mock).mockResolvedValue(messageRecord);
+		mockDbBatch.mockImplementation(commitPreparedRecords);
+
+		await sub.updateMessage({
+			_id: 'm1',
+			rid,
+			t: 'e2e',
+			attachments: [{ image_url: '/file/a.png', title_link: '/file/a.png', description: 'new', e2e: 'pending' }]
+		} as any);
+
+		expect(messageRecord.attachments).toEqual([
+			{ image_url: '/file/a.png', title_link: 'file:///a.png', description: 'new', e2e: 'done' }
+		]);
+	});
+
 	describe('deleteMessage concurrency', () => {
 		beforeEach(() => {
 			mockDbBatch.mockImplementation(commitPreparedRecords);
