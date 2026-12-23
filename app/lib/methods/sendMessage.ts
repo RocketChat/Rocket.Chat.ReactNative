@@ -73,10 +73,11 @@ async function sendMessageCall(message: any) {
 	return changeMessageStatus(_id, messagesStatus.ERROR, tmid);
 }
 
+const wouldLeakPlaintextLocation = (message: IMessage) => !!message.location && message.t === E2E_MESSAGE_TYPE;
+
 const encryptOutgoingMessage = async (message: IMessage): Promise<IMessage | undefined> => {
 	const encrypted = await Encryption.encryptMessage(message);
-	// The location field is never encrypted, so it must not go out in an E2E message.
-	if (encrypted?.location && encrypted.t === E2E_MESSAGE_TYPE) {
+	if (encrypted && wouldLeakPlaintextLocation(encrypted)) {
 		return undefined;
 	}
 	return encrypted;

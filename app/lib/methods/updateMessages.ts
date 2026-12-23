@@ -2,7 +2,7 @@ import { type Model, Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { MESSAGE_TYPE_ANY_LOAD, type MessageTypeLoad } from '../constants/messageTypeLoad';
-import { type IMessage, type IMessageLocation, type TMessageModel } from '~/definitions/IMessage';
+import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
 import database from '../database';
@@ -18,12 +18,6 @@ interface IUpdateMessages {
 	remove?: Partial<IMessage>[];
 	loaderItem?: TMessageModel;
 }
-
-const clearAbsentLocation = (message?: { location?: IMessageLocation }) => {
-	if (message && !message.location) {
-		message.location = undefined;
-	}
-};
 
 export default function updateMessages({ rid, update = [], remove = [], loaderItem }: IUpdateMessages): Promise<number | void> {
 	if (!((update && update.length) || (remove && remove.length))) {
@@ -148,7 +142,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 						if (!newMessage.blocks) {
 							newMessage.blocks = null;
 						}
-						clearAbsentLocation(newMessage);
+						if (!newMessage.location) {
+							newMessage.location = undefined;
+						}
 						if (!m.unread && newMessage.unread) {
 							newMessage.unread = false;
 							m.unread = false;
@@ -174,7 +170,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 				return thread.prepareUpdate(
 					protectedFunction((t: TThreadModel) => {
 						const { urls } = t;
-						clearAbsentLocation(newThread);
+						if (!newThread.location) {
+							newThread.location = undefined;
+						}
 						Object.assign(t, newThread);
 
 						if (!newThread.urls?.length && urls?.length) {
@@ -194,7 +192,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 						if (!newThreadMessage.blocks) {
 							newThreadMessage.blocks = null;
 						}
-						clearAbsentLocation(newThreadMessage);
+						if (!newThreadMessage.location) {
+							newThreadMessage.location = undefined;
+						}
 						Object.assign(tm, newThreadMessage);
 
 						if (!newThreadMessage.urls?.length && urls?.length) {
