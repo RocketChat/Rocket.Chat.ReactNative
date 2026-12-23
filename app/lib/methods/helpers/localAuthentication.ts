@@ -310,6 +310,18 @@ export const handleLocalAuthentication = async ({ canCloseModal = false, relockR
 	biometricTrustStore.setRelockPending(false);
 };
 
+const needsUnlock = (
+	{ autoLockTime: configuredAutoLockTime, lastLocalAuthenticatedSession }: TServerModel,
+	timesync: number | null,
+	relockReason: TRelockReason
+): boolean => {
+	const autoLockTime = process.env.RUNNING_E2E_TESTS === 'true' ? E2E_TESTS_AUTO_LOCK_TIME : configuredAutoLockTime;
+	const secondsSinceLastSession = dayjs(timesync).diff(lastLocalAuthenticatedSession, 'seconds');
+	const isSessionExpired = !!autoLockTime && secondsSinceLastSession >= autoLockTime;
+
+	return !timesync || relockReason !== 'none' || isSessionExpired;
+};
+
 export const localAuthenticate = async (server: string): Promise<void> => {
 	const serversDB = database.servers;
 	const serversCollection = serversDB.get('servers');
@@ -321,47 +333,43 @@ export const localAuthenticate = async (server: string): Promise<void> => {
 		return Promise.reject();
 	}
 
-	// if screen lock is enabled
-	if (serverRecord?.autoLock) {
-		// Get time from server
-		const timesync = await getServerTimeSync(server);
-
-		// Check if the app has passcode
-		const result = await checkHasPasscode({});
-
-		// Refreshed after the modal: the stale pre-modal timesync would immediately re-lock the session.
-		let authenticatedTimesync = timesync;
-
-		// `checkHasPasscode` results newPasscode = true if a passcode has been set
-		if (!result?.newPasscode) {
-			// diff to last authenticated session
-			const diffToLastSession = dayjs(timesync).diff(serverRecord?.lastLocalAuthenticatedSession, 'seconds');
-
-			// During E2E runs we use a shorter threshold so tests don't have to wait past the smallest user-facing option (60s)
-			const autoLockTime = process.env.RUNNING_E2E_TESTS === 'true' ? E2E_TESTS_AUTO_LOCK_TIME : serverRecord?.autoLockTime;
-
-			// Must force the lock screen regardless of how recently the user authenticated.
-			const relockReason = await getRelockReason();
-
-			// if it was not possible to get `timesync` from server, the biometric enrollment changed, or the last authenticated session is older than the configured auto lock time, authentication is required
-			if (!timesync || relockReason !== 'none' || (autoLockTime && diffToLastSession >= autoLockTime)) {
-				await hideSplashScreen();
-
-				// set isLocalAuthenticated to false
-				store.dispatch(setLocalAuthenticated(false));
-
-				await handleLocalAuthentication({ relockReason });
-
-				// set isLocalAuthenticated to true
-				store.dispatch(setLocalAuthenticated(true));
-
-				authenticatedTimesync = await getServerTimeSync(server);
-			}
-		}
-
-		await resetAttempts();
-		await saveLastLocalAuthenticationSession(server, serverRecord, authenticatedTimesync);
+	if (!serverRecord?.autoLock) {
+		return;
 	}
+
+	const wasUnlocked = store.getState().login.isLocalAuthenticated;
+	store.dispatch(setLocalAuthenticated(false));
+
+	const timesync = await getServerTimeSync(server);
+	const passcodeCheck = await checkHasPasscode({});
+
+	if (passcodeCheck?.newPasscode) {
+		await resetAttempts();
+		store.dispatch(setLocalAuthenticated(true));
+		await saveLastLocalAuthenticationSession(server, serverRecord, timesync);
+		return;
+	}
+
+	const relockReason = await getRelockReason();
+
+	if (needsUnlock(serverRecord, timesync, relockReason)) {
+		await hideSplashScreen();
+		store.dispatch(setLocalAuthenticated(false));
+		await handleLocalAuthentication({ relockReason });
+		store.dispatch(setLocalAuthenticated(true));
+
+		const timesyncAfterUnlock = await getServerTimeSync(server);
+		await saveLastLocalAuthenticationSession(server, serverRecord, timesyncAfterUnlock);
+		return;
+	}
+
+	const isAnotherUnlockPending = !wasUnlocked;
+	if (isAnotherUnlockPending) {
+		return;
+	}
+
+	store.dispatch(setLocalAuthenticated(true));
+	await saveLastLocalAuthenticationSession(server, serverRecord, timesync);
 };
 
 export const supportedBiometryLabel = async (): Promise<string | null> => {

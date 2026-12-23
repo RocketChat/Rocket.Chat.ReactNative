@@ -52,7 +52,10 @@ const appHasComeBackToBackground = function* appHasComeBackToBackground() {
 	}
 	try {
 		const server = yield* appSelector(state => state.server.server);
-		yield saveLastLocalAuthenticationSession(server);
+		const { isLocalAuthenticated } = yield* appSelector(state => state.login);
+		if (isLocalAuthenticated) {
+			yield saveLastLocalAuthenticationSession(server);
+		}
 		yield setUserPresenceAway();
 	} catch (e) {
 		log(e);

@@ -57,7 +57,9 @@ jest.mock('~/lib/database', () => ({
 	}
 }));
 
-jest.mock('~/lib/store/auxStore', () => ({ store: { dispatch: jest.fn() } }));
+jest.mock('~/lib/store/auxStore', () => ({
+	store: { dispatch: jest.fn(), getState: jest.fn(() => ({ login: { isLocalAuthenticated: true } })) }
+}));
 jest.mock('~/lib/services/getServerTimeSync', () => ({ getServerTimeSync: jest.fn(() => Promise.resolve(Date.now())) }));
 jest.mock('../../../i18n', () => ({ t: (key: string) => key }));
 
@@ -413,7 +415,7 @@ describe('localAuthenticate', () => {
 		expect(lastEmitPayload()).toMatchObject({ hasBiometry: false, reason: 'trustLost' });
 		expect(mockedGetServerTimeSync).toHaveBeenCalledTimes(2);
 		expect(mockedDispatch).toHaveBeenNthCalledWith(1, expect.objectContaining({ isLocalAuthenticated: false }));
-		expect(mockedDispatch).toHaveBeenNthCalledWith(2, expect.objectContaining({ isLocalAuthenticated: true }));
+		expect(mockedDispatch).toHaveBeenLastCalledWith(expect.objectContaining({ isLocalAuthenticated: true }));
 	});
 
 	it('fail closed on warm resume: hasEnrollment() rejects inside the auto-lock window → forces passcode, keeps biometry', async () => {

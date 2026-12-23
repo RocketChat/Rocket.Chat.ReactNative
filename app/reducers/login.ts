@@ -93,8 +93,7 @@ export default function login(state = initialState, action: TActionsLogin): ILog
 			return {
 				...state,
 				user: {},
-				isAuthenticated: false,
-				isLocalAuthenticated: false
+				isAuthenticated: false
 			};
 		case types.LOGIN.SET_SERVICES:
 			return {
@@ -122,11 +121,6 @@ export default function login(state = initialState, action: TActionsLogin): ILog
 			return {
 				...state,
 				isLocalAuthenticated: action.isLocalAuthenticated
-			};
-		case types.DELETE_ACCOUNT:
-			return {
-				...state,
-				isLocalAuthenticated: false
 			};
 		default:
 			return state;

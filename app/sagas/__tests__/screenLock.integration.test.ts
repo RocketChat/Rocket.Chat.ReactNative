@@ -1,0 +1,306 @@
+const SERVER = 'https://open.rocket.chat';
+const OTHER_SERVER = 'https://other.rocket.chat';
+const AUTO_LOCK_SECONDS = 60;
+const WITHIN_AUTO_LOCK = 10_000;
+const PAST_AUTO_LOCK = 61_000;
+
+interface MockServerRecord {
+	id: string;
+	version: string;
+	autoLock: boolean;
+	autoLockTime: number;
+	lastLocalAuthenticatedSession: Date | null;
+	update: (updater: (record: MockServerRecord) => void) => Promise<void>;
+}
+
+const mockServerRecords: Record<string, MockServerRecord> = {};
+
+jest.mock('~/lib/database', () => ({
+	__esModule: true,
+	default: {
+		servers: {
+			get: () => ({
+				find: (id: string) =>
+					mockServerRecords[id] ? Promise.resolve(mockServerRecords[id]) : Promise.reject(new Error('Record not found')),
+				query: () => ({ fetch: () => Promise.resolve(Object.values(mockServerRecords)) })
+			}),
+			write: (writer: () => Promise<void>) => writer()
+		}
+	}
+}));
+
+jest.mock('~/lib/services/getServerTimeSync', () => ({ getServerTimeSync: jest.fn() }));
+
+jest.mock('~/lib/services/restApi', () => ({
+	setUserPresenceOnline: jest.fn(),
+	setUserPresenceAway: jest.fn()
+}));
+
+jest.mock('~/lib/notifications', () => ({
+	checkPendingNotification: jest.fn(() => Promise.resolve())
+}));
+
+jest.mock('~/lib/services/socketHealth', () => ({
+	recoverSocket: jest.fn(() => Promise.resolve('confirmed-alive'))
+}));
+
+jest.mock('~/lib/methods/helpers/sslPinning', () => ({
+	registerCertificates: jest.fn(() => Promise.resolve())
+}));
+
+jest.mock('react-native-bootsplash', () => ({ hide: jest.fn(() => Promise.resolve()) }));
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { type Store } from 'redux';
+import { all, call } from 'redux-saga/effects';
+
+import { APP_STATE, SERVER as SERVER_ACTIONS } from '~/actions/actionsTypes';
+import { appInit, appStart } from '~/actions/app';
+import { connectSuccess } from '~/actions/connect';
+import { clearUser, loginSuccess } from '~/actions/login';
+import { selectServerSuccess } from '~/actions/server';
+import { RootEnum } from '~/definitions/redux/TRootEnum';
+import { CURRENT_SERVER, TOKEN_KEY } from '~/lib/constants/keys';
+import {
+	ATTEMPTS_KEY,
+	LOCAL_AUTHENTICATE_EMITTER,
+	LOCKED_OUT_TIMER_KEY,
+	PASSCODE_KEY
+} from '~/lib/constants/localAuthentication';
+import EventEmitter from '~/lib/methods/helpers/events';
+import { localAuthenticate, logUnlessUserCanceled } from '~/lib/methods/helpers/localAuthentication';
+import UserPreferences from '~/lib/methods/userPreferences';
+import { getServerTimeSync } from '~/lib/services/getServerTimeSync';
+import { setUserPresenceAway } from '~/lib/services/restApi';
+import { initStore } from '~/lib/store/auxStore';
+import { cancelSagaTasks, createRecordingStore, flushSagaMicrotasks } from '~/lib/testUtils/sagaStore';
+import initRoot from '../init';
+import stateRoot from '../state';
+
+interface UnlockRequest {
+	submit: () => void;
+	cancel: () => void;
+}
+
+let store: Store;
+let dispatchedActions: ReturnType<typeof createRecordingStore>['dispatchedActions'];
+let openPrompt: UnlockRequest | null = null;
+
+const showPrompt = (request: UnlockRequest) => {
+	const supersededPrompt = openPrompt;
+	openPrompt = request;
+	supersededPrompt?.cancel();
+};
+
+const addServerRecord = (id: string) => {
+	const record: MockServerRecord = {
+		id,
+		version: '8.0.0',
+		autoLock: true,
+		autoLockTime: AUTO_LOCK_SECONDS,
+		lastLocalAuthenticatedSession: new Date(),
+		update: updater => {
+			updater(record);
+			return Promise.resolve();
+		}
+	};
+	mockServerRecords[id] = record;
+};
+
+const startProcess = () => {
+	cancelSagaTasks();
+	openPrompt = null;
+	({ store, dispatchedActions } = createRecordingStore(function* root() {
+		yield all([call(initRoot), call(stateRoot)]);
+	}));
+	initStore(store);
+};
+
+const signIn = () => {
+	store.dispatch(selectServerSuccess({ server: SERVER, name: 'open.rocket.chat', version: '8.0.0' }));
+	store.dispatch(loginSuccess({ id: 'user-id', token: 'token' } as Parameters<typeof loginSuccess>[0]));
+	store.dispatch(connectSuccess());
+	store.dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
+};
+
+const goToBackground = async () => {
+	store.dispatch({ type: APP_STATE.BACKGROUND });
+	await flushSagaMicrotasks();
+};
+
+const goToForeground = async () => {
+	store.dispatch({ type: APP_STATE.FOREGROUND });
+	await flushSagaMicrotasks();
+};
+
+const passTime = (milliseconds: number) => jest.setSystemTime(Date.now() + milliseconds);
+
+const lockApp = async () => {
+	await goToBackground();
+	passTime(PAST_AUTO_LOCK);
+	await goToForeground();
+	expect(openPrompt).not.toBeNull();
+};
+
+const enterRightPasscode = async () => {
+	const answeredPrompt = openPrompt;
+	openPrompt = null;
+	answeredPrompt?.submit();
+	await flushSagaMicrotasks();
+};
+
+const killAndRelaunch = async () => {
+	startProcess();
+	store.dispatch(appInit());
+	await flushSagaMicrotasks();
+};
+
+const hasOpenedWorkspace = () => dispatchedActions.some(({ type }) => type === SERVER_ACTIONS.SELECT_REQUEST);
+
+const delayNextTimeSync = () => {
+	let answer: () => void = () => undefined;
+	jest.mocked(getServerTimeSync).mockImplementationOnce(
+		() =>
+			new Promise(resolve => {
+				answer = () => resolve(Date.now());
+			})
+	);
+	return () => answer();
+};
+
+describe('screen lock across background, foreground and relaunch', () => {
+	let promptListener: ReturnType<typeof EventEmitter.addEventListener>;
+
+	beforeEach(async () => {
+		jest.useFakeTimers();
+		jest.clearAllMocks();
+		jest.mocked(getServerTimeSync).mockImplementation(() => Promise.resolve(Date.now()));
+		await AsyncStorage.clear();
+		UserPreferences.setString(PASSCODE_KEY, 'passcode-hash');
+		UserPreferences.setString(CURRENT_SERVER, SERVER);
+		UserPreferences.setString(`${TOKEN_KEY}-${SERVER}`, 'user-id');
+		addServerRecord(SERVER);
+		addServerRecord(OTHER_SERVER);
+		promptListener = EventEmitter.addEventListener(LOCAL_AUTHENTICATE_EMITTER, showPrompt);
+		startProcess();
+		signIn();
+		await flushSagaMicrotasks();
+	});
+
+	afterEach(() => {
+		cancelSagaTasks();
+		EventEmitter.removeListener(LOCAL_AUTHENTICATE_EMITTER, promptListener);
+		UserPreferences.removeItem(PASSCODE_KEY);
+		UserPreferences.removeItem(CURRENT_SERVER);
+		UserPreferences.removeItem(`${TOKEN_KEY}-${SERVER}`);
+		jest.useRealTimers();
+	});
+
+	it('asks for the passcode after the locked app is sent to the background and killed', async () => {
+		await lockApp();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+		expect(hasOpenedWorkspace()).toBe(false);
+	});
+
+	it('asks for the passcode when the app is left and killed before the lock check finishes', async () => {
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK);
+		delayNextTimeSync();
+		await goToForeground();
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+		expect(hasOpenedWorkspace()).toBe(false);
+	});
+
+	it('keeps the wrong-passcode count and the lockout when the locked app goes to the background and back', async () => {
+		await lockApp();
+		await AsyncStorage.setItem(ATTEMPTS_KEY, '6');
+		await AsyncStorage.setItem(LOCKED_OUT_TIMER_KEY, new Date().toISOString());
+
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+		await goToForeground();
+
+		expect(openPrompt).not.toBeNull();
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBe('6');
+		await expect(AsyncStorage.getItem(LOCKED_OUT_TIMER_KEY)).resolves.not.toBeNull();
+	});
+
+	it('keeps the prompt for another workspace and its wrong-passcode count when the current one is not due to lock', async () => {
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		await goToForeground();
+		const sessionBeforeSwitch = mockServerRecords[SERVER].lastLocalAuthenticatedSession;
+		localAuthenticate(OTHER_SERVER).catch(logUnlessUserCanceled);
+		await flushSagaMicrotasks();
+		const otherWorkspacePrompt = openPrompt;
+		expect(otherWorkspacePrompt).not.toBeNull();
+		await AsyncStorage.setItem(ATTEMPTS_KEY, '5');
+
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+		await goToForeground();
+
+		expect(openPrompt).toBe(otherWorkspacePrompt);
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBe('5');
+		expect(mockServerRecords[SERVER].lastLocalAuthenticatedSession).toEqual(sessionBeforeSwitch);
+	});
+
+	it('sets the user as away when the locked app goes to the background', async () => {
+		await lockApp();
+		jest.mocked(setUserPresenceAway).mockClear();
+
+		await goToBackground();
+
+		expect(setUserPresenceAway).toHaveBeenCalledTimes(1);
+	});
+
+	it('reopens without the passcode within the auto-lock time after the right passcode', async () => {
+		await lockApp();
+		await AsyncStorage.setItem(ATTEMPTS_KEY, '2');
+		await enterRightPasscode();
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).toBeNull();
+		expect(hasOpenedWorkspace()).toBe(true);
+		await expect(AsyncStorage.getItem(ATTEMPTS_KEY)).resolves.toBeNull();
+	});
+
+	it('does not lock a workspace that was in use until it left when the user signed in during this run', async () => {
+		store.dispatch(clearUser());
+		signIn();
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await goToForeground();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('counts the app as unlocked again after a lock check that needs no passcode', async () => {
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+		await goToForeground();
+		passTime(PAST_AUTO_LOCK);
+		await goToBackground();
+		passTime(WITHIN_AUTO_LOCK);
+
+		await goToForeground();
+
+		expect(openPrompt).toBeNull();
+	});
+});
