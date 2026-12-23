@@ -5,7 +5,7 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { TimePicker } from '../TimePicker';
+import { TimePicker, parseTime, toTimeValue } from '../TimePicker';
 import { type IElement } from '../interfaces';
 import { renderWithActionSheet } from './testHelpers';
 
@@ -26,6 +26,18 @@ describe('UIKit TimePicker in a time zone away from UTC', () => {
 
 	test('runs in Asia/Kolkata', () => {
 		expect(new Date(Date.UTC(2024, 2, 10, 3, 0)).getHours()).toBe(8);
+	});
+
+	test('every minute of the day is sent as its HH:mm and parsed back to the same time', () => {
+		for (let hour = 0; hour < 24; hour += 1) {
+			for (let minute = 0; minute < 60; minute += 1) {
+				const value = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+				expect(toTimeValue(new Date(Date.UTC(2000, 0, 1, hour, minute)))).toBe(value);
+				const parsed = parseTime(value);
+				expect([parsed?.getUTCHours(), parsed?.getUTCMinutes()]).toEqual([hour, minute]);
+				expect(toTimeValue(parsed!)).toBe(value);
+			}
+		}
 	});
 
 	test('an initialTime is shown, opened and sent as the same wall-clock time', async () => {
