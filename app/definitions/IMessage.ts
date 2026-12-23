@@ -183,6 +183,7 @@ export interface IMessage extends IMessageFromServer {
 	e2e?: E2EType;
 	tshow?: boolean;
 	comment?: string;
+	resendOnReconnect?: boolean | null;
 	subscription?: { id: string };
 	user?: string;
 	editedAt?: string | Date;
