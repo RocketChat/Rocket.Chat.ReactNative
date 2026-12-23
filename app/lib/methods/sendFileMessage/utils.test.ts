@@ -7,7 +7,12 @@ jest.mock('~/i18n', () => ({ t: (k: string) => k }));
 jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('~/lib/database/services/Upload', () => ({ getUploadByPath: jest.fn() }));
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({ sanitizedRaw: (raw: unknown) => raw }));
-jest.mock('expo-file-system/legacy', () => ({ cacheDirectory: 'file://cache', copyAsync: jest.fn(() => Promise.resolve()) }));
+jest.mock('expo-file-system/legacy', () => ({
+	cacheDirectory: 'file://cache/',
+	copyAsync: jest.fn(() => Promise.resolve()),
+	deleteAsync: jest.fn(() => Promise.resolve()),
+	makeDirectoryAsync: jest.fn(() => Promise.resolve())
+}));
 
 const mockFind = jest.fn();
 const mockCreate = jest.fn();
@@ -50,7 +55,18 @@ describe('copyFileToCacheDirectoryIfNeeded', () => {
 		const { copyAsync } = require('expo-file-system/legacy');
 		const result = await copyFileToCacheDirectoryIfNeeded('/tmp/pic.jpg', 'pic.jpg');
 		expect(copyAsync).toHaveBeenCalledTimes(1);
-		expect(result).toBe('file://cache/pic.jpg');
+		expect(result).toMatch(/^file:\/\/cache\/uploadCopies\/[^/]+\/pic\.jpg$/);
+	});
+
+	it('leaves no directory behind when the copy fails', async () => {
+		const { copyAsync, deleteAsync, makeDirectoryAsync } = require('expo-file-system/legacy');
+		const copyError = new Error('copy failed');
+		copyAsync.mockRejectedValueOnce(copyError);
+
+		await expect(copyFileToCacheDirectoryIfNeeded('content://downloads/1', 'pic.jpg')).rejects.toBe(copyError);
+
+		const [createdDirectory] = makeDirectoryAsync.mock.lastCall;
+		expect(deleteAsync.mock.lastCall[0]).toBe(createdDirectory.slice(0, -1));
 	});
 
 	it('returns the original path untouched when it already starts file://', async () => {

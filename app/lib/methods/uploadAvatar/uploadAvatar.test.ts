@@ -1,5 +1,5 @@
 import FileUpload from '../helpers/fileUpload';
-import { copyFileToCacheDirectoryIfNeeded } from '../sendFileMessage/utils';
+import { copyFileToCacheDirectoryIfNeeded, deleteUploadCopy } from '../sendFileMessage/utils';
 import { store as reduxStore } from '~/lib/store/auxStore';
 import { uploadUserAvatarMultipart } from './uploadAvatar';
 
@@ -17,7 +17,8 @@ jest.mock('../helpers/fileUpload', () => ({
 }));
 
 jest.mock('../sendFileMessage/utils', () => ({
-	copyFileToCacheDirectoryIfNeeded: jest.fn((p: string) => Promise.resolve(`cached:${p}`))
+	copyFileToCacheDirectoryIfNeeded: jest.fn((p: string) => Promise.resolve(`cached:${p}`)),
+	deleteUploadCopy: jest.fn()
 }));
 
 jest.mock('@rocket.chat/sdk', () => ({
@@ -58,5 +59,14 @@ describe('uploadAvatar helper', () => {
 				filename: 'avatar.jpg'
 			}
 		]);
+	});
+
+	it('deletes the cached avatar when the server rejects it', async () => {
+		const serverError = new Error('Error: 413');
+		(FileUpload as jest.Mock).mockImplementationOnce(() => ({ send: jest.fn().mockRejectedValue(serverError) }));
+
+		await expect(uploadUserAvatarMultipart('content://media/1', 'image/jpeg', 'avatar.jpg')).rejects.toBe(serverError);
+
+		expect(deleteUploadCopy).toHaveBeenCalledWith('cached:content://media/1');
 	});
 });
