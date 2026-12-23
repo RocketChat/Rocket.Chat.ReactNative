@@ -8,6 +8,10 @@ public class RoomListAnchorModule: Module {
       Prop("enabled") { (view: RoomListAnchorView, enabled: Bool) in
         view.enabled = enabled
       }
+
+      Prop("coveredHeight") { (view: RoomListAnchorView, coveredHeight: Double) in
+        view.coveredHeight = coveredHeight
+      }
     }
   }
 }

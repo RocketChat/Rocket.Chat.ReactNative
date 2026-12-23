@@ -1,38 +1,28 @@
-const fs = require('fs');
-const customIcons = require('../app/containers/CustomIcon/selection.json');
+const path = require('path');
 
-const sortObject = o => Object.keys(o).sort().reduce((r, k) => { r[k] = o[k]; return r; }, {});
+const {
+	buildAllFonts,
+	buildAllSymbols,
+	createOraLogger,
+	linkBare,
+	linkBareSymbols,
+	loadNanoIconsConfig
+} = require('react-native-nano-icons/cli');
 
-let icons = {};
+const APP_ROOT = path.join(__dirname, '..');
 
-// map icons
-customIcons.icons.forEach((icon) => {
-	icon.properties.name.split(/\s*,\s*/g).forEach((name) => {
-		icons = {...icons, [name]: icon.properties.code};
-	});
-});
+const buildIconSet = async () => {
+	const logger = await createOraLogger('normal');
+	const { iconSets, symbolSets } = loadNanoIconsConfig(APP_ROOT);
 
-// sort icons by name
-icons = sortObject(icons);
+	const fonts = await buildAllFonts(iconSets, APP_ROOT, { logger });
+	await linkBare(APP_ROOT, fonts, logger, iconSets.length);
 
-// generate mappedIcons file
-let mappedIcons = 'export const mappedIcons = {\n';
+	const symbols = await buildAllSymbols(symbolSets, APP_ROOT, { logger });
+	await linkBareSymbols(APP_ROOT, symbols, logger);
+};
 
-// map icons to file
-Object.keys(icons).forEach((icon)=> {
-	mappedIcons += `\t'${icon}': ${icons[icon]},\n`;
-});
-
-// close file
-mappedIcons = `${mappedIcons.slice(0, -2) }\n};\n`;
-
-// write file
-fs.writeFile('app/containers/CustomIcon/mappedIcons.ts', mappedIcons, 'utf8', function (err) {
-	if (err) {
-		console.log('An error occurred while writing Object to File.');
-		console.log(err);
-		return;
-	}
-
-	console.log('🚀 Icons name generated.');
+buildIconSet().catch(error => {
+	console.error(error);
+	process.exit(1);
 });

@@ -3,8 +3,16 @@ import { type LayoutChangeEvent } from 'react-native';
 
 import { type TListRef } from '~/views/RoomView/definitions';
 
-export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJumpScrolling: () => boolean) => {
+interface IKeepBottomOnResizeInput {
+	listRef: TListRef;
+	dataKey: number;
+	isAnchored: boolean;
+	isJumpScrolling: () => boolean;
+}
+
+export const useKeepBottomOnResize = ({ listRef, dataKey, isAnchored, isJumpScrolling }: IKeepBottomOnResizeInput) => {
 	const latestHeight = useRef<number | null>(null);
+	const coveredHeight = useRef<number | null>(null);
 	const pendingResize = useRef<{ scroll: number; offset: number } | null>(null);
 	const placedDataKey = useRef<number | null>(null);
 	const isDragging = useRef(false);
@@ -12,16 +20,14 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 
 	const isPlaced = () => placedDataKey.current === dataKey;
 
-	const onLayout = (event: LayoutChangeEvent) => {
+	const keepBottomRow = (viewportLoss: number | null) => {
 		const list = listRef.current;
-		const previousHeight = latestHeight.current;
-		const height = event.nativeEvent.layout.height;
-		latestHeight.current = height;
-		if (!list || previousHeight == null || !isPlaced() || isDragging.current || isGliding.current || isJumpScrolling()) {
+		const isMoving = isDragging.current || isGliding.current || isJumpScrolling();
+		if (!isAnchored || !list || viewportLoss == null || !isPlaced() || isMoving) {
 			pendingResize.current = null;
 			return;
 		}
-		if (previousHeight === height) {
+		if (viewportLoss === 0) {
 			return;
 		}
 		const { isFollowingEnd, isWithinMaintainScrollAtEndThreshold, scroll } = list.getState();
@@ -30,7 +36,7 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 			return;
 		}
 		const previousOffset = pendingResize.current?.scroll === scroll ? pendingResize.current.offset : scroll;
-		const offset = previousOffset + previousHeight - height;
+		const offset = previousOffset + viewportLoss;
 		const resize = { scroll, offset };
 		pendingResize.current = resize;
 		const clearIfLatest = () => {
@@ -39,6 +45,18 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 			}
 		};
 		list.scrollToOffset({ offset, animated: false }).then(clearIfLatest, clearIfLatest);
+	};
+
+	const onLayout = (event: LayoutChangeEvent) => {
+		const previousHeight = latestHeight.current;
+		latestHeight.current = event.nativeEvent.layout.height;
+		keepBottomRow(previousHeight == null ? null : previousHeight - latestHeight.current);
+	};
+
+	const onCoveredFooterLayout = (event: LayoutChangeEvent) => {
+		const previousCover = coveredHeight.current;
+		coveredHeight.current = event.nativeEvent.layout.height;
+		keepBottomRow(previousCover == null ? null : coveredHeight.current - previousCover);
 	};
 
 	const onReady = () => {
@@ -65,5 +83,13 @@ export const useKeepBottomOnResize = (listRef: TListRef, dataKey: number, isJump
 		isGliding.current = false;
 	};
 
-	return { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd };
+	return {
+		onLayout,
+		onCoveredFooterLayout,
+		onReady,
+		onScrollBeginDrag,
+		onScrollEndDrag,
+		onMomentumScrollBegin,
+		onMomentumScrollEnd
+	};
 };

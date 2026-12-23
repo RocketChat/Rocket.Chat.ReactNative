@@ -21,9 +21,7 @@ import TwoFactor from './containers/TwoFactor';
 import { type IThemePreference } from './definitions/ITheme';
 import { themes } from './lib/constants/colors';
 import { getAllowAnalyticsEvents, getAllowCrashReport } from './lib/methods/crashReport';
-import { hasNativeHeaderBar } from './lib/methods/helpers/deviceInfo';
-import log, { toggleAnalyticsEventsReport, toggleCrashErrorsReport } from './lib/methods/helpers/log';
-import { preloadHeaderIcons } from './lib/methods/helpers/navigation/headerIcon';
+import { toggleAnalyticsEventsReport, toggleCrashErrorsReport } from './lib/methods/helpers/log';
 import parseDeepLinking from './lib/methods/helpers/parseDeepLinking';
 import {
 	getTheme,
@@ -112,11 +110,7 @@ export default class Root extends Component<{}, IState> {
 	init = async () => {
 		store.dispatch(appInitLocalSettings());
 
-		const [, initialNotification] = await Promise.all([
-			hasNativeHeaderBar ? preloadHeaderIcons().catch(log) : undefined,
-			initializePushNotifications()
-		]);
-
+		const initialNotification = await initializePushNotifications();
 		if (initialNotification) {
 			if ('configured' in initialNotification) {
 				return;
