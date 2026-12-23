@@ -48,6 +48,15 @@ const shapes: [string, object, number][] = [
 			elements: [{ type: 'plain_text_input', actionId: 'a' }]
 		},
 		0
+	],
+	[
+		'conditional/single-line plain',
+		{
+			type: 'conditional',
+			blockId: 'b',
+			render: [input({ type: 'plain_text_input', actionId: 'a' })]
+		},
+		1
 	]
 ];
 
@@ -119,6 +128,29 @@ describe('countImplicitSubmissionFields', () => {
 
 	it('tolerates null entries inside actions elements', () => {
 		expect(countImplicitSubmissionFields([actions([null as unknown as object, { type: 'datepicker', actionId: 'a' }])])).toBe(1);
+	});
+
+	it('counts a single-line input inside a conditional block', () => {
+		expect(
+			countImplicitSubmissionFields([{ type: 'conditional', render: [input({ type: 'plain_text_input', actionId: 'a' })] }])
+		).toBe(1);
+	});
+
+	it('counts a top-level input and a conditional input together', () => {
+		expect(
+			countImplicitSubmissionFields([
+				input({ type: 'plain_text_input', actionId: 'a' }),
+				{ type: 'conditional', render: [input({ type: 'plain_text_input', actionId: 'b' })] }
+			])
+		).toBe(2);
+	});
+
+	it.each([
+		['undefined', undefined],
+		['an object', { 0: input({ type: 'plain_text_input', actionId: 'a' }) }],
+		['a string', 'x']
+	])('counts nothing for a conditional block whose render is %s', (_, render) => {
+		expect(countImplicitSubmissionFields([{ type: 'conditional', render }])).toBe(0);
 	});
 
 	it('counts both the element and the accessory of one block', () => {

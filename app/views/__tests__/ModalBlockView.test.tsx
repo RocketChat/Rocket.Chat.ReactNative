@@ -21,11 +21,16 @@ jest.mock(
 
 let mockContextProps: Record<string, any>;
 let mockBlockAction: (action: { actionId: string; value: unknown; blockId: string }) => Promise<void>;
+let mockRenderRealBlocks = false;
 jest.mock('~/containers/UIKit/MessageBlock', () => ({
 	ModalBlockWithContext: (props: { action: typeof mockBlockAction }) => {
 		mockBlockAction = props.action;
 		mockContextProps = props;
-		return null;
+		if (!mockRenderRealBlocks) {
+			return null;
+		}
+		const RealBlock = jest.requireActual('~/containers/UIKit/MessageBlock').ModalBlockWithContext;
+		return jest.requireActual('react').createElement(RealBlock, props);
 	}
 }));
 jest.mock('~/containers/Header/components/HeaderButton', () => {
@@ -447,6 +452,88 @@ describe('ModalBlockView', () => {
 			updateWith([single('b1', 'a1')]);
 
 			expect(typeof submitOnEnter()).toBe('function');
+		});
+	});
+
+	describe('Enter in a rendered plain_text_input', () => {
+		const single = (blockId: string, actionId: string, extra: object = {}) => ({
+			type: 'input',
+			blockId,
+			label: { type: 'plain_text', text: blockId },
+			element: { type: 'plain_text_input', actionId, ...extra }
+		});
+		const onEnter = { dispatchActionConfig: ['on_enter_pressed'] };
+
+		beforeEach(() => {
+			mockRenderRealBlocks = true;
+			jest.mocked(triggerSubmitView).mockReset().mockResolvedValue(false);
+			jest.mocked(triggerBlockAction).mockReset().mockResolvedValue(false);
+		});
+
+		afterEach(() => {
+			mockRenderRealBlocks = false;
+		});
+
+		const pressEnter = async (testID = 'uikit-input-field') => {
+			await act(async () => {
+				fireEvent(screen.getByTestId(testID), 'submitEditing');
+			});
+		};
+
+		const submittedState = (call = 0) => jest.mocked(triggerSubmitView).mock.calls[call][0].payload.view.state;
+
+		it('submits the typed value', async () => {
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+			await pressEnter();
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+			expect(submittedState()).toEqual({ b: { field: 'abc' } });
+		});
+
+		it('sends one submit for an Enter and a header press while the first is pending', async () => {
+			let resolveSubmit: (value: boolean) => void = () => {};
+			jest.mocked(triggerSubmitView).mockReturnValueOnce(
+				new Promise(resolve => {
+					resolveSubmit = resolve;
+				})
+			);
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), navigation));
+			const { actions } = navigation.setOptions.mock.calls[0][0].headerRight().props;
+
+			await pressEnter();
+			await act(async () => actions[0].onPress());
+			await act(async () => resolveSubmit(false));
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+		});
+
+		it('submits again with Enter after the first submit rejected', async () => {
+			jest.mocked(triggerSubmitView).mockRejectedValueOnce(new Error('boom'));
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+
+			await pressEnter();
+			await pressEnter();
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(2);
+		});
+
+		it('survives a rejected blockAction with on_enter_pressed, clears loading and dispatches again', async () => {
+			jest.mocked(triggerBlockAction).mockRejectedValueOnce(new Error('boom'));
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field', onEnter)]), navigation));
+
+			await pressEnter();
+
+			expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
+
+			await pressEnter();
+
+			expect(triggerBlockAction).toHaveBeenCalledTimes(2);
+			expect(triggerSubmitView).not.toHaveBeenCalled();
+			expect(navigation.goBack).not.toHaveBeenCalled();
 		});
 	});
 

@@ -171,3 +171,146 @@ describe('plain_text_input return key', () => {
 		expect(state).not.toHaveBeenCalled();
 	});
 });
+
+const onEnter = { dispatchActionConfig: ['on_enter_pressed'] };
+
+const select = (blockId = 'block-1') => ({
+	type: 'input',
+	blockId,
+	label,
+	element: {
+		type: 'static_select',
+		actionId: 'field',
+		placeholder: label,
+		options: [{ text: label, value: 'v' }]
+	}
+});
+
+const renderWithRerender = (blocks: object[], context: object = {}) => {
+	const props = {
+		action: jest.fn().mockResolvedValue(undefined),
+		state: jest.fn(),
+		submitOnEnter: jest.fn(),
+		viewId: 'view-1',
+		appId: 'app-1',
+		...context
+	};
+	const tree = (nextBlocks: object[], nextProps: object) => (
+		<Provider store={mockedStore}>
+			<ModalBlockWithContext blocks={nextBlocks} {...nextProps} />
+		</Provider>
+	);
+	const utils = render(tree(blocks, props));
+	return {
+		props,
+		rerenderWith: (nextBlocks: object[], nextProps: object = props) => utils.rerender(tree(nextBlocks, nextProps))
+	};
+};
+
+describe('plain_text_input element changes', () => {
+	it('does not throw when modal.update turns a plain_text_input into a static_select', () => {
+		const { rerenderWith } = renderWithRerender([singleLine()]);
+
+		expect(() => rerenderWith([select()])).not.toThrow();
+		expect(screen.queryByTestId('uikit-input-field')).toBeNull();
+	});
+
+	it('does not throw when modal.update turns a static_select into a plain_text_input', () => {
+		const { rerenderWith } = renderWithRerender([select()]);
+
+		expect(() => rerenderWith([singleLine()])).not.toThrow();
+		expect(screen.getByTestId('uikit-input-field')).toBeTruthy();
+	});
+});
+
+describe('plain_text_input on_enter_pressed dispatch', () => {
+	it('sends the last of several typed values, including an empty one', async () => {
+		const props = renderModal([singleLine(onEnter)]);
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'a');
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+		await pressEnter();
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), '');
+		await pressEnter();
+
+		expect(props.action.mock.calls.map(([a]: any[]) => a.value)).toEqual(['abc', '']);
+	});
+
+	it('sends the context value when it changed after the user typed', async () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine(onEnter)]);
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'typed');
+
+		rerenderWith([singleLine(onEnter)], { ...props, values: { field: { value: 'from-update', blockId: 'block-1' } } });
+		await pressEnter();
+
+		expect(props.action.mock.calls[0][0].value).toBe('from-update');
+	});
+
+	it('sends the typed value when typing happens after a context change', async () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine(onEnter)]);
+		rerenderWith([singleLine(onEnter)], { ...props, values: { field: { value: 'from-update', blockId: 'block-1' } } });
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'typed-after');
+
+		await pressEnter();
+
+		expect(props.action.mock.calls[0][0].value).toBe('typed-after');
+	});
+
+	it('sends the initialValue when nothing was typed', async () => {
+		const props = renderModal([singleLine({ ...onEnter, initialValue: 'init' })]);
+
+		await pressEnter();
+
+		expect(props.action.mock.calls[0][0].value).toBe('init');
+	});
+
+	it('prefers the block appId over the context appId and falls back to it when empty', async () => {
+		const withAppId = renderModal([{ ...singleLine(onEnter), appId: 'element-app' }]);
+		await pressEnter();
+		expect(withAppId.action.mock.calls[0][0].appId).toBe('element-app');
+
+		screen.unmount();
+		const emptyAppId = renderModal([{ ...singleLine(onEnter), appId: '' }]);
+		await pressEnter();
+		expect(emptyAppId.action.mock.calls[0][0].appId).toBe('app-1');
+	});
+
+	it('swallows a rejected blockAction, clears loading, never submits, and a later Enter still dispatches', async () => {
+		const props = renderModal([singleLine(onEnter)]);
+		props.action.mockRejectedValueOnce(new Error('boom'));
+
+		await pressEnter();
+
+		expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
+
+		await pressEnter();
+
+		expect(props.action).toHaveBeenCalledTimes(2);
+		expect(props.submitOnEnter).not.toHaveBeenCalled();
+	});
+
+	it('shows the loading indicator while the blockAction is pending', async () => {
+		let resolve: () => void = () => {};
+		const props = renderModal([singleLine(onEnter)]);
+		props.action.mockReturnValueOnce(new Promise<void>(r => (resolve = r)));
+
+		await pressEnter();
+		expect(screen.queryByTestId('uikit-input-field-loading')).not.toBeNull();
+
+		await act(async () => resolve());
+		expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
+	});
+
+	it.each([
+		['an object', { on_enter_pressed: true }],
+		['a number', 5],
+		['a string', 'on_enter_pressed']
+	])('falls back to submitOnEnter without throwing when dispatchActionConfig is %s', async (_, dispatchActionConfig) => {
+		const props = renderModal([singleLine({ dispatchActionConfig })]);
+
+		await pressEnter();
+
+		expect(props.action).not.toHaveBeenCalled();
+		expect(props.submitOnEnter).toHaveBeenCalledTimes(1);
+	});
+});
