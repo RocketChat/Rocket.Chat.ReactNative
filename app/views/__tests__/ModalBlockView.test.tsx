@@ -249,14 +249,9 @@ describe('ModalBlockView', () => {
 			['no fields', [], false],
 			['one single-line input', [single('b', 'a')], true],
 			[
-				'one single-line input plus selects, radios, multiline and buttons',
+				'one single-line input plus radios, multiline and buttons',
 				[
 					single('b', 'a'),
-					inputBlock('s', {
-						type: 'static_select',
-						actionId: 's',
-						options: [option('x')]
-					}),
 					inputBlock('r', {
 						type: 'radio_button',
 						actionId: 'r',
@@ -309,6 +304,17 @@ describe('ModalBlockView', () => {
 				],
 				false
 			],
+			[
+				'one single-line input and a static_select',
+				[single('b', 'a'), inputBlock('s', { type: 'static_select', actionId: 's', options: [option('x')] })],
+				false
+			],
+			[
+				'one single-line input and a multi_static_select',
+				[single('b', 'a'), inputBlock('s', { type: 'multi_static_select', actionId: 's', options: [option('x')] })],
+				false
+			],
+			['only a static_select', [inputBlock('s', { type: 'static_select', actionId: 's', options: [option('x')] })], true],
 			['only a datepicker', [inputBlock('d', { type: 'datepicker', actionId: 'd' })], true]
 		])('is passed to the modal context only when there is exactly one field: %s', (_, blocks, defined) => {
 			renderWithBlocks(blocks);
@@ -608,6 +614,57 @@ describe('ModalBlockView', () => {
 
 			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
 			expect(submittedState()).toEqual({ b: { field: 'abc' } });
+		});
+
+		it('does not submit from Enter after the app closes the modal', async () => {
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+			act(() => EventEmitter.emit('view-id', { type: ModalActions.CLOSE, triggerId: 'trigger-1', appId: 'app-id' }));
+			await pressEnter();
+
+			expect(triggerSubmitView).not.toHaveBeenCalled();
+		});
+
+		it('does not submit again from Enter after the app accepted a submit', async () => {
+			jest.mocked(triggerSubmitView).mockResolvedValue(true);
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+
+			await pressEnter();
+			await pressEnter();
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+		});
+
+		it('submits the untouched initialValue of the only field when it sits in a conditional block', async () => {
+			const conditional = { type: 'conditional', render: [single('b', 'field', { initialValue: 'preset' })] };
+			render(renderModal(modalData('trigger-1', [conditional]), mockNavigation()));
+
+			await pressEnter();
+
+			expect(submittedState()).toEqual({ b: { field: 'preset' } });
+		});
+
+		it('keeps showing the picked date after modal.update remounts the blocks', () => {
+			const { language } = mockedStore.getState().login.user;
+			const dateBlock = {
+				type: 'input',
+				blockId: 'd',
+				label: { type: 'plain_text', text: 'Date' },
+				element: { type: 'datepicker', actionId: 'date', initialDate: '2020-01-01' }
+			};
+			const actionsBlock = (type: string) => ({
+				type: 'actions',
+				blockId: 'act',
+				elements: [{ type, actionId: 'element', text: { type: 'plain_text', text: 'Go' }, options: [] }]
+			});
+			render(renderModal(modalData('trigger-1', [dateBlock, actionsBlock('button')]), mockNavigation()));
+
+			act(() => mockContextProps.state({ actionId: 'date', blockId: 'd', value: '2024-05-06' }));
+			emitBlocks([dateBlock, actionsBlock('static_select')]);
+
+			expect(screen.getByText(new Date('2024-05-06').toLocaleDateString(language))).toBeTruthy();
+			expect(screen.queryByText(new Date('2020-01-01').toLocaleDateString(language))).toBeNull();
 		});
 
 		const pendingBlockAction = () => {
