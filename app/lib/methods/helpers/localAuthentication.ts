@@ -345,6 +345,14 @@ const needsUnlock = (
 	return !timesync || relockReason !== 'none' || isSessionExpired;
 };
 
+const correctSessionToServerTime = async (serverRecord: TServerModel, enteredAt: number): Promise<void> => {
+	const timesync = await getServerTimeSync(serverRecord.id);
+	if (timesync) {
+		const elapsedSinceEntered = Date.now() - enteredAt;
+		await saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, timesync - elapsedSinceEntered);
+	}
+};
+
 interface IAskForPasscode {
 	serverRecord: TServerModel;
 	lockCheck: symbol;
@@ -358,6 +366,7 @@ const askForPasscode = async ({ serverRecord, lockCheck, relockReason, serverClo
 	const onPasscodeAccepted = (enteredAt: number) => {
 		finishLockCheck(lockCheck);
 		savingSession = saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, enteredAt + serverClockOffset);
+		correctSessionToServerTime(serverRecord, enteredAt).catch(log);
 	};
 
 	await handleLocalAuthentication({ relockReason, onPromptOpen, onPasscodeAccepted });

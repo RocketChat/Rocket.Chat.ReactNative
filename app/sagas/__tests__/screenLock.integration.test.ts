@@ -174,6 +174,12 @@ const killAndRelaunch = async () => {
 
 const hasOpenedWorkspace = () => dispatchedActions.some(({ type }) => type === SERVER_ACTIONS.SELECT_REQUEST);
 
+const setServerClockAhead = (milliseconds: number) =>
+	jest
+		.mocked(getServerTimeSync)
+		.mockReset()
+		.mockImplementation(() => Promise.resolve(Date.now() + milliseconds));
+
 const delayNextTimeSync = () => {
 	const requestedAt = Date.now();
 	let answer: (time: number | null) => void = () => undefined;
@@ -193,10 +199,7 @@ describe('screen lock across background, foreground and relaunch', () => {
 	beforeEach(async () => {
 		jest.useFakeTimers();
 		jest.clearAllMocks();
-		jest
-			.mocked(getServerTimeSync)
-			.mockReset()
-			.mockImplementation(() => Promise.resolve(Date.now()));
+		setServerClockAhead(0);
 		await AsyncStorage.clear();
 		UserPreferences.setString(PASSCODE_KEY, 'passcode-hash');
 		UserPreferences.setString(CURRENT_SERVER, SERVER);
@@ -559,14 +562,77 @@ describe('screen lock across background, foreground and relaunch', () => {
 
 	it('saves the moment the passcode was accepted in server time', async () => {
 		const serverClockAhead = 300_000;
-		jest.mocked(getServerTimeSync).mockImplementation(() => Promise.resolve(Date.now() + serverClockAhead));
+		setServerClockAhead(serverClockAhead);
 		await lockApp();
 		const acceptedAt = Date.now();
 		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		await flushSagaMicrotasks();
 		passTime(400);
 
 		await finishFadeOut();
 
 		expect(mockServerRecords[SERVER].lastLocalAuthenticatedSession).toEqual(new Date(acceptedAt + serverClockAhead));
+	});
+
+	it('asks for the passcode after the auto-lock time when the device clock moved forward behind the prompt', async () => {
+		const clockJump = 3_600_000;
+		await lockApp();
+		passTime(clockJump);
+		setServerClockAhead(-clockJump);
+		await enterRightPasscode();
+		passTime(PAST_AUTO_LOCK);
+
+		await killAndRelaunch();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('does not ask again when the app is left during the fade-out and the server clock is ahead', async () => {
+		const serverClockAhead = 300_000;
+		setServerClockAhead(serverClockAhead);
+		await lockApp();
+		const answerAfterUnlock = delayNextTimeSync();
+		const finishFadeOut = enterRightPasscodeBeforeFadeOut();
+		const enteredAt = Date.now();
+		await goToBackground();
+		answerAfterUnlock(enteredAt + serverClockAhead);
+		await finishFadeOut();
+		setServerClockAhead(serverClockAhead);
+		passTime(WITHIN_AUTO_LOCK);
+
+		await goToForeground();
+
+		expect(openPrompt).toBeNull();
+	});
+
+	it('asks for the passcode when the server time requested on unlock is answered after the auto-lock time', async () => {
+		await lockApp();
+		const answerAfterUnlock = delayNextTimeSync();
+		await enterRightPasscode();
+		await goToBackground();
+		passTime(PAST_AUTO_LOCK);
+		answerAfterUnlock(Date.now());
+		await flushSagaMicrotasks();
+		setServerClockAhead(0);
+
+		await goToForeground();
+
+		expect(openPrompt).not.toBeNull();
+	});
+
+	it('asks for the passcode once when the time answer of a cold launch is handled after a long suspension', async () => {
+		mockServerRecords[SERVER].lastLocalAuthenticatedSession = new Date(Date.now() - PAST_AUTO_LOCK);
+		const answerLaunchCheck = delayNextTimeSync();
+		await killAndRelaunch();
+		passTime(PAST_AUTO_LOCK);
+		answerLaunchCheck();
+		await flushSagaMicrotasks();
+		expect(openPrompt).not.toBeNull();
+		await enterRightPasscode();
+
+		localAuthenticate(SERVER).catch(logUnlessUserCanceled);
+		await flushSagaMicrotasks();
+
+		expect(openPrompt).toBeNull();
 	});
 });
