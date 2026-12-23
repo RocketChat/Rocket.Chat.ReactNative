@@ -38,7 +38,7 @@ ANCHORS=(
 	"app/lib/methods/messageDelivery.ts|export const waitForSendsInFlight = () => Promise.allSettled([...sendsInFlight.values()]);"
 	"app/lib/methods/messageDelivery.ts|if (!isCurrentWorkspace(session) || !isSameUser(session) || (isAutomatic && !isLoginReady())) {"
 	"app/lib/methods/messageDelivery.ts|const delivery = await requestDelivery(() => sdk.post('chat.sendMessage', { message }), saveLateDelivery);"
-	"app/lib/methods/messageDelivery.ts|return delivery.outcome === 'refused' && isCurrentWorkspace(session) ? confirmRefusal(message._id) : delivery;"
+	"app/lib/methods/messageDelivery.ts|return isCurrentWorkspace(session) ? confirmRefusal(message._id) : { outcome: 'unconfirmed' };"
 	"app/lib/methods/messageDelivery.ts|if (record.status === messagesStatus.SENT) {"
 	"app/lib/methods/messageDelivery.ts|m.resendOnReconnect = resendOnReconnect && m.status !== messagesStatus.SENT;"
 	"app/lib/methods/messageDelivery.ts|updates.push(threadCopy.prepareUpdate(m => applySendResult(m, status, serverMessage)));"

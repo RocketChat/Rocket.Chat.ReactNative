@@ -120,7 +120,8 @@ Read every model result with `/statechart`, on a copy of the `.tla`, its `.cfg` 
 - A Resend tap sends what the Room allows at that moment, also as plain text. `HeldMessageNeverPlain` covers the queue only.
 - `QueuePostsOnlyAsAuthor` and `SendPostsOnlyAsAuthor` leave out a Resend that the next user taps on a message of the previous one.
 - The replays mock the REST calls, `Encryption.encryptMessage` and the action sheet. WatermelonDB, the reducers, the saga and the covered files are real.
-- Not covered: file uploads, `loadThreadMessages` and other writers that prepare a row outside `db.write`, a switch to another Workspace, message order on the server when two devices send, and the 300 ms pace.
+- Covered by `app/sagas/__tests__/resendMessages.test.ts` instead: a Thread that loads while a delivery is saved, and a switch to another Workspace between the server's 400 and `chat.getMessage`.
+- Not covered: file uploads, other writers that prepare a row outside `db.write`, message order on the server when two devices send, and the 300 ms pace.
 
 ## Coverage record
 
@@ -133,4 +134,4 @@ Read every model result with `/statechart`, on a copy of the `.tla`, its `.cfg` 
 | `sendMessage.ts`: `sendMessage`, `storeAndDeliverMessage`                                                                        | `TypeMessage`, `TypeReply`, `ReplyStored`                                                                                                     |
 | `MessageErrorActions.tsx`: `handleDelete`                                                                                        | `TapDelete`                                                                                                                                   |
 
-Sync commit: `8789b42c3f`. Move it forward only after you confirm, by reading the covered code at the new commit, that the models still describe it and `check.sh` passes there.
+Sync commit: `de052fa418`. Move it forward only after you confirm, by reading the covered code at the new commit, that the models still describe it and `check.sh` passes there.
