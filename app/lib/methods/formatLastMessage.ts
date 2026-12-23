@@ -38,10 +38,8 @@ export const formatLastMessage = ({ lastMessage, type, showLastMessage, username
 	if (isLastMessageSentByMe) {
 		prefix = I18n.t('You_colon');
 	} else if (type !== 'd') {
-		const {
-			u: { name }
-		} = lastMessage;
-		prefix = `${useRealName ? name : lastMessage.u.username}: `;
+		// Senders without a real name (e.g. omnichannel visitors) fall back to the username
+		prefix = `${(useRealName && lastMessage.u.name) || lastMessage.u.username}: `;
 	}
 
 	if (lastMessage.t === 'videoconf') {
