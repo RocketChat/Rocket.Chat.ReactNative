@@ -66,7 +66,7 @@ VARIABLES
 vars == <<platform, keyboardOff, nativeText, nativeCursor, events, rawText, selectionRef, typingWord, list,
           debounce, selectionTimer, stopFrame, appSetText, cursorMoved>>
 
-\* keyboardCorrectionsOff, ComposerInput.tsx:73, sets autoCorrect, autoCapitalize and autoComplete (ComposerInput.tsx:395-397):
+\* keyboardCorrectionsOff, ComposerInput.tsx:73, sets autoCorrect, autoCapitalize and autoComplete (ComposerInput.tsx:396-398):
 \* iOS follows typingAutocompleteWord; Android follows the open suggestion list (autocompleteType, ComposerInput.tsx:63).
 KeyboardCorrectionsOff(typing, listState) == IF platform = "ios" THEN typing ELSE listState = "open"
 
@@ -193,12 +193,12 @@ StopFrameRuns ==
   /\ UNCHANGED <<platform, nativeText, nativeCursor, events, rawText, selectionRef, typingWord, debounce, selectionTimer, appSetText, cursorMoved>>
   /\ keyboardOff' = KeyboardCorrectionsOff(typingWord', list')
 
-\* You tap Send: MessageComposer.tsx:116 closes the list, then getTextAndClear (ComposerInput.tsx:368-372)
+\* You tap Send: MessageComposer.tsx:117 closes the list, then getTextAndClear (ComposerInput.tsx:368-372)
 \* calls setInput('') with no selection: selectionRef keeps the old cursor.
 Send ==
   /\ Quiet
   /\ nativeText # ""
-  /\ list' = "closed"                                                         \* MessageComposer.tsx:116
+  /\ list' = "closed"                                                         \* MessageComposer.tsx:117
   /\ nativeText' = ""                                                         \* ComposerInput.tsx:114
   /\ nativeCursor' = 0
   /\ events' = JsSelectionEvents(nativeCursor, 0) \o JsSelectionEvents(0, 1) \o JsSelectionEvents(1, 0) \* ComposerInput.tsx:46-49, 115

@@ -15,7 +15,6 @@ import { createMessageActionStore, MessageActionProvider } from '../../../../app
 import { type IComposerInput } from '../../../../app/containers/MessageComposer/interfaces';
 import { getMentionRegexp } from '../../../../app/containers/MessageComposer/helpers/getMentionRegexp';
 import { getAutocompleteTrigger } from '../../../../app/containers/MessageComposer/helpers/getAutocompleteTrigger';
-import native2143Failures from './native2143Failures.json';
 
 jest.mock('react-native', () => {
 	const actual = jest.requireActual('react-native');
@@ -353,7 +352,7 @@ describe('picking a mention replaces the word at the cursor', () => {
 	beforeEach(() => jest.useFakeTimers());
 	afterEach(() => jest.useRealTimers());
 
-	it('keeps the rest of the message for every text of up to 5 letters, except the known NATIVE-2143 inputs', () => {
+	it('keeps the rest of the message for every text of up to 5 letters, leading and trailing spaces included', () => {
 		const { composerRef, nativeNode } = renderComposer();
 		const input = screen.getByTestId('message-composer-input');
 		const failures: string[] = [];
@@ -379,14 +378,15 @@ describe('picking a mention replaces the word at the cursor', () => {
 				const inserted: string = nativeNode.setNativeProps.mock.calls[0][0].text;
 				const expected = `${text.slice(0, cursor).replace(getMentionRegexp(), '')}bo ${text.slice(cursor)}`;
 				checked += 1;
-				if (inserted.trim() !== expected.trim()) {
+				if (inserted !== expected) {
 					failures.push(
 						`${JSON.stringify(text)} cursor ${cursor}: ${JSON.stringify(inserted)}, expected ${JSON.stringify(expected)}`
 					);
 				}
 			}
 		}
-		console.log(`NATIVE-2143 ${failures.length} of ${checked} picks keep the message wrong; first: ${failures[0] ?? 'none'}`);
-		expect(failures).toEqual(native2143Failures);
+		console.log(`mention insertion: ${checked} picks keep the rest of the message`);
+		expect(checked).toBe(547);
+		expect(failures).toEqual([]);
 	});
 });

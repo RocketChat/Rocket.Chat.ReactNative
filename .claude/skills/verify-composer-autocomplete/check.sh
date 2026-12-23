@@ -209,7 +209,7 @@ conformance() {
 		echo "FAIL    conformance: the harness did not pass (see $dir/jest.log)"
 		return 1
 	fi
-	grep -o "NATIVE-2143 [0-9]* of [0-9]* picks.*" "$dir/jest.log" | head -1 | sed 's/^/KNOWN   /'
+	grep -o "mention insertion: [0-9]* picks.*" "$dir/jest.log" | head -1 | sed 's/^/PASS    /'
 	printf 'SPECIFICATION Spec\nINVARIANTS %s\n' "$HOLDING_RULES" >"$dir/conform.cfg"
 	local failed=0 trace
 	for trace in $TRACES; do
