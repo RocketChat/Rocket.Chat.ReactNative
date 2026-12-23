@@ -6,6 +6,7 @@ import MessageAvatar from '../MessageAvatar';
 import MessageAccessibleIndex from '../MessageAccessibleIndex';
 import Content from '../Content';
 import Attachments from '../Attachments';
+import { Location } from '../Location';
 import {
 	useContentData,
 	useIsInfoMessage,
@@ -30,6 +31,7 @@ const CompactMessage = () => {
 				<MessageAccessibleIndex style={{ flex: 1 }}>
 					<View style={styles.messageContent}>
 						<Content />
+						<Location />
 						{isInfo && type === 'message_pinned' ? (
 							<View pointerEvents='none'>
 								<Attachments attachments={attachments} />

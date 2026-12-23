@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 
 import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { WidthAwareContext, WidthAwareView } from './WidthAwareView';
-import { useLocation, useMessageStatus } from '../stores/MessageStore';
+import { useLocation, useMessageIgnored, useMessageStatus } from '../stores/MessageStore';
 import { useBaseUrl } from '../stores/MessageRoomStore';
 import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import { useTheme } from '~/theme';
@@ -90,8 +90,9 @@ const LocationCard = ({ coordinates }: { coordinates: TLocationCoordinates }) =>
 
 export const Location = () => {
 	const coordinates = getLocationCoordinates(useLocation());
+	const isIgnored = useMessageIgnored();
 
-	if (!coordinates) {
+	if (!coordinates || isIgnored) {
 		return null;
 	}
 
