@@ -6,7 +6,8 @@ import { ComposerInput } from '../ComposerInput';
 import { MessageComposerProvider, useAutocompleteParams, useFocused } from '../../context';
 import { ComposerProvider } from '../../ComposerStore';
 import { createMessageActionStore, MessageActionProvider } from '~/containers/message/stores/MessageActionStore';
-import { type IComposerInput } from '../../interfaces';
+import { type IComposerInput, type TAutocompleteItem } from '../../interfaces';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import { getMessageById } from '~/lib/database/services/Message';
 
@@ -36,7 +37,7 @@ jest.mock('react-native', () => {
 jest.mock('react-redux', () => ({ useDispatch: jest.fn(() => jest.fn()) }));
 jest.mock('@react-navigation/native', () => ({
 	useRoute: jest.fn(() => ({ params: {} })),
-	useFocusEffect: jest.fn()
+	useFocusEffect: jest.requireActual('react').useEffect
 }));
 jest.mock('~/lib/hooks/useAltTextSupported', () => ({ useAltTextSupported: jest.fn(() => false) }));
 jest.mock('~/lib/hooks/useMasterDetail', () => ({ useMasterDetail: jest.fn(() => false) }));
@@ -119,6 +120,29 @@ const renderInput = ({
 	const rendered = render(tree);
 	inputRef.current?.setNativeProps.mockClear();
 	return { ...rendered, composerRef, inputRef, messageActionStore };
+};
+
+const pickSuggestion = ({
+	before,
+	word,
+	after,
+	item
+}: {
+	before: string;
+	word: string;
+	after: string;
+	item: TAutocompleteItem;
+}) => {
+	const rendered = renderInput();
+	const input = screen.getByTestId('message-composer-input');
+	const cursor = before.length + word.length;
+	typeText(input, `${before}${word}${after}`);
+	fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: cursor, end: cursor } } });
+	act(() => {
+		rendered.composerRef.current?.onAutocompleteItemSelected(item);
+	});
+	act(() => jest.advanceTimersByTime(50));
+	return rendered;
 };
 
 describe('ComposerInput', () => {
@@ -330,6 +354,85 @@ describe('ComposerInput', () => {
 		expect(inputRef.current?.setSelection).not.toHaveBeenCalled();
 		act(() => jest.advanceTimersByTime(1));
 		expect(inputRef.current?.setSelection).toHaveBeenCalledWith(2, 2);
+	});
+
+	it.each<{ kind: string; before: string; word: string; after: string; item: TAutocompleteItem; inserted: string }>([
+		{
+			kind: 'mention',
+			before: '\n  hello ',
+			word: '@di',
+			after: ' world  ',
+			item: { type: '@', id: 'u1', title: 'Diego', subtitle: 'diego.mello', t: 'd' },
+			inserted: '@diego.mello '
+		},
+		{
+			kind: 'channel',
+			before: '\n  hello ',
+			word: '#ge',
+			after: ' world  ',
+			item: { type: '#', id: 'r1', title: 'General', subtitle: 'general', t: 'c' },
+			inserted: '#general '
+		},
+		{
+			kind: 'emoji',
+			before: '\n  hello ',
+			word: ':tro',
+			after: ' world  ',
+			item: { type: ':', id: 'trophy', emoji: 'trophy' },
+			inserted: ':trophy: '
+		},
+		{
+			kind: 'slash command',
+			before: '',
+			word: '/he',
+			after: '  ',
+			item: { type: '/', id: 'help', title: 'help' },
+			inserted: '/help '
+		}
+	])(
+		'replaces only the typed word when a $kind is picked in a text with spaces around it',
+		({ before, word, after, item, inserted }) => {
+			const { composerRef, inputRef } = pickSuggestion({ before, word, after, item });
+
+			const newCursor = before.length + inserted.length;
+			expect(inputRef.current?.setNativeProps).toHaveBeenLastCalledWith({ text: `${before}${inserted}${after}` });
+			expect(inputRef.current?.setSelection).toHaveBeenLastCalledWith(newCursor, newCursor);
+			expect(composerRef.current?.getText()).toBe(`${before}${inserted}${after}`.trim());
+		}
+	);
+
+	it('keeps the text after the cursor when a canned response is picked in a text with spaces around it', () => {
+		const { inputRef } = pickSuggestion({
+			before: '\n  ',
+			word: '!br',
+			after: ' world  ',
+			item: { type: '!', id: 'c1', title: 'brb', subtitle: 'Be right back' }
+		});
+
+		expect(inputRef.current?.setNativeProps).toHaveBeenLastCalledWith({ text: 'Be right back  world  ' });
+		expect(inputRef.current?.setSelection).toHaveBeenLastCalledWith(14, 14);
+	});
+
+	it.each([
+		{ kind: 'after a trailing space', text: 'hi ', selection: [3, 3], newText: 'hi **', newSelection: [4, 4] },
+		{
+			kind: 'around a word after leading spaces',
+			text: '\n  hi all ',
+			selection: [3, 5],
+			newText: '\n  *hi* all ',
+			newSelection: [4, 6]
+		}
+	])('puts the markdown markers $kind', ({ text, selection, newText, newSelection }) => {
+		const { inputRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		typeText(input, text);
+		fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: selection[0], end: selection[1] } } });
+		act(() => emitter.emit('addMarkdown', { style: 'bold' }));
+		act(() => jest.advanceTimersByTime(50));
+
+		expect(inputRef.current?.setNativeProps).toHaveBeenLastCalledWith({ text: newText });
+		expect(inputRef.current?.setSelection).toHaveBeenLastCalledWith(...newSelection);
 	});
 
 	it('restores an empty draft text together with its Quotes', async () => {

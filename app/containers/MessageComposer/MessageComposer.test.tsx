@@ -1,5 +1,6 @@
 import { useEffect, type ReactElement, type RefObject } from 'react';
 import { act, render, renderHook, screen, fireEvent, waitFor, userEvent } from '@testing-library/react-native';
+import { TextInput } from 'react-native';
 import { Provider } from 'react-redux';
 import { makeMutable } from 'react-native-reanimated';
 import { getRecordingPermissionsAsync, requestRecordingPermissionsAsync, useAudioRecorder, PermissionStatus } from 'expo-audio';
@@ -51,6 +52,10 @@ jest.mock('~/lib/services/restApi', () => ({
 		cannedResponses: [{ _id: '1', shortcut: 'brb', text: 'Be right back' }]
 	})),
 	runSlashCommand: jest.fn(() => Promise.resolve())
+}));
+
+jest.mock('~/lib/hooks/useFrequentlyUsedEmoji', () => ({
+	useFrequentlyUsedEmoji: () => ({ frequentlyUsed: ['smile'], loaded: true })
 }));
 
 jest.mock('~/lib/methods/sendFileMessage', () => ({
@@ -289,6 +294,27 @@ describe('MessageComposer', () => {
 
 			expect(screen.getByTestId('emoji-picker-search')).toBeOnTheScreen();
 			expect(screen.getByTestId('emoji-picker-backspace')).toBeOnTheScreen();
+		});
+
+		test.each([
+			{ button: 'emoji-smile', text: '  hi ', cursor: 5, newText: '  hi 😄', newCursor: 7 },
+			{ button: 'emoji-smile', text: '  hi  all ', cursor: 5, newText: '  hi 😄 all ', newCursor: 7 },
+			{ button: 'emoji-picker-backspace', text: '  hi ', cursor: 5, newText: '  hi', newCursor: 4 },
+			{ button: 'emoji-picker-backspace', text: '  hi all ', cursor: 4, newText: '  h all ', newCursor: 3 }
+		])('$button edits "$text" at the cursor $cursor', async ({ button, text, cursor, newText, newCursor }) => {
+			mockEmojiKeyboard({ showEmojiKeyboard: true, showEmojiSearchbar: button === 'emoji-smile' });
+			render(<Render />);
+			const input = screen.getByTestId('message-composer-input');
+			const nativeInput = screen.UNSAFE_getAllByType(TextInput)[0].instance;
+			nativeInput.setSelection = jest.fn();
+
+			await fireEvent.changeText(input, text);
+			await fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: cursor, end: cursor } } });
+			await fireEvent.press(screen.getByTestId(button));
+			await advanceComposerTimers(50);
+
+			expect(nativeInput.setNativeProps).toHaveBeenLastCalledWith({ text: newText });
+			expect(nativeInput.setSelection).toHaveBeenLastCalledWith(newCursor, newCursor);
 		});
 
 		describe('Markdown', () => {
