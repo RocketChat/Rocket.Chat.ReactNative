@@ -349,7 +349,7 @@ export const ComposerInput = memo(
 						return;
 					}
 					const { start, end } = selectionRef.current;
-					const text = textRef.current;
+					const text = rawTextRef.current;
 					const newText = `${text.substr(0, start)}@${text.substr(start, end - start)}${text.substr(end)}`;
 					setInput(newText, { start: start + 1, end: start === end ? start + 1 : end + 1 });
 					setAutocompleteParams({ text: '', type: '@' });
