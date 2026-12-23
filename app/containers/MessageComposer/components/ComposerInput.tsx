@@ -351,8 +351,12 @@ export const ComposerInput = memo(
 					}
 					const { start, end } = selectionRef.current;
 					const text = rawTextRef.current;
-					const newText = `${text.substr(0, start)}@${text.substr(start, end - start)}${text.substr(end)}`;
-					setInput(newText, { start: start + 1, end: start === end ? start + 1 : end + 1 });
+					const textBeforeSelection = text.slice(0, start);
+					const mentionPrefix = /\S$/.test(textBeforeSelection) ? ' @' : '@';
+					setInput(`${textBeforeSelection}${mentionPrefix}${text.slice(start)}`, {
+						start: start + mentionPrefix.length,
+						end: end + mentionPrefix.length
+					});
 					setAutocompleteParams({ text: '', type: '@' });
 				};
 				emitter.on('addMarkdown', addMarkdown);
