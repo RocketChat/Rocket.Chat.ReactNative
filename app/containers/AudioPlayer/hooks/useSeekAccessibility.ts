@@ -15,27 +15,25 @@ const STEP_BY_ACTION: Record<string, number> = {
 	decrement: -SEEK_STEP_SECONDS
 };
 
+export const seekBaseAccessibility = () => ({
+	accessible: true,
+	accessibilityRole: 'adjustable' as const,
+	accessibilityLabel: i18n.t('Audio_position')
+});
+
 interface ISeekAccessibility {
 	shownSeconds: SharedValue<number>;
 	duration: SharedValue<number>;
 	shownTime: IShownTime;
 	showTime: (time: number, total: number) => void;
-	enabled: boolean;
 	onChangeTime: (time: number) => void;
 }
 
-export const useSeekAccessibility = ({
-	shownSeconds,
-	duration,
-	shownTime,
-	showTime,
-	enabled,
-	onChangeTime
-}: ISeekAccessibility) => {
+export const useSeekAccessibility = ({ shownSeconds, duration, shownTime, showTime, onChangeTime }: ISeekAccessibility) => {
 	const onAccessibilityAction = (event: AccessibilityActionEvent) => {
 		const step = STEP_BY_ACTION[event.nativeEvent.actionName];
 		const total = duration.get();
-		if (!enabled || !step || !total) {
+		if (!step || !total) {
 			return;
 		}
 		const time = clamp(shownSeconds.get() + step, 0, total);
@@ -44,9 +42,7 @@ export const useSeekAccessibility = ({
 	};
 
 	return {
-		accessible: true,
-		accessibilityRole: 'adjustable' as const,
-		accessibilityLabel: i18n.t('Audio_position'),
+		...seekBaseAccessibility(),
 		accessibilityValue: shownTime.duration
 			? {
 					text: i18n.t('Audio_position_value', {
@@ -55,8 +51,7 @@ export const useSeekAccessibility = ({
 					})
 				}
 			: undefined,
-		accessibilityState: { disabled: !enabled },
-		accessibilityActions: enabled ? ACCESSIBILITY_ACTIONS : undefined,
+		accessibilityActions: ACCESSIBILITY_ACTIONS,
 		onAccessibilityAction
 	};
 };

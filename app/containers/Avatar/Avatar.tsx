@@ -35,7 +35,8 @@ const Avatar = memo(
 		roomAvatarExternalProviderUrl,
 		cdnPrefix,
 		accessibilityLabel,
-		accessible = true
+		accessible = true,
+		keyboardFocusable
 	}: IAvatar) => {
 		if ((!text && !avatar && !emoji && !rid) || !server) {
 			return null;
@@ -86,7 +87,11 @@ const Avatar = memo(
 
 		if (onPress) {
 			image = (
-				<Touch accessible={accessible} accessibilityLabel={avatarAccessibilityLabel} onPress={onPress}>
+				<Touch
+					accessible={accessible}
+					accessibilityLabel={avatarAccessibilityLabel}
+					keyboardFocusable={keyboardFocusable}
+					onPress={onPress}>
 					{image}
 				</Touch>
 			);

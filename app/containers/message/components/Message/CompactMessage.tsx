@@ -5,6 +5,7 @@ import RepliedThread from '../RepliedThread';
 import MessageAvatar from '../MessageAvatar';
 import MessageAccessibleIndex from '../MessageAccessibleIndex';
 import Content from '../Content';
+import InfoContent from '../Content/InfoContent';
 import Attachments from '../Attachments';
 import {
 	useContentData,
@@ -29,7 +30,7 @@ const CompactMessage = () => {
 				<MessageAvatar small />
 				<MessageAccessibleIndex style={{ flex: 1 }}>
 					<View style={styles.messageContent}>
-						<Content />
+						{isInfo ? <InfoContent /> : <Content />}
 						{isInfo && type === 'message_pinned' ? (
 							<View pointerEvents='none'>
 								<Attachments attachments={attachments} />

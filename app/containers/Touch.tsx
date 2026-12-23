@@ -24,6 +24,7 @@ export interface ITouchProps extends TouchableProps {
 	testID?: string;
 	rectButtonStyle?: StyleProp<ViewStyle>;
 	disabled?: boolean;
+	keyboardFocusable?: boolean;
 }
 
 const KeyboardTouchable = withKeyboardFocus(Touchable);
@@ -44,11 +45,13 @@ const Touch = forwardRef<any, ITouchProps>(
 			style,
 			rectButtonStyle,
 			disabled,
+			keyboardFocusable = true,
 			...props
 		},
 		ref
 	) => {
 		const { colors } = useTheme();
+		const PressableComponent = keyboardFocusable ? KeyboardTouchable : Touchable;
 		// The background color must be applied to the RectButton, not the View.
 		// If set on the View, the touch opacity animation won't work properly.
 		const flattenedStyle = StyleSheet.flatten(style) || {};
@@ -80,7 +83,7 @@ const Touch = forwardRef<any, ITouchProps>(
 			marginTop
 		};
 		return (
-			<KeyboardTouchable
+			<PressableComponent
 				ref={ref}
 				onPress={onPress}
 				androidRipple={isAndroid ? { color: rippleColor ?? colors.surfaceNeutral } : undefined}
@@ -88,7 +91,7 @@ const Touch = forwardRef<any, ITouchProps>(
 				activeUnderlayOpacity={isAndroid ? undefined : 1}
 				animationDuration={isAndroid ? undefined : 0}
 				focusable={!disabled}
-				canBeFocused={!disabled}
+				canBeFocused={keyboardFocusable ? !disabled : undefined}
 				style={[rectButtonStyle, marginStyles, { backgroundColor, borderRadius }]}
 				{...props}
 				disabled={disabled}>
@@ -103,7 +106,7 @@ const Touch = forwardRef<any, ITouchProps>(
 					style={viewStyle}>
 					{children}
 				</View>
-			</KeyboardTouchable>
+			</PressableComponent>
 		);
 	}
 );

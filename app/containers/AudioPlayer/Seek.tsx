@@ -1,20 +1,19 @@
-import { I18nManager, type LayoutChangeEvent, Text, View } from 'react-native';
+import { I18nManager, type LayoutChangeEvent, View } from 'react-native';
 import { GestureDetector, useCompetingGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import { type SharedValue, useDerivedValue, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import styles from './styles';
-import { useTheme } from '~/theme';
 import { SCROLL_FAIL_OFFSET_Y, SCRUB_ACTIVE_OFFSET_X, SEEK_TAP_MAX_DURATION_MS } from './constants';
 import { clamp } from './playbackClock';
 import { formatProgressLabel } from './formatMediaTime';
 import Waveform from '../Waveform';
 import { useSeekAccessibility } from './hooks/useSeekAccessibility';
 import { useShownTime } from './hooks/useShownTime';
+import IdleSeek from './IdleSeek';
+import { SeekTimeLabel, SeekTrack } from './SeekParts';
 
 const NOT_SCRUBBING = -1;
-
-const keepTouchFromMessage = () => true;
 
 interface ISeek {
 	duration: SharedValue<number>;
@@ -24,9 +23,9 @@ interface ISeek {
 	onChangeTime: (time: number) => void;
 }
 
-const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: ISeek) => {
-	const { colors } = useTheme();
+type TScrubbableSeek = Omit<ISeek, 'loaded'>;
 
+const ScrubbableSeek = ({ currentTime, duration, peaks, onChangeTime }: TScrubbableSeek) => {
 	const { isRTL } = I18nManager;
 	const trackWidth = useSharedValue(1);
 	const scrubProgress = useSharedValue(NOT_SCRUBBING);
@@ -67,7 +66,6 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 	};
 
 	const panGesture = usePanGesture({
-		enabled: loaded,
 		activeOffsetX: [-SCRUB_ACTIVE_OFFSET_X, SCRUB_ACTIVE_OFFSET_X],
 		failOffsetY: [-SCROLL_FAIL_OFFSET_Y, SCROLL_FAIL_OFFSET_Y],
 		onActivate: event => {
@@ -87,7 +85,6 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 	});
 
 	const tapGesture = useTapGesture({
-		enabled: loaded,
 		maxDeltaX: SCRUB_ACTIVE_OFFSET_X,
 		maxDeltaY: SCROLL_FAIL_OFFSET_Y,
 		maxDuration: SEEK_TAP_MAX_DURATION_MS,
@@ -100,26 +97,27 @@ const Seek = ({ currentTime, duration, loaded = false, peaks, onChangeTime }: IS
 
 	const seekGesture = useCompetingGestures(panGesture, tapGesture);
 	const { shownTime, showTime } = useShownTime(shownSeconds, duration);
-	const seekAccessibility = useSeekAccessibility({ shownSeconds, duration, shownTime, showTime, enabled: loaded, onChangeTime });
+	const seekAccessibility = useSeekAccessibility({ shownSeconds, duration, shownTime, showTime, onChangeTime });
 
 	return (
 		<>
 			<View testID='audio-seek' style={styles.seek} {...seekAccessibility}>
 				<GestureDetector gesture={seekGesture}>
-					<View
-						testID='audio-seek-track'
-						style={styles.seekTrack}
-						onLayout={onLayout}
-						onStartShouldSetResponder={keepTouchFromMessage}>
+					<SeekTrack onLayout={onLayout}>
 						<Waveform peaks={peaks} progress={progress} />
-					</View>
+					</SeekTrack>
 				</GestureDetector>
 			</View>
-			<Text testID='audio-time' numberOfLines={1} style={[styles.timeLabel, { color: colors.fontSecondaryInfo }]}>
-				{formatProgressLabel(shownTime.time, shownTime.duration)}
-			</Text>
+			<SeekTimeLabel label={formatProgressLabel(shownTime.time, shownTime.duration)} />
 		</>
 	);
 };
+
+const Seek = ({ loaded = false, currentTime, duration, peaks, onChangeTime }: ISeek) =>
+	loaded ? (
+		<ScrubbableSeek currentTime={currentTime} duration={duration} peaks={peaks} onChangeTime={onChangeTime} />
+	) : (
+		<IdleSeek />
+	);
 
 export default Seek;
