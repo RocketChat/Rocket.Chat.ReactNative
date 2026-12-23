@@ -341,20 +341,19 @@ export default function subscribeRooms() {
 				try {
 					const isOwnRemoval = !!store.getState().room.removalsInFlight[data.rid];
 					const subCollection = db.get('subscriptions');
-					const sub = await subCollection.find(data.rid);
-					// TODO - today the Relation type from watermelon just support one to one relations
-					// @ts-ignore
-					const messages = (await sub.messages.fetch()) as TMessageModel[];
-					// @ts-ignore
-					const threads = (await sub.threads.fetch()) as TThreadModel[];
-					// @ts-ignore
-					const threadMessages = (await sub.threadMessages.fetch()) as TThreadMessageModel[];
-
-					const messagesToDelete = messages?.map((m: TMessageModel) => m.prepareDestroyPermanently());
-					const threadsToDelete = threads?.map((m: TThreadModel) => m.prepareDestroyPermanently());
-					const threadMessagesToDelete = threadMessages?.map((m: TThreadMessageModel) => m.prepareDestroyPermanently());
-
 					await db.write(async () => {
+						const sub = await subCollection.find(data.rid);
+						// @ts-ignore
+						const messages = (await sub.messages.fetch()) as TMessageModel[];
+						// @ts-ignore
+						const threads = (await sub.threads.fetch()) as TThreadModel[];
+						// @ts-ignore
+						const threadMessages = (await sub.threadMessages.fetch()) as TThreadMessageModel[];
+
+						const messagesToDelete = messages?.map((m: TMessageModel) => m.prepareDestroyPermanently());
+						const threadsToDelete = threads?.map((m: TThreadModel) => m.prepareDestroyPermanently());
+						const threadMessagesToDelete = threadMessages?.map((m: TThreadMessageModel) => m.prepareDestroyPermanently());
+
 						await db.batch(sub.prepareDestroyPermanently(), ...messagesToDelete, ...threadsToDelete, ...threadMessagesToDelete);
 					});
 

@@ -2,10 +2,10 @@ import { Database } from '@nozbe/watermelondb';
 import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { act, render } from '@testing-library/react-native';
-import { type ComponentProps } from 'react';
 import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 
+import { themes } from '~/lib/constants/colors';
 import database from '~/lib/database';
 import Message from '~/lib/database/model/Message';
 import Subscription from '~/lib/database/model/Subscription';
@@ -85,10 +85,11 @@ it('lets another write update a stored thread while the list waits to save it', 
 	render(
 		<Provider store={createStore(() => ({ login: { user: {} }, server: {}, settings: {}, app: { isMasterDetail: false } }))}>
 			<ThreadMessagesView
-				{...({
-					navigation: { setOptions: jest.fn() },
-					route: { params: { rid: ROOM_ID } }
-				} as unknown as ComponentProps<typeof ThreadMessagesView>)}
+				navigation={{ setOptions: jest.fn() } as any}
+				route={{ params: { rid: ROOM_ID } } as any}
+				theme='light'
+				colors={themes.light}
+				insets={{ top: 0, left: 0, right: 0, bottom: 0 }}
 			/>
 		</Provider>
 	);

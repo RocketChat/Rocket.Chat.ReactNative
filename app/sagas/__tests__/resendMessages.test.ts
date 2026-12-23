@@ -608,7 +608,7 @@ describe('messages the server already has', () => {
 		await otherWrite;
 		await settle(1000);
 
-		expect(postedTexts()).toContain('second');
+		expect(postedTexts()).toEqual(['first', 'second']);
 		expect((await storedMessage('first')).status).toBe(messagesStatus.SENT);
 	});
 
