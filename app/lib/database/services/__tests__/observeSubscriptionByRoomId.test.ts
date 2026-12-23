@@ -52,4 +52,21 @@ describe('observeSubscriptionByRoomId', () => {
 		expect(encryptedAt).toBeGreaterThan(0);
 		expect(deletedAt).toBeGreaterThan(encryptedAt);
 	});
+
+	it('emits null instead of erroring when the database cannot be queried', () => {
+		Object.assign(database, {
+			active: {
+				get: () => {
+					throw new Error('no database');
+				}
+			}
+		});
+		const next = jest.fn();
+		const error = jest.fn();
+
+		observeSubscriptionByRoomId('R1').subscribe({ next, error });
+
+		expect(error).not.toHaveBeenCalled();
+		expect(next).toHaveBeenCalledWith(null);
+	});
 });
