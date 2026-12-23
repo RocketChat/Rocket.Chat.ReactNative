@@ -98,15 +98,63 @@ describe('TimePicker: picks settling out of order', () => {
 });
 
 describe('TimePicker: sheet ownership', () => {
-	test('removing the picker while its sheet is open closes the sheet and sends nothing', async () => {
+	test('confirming a sheet whose picker was removed sends nothing', async () => {
 		const { action, rerender } = renderPicker({ value: '09:30' });
 		openSheet();
-		expect(screen.getByTestId('uikit-time-picker-when-confirm')).toBeOnTheScreen();
+		const confirm = screen.getByTestId('uikit-time-picker-when-confirm');
 
 		rerender(<></>);
+		await act(async () => {
+			fireEvent.press(confirm);
+		});
 
-		expect(screen.queryByTestId('uikit-time-picker-when-confirm')).toBeNull();
 		expect(action).not.toHaveBeenCalled();
+	});
+
+	test('removing a picker leaves a sheet another picker opened later working', async () => {
+		const other = { type: 'time_picker', actionId: 'other' } as unknown as IElement;
+		const props = { language: 'en', context: BlockContext.FORM, loading: false, value: '', error: '' };
+		const whenAction = jest.fn().mockResolvedValue(true);
+		const otherAction = jest.fn().mockResolvedValue(true);
+		const { rerender } = renderWithActionSheet(
+			<>
+				<TimePicker key='when' {...(props as any)} element={element} action={whenAction} />
+				<TimePicker key='other' {...(props as any)} element={other} action={otherAction} />
+			</>
+		);
+		openSheet();
+		fireEvent.press(screen.getByTestId('uikit-time-picker-other'));
+
+		rerender(
+			<>
+				<TimePicker key='other' {...(props as any)} element={other} action={otherAction} />
+			</>
+		);
+		await act(async () => {
+			fireEvent.press(screen.getByTestId('uikit-time-picker-other-confirm'));
+		});
+
+		expect(otherAction).toHaveBeenCalledTimes(1);
+		expect(whenAction).not.toHaveBeenCalled();
+	});
+});
+
+describe('TimePicker: server value during a pending pick', () => {
+	test('an older pick succeeding after a newer server value keeps the server value', async () => {
+		const first = deferred();
+		const action = jest.fn().mockReturnValueOnce(first.promise);
+		const { rerender } = renderPicker({ value: '09:30', action, context: BlockContext.SECTION });
+
+		await pick(at(10, 0));
+		rerender(
+			<TimePicker
+				{...({ element, language: 'en', action, context: BlockContext.SECTION, loading: false, error: '' } as any)}
+				value='11:30'
+			/>
+		);
+		await act(async () => first.resolve(true));
+
+		expect(label()).toBe('11:30 AM');
 	});
 });
 

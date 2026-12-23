@@ -13,7 +13,7 @@ import ActivityIndicator from '../ActivityIndicator';
 import { type ITimePicker } from './interfaces';
 import Touch from '../Touch';
 import Button from '../Button';
-import { hideActionSheetRef, useActionSheet } from '../ActionSheet/Provider';
+import { useActionSheet } from '../ActionSheet/Provider';
 import I18n from '~/i18n';
 
 const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
@@ -131,7 +131,6 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const latestPick = useRef(0);
 	const confirmedPick = useRef(0);
 	const latestSettled = useRef(true);
-	const sheetOpen = useRef(false);
 	const mounted = useRef(true);
 
 	if (!Object.is(value, prevValue)) {
@@ -141,16 +140,13 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 
 	useEffect(() => {
 		confirmed.current = parseTime(value);
+		confirmedPick.current = latestPick.current;
 	}, [value]);
 
 	useEffect(() => {
 		mounted.current = true;
 		return () => {
 			mounted.current = false;
-			if (sheetOpen.current) {
-				sheetOpen.current = false;
-				hideActionSheetRef();
-			}
 		};
 	}, []);
 
@@ -197,12 +193,8 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 			onShow(true);
 			return;
 		}
-		sheetOpen.current = true;
 		showActionSheet({
-			children: <TimePickerSheet initialTime={selected ?? new Date()} onConfirm={commit} testID={testID} />,
-			onClose: () => {
-				sheetOpen.current = false;
-			}
+			children: <TimePickerSheet initialTime={selected ?? new Date()} onConfirm={commit} testID={testID} />
 		});
 	};
 

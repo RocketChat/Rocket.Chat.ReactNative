@@ -225,15 +225,18 @@ describe('UIKit TimePicker', () => {
 			expect(screen.queryByText(/Invalid/)).toBeNull();
 		});
 
-		test.each([['25:00'], ['12:60'], ['abc'], ['']])('edge: invalid time %p without placeholder shows no time and the fallback label', bad => {
-			renderPicker({
-				element: baseElement({ initialTime: bad }),
-				value: bad
-			});
+		test.each([['25:00'], ['12:60'], ['abc'], ['']])(
+			'edge: invalid time %p without placeholder shows no time and the fallback label',
+			bad => {
+				renderPicker({
+					element: baseElement({ initialTime: bad }),
+					value: bad
+				});
 
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
-			expect(screen.queryByText(/Invalid/)).toBeNull();
-		});
+				expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
+				expect(screen.queryByText(/Invalid/)).toBeNull();
+			}
+		);
 
 		test('edge: a time with seconds shows only hours and minutes', () => {
 			renderPicker({
