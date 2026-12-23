@@ -59,20 +59,6 @@ describe('ShareLocationSheet send', () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
-	it('logs a failed send after the sheet closed', async () => {
-		const error = new Error('send failed');
-		mockSendMessage.mockImplementation(() => Promise.reject(error));
-		const { onClose } = renderSheet();
-		await flushPromises();
-
-		fireEvent.press(screen.getByText('Share'));
-		await flushPromises();
-
-		expect(onClose).toHaveBeenCalledTimes(1);
-		expect(mockLog).toHaveBeenCalledWith(error);
-		expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(mockLog.mock.invocationCallOrder[0]);
-	});
-
 	it('sends when the room can still share', async () => {
 		const { onClose } = renderSheet(() => Promise.resolve(true));
 		await flushPromises();

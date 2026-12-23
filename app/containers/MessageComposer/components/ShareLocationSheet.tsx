@@ -140,7 +140,7 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShar
 		}
 		sendMessage(rid, '', tmid, user, {
 			location: { type: 'Point', coordinates: [position.longitude, position.latitude] }
-		}).catch(log);
+		});
 		close();
 	};
 
