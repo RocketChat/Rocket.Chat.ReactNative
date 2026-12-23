@@ -28,10 +28,10 @@ ghosts == <<storedWhenAnswered, storedAtWrite, wroteAfterLoaderGone, leftLoaderS
 
 Queued(w) == \E i \in DOMAIN queue : queue[i] = w
 
-\* app/lib/methods/updateMessages.ts:47-50
+\* app/lib/methods/updateMessages.ts:48-51
 IsLoaderGone(r) == ~loaderStored
 
-\* app/lib/methods/updateMessages.ts:81-83, 218
+\* app/lib/methods/updateMessages.ts:82-84, 217
 DestroyLoader ==
   /\ loaderStored' = FALSE
   /\ loaderRemovals' = loaderRemovals + 1
@@ -63,7 +63,7 @@ ServerAnswers(r, a) ==
   /\ stage' = [stage EXCEPT ![r] = "queued"]
   /\ answer' = [answer EXCEPT ![r] = a]
   /\ storedWhenAnswered' = [storedWhenAnswered EXCEPT ![r] = loaderStored]
-  /\ queue' = Append(queue, r)                     \* app/lib/methods/updateMessages.ts:28
+  /\ queue' = Append(queue, r)                     \* app/lib/methods/updateMessages.ts:29
   /\ UNCHANGED <<loaderStored, loaderRemovals, clearCacheTapped, resetDone, resyncQueued,
                  otherQueued, storedAtWrite, wroteAfterLoaderGone, leftLoaderStored>>
 
@@ -105,7 +105,7 @@ RoomResyncWrites(recreatesLoader) ==
   /\ queue # <<>>
   /\ Head(queue) = "resync"
   /\ queue' = Tail(queue)
-  \* app/lib/methods/loadMessagesForRoom.ts:87-99, app/lib/methods/updateMessages.ts:98-108
+  \* app/lib/methods/loadMessagesForRoom.ts:87-99, app/lib/methods/updateMessages.ts:99-109
   /\ IF recreatesLoader /\ ~loaderStored
        THEN /\ loaderStored' = TRUE
             /\ loaderRemovals' = 0
@@ -116,7 +116,7 @@ OtherWriteRuns ==
   /\ queue # <<>>
   /\ Head(queue) = "other"
   /\ queue' = Tail(queue)
-  \* app/lib/methods/updateMessages.ts:35, 64, 80
+  \* app/lib/methods/updateMessages.ts:36, 65, 81
   /\ IF loaderStored
        THEN DestroyLoader
        ELSE UNCHANGED <<loaderStored, loaderRemovals>>
@@ -128,17 +128,17 @@ UpdateMessages(r) ==
   /\ queue' = Tail(queue)
   /\ storedAtWrite' = [storedAtWrite EXCEPT ![r] = loaderStored]
   /\ IF answer[r] = "emptyNextChunk"
-       \* app/lib/methods/loadNextMessages.ts:26, app/lib/methods/updateMessages.ts:71-72
+       \* app/lib/methods/loadNextMessages.ts:26, app/lib/methods/updateMessages.ts:72-73
        THEN /\ IF loaderStored
                  THEN /\ DestroyLoader
                       /\ stage' = [stage EXCEPT ![r] = "wrote"]
                  ELSE /\ stage' = [stage EXCEPT ![r] = "skipped"]
                       /\ UNCHANGED <<loaderStored, loaderRemovals>>
             /\ UNCHANGED <<wroteAfterLoaderGone, leftLoaderStored>>
-       ELSE IF IsLoaderGone(r)                     \* app/lib/methods/updateMessages.ts:47-48
+       ELSE IF IsLoaderGone(r)                     \* app/lib/methods/updateMessages.ts:48-49
        THEN /\ stage' = [stage EXCEPT ![r] = "skipped"]
             /\ UNCHANGED <<loaderStored, loaderRemovals, wroteAfterLoaderGone, leftLoaderStored>>
-       \* app/lib/methods/updateMessages.ts:81-83
+       \* app/lib/methods/updateMessages.ts:82-84
        ELSE /\ wroteAfterLoaderGone' = [wroteAfterLoaderGone EXCEPT ![r] = ~loaderStored]
             /\ DestroyLoader
             /\ leftLoaderStored' = [leftLoaderStored EXCEPT ![r] = loaderStored']

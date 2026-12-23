@@ -210,26 +210,40 @@ describe('updateMessages', () => {
 			expect(incoming.unread).toBe(false);
 		});
 
-		it('keeps the stored attachments only while image_url is unchanged', async () => {
-			const stored = [{ image_url: '/file/a.png', title_link: 'file://downloaded.png' }];
-			const record = makeFakeRecord('messages#m1', { attachments: stored, unread: false });
+		it('stores an edited description and an added quote without losing the downloaded file', async () => {
+			const record = makeFakeRecord('messages#m1', {
+				attachments: [{ audio_url: '/file/a.mp3', title_link: 'file:///a.mp3', description: 'old' }],
+				unread: false
+			});
 			setRecords('messages', [record]);
+			const quote = { text: 'quoted', message_link: 'https://open.rocket.chat/group/room?msg=q1' };
 
 			await updateMessages({
 				rid,
-				update: [{ _id: 'm1', rid, msg: 'hi', attachments: [{ image_url: '/file/a.png' }] } as any]
+				update: [
+					{
+						_id: 'm1',
+						rid,
+						msg: 'hi',
+						attachments: [quote, { audio_url: '/file/a.mp3', title_link: '/file/a.mp3', description: 'new' }]
+					} as any
+				]
 			});
 
-			expect(record.attachments).toBe(stored);
+			expect(record.attachments).toEqual([quote, { audio_url: '/file/a.mp3', title_link: 'file:///a.mp3', description: 'new' }]);
+		});
 
-			const replacing = [{ image_url: '/file/b.png' }];
-			const other = makeFakeRecord('messages#m2', { attachments: stored, unread: false });
-			setRecords('messages', [other]);
-			mockDbBatch.mockClear();
+		it('stores the edited description of a file attachment, which has no media url', async () => {
+			const record = makeFakeRecord('messages#m1', {
+				attachments: [{ title_link: '/file/a.pdf', description: 'old' }],
+				unread: false
+			});
+			setRecords('messages', [record]);
+			const attachments = [{ title_link: '/file/a.pdf', description: 'new' }];
 
-			await updateMessages({ rid, update: [{ _id: 'm2', rid, msg: 'hi', attachments: replacing } as any] });
+			await updateMessages({ rid, update: [{ _id: 'm1', rid, msg: 'hi', attachments } as any] });
 
-			expect(other.attachments).toBe(replacing);
+			expect(record.attachments).toEqual(attachments);
 		});
 
 		it('yields a null placeholder and leaves the record alone when prepareUpdate throws', async () => {
@@ -331,6 +345,29 @@ describe('updateMessages', () => {
 			expect(thread.msg).toBe('old');
 			expect(batched()).not.toContain(thread);
 		});
+
+		it('keeps the downloaded file of a stored thread while taking its edited description', async () => {
+			const record = makeFakeRecord('threads#t1', {
+				attachments: [{ image_url: '/file/a.png', title_link: 'file:///a.png', description: 'old' }],
+				_updatedAt: 1
+			});
+			setRecords('threads', [record]);
+
+			await updateMessages({
+				rid,
+				update: [
+					{
+						_id: 't1',
+						rid,
+						tlm: { $date: 1 },
+						_updatedAt: 2,
+						attachments: [{ image_url: '/file/a.png', title_link: '/file/a.png', description: 'new' }]
+					} as any
+				]
+			});
+
+			expect(record.attachments).toEqual([{ image_url: '/file/a.png', title_link: 'file:///a.png', description: 'new' }]);
+		});
 	});
 
 	describe('thread messages', () => {
@@ -364,6 +401,29 @@ describe('updateMessages', () => {
 			expect(threadMessage.rid).toBe('parent');
 			expect(threadMessage.tmid).toBeUndefined();
 			expect(batched()).toContain(threadMessage);
+		});
+
+		it('keeps the downloaded file of a stored thread message while taking its edited description', async () => {
+			const record = makeFakeRecord('thread_messages#tm1', {
+				attachments: [{ image_url: '/file/a.png', title_link: 'file:///a.png', description: 'old' }],
+				_updatedAt: 1
+			});
+			setRecords('thread_messages', [record]);
+
+			await updateMessages({
+				rid,
+				update: [
+					{
+						_id: 'tm1',
+						rid,
+						tmid: 'parent',
+						_updatedAt: 2,
+						attachments: [{ image_url: '/file/a.png', title_link: '/file/a.png', description: 'new' }]
+					} as any
+				]
+			});
+
+			expect(record.attachments).toEqual([{ image_url: '/file/a.png', title_link: 'file:///a.png', description: 'new' }]);
 		});
 	});
 

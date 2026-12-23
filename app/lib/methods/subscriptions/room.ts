@@ -15,6 +15,7 @@ import { store as reduxStore } from '~/lib/store/auxStore';
 import { addUserTyping, clearUserTyping, removeUserTyping } from '~/actions/usersTyping';
 import { debounce } from '../helpers/debounce';
 import { emitter } from '../helpers/emitter';
+import { keepDownloadedMedia } from '../helpers/keepDownloadedMedia';
 import { subscribeRoom, unsubscribeRoom } from '~/actions/room';
 import { Encryption } from '~/lib/encryption';
 import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
@@ -237,21 +238,7 @@ export default class RoomSubscription {
 				const messageRecord = await getMessageById(message._id);
 				if (messageRecord) {
 					if (messageRecord.t === 'e2e' && message.attachments) {
-						message.attachments = message.attachments?.map(att => {
-							const existing = messageRecord.attachments?.find(
-								a =>
-									(a.image_url && a.image_url === att.image_url) ||
-									(a.video_url && a.video_url === att.video_url) ||
-									(a.audio_url && a.audio_url === att.audio_url) ||
-									(a.thumb_url && a.thumb_url === att.thumb_url)
-							);
-
-							return {
-								...att,
-								e2e: existing?.e2e,
-								title_link: existing?.e2e === 'done' ? existing?.title_link : att.title_link
-							};
-						});
+						message.attachments = keepDownloadedMedia(message.attachments, messageRecord.attachments);
 					}
 					batch.push(
 						messageRecord.prepareUpdate(

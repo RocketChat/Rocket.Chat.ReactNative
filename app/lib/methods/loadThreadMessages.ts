@@ -6,6 +6,7 @@ import log from './helpers/log';
 import { Encryption } from '../encryption';
 import protectedFunction from './helpers/protectedFunction';
 import buildMessage from './helpers/buildMessage';
+import { keepDownloadedMedia } from './helpers/keepDownloadedMedia';
 import { type IMessage } from '~/definitions/IMessage';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
@@ -102,7 +103,9 @@ async function prepareThreadUpsert(threadParent: TThreadModel | undefined, rid: 
 	if (tsToMs(threadRecord._updatedAt) < tsToMs(threadParent._updatedAt)) {
 		return threadRecord.prepareUpdate(
 			protectedFunction((t: TThreadModel) => {
+				const { attachments } = t;
 				Object.assign(t, threadParent);
+				t.attachments = keepDownloadedMedia(threadParent.attachments, attachments);
 			})
 		);
 	}
@@ -153,7 +156,7 @@ async function saveThreadMessages({
 			protectedFunction((tm: TThreadMessageModel) => {
 				const { attachments } = tm;
 				Object.assign(tm, newThreadMessage);
-				tm.attachments = attachments;
+				tm.attachments = keepDownloadedMedia(newThreadMessage.attachments, attachments);
 				if (threadMessage.tmid) {
 					tm.rid = threadMessage.tmid;
 				}
