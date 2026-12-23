@@ -17,8 +17,11 @@ const isImplicitSubmissionField = (element: any) =>
 
 export const countImplicitSubmissionFields = (blocks?: unknown): number => {
 	if (!Array.isArray(blocks)) return 0;
+	const flattened = blocks.flatMap(block =>
+		block?.type === 'conditional' ? (Array.isArray(block.render) ? block.render : []) : [block]
+	);
 	let count = 0;
-	for (const block of blocks) {
+	for (const block of flattened) {
 		const candidates: any[] = [];
 		if (block?.element) candidates.push(block.element);
 		if (block?.type === 'actions' && Array.isArray(block.elements)) candidates.push(...block.elements);
