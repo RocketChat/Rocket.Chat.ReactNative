@@ -90,6 +90,15 @@ describe('TimePicker: picks settling out of order', () => {
 
 		expect(label()).toBe('10:00 AM');
 	});
+
+	test('an action that rejects restores the accepted time', async () => {
+		const action = jest.fn().mockRejectedValueOnce(new Error('network'));
+		renderPicker({ value: '09:30', action });
+
+		await pick(at(10, 0));
+
+		expect(label()).toBe('9:30 AM');
+	});
 });
 
 describe('TimePicker: sheet ownership', () => {
@@ -182,18 +191,18 @@ describe('time_picker in an actions block', () => {
 });
 
 describe('time_picker replaced in place by a message update', () => {
-	const section = (actionId: string) => [
+	const section = (actionId: string, blockId = 'when') => [
 		{
 			type: 'section',
 			appId: 'app',
-			blockId: 'when',
+			blockId,
 			text: { type: 'plain_text', text: 'When' },
 			accessory: { type: 'time_picker', actionId }
 		}
 	];
-	const ui = (actionId: string, action: jest.Mock) => (
+	const ui = (actionId: string, action: jest.Mock, blockId?: string) => (
 		<Provider store={mockedStore}>
-			<MessageBlock blocks={section(actionId)} context={{ appId: 'app', rid: 'r', action, state: jest.fn() }} />
+			<MessageBlock blocks={section(actionId, blockId)} context={{ appId: 'app', rid: 'r', action, state: jest.fn() }} />
 		</Provider>
 	);
 	const confirm = (actionId: string) =>
@@ -226,5 +235,19 @@ describe('time_picker replaced in place by a message update', () => {
 
 		expect(action).not.toHaveBeenCalled();
 		expect(screen.getByTestId('uikit-time-picker-end').props.accessibilityLabel).toBe('Choose a time');
+	});
+
+	test('a message update that only regenerates the blockId keeps the accepted pick', async () => {
+		const action = jest.fn().mockResolvedValue(undefined);
+		const { rerender } = renderWithActionSheet(ui('start', action, 'b1'));
+		fireEvent.press(screen.getByTestId('uikit-time-picker-start'));
+		await act(async () => {
+			fireEvent(screen.getByTestId('uikit-time-picker-start-native'), 'onValueChange', {}, at(14, 5));
+		});
+		await confirm('start');
+
+		rerender(ui('start', action, 'b2'));
+
+		expect(screen.getByTestId('uikit-time-picker-start').props.accessibilityLabel).toBe('2:05 PM');
 	});
 });
