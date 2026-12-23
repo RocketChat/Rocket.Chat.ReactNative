@@ -1,9 +1,9 @@
 import { useNavigation } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { memo, useContext, useEffect } from 'react';
-import { BackHandler, Platform, RefreshControl } from 'react-native';
+import { BackHandler, RefreshControl } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaFrame } from 'react-native-safe-area-context';
 import { shallowEqual, useStore } from 'react-redux';
 
 import ActivityIndicator from '~/containers/ActivityIndicator';
@@ -19,6 +19,7 @@ import { MAX_SIDEBAR_WIDTH } from '~/lib/constants/tablet';
 import { DRAWER_SWIPE_EDGE_WIDTH } from '~/lib/constants/gestures';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import { getRoomAvatar } from '~/lib/methods/helpers/getRoomAvatar';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
@@ -60,7 +61,7 @@ const RoomsListView = memo(function RoomsListView() {
 	const isMasterDetail = useMasterDetail();
 	const navigation = useNavigation<NativeStackNavigationProp<ChatsStackParamList>>();
 	const { width } = useSafeAreaFrame();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const getItemLayout = useGetItemLayout();
 	const { collapsedGroups, toggleGroup } = useCollapsedGroups();
 	const { subscriptions, loading } = useSubscriptions(collapsedGroups);
@@ -184,8 +185,7 @@ const RoomsListView = memo(function RoomsListView() {
 				keyExtractor={item => `${item.rid}-${searchEnabled}`}
 				style={[styles.list, { backgroundColor: colors.surfaceTint }]}
 				contentContainerStyle={{
-					paddingBottom:
-						Platform.select({ ios: 0, default: bottom }) + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
+					paddingBottom: bottom + (showNewMessageButton ? FLOATING_ACTION_BUTTON_CLEARANCE : 0)
 				}}
 				renderItem={renderItem}
 				strictMode

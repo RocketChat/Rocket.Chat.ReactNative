@@ -5,10 +5,6 @@ jest.mock('expo-file-system/legacy', () => ({
 	moveAsync: jest.fn()
 }));
 
-jest.mock('expo-video-thumbnails', () => ({
-	getThumbnailAsync: jest.fn()
-}));
-
 jest.mock('../helpers/log', () => jest.fn());
 
 let mockGetInfoAsync: jest.Mock;

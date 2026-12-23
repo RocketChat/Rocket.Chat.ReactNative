@@ -153,6 +153,10 @@ jest.mock('expo-video', () => ({
 	VideoView: jest.fn(() => null)
 }));
 
+jest.mock('expo-video-thumbnails', () => ({
+	getThumbnailAsync: jest.fn(() => Promise.resolve({ uri: 'file:///thumbnail.jpg', width: 0, height: 0 }))
+}));
+
 jest.mock('expo-glass-effect', () => ({
 	...jest.requireActual('expo-glass-effect'),
 	isLiquidGlassAvailable: () => false
