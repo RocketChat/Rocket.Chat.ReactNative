@@ -4,7 +4,7 @@ export type TMentionedChannel = Pick<IUserChannel, 'name' | 'fname'>;
 
 const GENERATED_ROOM_NAME = '(?=[a-z]{0,16}[2-9A-Z])[23456789ABCDEFGHJKLMNPQRSTWXYZabcdefghijkmnopqrstuvwxyz]{17}';
 const DISCUSSION_ROOM_NAME = new RegExp(`^${GENERATED_ROOM_NAME}$`);
-const ACCENTED_LETTER = '\\p{L}\\p{M}*[^\\P{M}\\uFE0F]';
+const ACCENTED_LETTER = '\\p{L}\\p{M}*(?!\\uFE0F)\\p{M}';
 const DISCUSSION_MENTION = new RegExp(
 	`#(?<=(?:^|@all|@here|[^\\p{L}\\p{N}/.&=?#-])#)(?<!${ACCENTED_LETTER}#)(${GENERATED_ROOM_NAME})(?![\\p{L}\\p{N}_.-])`,
 	'gu'
