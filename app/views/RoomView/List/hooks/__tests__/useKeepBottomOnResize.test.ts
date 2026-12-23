@@ -12,13 +12,14 @@ interface IListState {
 	isWithinMaintainScrollAtEndThreshold?: boolean;
 }
 
-const renderKeepBottom = (listState: IListState, isJumpScrolling = () => false) => {
+const renderKeepBottom = (listState: IListState, { isAnchored = true, isJumpScrolling = (): boolean => false } = {}) => {
 	const scrollToOffset = jest.fn(() => Promise.resolve());
 	const state = { isFollowingEnd: false, isWithinMaintainScrollAtEndThreshold: false, ...listState };
 	const listRef = { current: { getState: () => state, scrollToOffset } } as unknown as TListRef;
-	const utils = renderHook(({ dataKey }: { dataKey: number }) => useKeepBottomOnResize(listRef, dataKey, isJumpScrolling), {
-		initialProps: { dataKey: 0 }
-	});
+	const utils = renderHook(
+		({ dataKey }: { dataKey: number }) => useKeepBottomOnResize({ listRef, dataKey, isAnchored, isJumpScrolling }),
+		{ initialProps: { dataKey: 0 } }
+	);
 	return { ...utils, scrollToOffset, state };
 };
 
@@ -157,8 +158,51 @@ describe('useKeepBottomOnResize', () => {
 		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 700, animated: false });
 	});
 
+	it('scrolls by the height a floating composer grew over the list, so the bottom row stays visible', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 });
+
+		result.current.onReady();
+		result.current.onCoveredFooterLayout(layoutOf(60));
+		result.current.onCoveredFooterLayout(layoutOf(120));
+
+		expect(scrollToOffset).toHaveBeenCalledTimes(1);
+		expect(scrollToOffset).toHaveBeenCalledWith({ offset: 560, animated: false });
+	});
+
+	it('scrolls back when the floating composer shrinks', () => {
+		const { result, scrollToOffset, state } = renderKeepBottom({ scroll: 500 });
+
+		result.current.onReady();
+		result.current.onCoveredFooterLayout(layoutOf(120));
+		state.scroll = 600;
+		result.current.onCoveredFooterLayout(layoutOf(60));
+
+		expect(scrollToOffset).toHaveBeenLastCalledWith({ offset: 540, animated: false });
+	});
+
+	it('leaves every resize in the live room to the native anchor', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 }, { isAnchored: false });
+
+		place(result.current, 800);
+		result.current.onLayout(layoutOf(500));
+		result.current.onCoveredFooterLayout(layoutOf(60));
+		result.current.onCoveredFooterLayout(layoutOf(120));
+
+		expect(scrollToOffset).not.toHaveBeenCalled();
+	});
+
+	it('leaves the composer growth to the list while it follows the end', () => {
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500, isFollowingEnd: true });
+
+		result.current.onReady();
+		result.current.onCoveredFooterLayout(layoutOf(60));
+		result.current.onCoveredFooterLayout(layoutOf(120));
+
+		expect(scrollToOffset).not.toHaveBeenCalled();
+	});
+
 	it('leaves a jump scroll in flight alone', () => {
-		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 }, () => true);
+		const { result, scrollToOffset } = renderKeepBottom({ scroll: 500 }, { isJumpScrolling: () => true });
 
 		place(result.current, 800);
 		result.current.onLayout(layoutOf(500));

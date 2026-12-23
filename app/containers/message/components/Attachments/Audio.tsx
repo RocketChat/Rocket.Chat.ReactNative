@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { type Root } from '@rocket.chat/message-parser';
 
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
@@ -21,9 +22,10 @@ interface IMessageAudioProps {
 	file: IAttachment;
 	author?: IUserMessage;
 	msg?: string;
+	md?: Root;
 }
 
-const MessageAudio = ({ file, author, msg }: IMessageAudioProps) => {
+const MessageAudio = ({ file, author, msg, md }: IMessageAudioProps) => {
 	const user = useMessageUser();
 	const id = useMessageId();
 	const rid = useRid();
@@ -32,7 +34,7 @@ const MessageAudio = ({ file, author, msg }: IMessageAudioProps) => {
 
 	return (
 		<View style={styles.container}>
-			{msg ? <Markdown msg={msg} username={user?.username} /> : null}
+			{msg ? <Markdown msg={msg} md={md} username={user?.username} /> : null}
 			<View style={styles.player}>
 				<AudioPlayer msgId={id} fileUri={fileUri} downloadState={status} onPlayButtonPress={onPress} rid={rid ?? ''} />
 			</View>

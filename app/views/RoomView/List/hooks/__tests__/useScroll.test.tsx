@@ -5,6 +5,11 @@ import { type TListRef } from '~/views/RoomView/definitions';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 import { useScroll } from '../useScroll';
 
+let mockComposerCoveredHeight = 0;
+jest.mock('~/containers/MessageComposer/hooks/useComposerCoveredHeight', () => ({
+	useComposerCoveredHeight: () => mockComposerCoveredHeight
+}));
+
 type Row = { id: string };
 
 const makeListRef = () => {
@@ -53,24 +58,32 @@ describe('useScroll', () => {
 		jest.useRealTimers();
 	});
 
-	it('centers a cached target in the space below the native header and announcement', async () => {
-		const { listRef, scrollToKey } = makeListRef();
-		const { result } = renderHook(
-			() =>
-				useScroll({
-					listRef,
-					messages: [{ id: 'target' }] as TAnyMessageModel[],
-					highTs: null,
-					reseedWindowAt: jest.fn(),
-					fetchMessages: jest.fn()
-				}),
-			{ wrapper: ({ children }) => <RoomTopInsetContext.Provider value={117}>{children}</RoomTopInsetContext.Provider> }
-		);
-		await act(async () => {
-			await result.current.jumpToMessage('target');
-		});
-		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', animated: false, viewPosition: 0.5, viewOffset: 58.5 });
-	});
+	it.each([
+		{ coveredHeight: 0, viewOffset: 58.5 },
+		{ coveredHeight: 217, viewOffset: -50 }
+	])(
+		'centers a cached target between the header and a composer covering $coveredHeight',
+		async ({ coveredHeight, viewOffset }) => {
+			mockComposerCoveredHeight = coveredHeight;
+			const { listRef, scrollToKey } = makeListRef();
+			const { result } = renderHook(
+				() =>
+					useScroll({
+						listRef,
+						messages: [{ id: 'target' }] as TAnyMessageModel[],
+						highTs: null,
+						reseedWindowAt: jest.fn(),
+						fetchMessages: jest.fn()
+					}),
+				{ wrapper: ({ children }) => <RoomTopInsetContext.Provider value={117}>{children}</RoomTopInsetContext.Provider> }
+			);
+			await act(async () => {
+				await result.current.jumpToMessage('target');
+			});
+			expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', animated: false, viewPosition: 0.5, viewOffset });
+			mockComposerCoveredHeight = 0;
+		}
+	);
 
 	it('reports a jump scroll in flight until the list finishes it', async () => {
 		const { result, scrollToKey } = renderUseScroll([{ id: 'live-1' }, { id: 'target' }]);
@@ -119,7 +132,7 @@ describe('useScroll', () => {
 		});
 
 		expect(scrollToKey).toHaveBeenCalledTimes(1);
-		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
+		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, viewOffset: 0, animated: false });
 		await waitFor(() => expect(jumpResolved).toBe(true));
 	});
 
@@ -454,7 +467,7 @@ describe('useScroll', () => {
 
 		expect(reseedWindowAt).not.toHaveBeenCalled();
 		expect(scrollToKey).toHaveBeenCalledTimes(1);
-		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
+		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, viewOffset: 0, animated: false });
 		await waitFor(() => expect(jumpResolved).toBe(true));
 	});
 
@@ -474,7 +487,7 @@ describe('useScroll', () => {
 			});
 		});
 
-		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, animated: false });
+		expect(scrollToKey).toHaveBeenCalledWith({ key: 'target', viewPosition: 0.5, viewOffset: 0, animated: false });
 		await waitFor(() => expect(jumpResolved).toBe(true));
 	});
 

@@ -75,6 +75,7 @@ export const MicOrSendButton = (): ReactElement | null => {
 				accessibilityLabel='Send_message'
 				icon='send-filled'
 				color={colors.strokeHighlight}
+				variant='send'
 			/>
 		);
 	}

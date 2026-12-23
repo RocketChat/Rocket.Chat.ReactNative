@@ -9,6 +9,7 @@ const firstUnread = message(35);
 const latest = message(36);
 let mockRows = [latest, lastRead, message(2)];
 
+jest.mock('~/containers/MessageComposer/hooks/useComposerCoveredHeight', () => ({ useComposerCoveredHeight: () => 0 }));
 jest.mock('../hooks/useMessages', () => ({
 	useMessages: () => [mockRows, jest.fn(), { highTs: null, loadOlderMessages: jest.fn(), windowKey: 0, hasObservedWindow: true }]
 }));
