@@ -266,3 +266,62 @@ describe('TimePicker attack: DST', () => {
 		expect(wrong).toEqual([]);
 	});
 });
+
+describe('TimePicker attack: pending picks', () => {
+	beforeEach(() => setAndroid(false));
+
+	test('a set event without a date sends nothing and keeps the time', async () => {
+		const { action } = renderPicker({ value: '09:30' });
+		open();
+
+		await act(async () => nativeProps().onValueChange({ type: 'set', nativeEvent: {} }, undefined));
+
+		expect(action).not.toHaveBeenCalled();
+		expect(label()).toBe('9:30 AM');
+	});
+
+	test('shows the picked time while its action is still pending', async () => {
+		const action = jest.fn().mockReturnValue(new Promise<boolean>(() => {}));
+		renderPicker({ value: '09:30', action });
+		open();
+
+		await pick(at(14, 5));
+
+		expect(label()).toBe('2:05 PM');
+	});
+
+	test('keeps the picked time when the action resolves without a result', async () => {
+		const action = jest.fn().mockResolvedValue(undefined);
+		renderPicker({ value: '09:30', action });
+		open();
+
+		await pick(at(14, 5));
+
+		expect(label()).toBe('2:05 PM');
+	});
+
+	test('an older failure while a newer pick is pending keeps showing the newer pick', async () => {
+		const first = deferred();
+		const second = deferred();
+		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+		renderPicker({ value: '09:30', action });
+		open();
+
+		await pick(at(10, 0));
+		await pick(at(11, 0));
+		await act(async () => first.resolve(false));
+
+		expect(label()).toBe('11:00 AM');
+	});
+
+	test.each([
+		[false, 'spinner'],
+		[true, 'default']
+	])('isAndroid %p opens the native picker with display %p', (android, display) => {
+		setAndroid(android);
+		renderPicker({ value: '09:30' });
+		open();
+
+		expect(nativeProps().display).toBe(display);
+	});
+});
