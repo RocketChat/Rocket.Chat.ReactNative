@@ -5,12 +5,10 @@ import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import Thumbs from '~/containers/Thumbs';
 import I18n from '~/i18n';
 import { type IShareAttachment } from '~/definitions/IAttachment';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { AttachmentActionSheet } from './AttachmentActionSheet';
 
 const styles = StyleSheet.create({
-	list: {
-		backgroundColor: 'transparent'
-	},
 	content: {
 		paddingBottom: 4
 	}
@@ -45,7 +43,6 @@ export const ComposerAttachments = () => {
 			attachments={attachments}
 			onPress={onPress}
 			onRemove={onRemove}
-			style={styles.list}
 			contentContainerStyle={styles.content}
 			testID='message-composer-attachments'
 			getAccessibilityLabel={getAccessibilityLabel}
@@ -53,6 +50,7 @@ export const ComposerAttachments = () => {
 			getTestID={getTestID}
 			getRemoveAccessibilityLabel={getRemoveAccessibilityLabel}
 			getRemoveTestID={getRemoveTestID}
+			compact={hasLiquidGlass}
 		/>
 	);
 };

@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt
-index a59a309..fc8ee50 100644
+index a59a309..e80f8be 100644
 --- a/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt
 +++ b/node_modules/react-native-screens/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfigViewManager.kt
 @@ -4,6 +4,7 @@ import android.view.View
@@ -10,7 +10,7 @@ index a59a309..fc8ee50 100644
  import com.facebook.react.bridge.ReadableType
  import com.facebook.react.module.annotations.ReactModule
  import com.facebook.react.uimanager.ReactStylesDiffMap
-@@ -249,6 +250,36 @@ class ScreenStackHeaderConfigViewManager :
+@@ -249,6 +250,56 @@ class ScreenStackHeaderConfigViewManager :
          value: String?,
      ) = Unit
  
@@ -27,6 +27,26 @@ index a59a309..fc8ee50 100644
 +    override fun setSubtitleImageSource(
 +        view: ScreenStackHeaderConfig?,
 +        value: ReadableMap?,
++    ) = Unit
++
++    override fun setTitleImageName(
++        view: ScreenStackHeaderConfig?,
++        value: String?,
++    ) = Unit
++
++    override fun setTitleImageTintColor(
++        view: ScreenStackHeaderConfig?,
++        value: Int?,
++    ) = Unit
++
++    override fun setSubtitleImageName(
++        view: ScreenStackHeaderConfig?,
++        value: String?,
++    ) = Unit
++
++    override fun setSubtitleImageTintColor(
++        view: ScreenStackHeaderConfig?,
++        value: Int?,
 +    ) = Unit
 +
 +    override fun setSubtitleColor(
@@ -87,7 +107,7 @@ index 47d7927..d6297f0 100644
                     imageLoader:(RCTImageLoader *)imageLoader
                 completionBlock:(void (^)(UIImage *_Nullable))completionBlock
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.h b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.h
-index 071f20f..612d390 100644
+index 071f20f..9b215c7 100644
 --- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.h
 +++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.h
 @@ -9,10 +9,14 @@
@@ -105,7 +125,7 @@ index 071f20f..612d390 100644
  @end
  
  @interface RNSScreenStackHeaderConfig : RNSReactBaseView
-@@ -24,11 +28,17 @@
+@@ -24,11 +28,21 @@
  NS_ASSUME_NONNULL_BEGIN
  
  @property (nonatomic, retain) NSString *title;
@@ -118,12 +138,16 @@ index 071f20f..612d390 100644
 +@property (nonatomic, retain, nullable) UIColor *subtitleColor;
 +@property (nonatomic, retain, nullable) RCTImageSource *titleImageSource;
 +@property (nonatomic, retain, nullable) RCTImageSource *subtitleImageSource;
++@property (nonatomic, retain, nullable) NSString *titleImageName;
++@property (nonatomic, retain, nullable) UIColor *titleImageTintColor;
++@property (nonatomic, retain, nullable) NSString *subtitleImageName;
++@property (nonatomic, retain, nullable) UIColor *subtitleImageTintColor;
 +@property (nonatomic) BOOL titlePressEnabled;
 +@property (nonatomic, retain, nullable) NSString *titleTestID;
  @property (nonatomic, retain) NSString *backTitle;
  @property (nonatomic, retain) NSString *backTitleFontFamily;
  @property (nonatomic, retain) NSNumber *backTitleFontSize;
-@@ -59,6 +69,7 @@ NS_ASSUME_NONNULL_BEGIN
+@@ -59,6 +73,7 @@ NS_ASSUME_NONNULL_BEGIN
  #endif // Check for iOS >= 27 && !TARGET_OS_VISION && !TARGET_OS_TV
  @property (nonatomic, copy, nullable) NSArray<NSDictionary<NSString *, id> *> *headerRightBarButtonItems;
  @property (nonatomic, copy, nullable) NSArray<NSDictionary<NSString *, id> *> *headerLeftBarButtonItems;
@@ -132,7 +156,7 @@ index 071f20f..612d390 100644
  
  NS_ASSUME_NONNULL_END
 diff --git a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
-index fdbd403..8d8590d 100644
+index fdbd403..c54248e 100644
 --- a/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 +++ b/node_modules/react-native-screens/ios/RNSScreenStackHeaderConfig.mm
 @@ -14,6 +14,7 @@
@@ -151,7 +175,7 @@ index fdbd403..8d8590d 100644
  #import "RNSScreen.h"
  #import "RNSSearchBar.h"
  #import "UINavigationBar+RNSUtility.h"
-@@ -29,11 +31,19 @@ namespace react = facebook::react;
+@@ -29,11 +31,20 @@ namespace react = facebook::react;
  
  static const NSNumber *const DEFAULT_TITLE_FONT_SIZE = @17;
  static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
@@ -159,6 +183,7 @@ index fdbd403..8d8590d 100644
 +
 +#define RNS_TITLE_GLYPH_PLACEHOLDER @"\uFFFC"
 +#define RNS_TITLE_GLYPH_SPACING_EM 0.2
++#define RNS_SYMBOL_MARGIN_INSET_EM (1.0 / 12)
  
  @interface RCTImageLoader (Private)
  - (id<RCTImageCache>)imageCache;
@@ -171,7 +196,7 @@ index fdbd403..8d8590d 100644
  @implementation NSString (RNSStringUtil)
  
  + (BOOL)rnscreens_isBlankOrNull:(NSString *)string
-@@ -44,6 +54,143 @@ static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
+@@ -44,6 +55,143 @@ static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
    return [[string stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length] == 0;
  }
  
@@ -315,7 +340,7 @@ index fdbd403..8d8590d 100644
  @end
  
  @interface RNSScreenStackHeaderConfig () <RCTMountingTransactionObserving>
-@@ -63,6 +210,11 @@ static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
+@@ -63,6 +211,11 @@ static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
    /// Consumed & reset in `mountingTransactionDidMount:withSurfaceTelemetry:`.
    bool _needsViewControllerUpdateInCurrentTransaction;
    RCTImageLoader *_imageLoader;
@@ -327,7 +352,7 @@ index fdbd403..8d8590d 100644
  }
  
  - (instancetype)initWithFrame:(CGRect)frame
-@@ -74,6 +226,8 @@ static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
+@@ -74,6 +227,8 @@ static const NSNumber *const DEFAULT_TITLE_LARGE_FONT_SIZE = @34;
      _translucent = NO;
      _addedReactSubviewsInCurrentTransaction = false;
      _needsViewControllerUpdateInCurrentTransaction = false;
@@ -336,12 +361,21 @@ index fdbd403..8d8590d 100644
      _lastSendState = react::RNSScreenStackHeaderConfigState(react::Size{}, react::EdgeInsets{}, react::Point{});
      [self initProps];
    }
-@@ -143,6 +297,111 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -143,6 +298,124 @@ RNS_IGNORE_SUPER_CALL_END
    return nil;
  }
  
+++ (nullable UIImage *)assetImageNamed:(NSString *)name tintColor:(UIColor *)tintColor
++{
++  return [[UIImage imageNamed:name] imageWithTintColor:tintColor renderingMode:UIImageRenderingModeAlwaysOriginal];
++}
++
 +- (nullable UIImage *)resolvedTitleImage
 +{
++  if (_titleImageName != nil) {
++    return [RNSScreenStackHeaderConfig assetImageNamed:_titleImageName
++                                             tintColor:_titleImageTintColor ?: _titleColor ?: UIColor.labelColor];
++  }
 +  __weak RNSScreenStackHeaderConfig *weakSelf = self;
 +  return [_titleImageSlot resolveImageFromSource:_titleImageSource
 +                                 withImageLoader:_imageLoader
@@ -352,6 +386,10 @@ index fdbd403..8d8590d 100644
 +
 +- (nullable UIImage *)resolvedSubtitleImage
 +{
++  if (_subtitleImageName != nil) {
++    return [RNSScreenStackHeaderConfig assetImageNamed:_subtitleImageName
++                                             tintColor:_subtitleImageTintColor ?: _subtitleColor ?: UIColor.secondaryLabelColor];
++  }
 +  __weak RNSScreenStackHeaderConfig *weakSelf = self;
 +  return [_subtitleImageSlot resolveImageFromSource:_subtitleImageSource
 +                                    withImageLoader:_imageLoader
@@ -448,7 +486,7 @@ index fdbd403..8d8590d 100644
  - (void)updateViewControllerIfNeeded
  {
    UIViewController *vc = _screenView.controller;
-@@ -410,6 +669,89 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -410,6 +683,90 @@ RNS_IGNORE_SUPER_CALL_END
    }
  }
  
@@ -509,18 +547,19 @@ index fdbd403..8d8590d 100644
 +  UIFont *font =
 +      textAttributes[NSFontAttributeName] ?: [UIFont boldSystemFontOfSize:[DEFAULT_TITLE_FONT_SIZE floatValue]];
 +
-+  CGFloat glyphHeight = font.pointSize;
 +  CGSize intrinsicSize = glyph.size;
 +  CGFloat aspectRatio = intrinsicSize.height > 0 ? intrinsicSize.width / intrinsicSize.height : 1;
-+
-+  CGFloat glyphWidth = glyphHeight * aspectRatio;
++  CGFloat marginInset = glyph.isSymbolImage ? font.pointSize * RNS_SYMBOL_MARGIN_INSET_EM : 0;
++  CGFloat drawWidth = glyph.isSymbolImage ? font.pointSize - marginInset * 2 : font.pointSize * aspectRatio;
++  CGFloat glyphHeight = drawWidth / aspectRatio;
++  CGFloat glyphWidth = drawWidth + marginInset * 2;
 +  CGFloat spacing = font.pointSize * RNS_TITLE_GLYPH_SPACING_EM;
 +  UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
 +  format.opaque = NO;
 +  UIImage *paddedGlyph = [[[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(glyphWidth + spacing, glyphHeight)
 +                                                                  format:format]
 +      imageWithActions:^(UIGraphicsImageRendererContext *context) {
-+        [glyph drawInRect:CGRectMake(0, 0, glyphWidth, glyphHeight)];
++        [glyph drawInRect:CGRectMake(marginInset, 0, drawWidth, glyphHeight)];
 +      }];
 +
 +  NSTextAttachment *attachment = [NSTextAttachment new];
@@ -538,7 +577,7 @@ index fdbd403..8d8590d 100644
  + (UINavigationBarAppearance *)buildAppearance:(UIViewController *)vc withConfig:(RNSScreenStackHeaderConfig *)config
  {
    UINavigationBarAppearance *appearance = [UINavigationBarAppearance new];
-@@ -425,8 +767,10 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -425,8 +782,10 @@ RNS_IGNORE_SUPER_CALL_END
        appearance.shadowColor = shadowColor;
        appearance.shadowImage = shadowImage;
      }
@@ -550,7 +589,7 @@ index fdbd403..8d8590d 100644
    }
  
    // set background color if specified
-@@ -453,59 +797,20 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -453,59 +812,20 @@ RNS_IGNORE_SUPER_CALL_END
    }
  
    if (config.titleFontFamily || config.titleFontSize || config.titleFontWeight || config.titleColor) {
@@ -619,7 +658,7 @@ index fdbd403..8d8590d 100644
    }
  
    // Kern is added on top of the attributes above, so letter spacing alone keeps UIKit's default font.
-@@ -660,9 +965,15 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -660,9 +980,15 @@ RNS_IGNORE_SUPER_CALL_END
  
    if (shouldHide) {
      navitem.title = config.title;
@@ -635,7 +674,7 @@ index fdbd403..8d8590d 100644
      return;
    }
  
-@@ -826,10 +1137,34 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -826,10 +1152,34 @@ RNS_IGNORE_SUPER_CALL_END
    // This assignment should be done after `navitem.titleView = ...` assignment (iOS 16.0 bug).
    // See: https://github.com/software-mansion/react-native-screens/issues/1570 (comments)
    navitem.title = config.title;
@@ -670,7 +709,7 @@ index fdbd403..8d8590d 100644
  
    // Setting navigation bar visibility is split to mitigate iOS 26 bug with bar button items
    // (setting nav bar visibility should be done after `navitem.*BarButtonItems`).
-@@ -878,7 +1213,8 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -878,7 +1228,8 @@ RNS_IGNORE_SUPER_CALL_END
    const auto *config = self;
  
    const auto isBackTitleBlank = [NSString rnscreens_isBlankOrNull:config.backTitle] == YES;
@@ -680,7 +719,7 @@ index fdbd403..8d8590d 100644
  
    // If previous screen controller was recreated (e.g. when you go back to tab with stack that has multiple screens),
    // its navigationItem may not have any information from screen's headerConfig, including the title.
-@@ -892,6 +1228,7 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -892,6 +1243,7 @@ RNS_IGNORE_SUPER_CALL_END
    // This has any effect only in case the `backBarButtonItem` is not set.
    // We apply it before we configure the back item, because it might get overriden.
    prevItem.backButtonDisplayMode = config.backButtonDisplayMode;
@@ -688,7 +727,7 @@ index fdbd403..8d8590d 100644
  
    if (config.isBackTitleVisible) {
      RNSBackBarButtonItem *backBarButtonItem = [[RNSBackBarButtonItem alloc] initWithTitle:resolvedBackTitle
-@@ -934,6 +1271,7 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -934,6 +1286,7 @@ RNS_IGNORE_SUPER_CALL_END
      // See: https://github.com/software-mansion/react-native-screens/issues/1589
      if (shouldUseCustomBackBarButtonItem) {
        prevItem.backBarButtonItem = backBarButtonItem;
@@ -696,7 +735,7 @@ index fdbd403..8d8590d 100644
      } else {
        // Drop an item left over from earlier customization, so the system back button is used again.
        prevItem.backBarButtonItem = nil;
-@@ -943,6 +1281,24 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -943,6 +1296,24 @@ RNS_IGNORE_SUPER_CALL_END
      // but it should still appear in back menu
      prevItem.backButtonDisplayMode = UINavigationItemBackButtonDisplayModeMinimal;
    }
@@ -721,7 +760,7 @@ index fdbd403..8d8590d 100644
  #endif
  }
  
-@@ -966,6 +1322,32 @@ RNS_IGNORE_SUPER_CALL_END
+@@ -966,6 +1337,32 @@ RNS_IGNORE_SUPER_CALL_END
    }
  }
  
@@ -754,7 +793,7 @@ index fdbd403..8d8590d 100644
  - (NSArray<UIBarButtonItem *> *)barButtonItemsFromConfigs:(NSArray<NSDictionary<NSString *, id> *> *)dicts
                                           withCurrentItems:(NSArray<UIBarButtonItem *> *)currentItems
  {
-@@ -1157,6 +1539,16 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1157,6 +1554,16 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
  }
  #endif // !NDEBUG
  
@@ -771,7 +810,7 @@ index fdbd403..8d8590d 100644
  + (RCTImageSource *)imageSourceFromImageView:(RCTImageComponentView *)view
  {
    const auto &imageProps = *std::static_pointer_cast<const react::ImageProps>(view.props);
-@@ -1176,6 +1568,11 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1176,6 +1583,11 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
  {
    [super prepareForRecycle];
    _initialPropsSet = NO;
@@ -783,7 +822,7 @@ index fdbd403..8d8590d 100644
  
    _lastSendState = react::RNSScreenStackHeaderConfigState(react::Size{}, react::EdgeInsets{}, react::Point{});
  }
-@@ -1197,6 +1594,14 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1197,6 +1609,14 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
    return react::concreteComponentDescriptorProvider<react::RNSScreenStackHeaderConfigComponentDescriptor>();
  }
  
@@ -798,7 +837,7 @@ index fdbd403..8d8590d 100644
  - (void)updateProps:(react::Props::Shared const &)props oldProps:(react::Props::Shared const &)oldProps
  {
    const auto &oldScreenProps = *std::static_pointer_cast<const react::RNSScreenStackHeaderConfigProps>(_props);
-@@ -1219,6 +1624,7 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1219,6 +1639,7 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
    }
  
    _title = RCTNSStringFromStringNilIfEmpty(newScreenProps.title);
@@ -806,7 +845,7 @@ index fdbd403..8d8590d 100644
    if (newScreenProps.titleFontFamily != oldScreenProps.titleFontFamily) {
      _titleFontFamily = RCTNSStringFromStringNilIfEmpty(newScreenProps.titleFontFamily);
    }
-@@ -1258,6 +1664,15 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1258,6 +1679,19 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
    // We cannot compare SharedColor because it is shared value.
    // We could compare color value, but it is more performant to just assign new value
    _titleColor = RCTUIColorFromSharedColor(newScreenProps.titleColor);
@@ -819,10 +858,14 @@ index fdbd403..8d8590d 100644
 +  if (newScreenProps.subtitleImageSource != oldScreenProps.subtitleImageSource) {
 +    _subtitleImageSource = imageSourceFromCppEquiv(newScreenProps.subtitleImageSource);
 +  }
++  _titleImageName = RCTNSStringFromStringNilIfEmpty(newScreenProps.titleImageName);
++  _titleImageTintColor = RCTUIColorFromSharedColor(newScreenProps.titleImageTintColor);
++  _subtitleImageName = RCTNSStringFromStringNilIfEmpty(newScreenProps.subtitleImageName);
++  _subtitleImageTintColor = RCTUIColorFromSharedColor(newScreenProps.subtitleImageTintColor);
    _largeTitleColor = RCTUIColorFromSharedColor(newScreenProps.largeTitleColor);
    _color = RCTUIColorFromSharedColor(newScreenProps.color);
    _backgroundColor = RCTUIColorFromSharedColor(newScreenProps.backgroundColor);
-@@ -1332,13 +1747,20 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
+@@ -1332,13 +1766,20 @@ static RCTResizeMode resizeModeFromCppEquiv(react::ImageResizeMode resizeMode)
    if (newScreenProps.headerRightBarButtonItems != oldScreenProps.headerRightBarButtonItems) {
      const auto &vec = newScreenProps.headerRightBarButtonItems;
      NSMutableArray<NSDictionary<NSString *, id> *> *array = [NSMutableArray arrayWithCapacity:vec.size()];
@@ -844,44 +887,8 @@ index fdbd403..8d8590d 100644
    }
  
    [self updateViewControllerIfNeeded];
-diff --git a/node_modules/react-native-screens/ios/helpers/image/RNSImageLoadingHelper.mm b/node_modules/react-native-screens/ios/helpers/image/RNSImageLoadingHelper.mm
-index c979ad3..3db8923 100644
---- a/node_modules/react-native-screens/ios/helpers/image/RNSImageLoadingHelper.mm
-+++ b/node_modules/react-native-screens/ios/helpers/image/RNSImageLoadingHelper.mm
-@@ -13,6 +13,15 @@
-   RCTImageSource *imageSource = [RCTConvert RCTImageSource:jsonImageSource];
-   RCTAssert(imageSource != nil, @"[RNScreens] Expected nonnil image source");
- 
-+  NSNumber *alignmentInset = jsonImageSource[@"alignmentInset"];
-+  if (alignmentInset != nil) {
-+    CGFloat inset = alignmentInset.doubleValue;
-+    void (^loadingCompletionBlock)(UIImage *_Nullable) = imageLoadingCompletionBlock;
-+    imageLoadingCompletionBlock = ^(UIImage *_Nullable image) {
-+      loadingCompletionBlock([image imageWithAlignmentRectInsets:UIEdgeInsetsMake(inset, inset, inset, inset)]);
-+    };
-+  }
-+
- #if !defined(NDEBUG) // We're in debug mode here
-   if (imageSource.packagerAsset) {
-     // We use `+ [RCTConvert UIImage:]` only in debug mode, because it is deprecated, however
-@@ -38,6 +47,15 @@
-   RCTAssert(imageSource != nil, @"[RNScreens] imageSource must not be nil");
-   RCTAssert(imageLoader != nil, @"[RNScreens] imageLoader must not be nil");
- 
-+  if (imageSource.request.URL.isFileURL) {
-+    UIImage *image = [UIImage imageWithContentsOfFile:imageSource.request.URL.path];
-+    if (image != nil) {
-+      image = [UIImage imageWithCGImage:image.CGImage scale:imageSource.scale orientation:image.imageOrientation];
-+    }
-+    imageLoadingCompletionBlock([RNSImageLoadingHelper handleRenderingModeForImage:image isTemplate:isTemplate]);
-+    return;
-+  }
-+
-   [imageLoader loadImageWithURLRequest:imageSource.request
-       size:imageSource.size
-       scale:imageSource.scale
 diff --git a/node_modules/react-native-screens/src/fabric/ScreenStackHeaderConfigNativeComponent.ts b/node_modules/react-native-screens/src/fabric/ScreenStackHeaderConfigNativeComponent.ts
-index 1991357..7201df5 100644
+index 1991357..56a3edb 100644
 --- a/node_modules/react-native-screens/src/fabric/ScreenStackHeaderConfigNativeComponent.ts
 +++ b/node_modules/react-native-screens/src/fabric/ScreenStackHeaderConfigNativeComponent.ts
 @@ -4,6 +4,7 @@ import { codegenNativeComponent } from 'react-native';
@@ -900,7 +907,7 @@ index 1991357..7201df5 100644
  // eslint-disable-next-line @typescript-eslint/ban-types
  type OnDetachedEvent = Readonly<{}>;
  
-@@ -86,10 +88,17 @@ export interface NativeProps extends ViewProps {
+@@ -86,10 +88,21 @@ export interface NativeProps extends ViewProps {
    largeTitleColor?: ColorValue | undefined;
    translucent?: boolean | undefined;
    title?: string | undefined;
@@ -912,6 +919,10 @@ index 1991357..7201df5 100644
 +  subtitleColor?: ColorValue | undefined;
 +  titleImageSource?: ImageSource | undefined;
 +  subtitleImageSource?: ImageSource | undefined;
++  titleImageName?: string | undefined;
++  titleImageTintColor?: ColorValue | undefined;
++  subtitleImageName?: string | undefined;
++  subtitleImageTintColor?: ColorValue | undefined;
 +  titlePressEnabled?: boolean | undefined;
 +  titleTestID?: string | undefined;
 +  onTitlePress?: CT.DirectEventHandler<OnTitlePressEvent> | undefined;

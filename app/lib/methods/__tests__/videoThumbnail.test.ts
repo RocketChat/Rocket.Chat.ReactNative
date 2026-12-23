@@ -1,4 +1,6 @@
 jest.mock('expo-file-system/legacy', () => ({
+	documentDirectory: 'file:///documents/',
+	cacheDirectory: 'file:///cache/',
 	getInfoAsync: jest.fn(),
 	moveAsync: jest.fn()
 }));
@@ -56,6 +58,22 @@ describe('videoThumbnail', () => {
 		expect(mockGetThumbnailAsync).toHaveBeenCalledWith(VIDEO_A, expect.objectContaining({ time: 0 }));
 		expect(mockMoveAsync).toHaveBeenCalledWith({ from: expect.any(String), to: `${VIDEO_A}.thumbnail.jpg` });
 		expect(getCachedVideoThumbnail(VIDEO_A)).toBe(`${VIDEO_A}.thumbnail.jpg`);
+	});
+
+	it('keeps the frame of a video outside the documents folder in the cache folder', async () => {
+		const pickedVideo = 'file:///tmp/react-native-image-crop-picker/picked.mp4';
+
+		const thumbnail = await loadThumbnail(pickedVideo);
+
+		expect(thumbnail).toMatch(/^file:\/\/\/cache\/[0-9a-f]{64}\.thumbnail\.jpg$/);
+		expect(mockMoveAsync).toHaveBeenCalledWith({ from: 'file:///cache/frame.jpg', to: thumbnail });
+	});
+
+	it('gives two picked videos with the same file name their own frames', async () => {
+		const fromFiles = await loadThumbnail('file:///tmp/files/video.mp4');
+		const fromShare = await loadThumbnail('file:///tmp/share/video.mp4');
+
+		expect(fromFiles).not.toBe(fromShare);
 	});
 
 	it('checks the disk and extracts once for concurrent and later callers', async () => {

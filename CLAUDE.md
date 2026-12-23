@@ -6,11 +6,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Rocket.Chat React Native mobile client. Single-package React Native app (not a monorepo) using pnpm. Supports iOS 16.4+ and Android 7.0+.
 
-Read CONTEXT.md.
+Read `CONTEXT.md` before naming things or working on message loading, message state, timestamps, emojis, encryption or calls.
 
 ## Commands
 
 ```bash
+npm install -g corepack    # First-time per machine: Node 25+ no longer bundles corepack
 corepack enable            # First-time per machine: activates the pinned pnpm version
 bundle install             # First-time per worktree: gems vendor into vendor/bundle; pod-install fails with Bundler::GemNotFound without it
 pnpm pod-install           # Required before any iOS build

@@ -1,3 +1,5 @@
+import { type Root } from '@rocket.chat/message-parser';
+
 import { type IUser } from './IUser';
 import { type E2EType, type IAttachmentTranslations, type EncryptedContent } from './IMessage';
 
@@ -13,6 +15,7 @@ export interface IAttachment {
 	size?: number;
 	// For server >= 8.4 this field is also used as the image alt text
 	description?: string;
+	descriptionMd?: Root;
 	/** Alt text when provided separately from `description` (e.g. some API payloads). */
 	altText?: string;
 	title_link?: string;

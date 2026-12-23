@@ -7,13 +7,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { RoomListAnchor } from '~modules/room-list-anchor';
 import NavBottomFAB from './NavBottomFAB';
 import { StatusBarScrollToTop } from './StatusBarScrollToTop';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
-import { hasLiquidGlass } from '~/containers/GlassSurface';
+import { hasLiquidGlass, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { type IListProps } from '~/views/RoomView/definitions';
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 import { QUERY_SIZE, SCROLL_LIMIT } from '../constants';
 import { getJumpPosition } from '../getJumpPosition';
 import { useIsAutocompleteVisible } from '~/containers/MessageComposer/ComposerStore';
+import { useComposerCoveredHeight } from '~/containers/MessageComposer/hooks/useComposerCoveredHeight';
 import FloatingDateSeparator from '~/containers/Separator/FloatingDateSeparator';
 import { useFloatingDate } from '../hooks/useFloatingDate';
 import { useMessagesOnScreen } from '../hooks/useMessagesOnScreen';
@@ -22,7 +22,7 @@ import { useDrawDistance } from '../hooks/useDrawDistance';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 
 const getRowType = (_: unknown, index: number) => (index === 0 ? 'first' : 'message');
-const maintainLiveTail = { on: { dataChange: true, footerLayout: true, itemLayout: true, layout: false } } as const;
+const maintainLiveTail = { on: { dataChange: true, footerLayout: false, itemLayout: true, layout: false } } as const;
 const FIRST_DATE_BOTTOM = 32;
 const CACHED_HISTORY_ROW_HEIGHT = isIOS ? 80 : 56;
 const FIRST_OPEN_ROW_HEIGHT = 56;
@@ -54,6 +54,7 @@ const List = ({
 	const [estimatedItemSize] = useState(data.length > 1 ? CACHED_HISTORY_ROW_HEIGHT : FIRST_OPEN_ROW_HEIGHT);
 	const [scrolledPastLimit, setScrolledPastLimit] = useState(false);
 	const isAutocompleteVisible = useIsAutocompleteVisible();
+	const composerCoveredHeight = useComposerCoveredHeight();
 	const topInset = useContext(RoomTopInsetContext);
 	const oldestMessageType = data[0]?.t;
 	const canLoadOlderMessages =
@@ -62,8 +63,15 @@ const List = ({
 		oldestMessageType === MessageTypeLoad.PREVIOUS_CHUNK;
 	const wasScrolledPastLimit = useSharedValue(false);
 	const firstDateVisible = useSharedValue(false);
-	const { onLayout, onReady, onScrollBeginDrag, onScrollEndDrag, onMomentumScrollBegin, onMomentumScrollEnd } =
-		useKeepBottomOnResize(listRef, dataKey, isJumpScrolling);
+	const {
+		onLayout,
+		onCoveredFooterLayout,
+		onReady,
+		onScrollBeginDrag,
+		onScrollEndDrag,
+		onMomentumScrollBegin,
+		onMomentumScrollEnd
+	} = useKeepBottomOnResize({ listRef, dataKey, isAnchored, isJumpScrolling });
 	const { drawDistance, widenAfterFirstPaint, beginDrag } = useDrawDistance(onScrollBeginDrag);
 	const {
 		ts,
@@ -103,7 +111,7 @@ const List = ({
 	return (
 		<View style={styles.list}>
 			{isIOS && data.length > 0 ? <StatusBarScrollToTop listRef={listRef} onDragStart={onDragStart} /> : null}
-			<RoomListAnchor style={styles.list} enabled={!isAnchored}>
+			<RoomListAnchor style={styles.list} enabled={!isAnchored} coveredHeight={composerCoveredHeight}>
 				<AnimatedLegendList
 					accessibilityElementsHidden={isAutocompleteVisible}
 					importantForAccessibility={isAutocompleteVisible ? 'no-hide-descendants' : 'yes'}
@@ -112,7 +120,7 @@ const List = ({
 					ref={listRef}
 					data={data}
 					dataKey={dataKey}
-					onLayout={isAnchored ? onLayout : undefined}
+					onLayout={onLayout}
 					onReady={onReady}
 					onLoad={widenAfterFirstPaint}
 					extraData={extraData}
@@ -121,13 +129,16 @@ const List = ({
 					getItemType={isIOS ? getRowType : undefined}
 					style={styles.list}
 					contentContainerStyle={[styles.contentContainer, { paddingTop: topInset }]}
-					scrollIndicatorInsets={{ top: topInset }}
+					scrollIndicatorInsets={{ top: topInset, bottom: composerCoveredHeight }}
+					ListFooterComponent={<View style={{ height: composerCoveredHeight }} onLayout={onCoveredFooterLayout} />}
 					bounces={!canLoadOlderMessages}
 					contentInsetAdjustmentBehavior='never'
 					automaticallyAdjustsScrollIndicatorInsets={false}
 					alignItemsAtEnd
 					initialScrollAtEnd={!isAnchored}
-					initialScrollIndex={targetIndex >= 0 ? { index: targetIndex, ...getJumpPosition(topInset) } : undefined}
+					initialScrollIndex={
+						targetIndex >= 0 ? { index: targetIndex, ...getJumpPosition(topInset, composerCoveredHeight) } : undefined
+					}
 					showImmediately
 					recycleItems={false}
 					maintainScrollAtEnd={isAnchored ? false : maintainLiveTail}
@@ -148,7 +159,7 @@ const List = ({
 				/>
 			</RoomListAnchor>
 			<FloatingDateSeparator ts={ts} opacity={floatingDateOpacity} topOffset={topInset} firstDateVisible={firstDateVisible} />
-			<NavBottomFAB visible={visible} onPress={jumpToBottom} />
+			<NavBottomFAB visible={visible} onPress={jumpToBottom} bottomInset={composerCoveredHeight} />
 		</View>
 	);
 };

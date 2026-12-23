@@ -11,6 +11,7 @@ type TMessageComposerContextApi = {
 	setMarkdownToolbar(showMarkdownToolbar: boolean): void;
 	setAlsoSendThreadToChannel(alsoSendThreadToChannel: boolean): void;
 	setRecordingAudio(recordingAudio: boolean): void;
+	setDraftLoaded(draftLoaded: boolean): void;
 	setAutocompleteParams(params: IAutocompleteBase): void;
 	addAttachments(attachments: IShareAttachment[]): void;
 	updateAttachment(path: string, attachment: Partial<IShareAttachment>): void;
@@ -24,6 +25,7 @@ type State = {
 	showMarkdownToolbar: boolean;
 	alsoSendThreadToChannel: boolean;
 	recordingAudio: boolean;
+	draftLoaded: boolean;
 	autocompleteParams: IAutocompleteBase;
 	attachments: IShareAttachment[];
 	// Built once, never replaced by a setter — stays a stable ref for consumers.
@@ -38,6 +40,7 @@ const createComposerStore = () =>
 		showMarkdownToolbar: false,
 		alsoSendThreadToChannel: false,
 		recordingAudio: false,
+		draftLoaded: false,
 		autocompleteParams: { text: '', type: null },
 		attachments: [],
 		actions: {
@@ -46,6 +49,7 @@ const createComposerStore = () =>
 			setMarkdownToolbar: showMarkdownToolbar => set({ showMarkdownToolbar }),
 			setAlsoSendThreadToChannel: alsoSendThreadToChannel => set({ alsoSendThreadToChannel }),
 			setRecordingAudio: recordingAudio => set({ recordingAudio }),
+			setDraftLoaded: draftLoaded => set({ draftLoaded }),
 			setAutocompleteParams: params => set({ autocompleteParams: params }),
 			addAttachments: attachments => set(state => ({ attachments: [...state.attachments, ...attachments] })),
 			updateAttachment: (path, attachment) =>
@@ -78,6 +82,7 @@ export const useShowMarkdownToolbar = (): State['showMarkdownToolbar'] => useCom
 export const useAlsoSendThreadToChannel = (): State['alsoSendThreadToChannel'] =>
 	useComposerStore(state => state.alsoSendThreadToChannel);
 export const useRecordingAudio = (): State['recordingAudio'] => useComposerStore(state => state.recordingAudio);
+export const useDraftLoaded = (): State['draftLoaded'] => useComposerStore(state => state.draftLoaded);
 export const useAutocompleteParams = (): State['autocompleteParams'] => useComposerStore(state => state.autocompleteParams);
 export const useComposerAttachments = (): State['attachments'] => useComposerStore(state => state.attachments);
 

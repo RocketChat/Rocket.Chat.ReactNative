@@ -22,15 +22,16 @@ jobs:
 
   build-ios:
     name: Build
-    runs-on: macos-26
+    runs-on: xcode-27
     permissions:
       contents: read
     needs: [build-hold]
-    if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
     outputs:
       VERSION_NAME: ${{ steps.version-name.outputs.VERSION_NAME }}
       BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
     env:
+      XCODE_VERSION: '27.1'
       XCODE_COMPILATION_CACHE_PATH: /Users/runner/xcode-compilation-cache
       XCODE_COMPILATION_CACHE_PR_SAVE_MIN_MISSES: 50
     steps:
@@ -40,7 +41,7 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: '26.6'
+          xcode-version: ${{ env.XCODE_VERSION }}
 
       - parallel:
           - name: Checkout and Setup Node
@@ -89,10 +90,10 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ env.XCODE_COMPILATION_CACHE_PATH }}
-          key: xcode-cas-ios-release-${{ hashFiles('ios/Podfile.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: xcode-cas-xcode-${{ env.XCODE_VERSION }}-ios-release-${{ hashFiles('ios/Podfile.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            xcode-cas-ios-release-${{ hashFiles('ios/Podfile.lock') }}-
-            xcode-cas-ios-release-
+            xcode-cas-xcode-${{ env.XCODE_VERSION }}-ios-release-${{ hashFiles('ios/Podfile.lock') }}-
+            xcode-cas-xcode-${{ env.XCODE_VERSION }}-ios-release-
 
       - name: Build iOS
         uses: ./.github/actions/build-ios
@@ -157,12 +158,16 @@ jobs:
     permissions:
       contents: read
     needs: [build-ios]
-    if: ${{ always() && needs.build-ios.result == 'success' }}
+    if: ${{ !cancelled() && needs.build-ios.result == 'success' }}
     outputs:
       RUN_ATTEMPT: ${{ github.run_attempt }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
 
       - parallel:
           - name: Download iOS build
@@ -192,34 +197,71 @@ jobs:
       contents: read
       pull-requests: write
     needs: [build-ios, upload-ios]
-    if: ${{ always() && needs.upload-ios.result == 'success' && (inputs.trigger == 'develop' || inputs.trigger == 'pr') }}
+    if: ${{ !cancelled() && needs.upload-ios.result == 'success' }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
 
-      - parallel:
-          - name: Download changelog
-            uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-            with:
-              name: release-changelog
-              path: .
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
 
-          - name: Set up Ruby
-            uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
-            with:
-              ruby-version: 2.7.7
-              rubygems: 3.4.22
-              bundler: 2.4.22
-              bundler-cache: true
-
-      - name: Distribute iOS
+      - name: Distribute iOS to internal testers
         uses: ./.github/actions/distribute-ios
         with:
-          trigger: ${{ inputs.trigger }}
+          DISTRIBUTE_EXTERNAL: false
           APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
           APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
           VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
           BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
-          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment on PR with TestFlight Info
+        if: ${{ inputs.trigger == 'pr' }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
+          BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
+        run: |
+          message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
+
+          gh pr comment "$PR_NUMBER" --body "$message"
+
+  distribute-external-hold:
+    name: External Testers Hold
+    runs-on: ubuntu-latest
+    permissions: {}
+    needs: [distribute-ios]
+    if: ${{ inputs.trigger == 'pr' }}
+    environment: external_users_ios
+    steps:
+      - run: echo "Waiting for manual approval..."
+
+  distribute-external-ios:
+    name: Distribute to External Testers
+    # No Ruby 2.7.7 build for ubuntu-26.04: https://github.com/ruby/ruby-builder/releases/tag/toolcache
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    needs: [build-ios, upload-ios, distribute-ios, distribute-external-hold]
+    if: ${{ !cancelled() && needs.distribute-ios.result == 'success' && (needs.distribute-external-hold.result == 'success' || needs.distribute-external-hold.result == 'skipped') }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
+
+      - name: Distribute iOS to external testers
+        uses: ./.github/actions/distribute-ios
+        with:
+          DISTRIBUTE_EXTERNAL: true
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_API_KEY_BASE64 }}
+          VERSION_NAME: ${{ needs.build-ios.outputs.VERSION_NAME }}
+          BUILD_VERSION: ${{ needs.build-ios.outputs.BUILD_VERSION }}
+          REJECT_BUILD_WAITING_FOR_REVIEW: ${{ inputs.trigger == 'develop' && needs.upload-ios.outputs.RUN_ATTEMPT == github.run_attempt }}
