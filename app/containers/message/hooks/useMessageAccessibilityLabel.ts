@@ -42,7 +42,12 @@ export const useMessageAccessibilityLabel = (): string => {
 	const { attachments, mentions, channels: messageChannels, comment, t: type } = useContentData();
 	const { u: author, role } = useMessageAuthor();
 	const { messageText, isTranslated } = useMessageText();
-	const channels = useDiscussionChannels({ text: messageText, channels: messageChannels });
+	const msg = messageText || '';
+	const imageDescriptionLabel = useImageDescriptionLabel(attachments, messageText);
+	const channels = useDiscussionChannels({
+		text: `${msg} ${imageDescriptionLabel}`,
+		channels: messageChannels
+	});
 	const { tmid } = useThreadData();
 	const { isThreadReply, isThreadSequential } = useThreadPosition();
 	const isInfo = useIsInfoMessage();
@@ -50,8 +55,6 @@ export const useMessageAccessibilityLabel = (): string => {
 	const { ts, unread } = useMessageHeaderMeta();
 	const isReadReceiptEnabled = useIsReadReceiptEnabled();
 
-	const imageDescriptionLabel = useImageDescriptionLabel(attachments, messageText);
-	const msg = messageText || '';
 	const threadMessageLabel = i18n.t('Thread_message', { msg });
 	let label = isInfo ? msg : `${tmid ? threadMessageLabel : msg}`;
 	if (isThreadReply) {
@@ -80,6 +83,8 @@ export const useMessageAccessibilityLabel = (): string => {
 	const prefix = isTranslated
 		? [user, hour, translated].filter(Boolean).join(' ')
 		: [user, hour, translated, label].filter(Boolean).join(' ');
-	const suffix = [imageDescriptionLabel, encryptedMessageLabel, readReceipt].filter(Boolean).join(' ');
+	const suffix = [replaceDiscussionMentions(imageDescriptionLabel, channels), encryptedMessageLabel, readReceipt]
+		.filter(Boolean)
+		.join(' ');
 	return suffix ? `${prefix}. ${suffix}` : `${prefix}.`;
 };

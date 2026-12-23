@@ -82,6 +82,11 @@ it('names the discussion a Thread title mentions without treating its name as ma
 	expect(getDiscussionChannels).toHaveBeenCalledWith(['oBQqALQgLGiATgdHp'], 'thread');
 });
 
+it('does not look up discussions for a room title', () => {
+	renderHook(() => useNativeRoomHeader({ ...fields, title: '#oBQqALQgLGiATgdHp' }, undefined, undefined, jest.fn()));
+	expect(getDiscussionChannels).not.toHaveBeenCalled();
+});
+
 it('clears the expiry clock during typing and updates the colored presence image', () => {
 	mockState.activeUsers.user = { status: 'online', statusText: 'Working', statusExpiresAt: 'future' };
 	const { rerender } = renderHook(() => useNativeRoomHeader({ ...fields, type: 'd' }, undefined, 'user', jest.fn()));

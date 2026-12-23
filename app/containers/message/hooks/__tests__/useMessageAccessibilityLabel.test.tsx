@@ -134,6 +134,19 @@ describe('useMessageAccessibilityLabel', () => {
 		).toBe(`alice ${HOUR} caption. Image description: A wavy pattern`);
 	});
 
+	it('reads a discussion mentioned in an image caption by its display name', async () => {
+		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
+		const label = renderProbe(
+			buildItem({
+				msg: undefined,
+				attachments: [{ image_url: 'https://example.com/img.png', description: 'see #oBQqALQgLGiATgdHp' }]
+			})
+		);
+		await act(async () => {});
+
+		expect(label).toHaveBeenLastCalledWith(`alice ${HOUR}. Image description: see #Release planning`);
+	});
+
 	it('does not announce "undefined" for attachment-only messages', () => {
 		expect(
 			renderLabel(

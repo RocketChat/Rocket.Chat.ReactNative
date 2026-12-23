@@ -125,7 +125,15 @@ describe('texts that arrive without channels', () => {
 				'see [**Release planning**](<channel://d1>) and \\#general'
 			)
 		);
-		expect(mockGetDiscussionChannels).toHaveBeenCalledWith([DISCUSSION_NAME], 'message-1');
+	});
+
+	it('names the discussion in a caption from the channels of its message', () => {
+		renderInMessage(<Reply attachment={{ description: TEXT }} />, { channels });
+
+		expect(screen.UNSAFE_getByType(EnrichedMarkdownText).props.markdown).toBe(
+			'see [**Release planning**](<channel://d1>) and \\#general'
+		);
+		expect(mockGetDiscussionChannels).not.toHaveBeenCalled();
 	});
 
 	it('names the discussion in the header of a thread reply from the thread parent', async () => {

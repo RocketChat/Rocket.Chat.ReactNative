@@ -28,9 +28,12 @@ describe('getMentionedDiscussionNames', () => {
 		expect(getMentionedDiscussionNames(`#${DISCUSSION_NAME} #general (#${DISCUSSION_NAME})`)).toEqual([DISCUSSION_NAME]);
 	});
 
-	it.each(['[', '_', '`', '😀', '❤️', '👍🏽', ':smile:'])('finds a discussion mentioned right after %p', precedingText => {
-		expect(getMentionedDiscussionNames(`${precedingText}#${DISCUSSION_NAME}`)).toEqual([DISCUSSION_NAME]);
-	});
+	it.each(['[', '_', '`', '😀', '❤️', '👍🏽', '1️⃣', ':smile:', ':)', '@all', '[docs](https://rocket.chat)'])(
+		'finds a discussion mentioned right after %p',
+		precedingText => {
+			expect(getMentionedDiscussionNames(`${precedingText}#${DISCUSSION_NAME}`)).toEqual([DISCUSSION_NAME]);
+		}
+	);
 });
 
 describe('replaceDiscussionMentions', () => {
@@ -50,6 +53,7 @@ describe('replaceDiscussionMentions', () => {
 		`#team-${DISCUSSION_NAME}`,
 		`word#${DISCUSSION_NAME}`,
 		`https://rocket.chat/#${DISCUSSION_NAME}`,
+		`https://rocket.chat/?tab=#${DISCUSSION_NAME}`,
 		DISCUSSION_NAME
 	])('leaves %p alone because the ID is only part of a longer word or not a mention', text => {
 		expect(replaceDiscussionMentions(text, [discussion])).toBe(text);

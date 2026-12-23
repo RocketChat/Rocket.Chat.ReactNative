@@ -28,3 +28,15 @@ it('names the discussion a thread title mentions without treating its name as ma
 	expect(screen.getByLabelText(/see #release_plan_v2 general/)).toBeTruthy();
 	expect(getDiscussionChannels).toHaveBeenCalledWith(['oBQqALQgLGiATgdHp'], 'thread-1');
 });
+
+it('does not look up discussions for a room title', () => {
+	jest.mocked(getDiscussionChannels).mockClear();
+	render(
+		<Provider store={mockedStore}>
+			<RoomHeader title='#oBQqALQgLGiATgdHp' type='c' width={400} height={800} usersTyping={[]} onPress={jest.fn()} />
+		</Provider>
+	);
+
+	expect(screen.getByText('#oBQqALQgLGiATgdHp')).toBeTruthy();
+	expect(getDiscussionChannels).not.toHaveBeenCalled();
+});

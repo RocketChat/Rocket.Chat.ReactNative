@@ -23,8 +23,8 @@ export interface IHeaderFields {
 	disabled: boolean;
 }
 
-export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?: string): IHeaderFields => {
-	return useStore(
+export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?: string): IHeaderFields =>
+	useStore(
 		roomStore,
 		useShallow((s): IHeaderFields => {
 			const room = s.room;
@@ -46,4 +46,3 @@ export const useHeaderFields = (roomStore: RoomStore, tmid?: string, threadName?
 			};
 		})
 	);
-};
