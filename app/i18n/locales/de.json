@@ -618,6 +618,7 @@
   "no-active-video-conf-provider-header": "Telefonkonferenz nicht aktiviert",
   "no-videoconf-provider-app-body": "Telefonkonferenz-Apps können auf dem Rocket.Chat-Marktplatz von einem Arbeitsbereich-Administrator installiert werden.",
   "no-videoconf-provider-app-header": "Telefonkonferenz nicht verfügbar",
+  "None": "Keine",
   "Not_RC_Server": "Kontaktieren Sie Ihren Workspace-Administrator oder durchsuchen Sie Ihren E-Mail-Posteingang nach einer Rocket.Chat-Workspace-Einladung.",
   "Nothing": "Nichts",
   "Nothing_to_save": "Nichts zu speichern!",

@@ -117,6 +117,8 @@ type TInfoMessage = {
 	comment?: TAnyMessageModel['comment'];
 };
 
+const getRemovedValueText = (): string => `(${I18n.t('None').toLowerCase()})`;
+
 export const getInfoMessage = ({ type, role, msg, author, comment }: TInfoMessage): string => {
 	const { username } = author;
 
@@ -139,11 +141,11 @@ export const getInfoMessage = ({ type, role, msg, author, comment }: TInfoMessag
 		case 'user-muted':
 			return I18n.t('User_has_been_muted', { userMuted: msg });
 		case 'room_changed_description':
-			return I18n.t('changed_room_description', { description: msg });
+			return I18n.t('changed_room_description', { description: msg || getRemovedValueText() });
 		case 'room_changed_announcement':
-			return I18n.t('changed_room_announcement', { announcement: msg });
+			return I18n.t('changed_room_announcement', { announcement: msg || getRemovedValueText() });
 		case 'room_changed_topic':
-			return I18n.t('room_changed_topic_to', { topic: msg });
+			return I18n.t('room_changed_topic_to', { topic: msg || getRemovedValueText() });
 		case 'room_changed_privacy':
 			return I18n.t('room_changed_type', { type: msg });
 		case 'room_changed_avatar':
