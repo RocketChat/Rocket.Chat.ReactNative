@@ -10,6 +10,9 @@ import { mockedStore } from '~/reducers/mockedStore';
 import openLink from '~/lib/methods/helpers/openLink';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { LISTENER } from '~/containers/Toast';
+import { renderWithActionSheet } from './testHelpers';
+
+jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
 jest.mock('~/lib/methods/helpers/openLink', () => ({ __esModule: true, default: jest.fn() }));
 
@@ -281,8 +284,8 @@ describe('MessageBlock', () => {
 	});
 
 	describe('time_picker', () => {
-		const pickTime = (testId: string, date: Date) =>
-			act(async () => {
+		const pickTime = async (testId: string, date: Date) => {
+			await act(async () => {
 				fireEvent(
 					screen.getByTestId(testId),
 					'onChange',
@@ -293,6 +296,13 @@ describe('MessageBlock', () => {
 					date
 				);
 			});
+			const confirm = screen.queryByTestId(`${testId.replace(/-native$/, '')}-confirm`);
+			if (confirm) {
+				await act(async () => {
+					fireEvent.press(confirm);
+				});
+			}
+		};
 
 		it('renders a modal time_picker input and routes a confirmed pick to state as HH:mm', async () => {
 			const state = jest.fn();
@@ -306,7 +316,7 @@ describe('MessageBlock', () => {
 					element: { type: 'time_picker', actionId: 't', initialTime: '08:15' }
 				}
 			];
-			render(
+			renderWithActionSheet(
 				<Provider store={mockedStore}>
 					<ModalBlockWithContext blocks={blocks} state={state} values={{}} />
 				</Provider>
@@ -340,7 +350,7 @@ describe('MessageBlock', () => {
 					element: { type: 'time_picker', actionId: 't', initialTime: '08:15' }
 				}
 			];
-			render(
+			renderWithActionSheet(
 				<Provider store={mockedStore}>
 					<ModalBlockWithContext blocks={blocks} state={jest.fn()} values={{ t: { value: '18:45', blockId: 'when' } }} />
 				</Provider>
@@ -360,7 +370,7 @@ describe('MessageBlock', () => {
 					elements: [{ type: 'time_picker', actionId: 't' }]
 				}
 			];
-			render(
+			renderWithActionSheet(
 				<Provider store={mockedStore}>
 					<MessageBlock blocks={blocks} context={{ appId: 'app', rid: 'room-1', action }} />
 				</Provider>

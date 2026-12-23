@@ -1,9 +1,12 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
 import { TimePicker, parseTime } from '../TimePicker';
 import { type IElement } from '../interfaces';
+import { renderWithActionSheet } from './testHelpers';
+
+jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
 jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
 	__esModule: true,
@@ -40,7 +43,7 @@ const renderPicker = (props: Record<string, unknown> = {}) => {
 		error: '',
 		...props
 	};
-	const view = render(<TimePicker {...(base as any)} />);
+	const view = renderWithActionSheet(<TimePicker {...(base as any)} />);
 	return {
 		action: base.action as jest.Mock,
 		...view,
@@ -49,10 +52,20 @@ const renderPicker = (props: Record<string, unknown> = {}) => {
 };
 
 const open = () => fireEvent.press(screen.getByTestId('uikit-time-picker-when'));
-const pick = (date: Date) =>
-	act(async () => {
+const pick = async (date: Date) => {
+	if (!screen.queryByTestId('uikit-time-picker-when-native')) {
+		open();
+	}
+	await act(async () => {
 		fireEvent(screen.getByTestId('uikit-time-picker-when-native'), 'onChange', setEvent(date), date);
 	});
+	const confirm = screen.queryByTestId('uikit-time-picker-when-confirm');
+	if (confirm) {
+		await act(async () => {
+			fireEvent.press(confirm);
+		});
+	}
+};
 const nativeProps = () => screen.UNSAFE_getByType(DateTimePicker).props;
 
 describe('TimePicker attack: interleaved actions', () => {
@@ -130,14 +143,15 @@ describe('TimePicker attack: interleaved actions', () => {
 		errorSpy.mockRestore();
 	});
 
-	test('edge: toggling the field repeatedly ends closed after an even number of taps and sends nothing', () => {
+	test.each([false, true])('edge: tapping the field repeatedly (isAndroid %p) shows one picker and sends nothing', android => {
+		setAndroid(android);
 		const { action } = renderPicker({ value: '09:30' });
 
 		for (let i = 0; i < 6; i += 1) {
 			open();
 		}
 
-		expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
+		expect(screen.getAllByTestId('uikit-time-picker-when-native')).toHaveLength(1);
 		expect(action).not.toHaveBeenCalled();
 	});
 
@@ -271,6 +285,7 @@ describe('TimePicker attack: pending picks', () => {
 	beforeEach(() => setAndroid(false));
 
 	test('a set event without a date sends nothing and keeps the time', async () => {
+		setAndroid(true);
 		const { action } = renderPicker({ value: '09:30' });
 		open();
 

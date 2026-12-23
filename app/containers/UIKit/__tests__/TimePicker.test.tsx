@@ -1,12 +1,15 @@
 import { ActivityIndicator } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
 import dayjs from '~/lib/dayjs';
 import { themes } from '~/lib/constants/colors';
 import { TimePicker, parseTime, toTimeValue } from '../TimePicker';
 import { type IElement } from '../interfaces';
+import { renderWithActionSheet } from './testHelpers';
+
+jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
 jest.mock('~/lib/methods/helpers/deviceInfo', () => ({
 	__esModule: true,
@@ -123,7 +126,7 @@ const renderPicker = ({
 	language: string;
 }> = {}) => {
 	const props = { element, language, action, context, loading, value, error };
-	const view = render(<TimePicker {...props} />);
+	const view = renderWithActionSheet(<TimePicker {...props} />);
 	return {
 		action,
 		...view,
@@ -132,10 +135,22 @@ const renderPicker = ({
 };
 
 const openPicker = (id = 'when') => fireEvent.press(screen.getByTestId(`uikit-time-picker-${id}`));
-const pick = async (event: object, date: Date, id = 'when') =>
-	act(async () => {
+const pick = async (event: object, date: Date, id = 'when') => {
+	if (!screen.queryByTestId(`uikit-time-picker-${id}-native`)) {
+		await act(async () => {
+			openPicker(id);
+		});
+	}
+	await act(async () => {
 		fireEvent(screen.getByTestId(`uikit-time-picker-${id}-native`), 'onChange', event, date);
 	});
+	const confirm = screen.queryByTestId(`uikit-time-picker-${id}-confirm`);
+	if (confirm) {
+		await act(async () => {
+			fireEvent.press(confirm);
+		});
+	}
+};
 
 describe('UIKit TimePicker', () => {
 	beforeEach(() => {
@@ -370,17 +385,33 @@ describe('UIKit TimePicker', () => {
 			expect(screen.getByText('Pick a time')).toBeOnTheScreen();
 		});
 
-		test('edge: on iOS every wheel stop sends a value and the picker stays open', async () => {
+		test('edge: on iOS turning the wheel sends nothing until Confirm, which sends the last time and closes the sheet', async () => {
 			setAndroid(false);
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
-			await pick(setEvent(at(10, 0)), at(10, 0));
-			await pick(setEvent(at(10, 1)), at(10, 1));
+			await act(async () => {
+				fireEvent(screen.getByTestId('uikit-time-picker-when-native'), 'onChange', setEvent(at(10, 0)), at(10, 0));
+				fireEvent(screen.getByTestId('uikit-time-picker-when-native'), 'onChange', setEvent(at(10, 1)), at(10, 1));
+			});
+			expect(action).not.toHaveBeenCalled();
 
-			expect(action).toHaveBeenNthCalledWith(1, { value: '10:00' });
-			expect(action).toHaveBeenNthCalledWith(2, { value: '10:01' });
-			expect(screen.getByTestId('uikit-time-picker-when-native')).toBeOnTheScreen();
+			await act(async () => fireEvent.press(screen.getByTestId('uikit-time-picker-when-confirm')));
+
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(action).toHaveBeenCalledWith({ value: '10:01' });
+			expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('10:01 AM');
+		});
+
+		test('edge: on iOS confirming without turning the wheel sends the time it opened on', async () => {
+			setAndroid(false);
+			const { action } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			await act(async () => fireEvent.press(screen.getByTestId('uikit-time-picker-when-confirm')));
+
+			expect(action).toHaveBeenCalledWith({ value: '09:30' });
 		});
 
 		test('edge: on Android a confirmed pick sends once and hides the picker', async () => {

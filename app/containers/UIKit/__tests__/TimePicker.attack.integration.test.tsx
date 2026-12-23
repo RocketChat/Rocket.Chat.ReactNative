@@ -1,11 +1,14 @@
 import { Provider } from 'react-redux';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { MessageBlock, ModalBlockWithContext } from '../MessageBlock';
 import { mockedStore } from '~/reducers/mockedStore';
+import { renderWithActionSheet } from './testHelpers';
 
-const pickTime = (testId: string, date: Date) =>
-	act(async () => {
+jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
+
+const pickTime = async (testId: string, date: Date) => {
+	await act(async () => {
 		fireEvent(
 			screen.getByTestId(testId),
 			'onChange',
@@ -13,6 +16,13 @@ const pickTime = (testId: string, date: Date) =>
 			date
 		);
 	});
+	const confirm = screen.queryByTestId(`${testId.replace(/-native$/, '')}-confirm`);
+	if (confirm) {
+		await act(async () => {
+			fireEvent.press(confirm);
+		});
+	}
+};
 
 describe('time_picker integration attacks', () => {
 	test('a section accessory time_picker routes a pick to the block action, not state', async () => {
@@ -27,7 +37,7 @@ describe('time_picker integration attacks', () => {
 				accessory: { type: 'time_picker', actionId: 't' }
 			}
 		];
-		render(
+		renderWithActionSheet(
 			<Provider store={mockedStore}>
 				<MessageBlock blocks={blocks} context={{ appId: 'app', rid: 'r', action, state }} />
 			</Provider>
@@ -45,7 +55,7 @@ describe('time_picker integration attacks', () => {
 		const action = jest.fn().mockResolvedValue(undefined);
 		const state = jest.fn();
 		const blocks = [{ type: 'actions', appId: 'app', blockId: 'acts', elements: [{ type: 'time_picker', actionId: 't' }] }];
-		render(
+		renderWithActionSheet(
 			<Provider store={mockedStore}>
 				<ModalBlockWithContext blocks={blocks} action={action} state={state} values={{}} />
 			</Provider>
@@ -63,7 +73,7 @@ describe('time_picker integration attacks', () => {
 		const blocks = [
 			{ type: 'input', appId: 'app', label: { type: 'plain_text', text: 'L' }, element: { type: 'time_picker', actionId: 't' } }
 		];
-		render(
+		renderWithActionSheet(
 			<Provider store={mockedStore}>
 				<ModalBlockWithContext blocks={blocks} state={state} values={{}} />
 			</Provider>
@@ -80,7 +90,7 @@ describe('time_picker integration attacks', () => {
 		const blocks = [
 			{ type: 'input', appId: 'app', blockId: 'b', label: { type: 'plain_text', text: 'L' }, element: { type: 'time_picker' } }
 		];
-		render(
+		renderWithActionSheet(
 			<Provider store={mockedStore}>
 				<ModalBlockWithContext blocks={blocks} state={state} values={{}} />
 			</Provider>
@@ -102,7 +112,7 @@ describe('time_picker integration attacks', () => {
 				element: { type: 'time_picker', actionId: 't', initialTime: '08:15' }
 			}
 		];
-		render(
+		renderWithActionSheet(
 			<Provider store={mockedStore}>
 				<ModalBlockWithContext blocks={blocks} state={jest.fn()} values={{ t: { value: '', blockId: 'b' } }} />
 			</Provider>
@@ -124,7 +134,7 @@ describe('time_picker integration attacks', () => {
 				element: { type: 'time_picker', actionId: 't', initialTime: '08:15' }
 			}
 		];
-		render(
+		renderWithActionSheet(
 			<Provider store={mockedStore}>
 				<ModalBlockWithContext blocks={blocks} state={state} values={{}} />
 			</Provider>

@@ -12,23 +12,30 @@ import { useTheme } from '~/theme';
 import ActivityIndicator from '../ActivityIndicator';
 import { type ITimePicker } from './interfaces';
 import Touch from '../Touch';
+import Button from '../Button';
+import { useActionSheet } from '../ActionSheet/Provider';
+import I18n from '~/i18n';
 
 const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
 
 const styles = StyleSheet.create({
+	touch: {
+		borderRadius: 4,
+		overflow: 'hidden'
+	},
 	input: {
-		height: 48,
+		minHeight: 48,
 		paddingLeft: 16,
+		paddingRight: 48,
+		paddingVertical: 13,
 		borderWidth: 1,
 		borderRadius: 4,
-		alignItems: 'center',
-		flexDirection: 'row'
+		justifyContent: 'center'
 	},
 	inputText: {
 		...sharedStyles.textRegular,
-		fontSize: 14,
-		flex: 1,
-		paddingRight: 44
+		fontSize: 16,
+		lineHeight: 22
 	},
 	icon: {
 		right: 16,
@@ -36,6 +43,18 @@ const styles = StyleSheet.create({
 	},
 	loading: {
 		padding: 0
+	},
+	sheet: {
+		paddingBottom: 16
+	},
+	wheel: {
+		height: 216,
+		alignSelf: 'center'
+	},
+	sheetButton: {
+		alignSelf: 'stretch',
+		marginHorizontal: 16,
+		marginTop: 8
 	}
 });
 
@@ -60,11 +79,47 @@ const getTextColor = (hasTime: boolean, hasError: boolean, colors: (typeof theme
 	if (hasError) {
 		return colors.fontDanger;
 	}
-	return hasTime ? colors.fontTitlesLabels : colors.fontSecondaryInfo;
+	return hasTime ? colors.fontTitlesLabels : colors.fontAnnotation;
+};
+
+interface ITimePickerSheet {
+	initialTime: Date;
+	onConfirm: (date: Date) => void;
+	testID: string;
+}
+
+const TimePickerSheet = ({ initialTime, onConfirm, testID }: ITimePickerSheet) => {
+	const { colors } = useTheme();
+	const { hideActionSheet } = useActionSheet();
+	const [pending, setPending] = useState(initialTime);
+
+	return (
+		<View style={styles.sheet}>
+			<DateTimePicker
+				testID={`${testID}-native`}
+				mode='time'
+				display='spinner'
+				style={styles.wheel}
+				value={pending}
+				onValueChange={(_event, date) => date && setPending(date)}
+				textColor={colors.fontTitlesLabels}
+			/>
+			<Button
+				title={I18n.t('Confirm')}
+				testID={`${testID}-confirm`}
+				style={styles.sheetButton}
+				onPress={() => {
+					hideActionSheet();
+					onConfirm(pending);
+				}}
+			/>
+		</View>
+	);
 };
 
 export const TimePicker = ({ element, action, loading, value, error }: ITimePicker) => {
 	const { theme } = useTheme();
+	const { showActionSheet } = useActionSheet();
 	const [show, onShow] = useState(false);
 	const [selected, setSelected] = useState(() => parseTime(value));
 	const [prevValue, setPrevValue] = useState(value);
@@ -84,14 +139,7 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 
 	const hidePicker = () => onShow(false);
 
-	const onValueChange: BaseProps['onValueChange'] = (event, date) => {
-		const isCancel = 'type' in event && (event.type === 'dismissed' || event.type === 'neutralButtonPressed');
-		if (isAndroid || isCancel) {
-			hidePicker();
-		}
-		if (!date || isCancel) {
-			return;
-		}
+	const commit = (date: Date) => {
 		setSelected(date);
 		pendingPicks.current += 1;
 		action({ value: toTimeValue(date) }).then(ok => {
@@ -105,17 +153,35 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		});
 	};
 
+	const onValueChange: BaseProps['onValueChange'] = (event, date) => {
+		const isCancel = 'type' in event && (event.type === 'dismissed' || event.type === 'neutralButtonPressed');
+		hidePicker();
+		if (date && !isCancel) {
+			commit(date);
+		}
+	};
+
 	const colors = themes[theme];
 	const text = getDisplayText(selected, placeholder);
 	const textColor = getTextColor(selected !== undefined, Boolean(error), colors);
-	const borderColor = error ? colors.buttonBackgroundDangerDefault : colors.strokeLight;
+	const borderColor = error ? colors.buttonBackgroundDangerDefault : colors.strokeMedium;
 	const testID = `uikit-time-picker-${element.actionId ?? ''}`;
+
+	const onPress = () => {
+		if (isAndroid) {
+			onShow(true);
+			return;
+		}
+		showActionSheet({
+			children: <TimePickerSheet initialTime={selected ?? new Date()} onConfirm={commit} testID={testID} />
+		});
+	};
 
 	const content = show ? (
 		<DateTimePicker
 			testID={`${testID}-native`}
 			mode='time'
-			display={isAndroid ? 'default' : 'spinner'}
+			display='default'
 			value={selected ?? new Date()}
 			onValueChange={onValueChange}
 			onDismiss={hidePicker}
@@ -130,8 +196,8 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 				testID={testID}
 				accessibilityRole='button'
 				accessibilityLabel={text}
-				onPress={() => onShow(!show)}
-				style={{ backgroundColor: colors.surfaceRoom }}>
+				onPress={onPress}
+				style={[styles.touch, { backgroundColor: colors.surfaceLight }]}>
 				<View style={[styles.input, { borderColor }]}>
 					<Text style={[styles.inputText, { color: textColor }]}>{text}</Text>
 					{loading ? (
