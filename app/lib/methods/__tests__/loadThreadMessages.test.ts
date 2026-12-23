@@ -491,6 +491,21 @@ describe('saving thread messages', () => {
 		expect(batched).toContain(local);
 	});
 
+	it('stores the edited description of a file attachment, which has no media url', async () => {
+		const local = makeLocalThreadMessage({
+			id: 'R1',
+			updatedAt: OLD,
+			attachments: [{ title_link: '/file/a.pdf', description: 'old' }]
+		});
+		setThreadMessageRecords([local]);
+		const attachments = [{ title_link: '/file/a.pdf', description: 'new' }];
+		mockThread([reply('R1', NEW, { attachments })]);
+
+		await loadThreadMessages({ tmid: TMID, rid: RID });
+
+		expect(local.attachments).toEqual(attachments);
+	});
+
 	it('stores an edited description on the thread parent without losing the downloaded file', async () => {
 		const storedParent = makeLocalThreadMessage({
 			id: TMID,

@@ -233,6 +233,19 @@ describe('updateMessages', () => {
 			expect(record.attachments).toEqual([quote, { audio_url: '/file/a.mp3', title_link: 'file:///a.mp3', description: 'new' }]);
 		});
 
+		it('stores the edited description of a file attachment, which has no media url', async () => {
+			const record = makeFakeRecord('messages#m1', {
+				attachments: [{ title_link: '/file/a.pdf', description: 'old' }],
+				unread: false
+			});
+			setRecords('messages', [record]);
+			const attachments = [{ title_link: '/file/a.pdf', description: 'new' }];
+
+			await updateMessages({ rid, update: [{ _id: 'm1', rid, msg: 'hi', attachments } as any] });
+
+			expect(record.attachments).toEqual(attachments);
+		});
+
 		it('yields a null placeholder and leaves the record alone when prepareUpdate throws', async () => {
 			const record = makeFakeRecord('messages#m1', { msg: 'old', unread: false });
 			record.prepareUpdate = jest.fn(() => {

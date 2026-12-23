@@ -361,6 +361,20 @@ describe('persistMessage', () => {
 		});
 	});
 
+	it('leaves the other encrypted attachments locked when only one is downloaded', async () => {
+		const other = { image_url: '/file-upload/def/other.jpg', title_link: '/file-upload/def/other.jpg', e2e: 'pending' };
+		const messageRecord = makeFakeRecord(`messages#${messageId}`, {
+			attachments: [{ image_url: '/file-upload/abc/photo.jpg', title_link: '/file-upload/abc/photo.jpg', e2e: 'pending' }, other]
+		});
+		(getMessageById as jest.Mock).mockResolvedValue(messageRecord);
+		(getThreadById as jest.Mock).mockResolvedValue(null);
+		(getThreadMessageById as jest.Mock).mockResolvedValue(null);
+
+		await persistMessage(messageId, uri, true, downloadUrl);
+
+		expect(messageRecord.attachments).toEqual([{ image_url: '/file-upload/abc/photo.jpg', title_link: uri, e2e: 'done' }, other]);
+	});
+
 	it('does not batch when the message is not found locally', async () => {
 		(getMessageById as jest.Mock).mockResolvedValue(null);
 		(getThreadById as jest.Mock).mockResolvedValue(null);

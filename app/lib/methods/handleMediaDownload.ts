@@ -218,11 +218,9 @@ const mapAttachments = ({
 	encryption: boolean;
 	downloadUrl: string;
 }): TMessageModel['attachments'] =>
-	attachments?.map(att => ({
-		...att,
-		title_link: matchDownloadUrl(att, downloadUrl) ? uri : att.title_link,
-		e2e: encryption ? 'done' : undefined
-	}));
+	attachments?.map(att =>
+		matchDownloadUrl(att, downloadUrl) ? { ...att, title_link: uri, e2e: encryption ? 'done' : undefined } : att
+	);
 
 export const persistMessage = async (messageId: string, uri: string, encryption: boolean, downloadUrl: string) => {
 	const db = database.active;
