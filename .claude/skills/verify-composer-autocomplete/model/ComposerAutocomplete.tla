@@ -23,11 +23,11 @@ Typed(t) ==
     [] t = ":trop " -> {""}
     [] t = Picked -> {""}
 
-\* getAutocompleteTrigger, app/containers/MessageComposer/helpers/getAutocompleteTrigger.ts:13-30:
+\* getAutocompleteTrigger, app/containers/MessageComposer/helpers/getAutocompleteTrigger.ts:13-32:
 \* the word before the cursor starts with ":" ("" before cursor 0, and the text after a space ends the word).
 Trigger(t, cursor) == t \in {":tro", ":trop"} /\ cursor > 0
 
-\* disablesKeyboardCorrections, app/containers/MessageComposer/helpers/getAutocompleteTrigger.ts:41-53 (no "/" text in this model)
+\* disablesKeyboardCorrections, app/containers/MessageComposer/helpers/getAutocompleteTrigger.ts:42-54 (no "/" text in this model)
 DisablesKeyboardCorrections(t, cursor) == Trigger(t, cursor)
 
 \* setInput lets a pending debouncedOnChangeText run: nothing in setInput cancels it.

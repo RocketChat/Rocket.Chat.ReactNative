@@ -146,4 +146,4 @@ Then:
 | `MessageComposer.tsx`: the send handler (`setAutocompleteParams` close, then `getTextAndClear`)                                         | `Send`                                                                      | `send()`                                                            |
 | `react-native` `RCTTextInputComponentView.mm` (`_comingFromJS`, `notifyDelegate:NO`), `ReactEditText.kt` (`onSelectionChanged`)         | `JsSelectionEvents`                                                         | the fake native side of `recordedComposer`                          |
 
-Sync commit: `eadced0dbc`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `1cce87a21b`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
