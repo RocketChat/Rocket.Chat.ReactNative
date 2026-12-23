@@ -29,3 +29,6 @@ jobs:
 
       - name: Validate sniffler test-map freshness
         run: node .github/scripts/validate-test-map.js
+
+      - name: Validate open source libraries list freshness
+        run: node scripts/generate-open-source-libraries.js --check
