@@ -1,13 +1,17 @@
 package chat.rocket.reactnative.voip
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.util.Log
 import chat.rocket.reactnative.BuildConfig
 import chat.rocket.reactnative.R
@@ -428,6 +432,27 @@ class VoipModule(reactContext: ReactApplicationContext) : NativeVoipSpec(reactCo
         } catch (e: Exception) {
             Log.e(TAG, "stopRingback failed", e)
             promise.reject("E_RINGBACK_STOP", e.message, e)
+        }
+    }
+
+    override fun canUseFullScreenIntent(): Boolean = reactApplicationContext.canUseFullScreenIntent()
+
+    override fun openFullScreenIntentSettings() {
+        try {
+            val uri = Uri.parse("package:${reactApplicationContext.packageName}")
+            fun open(action: String) =
+                reactApplicationContext.startActivity(Intent(action, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                try {
+                    open(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
+                } catch (e: ActivityNotFoundException) {
+                    open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                }
+            } else {
+                open(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "openFullScreenIntentSettings failed", e)
         }
     }
 
