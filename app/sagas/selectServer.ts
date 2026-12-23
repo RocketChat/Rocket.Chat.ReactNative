@@ -34,7 +34,7 @@ import { CURRENT_SERVER } from '../lib/constants/keys';
 import { migrateTokenKeysToServerScoped } from '../lib/methods/migrateTokenKeysToServerScoped';
 import { getStoredSession } from '../lib/methods/loggedInServer';
 import { checkSupportedVersions } from '../lib/methods/checkSupportedVersions';
-import { getLoginSettings, setSettings } from '../lib/methods/getSettings';
+import { getLoginSettings, getSettings, setSettings } from '../lib/methods/getSettings';
 import { getServerInfo } from '../lib/methods/getServerInfo';
 import { setCustomEmojis } from '../lib/methods/getCustomEmojis';
 import { setEnterpriseModules } from '../lib/methods/enterpriseModules';
@@ -153,6 +153,20 @@ export const startInsideUnlessSharing = function* startInsideUnlessSharing() {
 	}
 };
 
+const refetchSettingsAfterUpgrade = ({
+	server,
+	savedVersion,
+	serverVersion
+}: {
+	server: string;
+	savedVersion: string;
+	serverVersion: string;
+}) => {
+	if (serverVersion !== savedVersion) {
+		getSettings(server);
+	}
+};
+
 const handleSelectServer = function* handleSelectServer({ server, version, fetchVersion }: ISelectServerAction) {
 	try {
 		yield* call(applyServerCertificate, server);
@@ -224,6 +238,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		// we'll set serverVersion as metadata for bugsnag
 		logServerVersion(serverVersion);
 		yield put(selectServerSuccess({ server, version: serverVersion, name: serverInfo?.name || 'Rocket.Chat' }));
+		refetchSettingsAfterUpgrade({ server, savedVersion: version, serverVersion });
 	} catch (e) {
 		yield put(selectServerFailure());
 		const currentRoot = yield* appSelector(state => state.app.root);

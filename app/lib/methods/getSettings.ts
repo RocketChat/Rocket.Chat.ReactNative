@@ -47,9 +47,8 @@ const loginSettings = [
 	'Accounts_Iframe_api_method'
 ];
 
-const serverInfoUpdate = async (serverInfo: IPreparedSettings[], iconSetting: ISettingsIcon) => {
+const serverInfoUpdate = async (serverId: string, serverInfo: IPreparedSettings[], iconSetting: ISettingsIcon) => {
 	const serversDB = database.servers;
-	const serverId = reduxStore.getState().server.server;
 	const serversCollection = serversDB.get('servers');
 	const server = await serversCollection.find(serverId);
 
@@ -193,6 +192,10 @@ export async function getSettings(server: string): Promise<void> {
 		if (remainingPages.some(page => !page.success)) {
 			return;
 		}
+		const isServerStillSelected = reduxStore.getState().server.server === server;
+		if (!isServerStillSelected) {
+			return;
+		}
 		const data = [firstPage, ...remainingPages].flatMap(page => page.settings);
 		const filteredSettings: IPreparedSettings[] = _prepareSettings(data);
 		const filteredSettingsIds = filteredSettings.map(s => s._id);
@@ -206,7 +209,7 @@ export async function getSettings(server: string): Promise<void> {
 		const serverInfo = filteredSettings.filter(setting => serverInfoKeys.has(setting._id));
 		const iconSetting = data.find(icon => icon._id === 'Assets_favicon_512');
 		try {
-			await serverInfoUpdate(serverInfo, iconSetting as ISettingsIcon);
+			await serverInfoUpdate(server, serverInfo, iconSetting as ISettingsIcon);
 		} catch {
 			// Server not found
 		}
