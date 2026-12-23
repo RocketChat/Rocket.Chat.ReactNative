@@ -674,6 +674,7 @@
   "no-active-video-conf-provider-header": "Video conferência não ativada",
   "no-videoconf-provider-app-body": "Aplicativos de video conferência podem ser instalados no Marketplace do Rocket.Chat por um administrador do workspace.",
   "no-videoconf-provider-app-header": "Video conferência não disponível",
+  "None": "Nenhum",
   "Not_RC_Server": "Entre em contato com o administrador do seu workspace ou procure na sua caixa de entrada de e-mail um convite para um workspace Rocket.Chat.",
   "Nothing": "Nada",
   "Nothing_to_save": "Nada para salvar!",

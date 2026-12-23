@@ -664,6 +664,7 @@
   "no-active-video-conf-provider-header": "Konferenční hovor není povolen",
   "no-videoconf-provider-app-body": "Aplikace pro konferenční hovory může na Rocket.Chat Marketplace nainstalovat správce pracovního prostoru.",
   "no-videoconf-provider-app-header": "Konferenční hovor není k dispozici",
+  "None": "Nic",
   "Not_in_channel": "Není v kanálu",
   "Not_RC_Server": "Kontaktujte správce svého pracovního prostoru nebo vyhledejte ve své e-mailové schránce pozvánku do pracovního prostoru Rocket.Chat.",
   "Nothing": "Nic",

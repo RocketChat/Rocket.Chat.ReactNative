@@ -654,6 +654,7 @@
   "no-active-video-conf-provider-header": "Konferansesamtale ikke aktivert",
   "no-videoconf-provider-app-body": "Apper for konferansesamtaler kan installeres i Rocket.Chat Marketplace av en arbeidsområdeadministrator.",
   "no-videoconf-provider-app-header": "Konferansesamtale ikke tilgjengelig",
+  "None": "Ingen",
   "Not_in_channel": "Ikke i kanalen",
   "Not_RC_Server": "Kontakt administratoren for arbeidsområdet ditt, eller søk i innboksen din etter en invitasjon til Rocket.Chat-arbeidsområdet.",
   "Nothing": "Ikke noe",
