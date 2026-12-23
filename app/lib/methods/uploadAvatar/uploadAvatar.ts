@@ -2,7 +2,7 @@ import { settings as RocketChatSettings } from '@rocket.chat/sdk';
 
 import FileUpload from '../helpers/fileUpload';
 import { type IFormData } from '../helpers/fileUpload/definitions';
-import { copyFileToCacheDirectoryIfNeeded } from '../sendFileMessage/utils';
+import { copyFileToCacheDirectoryIfNeeded, deleteUploadCopy } from '../sendFileMessage/utils';
 import { store as reduxStore } from '~/lib/store/auxStore';
 
 export const uploadUserAvatarMultipart = async (localUri: string, mimeType: string, filename: string): Promise<void> => {
@@ -17,5 +17,9 @@ export const uploadUserAvatarMultipart = async (localUri: string, mimeType: stri
 		'X-User-Id': id
 	};
 	const upload = new FileUpload(`${server}/api/v1/users.setAvatar`, headers, formData);
-	await upload.send();
+	try {
+		await upload.send();
+	} finally {
+		await deleteUploadCopy(filePath);
+	}
 };

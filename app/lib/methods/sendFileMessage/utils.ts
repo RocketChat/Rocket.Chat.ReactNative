@@ -8,6 +8,7 @@ import { type IUpload, type TUploadModel } from '~/definitions/IUpload';
 import i18n from '~/i18n';
 import database from '~/lib/database';
 import log from '../helpers/log';
+import { random } from '../helpers/random';
 import { type IFileUpload } from '../helpers/fileUpload/definitions';
 
 export const uploadQueue: { [index: string]: IFileUpload } = {};
@@ -125,13 +126,35 @@ export const createUploadRecord = async ({
 	return [uploadPath, uploadRecord] as const;
 };
 
+const getUploadCopiesDirectory = () => `${FileSystem.cacheDirectory}uploadCopies/`;
+
+export const deleteUploadCopy = async (uri: string | undefined): Promise<void> => {
+	const uploadCopiesDirectory = getUploadCopiesDirectory();
+	if (!uri?.startsWith(uploadCopiesDirectory)) {
+		return;
+	}
+	const [copyDirectory] = uri.slice(uploadCopiesDirectory.length).split('/');
+	try {
+		await FileSystem.deleteAsync(`${uploadCopiesDirectory}${copyDirectory}`, { idempotent: true });
+	} catch (e) {
+		log(e);
+	}
+};
+
 export const copyFileToCacheDirectoryIfNeeded = async (path: string, name?: string) => {
 	if (!path.startsWith('file://') && name) {
 		if (!FileSystem.cacheDirectory) {
 			throw new Error('No cache dir');
 		}
-		const newPath = `${FileSystem.cacheDirectory}/${name}`;
-		await FileSystem.copyAsync({ from: path, to: newPath });
+		const copyDirectory = `${getUploadCopiesDirectory()}${random(17)}/`;
+		const newPath = `${copyDirectory}${name}`;
+		try {
+			await FileSystem.makeDirectoryAsync(copyDirectory, { intermediates: true });
+			await FileSystem.copyAsync({ from: path, to: newPath });
+		} catch (e) {
+			await deleteUploadCopy(newPath);
+			throw e;
+		}
 		return newPath;
 	}
 	return path;
