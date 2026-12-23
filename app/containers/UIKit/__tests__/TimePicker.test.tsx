@@ -203,10 +203,10 @@ describe('UIKit TimePicker', () => {
 			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Pick a time');
 		});
 
-		test('edge: no placeholder and no time gives an empty field that is still tappable', () => {
+		test('edge: no placeholder and no time shows no time, uses the fallback label and is still tappable', () => {
 			renderPicker();
 
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('');
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
 			expect(screen.UNSAFE_queryAllByProps({ name: 'clock' }).length).toBeGreaterThan(0);
 			openPicker();
 			expect(screen.getByTestId('uikit-time-picker-when-native')).toBeOnTheScreen();
@@ -225,13 +225,13 @@ describe('UIKit TimePicker', () => {
 			expect(screen.queryByText(/Invalid/)).toBeNull();
 		});
 
-		test.each([['25:00'], ['12:60'], ['abc'], ['']])('edge: invalid time %p without placeholder shows an empty label', bad => {
+		test.each([['25:00'], ['12:60'], ['abc'], ['']])('edge: invalid time %p without placeholder shows no time and the fallback label', bad => {
 			renderPicker({
 				element: baseElement({ initialTime: bad }),
 				value: bad
 			});
 
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('');
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
 			expect(screen.queryByText(/Invalid/)).toBeNull();
 		});
 
@@ -459,7 +459,7 @@ describe('UIKit TimePicker', () => {
 			await pick(dismissEvent(at(12, 0)), at(12, 0));
 
 			expect(action).not.toHaveBeenCalled();
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('');
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
 		});
 
 		test('the Android neutral button is ignored like a dismissal', async () => {

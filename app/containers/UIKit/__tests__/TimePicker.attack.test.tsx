@@ -226,7 +226,7 @@ describe('TimePicker attack: hostile values', () => {
 		['null', null]
 	])('edge: a non-string value (%s) from the server does not crash and shows no time', (_name, bad) => {
 		expect(() => renderPicker({ value: bad })).not.toThrow();
-		expect(label()).toBe('');
+		expect(label()).toBe('Choose a time');
 	});
 
 	test.each([

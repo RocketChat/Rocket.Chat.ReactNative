@@ -13,7 +13,7 @@ import ActivityIndicator from '../ActivityIndicator';
 import { type ITimePicker } from './interfaces';
 import Touch from '../Touch';
 import Button from '../Button';
-import { useActionSheet } from '../ActionSheet/Provider';
+import { hideActionSheetRef, useActionSheet } from '../ActionSheet/Provider';
 import I18n from '~/i18n';
 
 const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
@@ -75,6 +75,8 @@ const getDisplayText = (selected: Date | undefined, placeholder: ITimePicker['el
 	return placeholder ? textParser([placeholder]) : '';
 };
 
+const getAccessibilityLabel = (text: string) => text || I18n.t('Choose_a_time');
+
 const getTextColor = (hasTime: boolean, hasError: boolean, colors: (typeof themes)[keyof typeof themes]) => {
 	if (hasError) {
 		return colors.fontDanger;
@@ -126,7 +128,11 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const placeholder = element?.placeholder;
 
 	const confirmed = useRef(selected);
-	const pendingPicks = useRef(0);
+	const latestPick = useRef(0);
+	const confirmedPick = useRef(0);
+	const latestSettled = useRef(true);
+	const sheetOpen = useRef(false);
+	const mounted = useRef(true);
 
 	if (!Object.is(value, prevValue)) {
 		setPrevValue(value);
@@ -137,17 +143,36 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		confirmed.current = parseTime(value);
 	}, [value]);
 
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+			if (sheetOpen.current) {
+				sheetOpen.current = false;
+				hideActionSheetRef();
+			}
+		};
+	}, []);
+
 	const hidePicker = () => onShow(false);
 
 	const commit = (date: Date) => {
+		if (!mounted.current) {
+			return;
+		}
+		latestPick.current += 1;
+		const pick = latestPick.current;
+		latestSettled.current = false;
 		setSelected(date);
-		pendingPicks.current += 1;
 		action({ value: toTimeValue(date) }).then(ok => {
-			pendingPicks.current -= 1;
-			if (ok !== false) {
+			if (ok !== false && pick > confirmedPick.current) {
 				confirmed.current = date;
+				confirmedPick.current = pick;
 			}
-			if (pendingPicks.current === 0) {
+			if (pick === latestPick.current) {
+				latestSettled.current = true;
+			}
+			if (latestSettled.current && mounted.current) {
 				setSelected(confirmed.current);
 			}
 		});
@@ -172,8 +197,12 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 			onShow(true);
 			return;
 		}
+		sheetOpen.current = true;
 		showActionSheet({
-			children: <TimePickerSheet initialTime={selected ?? new Date()} onConfirm={commit} testID={testID} />
+			children: <TimePickerSheet initialTime={selected ?? new Date()} onConfirm={commit} testID={testID} />,
+			onClose: () => {
+				sheetOpen.current = false;
+			}
 		});
 	};
 
@@ -195,7 +224,7 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 			<Touch
 				testID={testID}
 				accessibilityRole='button'
-				accessibilityLabel={text}
+				accessibilityLabel={getAccessibilityLabel(text)}
 				onPress={onPress}
 				style={[styles.touch, { backgroundColor: colors.surfaceLight }]}>
 				<View style={[styles.input, { borderColor }]}>

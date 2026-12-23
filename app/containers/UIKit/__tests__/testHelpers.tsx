@@ -17,6 +17,7 @@ const subscribe = (listener: () => void) => {
 };
 
 export const mockActionSheetProvider = {
+	hideActionSheetRef: () => setSheet(null),
 	useActionSheet: () => ({
 		showActionSheet: ({ children }: { children?: ReactElement | null }) => setSheet(children ?? null),
 		hideActionSheet: () => setSheet(null)
