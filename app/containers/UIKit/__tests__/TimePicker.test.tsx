@@ -1,13 +1,12 @@
 import { ActivityIndicator } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { BlockContext } from '@rocket.chat/ui-kit';
 
 import dayjs from '~/lib/dayjs';
 import { themes } from '~/lib/constants/colors';
 import { TimePicker, parseTime, toTimeValue } from '../TimePicker';
 import { type IElement } from '../interfaces';
-import { renderWithActionSheet } from './testHelpers';
+import { mockAndroidDialog, renderWithActionSheet } from './testHelpers';
 
 jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
@@ -24,17 +23,9 @@ const setAndroid = (value: boolean) => {
 
 const VALUE_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
 const pad = (n: number) => String(n).padStart(2, '0');
-const at = (hour: number, minute: number) => new Date(2024, 2, 10, hour, minute, 0, 0);
+const at = (hour: number, minute: number) => new Date(Date.UTC(2024, 2, 10, hour, minute));
 const setEvent = (date: Date) => ({
 	type: 'set',
-	nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
-});
-const dismissEvent = (date: Date) => ({
-	type: 'dismissed',
-	nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
-});
-const neutralEvent = (date: Date) => ({
-	type: 'neutralButtonPressed',
 	nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
 });
 
@@ -50,14 +41,14 @@ describe('UIKit TimePicker helpers', () => {
 				forms.forEach(form => {
 					const parsed = parseTime(form);
 					expect(parsed).toBeInstanceOf(Date);
-					expect(parsed?.getHours()).toBe(hour);
-					expect(parsed?.getMinutes()).toBe(minute);
-					expect(parsed?.getSeconds()).toBe(0);
-					expect(parsed?.getMilliseconds()).toBe(0);
+					expect(parsed?.getUTCHours()).toBe(hour);
+					expect(parsed?.getUTCMinutes()).toBe(minute);
+					expect(parsed?.getUTCSeconds()).toBe(0);
+					expect(parsed?.getUTCMilliseconds()).toBe(0);
 				});
 				const roundTrip = parseTime(toTimeValue(at(hour, minute)));
-				expect(roundTrip?.getHours()).toBe(hour);
-				expect(roundTrip?.getMinutes()).toBe(minute);
+				expect(roundTrip?.getUTCHours()).toBe(hour);
+				expect(roundTrip?.getUTCMinutes()).toBe(minute);
 			}
 		}
 	});
@@ -93,12 +84,6 @@ describe('UIKit TimePicker helpers', () => {
 	])('parseTime(%p) gives no time', input => {
 		expect(parseTime(input)).toBeUndefined();
 	});
-
-	test('toTimeValue uses the local wall-clock time, never UTC', () => {
-		expect(toTimeValue(new Date(2024, 0, 1, 0, 0))).toBe('00:00');
-		expect(toTimeValue(new Date(2024, 0, 1, 23, 59))).toBe('23:59');
-		expect(toTimeValue(new Date(2024, 6, 1, 9, 5, 59, 999))).toBe('09:05');
-	});
 });
 
 const baseElement = (overrides: Record<string, unknown> = {}) =>
@@ -111,21 +96,17 @@ const baseElement = (overrides: Record<string, unknown> = {}) =>
 const renderPicker = ({
 	element = baseElement(),
 	action = jest.fn().mockResolvedValue(true),
-	context = BlockContext.FORM,
 	loading = false,
 	value = '',
-	error = '',
-	language = 'en'
+	error = ''
 }: Partial<{
 	element: IElement;
 	action: jest.Mock;
-	context: BlockContext;
 	loading: boolean;
 	value: string;
 	error: string;
-	language: string;
 }> = {}) => {
-	const props = { element, language, action, context, loading, value, error };
+	const props = { element, action, loading, value, error };
 	const view = renderWithActionSheet(<TimePicker {...props} />);
 	return {
 		action,
@@ -183,8 +164,7 @@ describe('UIKit TimePicker', () => {
 			try {
 				renderPicker({
 					element: baseElement(),
-					value: '14:05',
-					language: 'pt-BR'
+					value: '14:05'
 				});
 				expect(screen.getByText('14:05')).toBeOnTheScreen();
 			} finally {
@@ -319,8 +299,8 @@ describe('UIKit TimePicker', () => {
 			openPicker();
 
 			const picked = screen.UNSAFE_getByType(DateTimePicker).props.value as Date;
-			expect(picked.getHours()).toBe(9);
-			expect(picked.getMinutes()).toBe(30);
+			expect(picked.getUTCHours()).toBe(9);
+			expect(picked.getUTCMinutes()).toBe(30);
 		});
 	});
 
@@ -339,27 +319,17 @@ describe('UIKit TimePicker', () => {
 			expect(action).toHaveBeenCalledTimes(1);
 			expect(action).toHaveBeenCalledWith({ value: expected });
 			expect(expected).toMatch(VALUE_FORMAT);
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe(dayjs(date).format('LT'));
+			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe(dayjs.utc(date).format('LT'));
 		});
 
 		test('seconds and milliseconds of the picked date never reach the value', async () => {
 			const { action } = renderPicker();
 			openPicker();
-			const date = new Date(2024, 5, 30, 7, 3, 59, 999);
+			const date = new Date(Date.UTC(2024, 5, 30, 7, 3, 59, 999));
 
 			await pick(setEvent(date), date);
 
 			expect(action).toHaveBeenCalledWith({ value: '07:03' });
-		});
-
-		test('sends the local wall-clock time of a date near a day boundary, never UTC', async () => {
-			const { action } = renderPicker();
-			openPicker();
-			const date = new Date(2024, 11, 31, 23, 30);
-
-			await pick(setEvent(date), date);
-
-			expect(action).toHaveBeenCalledWith({ value: '23:30' });
 		});
 
 		test('a failed action restores the previous time', async () => {
@@ -417,38 +387,39 @@ describe('UIKit TimePicker', () => {
 			expect(action).toHaveBeenCalledWith({ value: '09:30' });
 		});
 
-		test('edge: on Android a confirmed pick sends once and hides the picker', async () => {
+		test('edge: on Android a confirmed pick sends once', async () => {
 			setAndroid(true);
+			const dialog = mockAndroidDialog();
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
-			await pick(setEvent(at(14, 5)), at(14, 5));
+			await dialog.set(at(14, 5));
 
+			expect(dialog.open).toHaveBeenCalledTimes(1);
 			expect(action).toHaveBeenCalledTimes(1);
 			expect(action).toHaveBeenCalledWith({ value: '14:05' });
-			expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
 		});
 
-		test('cancelling the Android dialog sends nothing, keeps the time and hides the picker', async () => {
+		test('the Android dialog opens in time mode, in UTC, on the shown time', () => {
 			setAndroid(true);
+			const dialog = mockAndroidDialog();
+			renderPicker({ value: '09:30' });
+
+			openPicker();
+
+			const { mode, timeZoneName, value } = dialog.props();
+			expect(mode).toBe('time');
+			expect(timeZoneName).toBe('UTC');
+			expect([value.getUTCHours(), value.getUTCMinutes()]).toEqual([9, 30]);
+		});
+
+		test('cancelling the Android dialog sends nothing and keeps the time', async () => {
+			setAndroid(true);
+			const dialog = mockAndroidDialog();
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
-			await pick(dismissEvent(at(9, 30)), at(9, 30));
-
-			expect(action).not.toHaveBeenCalled();
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
-			expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
-		});
-
-		test('a dismissal that carries only a timestamp sends nothing', async () => {
-			setAndroid(true);
-			const { action } = renderPicker({ value: '09:30' });
-			openPicker();
-
-			await act(async () => {
-				fireEvent(screen.getByTestId('uikit-time-picker-when-native'), 'onChange', dismissEvent(at(3, 3)));
-			});
+			await dialog.cancel();
 
 			expect(action).not.toHaveBeenCalled();
 			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
@@ -456,10 +427,11 @@ describe('UIKit TimePicker', () => {
 
 		test('cancelling with no previous time keeps the field empty', async () => {
 			setAndroid(true);
+			const dialog = mockAndroidDialog();
 			const { action } = renderPicker();
 			openPicker();
 
-			await pick(dismissEvent(at(12, 0)), at(12, 0));
+			await dialog.cancel();
 
 			expect(action).not.toHaveBeenCalled();
 			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
@@ -467,10 +439,11 @@ describe('UIKit TimePicker', () => {
 
 		test('the Android neutral button is ignored like a dismissal', async () => {
 			setAndroid(true);
+			const dialog = mockAndroidDialog();
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
 
-			await pick(neutralEvent(at(11, 11)), at(11, 11));
+			await dialog.neutral();
 
 			expect(action).not.toHaveBeenCalled();
 			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
@@ -478,15 +451,39 @@ describe('UIKit TimePicker', () => {
 
 		test('a pick after a cancel still sends exactly once', async () => {
 			setAndroid(true);
+			const dialog = mockAndroidDialog();
 			const { action } = renderPicker({ value: '09:30' });
 			openPicker();
-			await pick(dismissEvent(at(9, 30)), at(9, 30));
+			await dialog.cancel();
 
 			openPicker();
-			await pick(setEvent(at(16, 20)), at(16, 20));
+			await dialog.set(at(16, 20));
 
 			expect(action).toHaveBeenCalledTimes(1);
 			expect(action).toHaveBeenCalledWith({ value: '16:20' });
+		});
+
+		test('unmounting while its Android dialog is open dismisses the dialog', () => {
+			setAndroid(true);
+			const dialog = mockAndroidDialog();
+			const { unmount } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			unmount();
+
+			expect(dialog.dismiss).toHaveBeenCalledWith('time');
+		});
+
+		test('unmounting after its Android dialog was answered leaves other dialogs alone', async () => {
+			setAndroid(true);
+			const dialog = mockAndroidDialog();
+			const { unmount } = renderPicker({ value: '09:30' });
+			openPicker();
+			await dialog.cancel();
+
+			unmount();
+
+			expect(dialog.dismiss).not.toHaveBeenCalled();
 		});
 	});
 });

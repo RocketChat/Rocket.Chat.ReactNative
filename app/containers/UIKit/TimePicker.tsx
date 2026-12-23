@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import DateTimePicker, { type BaseProps } from '@react-native-community/datetimepicker';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
 import dayjs from '~/lib/dayjs';
 import { textParser } from './utils';
@@ -58,19 +58,26 @@ const styles = StyleSheet.create({
 	}
 });
 
+const TIME_ZONE = 'UTC';
+
 export const parseTime = (time?: unknown): Date | undefined => {
 	const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null;
 	if (!match) {
 		return undefined;
 	}
-	return new Date(2000, 0, 1, Number(match[1]), Number(match[2]), 0, 0);
+	return new Date(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2])));
 };
 
-export const toTimeValue = (date: Date): string => dayjs(date).format('HH:mm');
+export const toTimeValue = (date: Date): string => dayjs.utc(date).format('HH:mm');
+
+const currentTime = () => {
+	const now = new Date();
+	return new Date(Date.UTC(2000, 0, 1, now.getHours(), now.getMinutes()));
+};
 
 const getDisplayText = (selected: Date | undefined, placeholder: ITimePicker['element']['placeholder']) => {
 	if (selected) {
-		return dayjs(selected).format('LT');
+		return dayjs.utc(selected).format('LT');
 	}
 	return placeholder ? textParser([placeholder]) : '';
 };
@@ -82,6 +89,82 @@ const getTextColor = (hasTime: boolean, hasError: boolean, colors: (typeof theme
 		return colors.fontDanger;
 	}
 	return hasTime ? colors.fontTitlesLabels : colors.fontAnnotation;
+};
+
+interface IPickState {
+	value: string;
+	confirmed?: Date;
+	confirmedPick: number;
+	latestPick: number;
+	pending?: { pick: number; date: Date };
+}
+
+type TPickEvent =
+	| { type: 'value'; value: string }
+	| { type: 'pick'; pick: number; date: Date }
+	| { type: 'settle'; pick: number; date: Date; ok: boolean };
+
+const pickReducer = (state: IPickState, event: TPickEvent): IPickState => {
+	switch (event.type) {
+		case 'value':
+			return {
+				...state,
+				value: event.value,
+				confirmed: parseTime(event.value),
+				confirmedPick: state.latestPick,
+				pending: undefined
+			};
+		case 'pick':
+			return { ...state, latestPick: event.pick, pending: { pick: event.pick, date: event.date } };
+		case 'settle': {
+			const accepted = event.ok && event.pick > state.confirmedPick;
+			return {
+				...state,
+				confirmed: accepted ? event.date : state.confirmed,
+				confirmedPick: accepted ? event.pick : state.confirmedPick,
+				pending: state.pending?.pick === event.pick ? undefined : state.pending
+			};
+		}
+	}
+};
+
+const useTimePick = (value: string, action: ITimePicker['action']) => {
+	const [state, dispatch] = useReducer(pickReducer, value, initial => ({
+		value: initial,
+		confirmed: parseTime(initial),
+		confirmedPick: 0,
+		latestPick: 0
+	}));
+	const nextPick = useRef(0);
+	const mounted = useRef(true);
+	const latestAction = useRef(action);
+
+	if (!Object.is(value, state.value)) {
+		dispatch({ type: 'value', value });
+	}
+
+	useEffect(() => {
+		latestAction.current = action;
+	}, [action]);
+
+	useEffect(() => {
+		mounted.current = true;
+		return () => {
+			mounted.current = false;
+		};
+	}, []);
+
+	const commit = (date: Date) => {
+		if (!mounted.current) {
+			return;
+		}
+		nextPick.current += 1;
+		const pick = nextPick.current;
+		dispatch({ type: 'pick', pick, date });
+		latestAction.current({ value: toTimeValue(date) }).then(ok => dispatch({ type: 'settle', pick, date, ok: ok !== false }));
+	};
+
+	return { selected: state.pending ? state.pending.date : state.confirmed, commit };
 };
 
 interface ITimePickerSheet {
@@ -101,6 +184,7 @@ const TimePickerSheet = ({ initialTime, onConfirm, testID }: ITimePickerSheet) =
 				testID={`${testID}-native`}
 				mode='time'
 				display='spinner'
+				timeZoneName={TIME_ZONE}
 				style={styles.wheel}
 				value={pending}
 				onValueChange={(_event, date) => date && setPending(date)}
@@ -122,70 +206,18 @@ const TimePickerSheet = ({ initialTime, onConfirm, testID }: ITimePickerSheet) =
 export const TimePicker = ({ element, action, loading, value, error }: ITimePicker) => {
 	const { theme } = useTheme();
 	const { showActionSheet } = useActionSheet();
-	const [show, onShow] = useState(false);
-	const [selected, setSelected] = useState(() => parseTime(value));
-	const [prevValue, setPrevValue] = useState(value);
+	const { selected, commit } = useTimePick(value, action);
+	const dialogOpen = useRef(false);
 	const placeholder = element?.placeholder;
 
-	const confirmed = useRef(selected);
-	const latestPick = useRef(0);
-	const confirmedPick = useRef(0);
-	const latestSettled = useRef(true);
-	const mounted = useRef(true);
-	const latestAction = useRef(action);
-
-	if (!Object.is(value, prevValue)) {
-		setPrevValue(value);
-		setSelected(parseTime(value));
-	}
-
-	useEffect(() => {
-		confirmed.current = parseTime(value);
-		confirmedPick.current = latestPick.current;
-	}, [value]);
-
-	useEffect(() => {
-		latestAction.current = action;
-	}, [action]);
-
-	useEffect(() => {
-		mounted.current = true;
-		return () => {
-			mounted.current = false;
-		};
-	}, []);
-
-	const hidePicker = () => onShow(false);
-
-	const commit = (date: Date) => {
-		if (!mounted.current) {
-			return;
-		}
-		latestPick.current += 1;
-		const pick = latestPick.current;
-		latestSettled.current = false;
-		setSelected(date);
-		latestAction.current({ value: toTimeValue(date) }).then(ok => {
-			if (ok !== false && pick > confirmedPick.current) {
-				confirmed.current = date;
-				confirmedPick.current = pick;
+	useEffect(
+		() => () => {
+			if (dialogOpen.current) {
+				DateTimePickerAndroid.dismiss('time');
 			}
-			if (pick === latestPick.current) {
-				latestSettled.current = true;
-			}
-			if (latestSettled.current && mounted.current) {
-				setSelected(confirmed.current);
-			}
-		});
-	};
-
-	const onValueChange: BaseProps['onValueChange'] = (event, date) => {
-		const isCancel = 'type' in event && (event.type === 'dismissed' || event.type === 'neutralButtonPressed');
-		hidePicker();
-		if (date && !isCancel) {
-			commit(date);
-		}
-	};
+		},
+		[]
+	);
 
 	const colors = themes[theme];
 	const text = getDisplayText(selected, placeholder);
@@ -194,51 +226,48 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const testID = `uikit-time-picker-${element.actionId ?? ''}`;
 
 	const onPress = () => {
-		if (isAndroid) {
-			onShow(true);
+		const initialTime = selected ?? currentTime();
+		if (!isAndroid) {
+			showActionSheet({
+				children: <TimePickerSheet initialTime={initialTime} onConfirm={commit} testID={testID} />
+			});
 			return;
 		}
-		showActionSheet({
-			children: <TimePickerSheet initialTime={selected ?? new Date()} onConfirm={commit} testID={testID} />
+		dialogOpen.current = true;
+		DateTimePickerAndroid.open({
+			testID: `${testID}-native`,
+			mode: 'time',
+			value: initialTime,
+			timeZoneName: TIME_ZONE,
+			onChange: (event, date) => {
+				dialogOpen.current = false;
+				if (event.type === 'set' && date) {
+					commit(date);
+				}
+			}
 		});
 	};
 
-	const content = show ? (
-		<DateTimePicker
-			testID={`${testID}-native`}
-			mode='time'
-			display='default'
-			value={selected ?? new Date()}
-			onValueChange={onValueChange}
-			onDismiss={hidePicker}
-			onNeutralButtonPress={hidePicker}
-			textColor={colors.fontTitlesLabels}
-		/>
-	) : null;
-
 	return (
-		<>
-			<Touch
-				testID={testID}
-				accessibilityRole='button'
-				accessibilityLabel={getAccessibilityLabel(text)}
-				onPress={onPress}
-				style={[styles.touch, { backgroundColor: colors.surfaceLight }]}>
-				<View style={[styles.input, { borderColor }]}>
-					<Text style={[styles.inputText, { color: textColor }]}>{text}</Text>
-					{loading ? (
-						<ActivityIndicator style={[styles.loading, styles.icon]} />
-					) : (
-						<CustomIcon
-							name='clock'
-							size={20}
-							color={error ? colors.buttonBackgroundDangerDefault : colors.fontSecondaryInfo}
-							style={styles.icon}
-						/>
-					)}
-				</View>
-			</Touch>
-			{content}
-		</>
+		<Touch
+			testID={testID}
+			accessibilityRole='button'
+			accessibilityLabel={getAccessibilityLabel(text)}
+			onPress={onPress}
+			style={[styles.touch, { backgroundColor: colors.surfaceLight }]}>
+			<View style={[styles.input, { borderColor }]}>
+				<Text style={[styles.inputText, { color: textColor }]}>{text}</Text>
+				{loading ? (
+					<ActivityIndicator style={[styles.loading, styles.icon]} />
+				) : (
+					<CustomIcon
+						name='clock'
+						size={20}
+						color={error ? colors.buttonBackgroundDangerDefault : colors.fontSecondaryInfo}
+						style={styles.icon}
+					/>
+				)}
+			</View>
+		</Touch>
 	);
 };

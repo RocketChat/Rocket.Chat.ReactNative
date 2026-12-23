@@ -73,21 +73,8 @@ const plainText = ({ text } = { text: '' }) => text;
 const LAYOUT_BLOCK_TYPES_MISSING_FROM_UI_KIT_MESSAGES = ['info_card', 'markdown'];
 
 const TimePickerBlock = ({ element, context }: { element: IElement; context: BlockContext }) => {
-	const [{ loading, value, error, language }, action] = useBlockContext(
-		{ ...element, actionId: element.actionId || '' },
-		context
-	);
-	return (
-		<TimePicker
-			element={element}
-			language={language}
-			value={value}
-			action={action}
-			context={context}
-			loading={loading}
-			error={error}
-		/>
-	);
+	const [{ loading, value, error }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
+	return <TimePicker element={element} value={value} action={action} loading={loading} error={error} />;
 };
 
 class MessageParser extends UiKitParserMessage<ReactElement> {
@@ -178,7 +165,7 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 	}
 
 	time_picker(element: IElement, context: BlockContext): ReactElement {
-		return <TimePickerBlock element={element} context={context} />;
+		return <TimePickerBlock key={`${element.blockId}-${element.actionId}`} element={element} context={context} />;
 	}
 
 	image(element: IElement, context: BlockContext): ReactElement {

@@ -208,9 +208,7 @@ export interface IDatePicker {
 
 export interface ITimePicker {
 	element: IElement;
-	language: string;
 	action: (params: { value: unknown }) => Promise<boolean>;
-	context: BlockContext;
 	loading: boolean;
 	value: string;
 	error: string;

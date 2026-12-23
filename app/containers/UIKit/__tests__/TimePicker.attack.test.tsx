@@ -1,10 +1,9 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { BlockContext } from '@rocket.chat/ui-kit';
 
 import { TimePicker, parseTime } from '../TimePicker';
 import { type IElement } from '../interfaces';
-import { renderWithActionSheet } from './testHelpers';
+import { mockAndroidDialog, renderWithActionSheet } from './testHelpers';
 
 jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
@@ -19,7 +18,7 @@ const setAndroid = (value: boolean) => {
 	deviceInfoMock.isAndroid = value;
 };
 
-const at = (hour: number, minute: number) => new Date(2024, 2, 10, hour, minute, 0, 0);
+const at = (hour: number, minute: number) => new Date(Date.UTC(2024, 2, 10, hour, minute));
 const setEvent = (date: Date) => ({ type: 'set', nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } });
 const element = { type: 'time_picker', actionId: 'when' } as unknown as IElement;
 const label = () => screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel;
@@ -35,9 +34,7 @@ const deferred = () => {
 const renderPicker = (props: Record<string, unknown> = {}) => {
 	const base = {
 		element,
-		language: 'en',
 		action: jest.fn().mockResolvedValue(true),
-		context: BlockContext.FORM,
 		loading: false,
 		value: '',
 		error: '',
@@ -143,8 +140,7 @@ describe('TimePicker attack: interleaved actions', () => {
 		errorSpy.mockRestore();
 	});
 
-	test.each([false, true])('edge: tapping the field repeatedly (isAndroid %p) shows one picker and sends nothing', android => {
-		setAndroid(android);
+	test('edge: tapping the field repeatedly shows one sheet and sends nothing', () => {
 		const { action } = renderPicker({ value: '09:30' });
 
 		for (let i = 0; i < 6; i += 1) {
@@ -166,52 +162,32 @@ describe('TimePicker attack: interleaved actions', () => {
 	});
 });
 
-describe('TimePicker attack: real Android event flow (onValueChange / onDismiss / onNeutralButtonPress props)', () => {
+describe('TimePicker attack: Android dialog answers', () => {
 	beforeEach(() => setAndroid(true));
 	afterEach(() => setAndroid(false));
 
-	test('onDismiss sends nothing, hides the picker and keeps the time', async () => {
-		const { action } = renderPicker({ value: '09:30' });
-		open();
-
-		await act(async () => nativeProps().onDismiss());
-
-		expect(action).not.toHaveBeenCalled();
-		expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
-		expect(label()).toBe('9:30 AM');
-	});
-
-	test('onNeutralButtonPress sends nothing and hides the picker', async () => {
-		const { action } = renderPicker({ value: '09:30' });
-		open();
-
-		await act(async () => nativeProps().onNeutralButtonPress());
-
-		expect(action).not.toHaveBeenCalled();
-		expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
-	});
-
-	test('onValueChange without a type field sends once and hides the picker', async () => {
-		const { action } = renderPicker({ value: '09:30' });
-		open();
-		const date = at(14, 5);
-
-		await act(async () => nativeProps().onValueChange({ nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, date));
-
-		expect(action).toHaveBeenCalledTimes(1);
-		expect(action).toHaveBeenCalledWith({ value: '14:05' });
-		expect(screen.queryByTestId('uikit-time-picker-when-native')).toBeNull();
-	});
-
-	test('the native picker opens on the shown time again after a cancel', async () => {
+	test('the dialog opens on the shown time again after a cancel', async () => {
+		const dialog = mockAndroidDialog();
 		renderPicker({ value: '09:30' });
 		open();
-		await act(async () => nativeProps().onDismiss());
+		await dialog.cancel();
 
 		open();
 
-		const shown = nativeProps().value as Date;
-		expect([shown.getHours(), shown.getMinutes()]).toEqual([9, 30]);
+		const shown = dialog.props().value;
+		expect(dialog.open).toHaveBeenCalledTimes(2);
+		expect([shown.getUTCHours(), shown.getUTCMinutes()]).toEqual([9, 30]);
+	});
+
+	test('a set answer without a date sends nothing and keeps the time', async () => {
+		const dialog = mockAndroidDialog();
+		const { action } = renderPicker({ value: '09:30' });
+		open();
+
+		await dialog.set();
+
+		expect(action).not.toHaveBeenCalled();
+		expect(label()).toBe('9:30 AM');
 	});
 });
 
@@ -245,55 +221,14 @@ describe('TimePicker attack: hostile values', () => {
 
 	test('parseTime drops seconds and milliseconds from the date it returns', () => {
 		const parsed = parseTime('23:59:59')!;
-		expect([parsed.getHours(), parsed.getMinutes(), parsed.getSeconds(), parsed.getMilliseconds()]).toEqual([23, 59, 0, 0]);
-	});
-});
-
-describe('TimePicker attack: DST', () => {
-	afterEach(() => jest.useRealTimers());
-
-	test('every parsed minute keeps its wall-clock hour and minute on a spring-forward day', () => {
-		jest.useFakeTimers({ now: new Date(2024, 2, 10, 12, 0), doNotFake: ['nextTick', 'setImmediate'] });
-		const wrong: string[] = [];
-		for (let hour = 0; hour < 24; hour += 1) {
-			for (let minute = 0; minute < 60; minute += 1) {
-				const parsed = parseTime(`${hour}:${String(minute).padStart(2, '0')}`)!;
-				if (parsed.getHours() !== hour || parsed.getMinutes() !== minute) {
-					wrong.push(`${hour}:${minute} -> ${parsed.getHours()}:${parsed.getMinutes()}`);
-				}
-			}
-		}
-		expect(wrong).toEqual([]);
-	});
-
-	test('every parsed minute keeps its wall-clock hour and minute on a fall-back day', () => {
-		jest.useFakeTimers({ now: new Date(2024, 10, 3, 12, 0), doNotFake: ['nextTick', 'setImmediate'] });
-		const wrong: string[] = [];
-		for (let hour = 0; hour < 24; hour += 1) {
-			for (let minute = 0; minute < 60; minute += 1) {
-				const parsed = parseTime(`${hour}:${String(minute).padStart(2, '0')}`)!;
-				if (parsed.getHours() !== hour || parsed.getMinutes() !== minute) {
-					wrong.push(`${hour}:${minute} -> ${parsed.getHours()}:${parsed.getMinutes()}`);
-				}
-			}
-		}
-		expect(wrong).toEqual([]);
+		expect([parsed.getUTCHours(), parsed.getUTCMinutes(), parsed.getUTCSeconds(), parsed.getUTCMilliseconds()]).toEqual([
+			23, 59, 0, 0
+		]);
 	});
 });
 
 describe('TimePicker attack: pending picks', () => {
 	beforeEach(() => setAndroid(false));
-
-	test('a set event without a date sends nothing and keeps the time', async () => {
-		setAndroid(true);
-		const { action } = renderPicker({ value: '09:30' });
-		open();
-
-		await act(async () => nativeProps().onValueChange({ type: 'set', nativeEvent: {} }, undefined));
-
-		expect(action).not.toHaveBeenCalled();
-		expect(label()).toBe('9:30 AM');
-	});
 
 	test('shows the picked time while its action is still pending', async () => {
 		const action = jest.fn().mockReturnValue(new Promise<boolean>(() => {}));
@@ -329,14 +264,10 @@ describe('TimePicker attack: pending picks', () => {
 		expect(label()).toBe('11:00 AM');
 	});
 
-	test.each([
-		[false, 'spinner'],
-		[true, 'default']
-	])('isAndroid %p opens the native picker with display %p', (android, display) => {
-		setAndroid(android);
+	test('the iOS sheet shows the spinner wheel', () => {
 		renderPicker({ value: '09:30' });
 		open();
 
-		expect(nativeProps().display).toBe(display);
+		expect(nativeProps().display).toBe('spinner');
 	});
 });

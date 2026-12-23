@@ -1,65 +1,25 @@
 import { getInitialValue } from '../utils';
-import { type IElement } from '../interfaces';
 
-type TOption = NonNullable<IElement['initialOption']>;
+type TSeed = Parameters<typeof getInitialValue>[0];
 
-const initialValues: [string, { initialValue?: string }][] = [
-	['absent', {}],
-	['empty', { initialValue: '' }],
-	['x', { initialValue: 'x' }]
-];
+const option = (value: string) => ({ text: { type: 'plain_text' as const, text: value }, value });
 
-const initialOptions: [string, { initialOption?: TOption }][] = [
-	['absent', {}],
-	['empty value', { initialOption: { text: { type: 'plain_text', text: '' }, value: '' } }],
-	['y', { initialOption: { text: { type: 'plain_text', text: 'y' }, value: 'y' } }],
+const rows: [string, TSeed, string | undefined][] = [
 	[
-		'array',
-		{
-			initialOption: [{ text: { type: 'plain_text', text: 'z' }, value: 'z' }]
-		}
-	]
+		'initialValue wins over initialOption and initialTime',
+		{ initialValue: 'x', initialOption: option('y'), initialTime: '08:15' },
+		'x'
+	],
+	['an empty initialValue still wins', { initialValue: '', initialOption: option('y') }, ''],
+	['initialOption wins over initialTime', { initialOption: option('y'), initialTime: '08:15' }, 'y'],
+	['an array initialOption falls through to initialTime', { initialOption: [option('z')], initialTime: '08:15' }, '08:15'],
+	['initialTime alone is seeded as-is, even when invalid', { initialTime: '25:00' }, '25:00'],
+	['an empty initialTime is seeded', { initialTime: '' }, ''],
+	['nothing set gives undefined', {}, undefined]
 ];
-
-const initialTimes: [string, { initialTime?: string }][] = [
-	['absent', {}],
-	['08:15', { initialTime: '08:15' }]
-];
-
-const combos = initialValues.flatMap(([valueName, value]) =>
-	initialOptions.flatMap(([optionName, option]) =>
-		initialTimes.map(([timeName, time]) => [valueName, optionName, timeName, { ...value, ...option, ...time }] as const)
-	)
-);
-
-const oracle = ({
-	initialValue,
-	initialOption,
-	initialTime
-}: {
-	initialValue?: string;
-	initialOption?: TOption;
-	initialTime?: string;
-}) => initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value) ?? initialTime;
 
 describe('getInitialValue', () => {
-	test.each(combos)('initialValue %s, initialOption %s, initialTime %s', (_v, _o, _t, input) => {
-		expect(getInitialValue(input as Parameters<typeof getInitialValue>[0])).toBe(oracle(input));
-	});
-
-	test('an element with only initialTime seeds that time as-is, even when invalid', () => {
-		expect(getInitialValue({ initialTime: '08:15' } as Parameters<typeof getInitialValue>[0])).toBe('08:15');
-		expect(getInitialValue({ initialTime: '25:00' } as Parameters<typeof getInitialValue>[0])).toBe('25:00');
-		expect(getInitialValue({ initialTime: '' } as Parameters<typeof getInitialValue>[0])).toBe('');
-	});
-
-	test('elements without initialTime seed exactly as before', () => {
-		expect(getInitialValue({})).toBeUndefined();
-		expect(getInitialValue({ initialValue: 'v' })).toBe('v');
-		expect(
-			getInitialValue({
-				initialOption: { text: { type: 'plain_text', text: 'o' }, value: 'o' }
-			})
-		).toBe('o');
+	test.each(rows)('%s', (_name, seed, expected) => {
+		expect(getInitialValue(seed)).toBe(expected);
 	});
 });

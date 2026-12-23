@@ -1,6 +1,5 @@
 import { Provider } from 'react-redux';
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { BlockContext } from '@rocket.chat/ui-kit';
 
 import { TimePicker } from '../TimePicker';
 import { type IElement } from '../interfaces';
@@ -10,7 +9,7 @@ import { renderWithActionSheet } from './testHelpers';
 
 jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
-const at = (hour: number, minute: number) => new Date(2024, 2, 10, hour, minute, 0, 0);
+const at = (hour: number, minute: number) => new Date(Date.UTC(2024, 2, 10, hour, minute));
 const element = { type: 'time_picker', actionId: 'when' } as unknown as IElement;
 const label = () => screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel;
 
@@ -22,19 +21,15 @@ const deferred = () => {
 	return { promise, resolve };
 };
 
-const renderPicker = (props: Record<string, unknown> = {}) => {
-	const base = {
-		element,
-		language: 'en',
-		action: jest.fn().mockResolvedValue(true),
-		context: BlockContext.FORM,
-		loading: false,
-		value: '',
-		error: '',
-		...props
-	};
-	const view = renderWithActionSheet(<TimePicker {...(base as any)} />);
-	return { action: base.action as jest.Mock, ...view };
+type TAction = jest.Mock<Promise<boolean>>;
+
+const picker = ({ value = '', action, target = element }: { value?: string; action: TAction; target?: IElement }) => (
+	<TimePicker element={target} action={action} loading={false} value={value} error='' />
+);
+
+const renderPicker = ({ value = '', action = jest.fn().mockResolvedValue(true) }: { value?: string; action?: TAction } = {}) => {
+	const view = renderWithActionSheet(picker({ value, action }));
+	return { action, ...view };
 };
 
 const openSheet = () => fireEvent.press(screen.getByTestId('uikit-time-picker-when'));
@@ -113,13 +108,12 @@ describe('TimePicker: sheet ownership', () => {
 
 	test('removing a picker leaves a sheet another picker opened later working', async () => {
 		const other = { type: 'time_picker', actionId: 'other' } as unknown as IElement;
-		const props = { language: 'en', context: BlockContext.FORM, loading: false, value: '', error: '' };
 		const whenAction = jest.fn().mockResolvedValue(true);
 		const otherAction = jest.fn().mockResolvedValue(true);
 		const { rerender } = renderWithActionSheet(
 			<>
-				<TimePicker key='when' {...(props as any)} element={element} action={whenAction} />
-				<TimePicker key='other' {...(props as any)} element={other} action={otherAction} />
+				<TimePicker key='when' element={element} action={whenAction} loading={false} value='' error='' />
+				<TimePicker key='other' element={other} action={otherAction} loading={false} value='' error='' />
 			</>
 		);
 		openSheet();
@@ -127,7 +121,7 @@ describe('TimePicker: sheet ownership', () => {
 
 		rerender(
 			<>
-				<TimePicker key='other' {...(props as any)} element={other} action={otherAction} />
+				<TimePicker key='other' element={other} action={otherAction} loading={false} value='' error='' />
 			</>
 		);
 		await act(async () => {
@@ -143,13 +137,10 @@ describe('TimePicker: sheet target', () => {
 	test('confirming a sheet sends the pick through the action of the latest render', async () => {
 		const opened = jest.fn().mockResolvedValue(true);
 		const latest = jest.fn().mockResolvedValue(true);
-		const picker = (action: jest.Mock) => (
-			<TimePicker element={element} language='en' context={BlockContext.FORM} loading={false} value='' error='' action={action} />
-		);
-		const { rerender } = renderWithActionSheet(picker(opened));
+		const { rerender } = renderWithActionSheet(picker({ action: opened }));
 		openSheet();
 
-		rerender(picker(latest));
+		rerender(picker({ action: latest }));
 		await act(async () => {
 			fireEvent.press(screen.getByTestId('uikit-time-picker-when-confirm'));
 		});
@@ -163,32 +154,14 @@ describe('TimePicker: server value during a pending pick', () => {
 	test('an older pick succeeding after a newer server value keeps the server value', async () => {
 		const first = deferred();
 		const action = jest.fn().mockReturnValueOnce(first.promise);
-		const { rerender } = renderPicker({ value: '09:30', action, context: BlockContext.SECTION });
+		const { rerender } = renderPicker({ value: '09:30', action });
 
 		await pick(at(10, 0));
-		rerender(
-			<TimePicker
-				{...({ element, language: 'en', action, context: BlockContext.SECTION, loading: false, error: '' } as any)}
-				value='11:30'
-			/>
-		);
+		rerender(picker({ value: '11:30', action }));
+		expect(label()).toBe('11:30 AM');
 		await act(async () => first.resolve(true));
 
 		expect(label()).toBe('11:30 AM');
-	});
-});
-
-describe('TimePicker: accessible name', () => {
-	test('a field with no time and no placeholder is labelled "Choose a time"', () => {
-		renderPicker();
-
-		expect(label()).toBe('Choose a time');
-	});
-
-	test('the shown time is the label', () => {
-		renderPicker({ value: '14:05' });
-
-		expect(label()).toBe('2:05 PM');
 	});
 });
 
@@ -205,5 +178,53 @@ describe('time_picker in an actions block', () => {
 
 		expect(() => rerender(ui([button, { type: 'time_picker', actionId: 't' }]))).not.toThrow();
 		expect(screen.getByTestId('uikit-time-picker-t')).toBeOnTheScreen();
+	});
+});
+
+describe('time_picker replaced in place by a message update', () => {
+	const section = (actionId: string) => [
+		{
+			type: 'section',
+			appId: 'app',
+			blockId: 'when',
+			text: { type: 'plain_text', text: 'When' },
+			accessory: { type: 'time_picker', actionId }
+		}
+	];
+	const ui = (actionId: string, action: jest.Mock) => (
+		<Provider store={mockedStore}>
+			<MessageBlock blocks={section(actionId)} context={{ appId: 'app', rid: 'r', action, state: jest.fn() }} />
+		</Provider>
+	);
+	const confirm = (actionId: string) =>
+		act(async () => {
+			fireEvent.press(screen.getByTestId(`uikit-time-picker-${actionId}-confirm`));
+		});
+
+	test("the new field starts empty instead of showing the old field's time", async () => {
+		const action = jest.fn().mockResolvedValue(undefined);
+		const { rerender } = renderWithActionSheet(ui('start', action));
+		fireEvent.press(screen.getByTestId('uikit-time-picker-start'));
+		await act(async () => {
+			fireEvent(screen.getByTestId('uikit-time-picker-start-native'), 'onValueChange', {}, at(10, 0));
+		});
+		await confirm('start');
+		expect(screen.getByTestId('uikit-time-picker-start').props.accessibilityLabel).toBe('10:00 AM');
+
+		rerender(ui('end', action));
+
+		expect(screen.getByTestId('uikit-time-picker-end').props.accessibilityLabel).toBe('Choose a time');
+	});
+
+	test("confirming the old field's open sheet sends nothing for the new field", async () => {
+		const action = jest.fn().mockResolvedValue(undefined);
+		const { rerender } = renderWithActionSheet(ui('start', action));
+		fireEvent.press(screen.getByTestId('uikit-time-picker-start'));
+
+		rerender(ui('end', action));
+		await confirm('start');
+
+		expect(action).not.toHaveBeenCalled();
+		expect(screen.getByTestId('uikit-time-picker-end').props.accessibilityLabel).toBe('Choose a time');
 	});
 });
