@@ -99,7 +99,7 @@ export const ComposerInput = memo(
 				if (text) {
 					inputRef.current?.setNativeProps?.({ text });
 				} else {
-					clearedAtRef.current = Date.now();
+					clearedAtRef.current = performance.now();
 					inputRef.current?.clear();
 					allowGrowingFromEmptyText(inputRef.current);
 				}
@@ -396,7 +396,7 @@ export const ComposerInput = memo(
 				return text;
 			},
 			getText: () => textRef.current,
-			getTimeSinceClear: () => Date.now() - clearedAtRef.current,
+			getTimeSinceClear: () => performance.now() - clearedAtRef.current,
 			getSelection: () => selectionRef.current,
 			setInput,
 			onAutocompleteItemSelected,

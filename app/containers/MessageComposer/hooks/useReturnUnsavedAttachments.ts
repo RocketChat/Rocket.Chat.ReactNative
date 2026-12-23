@@ -29,7 +29,8 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 		if (isComposerBusy || !unsavedSends.length) {
 			return;
 		}
-		const [{ attachments, text, quotedMessageIds, alsoSendThreadToChannel }] = unsavedSends;
+		const returningSend = unsavedSends.find(send => send.attachments.length) ?? unsavedSends[0];
+		const { attachments, text, quotedMessageIds, alsoSendThreadToChannel } = returningSend;
 		let nativeClearTimer: ReturnType<typeof setTimeout> | undefined;
 
 		const returnSend = () => {
@@ -48,7 +49,7 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 				}
 			}
 			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);
-			setUnsavedSends(sends => sends.slice(1));
+			setUnsavedSends(sends => sends.filter(send => send !== returningSend));
 		};
 
 		returnSend();

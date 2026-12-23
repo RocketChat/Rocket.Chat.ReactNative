@@ -329,7 +329,10 @@ describe('when a command fails', () => {
 		expect(composerText()).toBe('/shrug foo');
 	});
 
-	it('does not add the text to a file that returns to the composer first', async () => {
+	it.each([
+		['before', ['file', 'command']],
+		['after', ['command', 'file']]
+	])('does not add the text to a file that comes back %s it', async (_title, returnOrder) => {
 		const command = holdCommand();
 		let returnFile = () => {};
 		jest.mocked(sendAttachments).mockReturnValueOnce(
@@ -344,8 +347,10 @@ describe('when a command fails', () => {
 		send('/shrug foo');
 		await command.started();
 		await act(async () => messageActions.requestEditing('message'));
-		await act(async () => returnFile());
-		await command.fail();
+		const returnToComposer = { file: () => act(async () => returnFile()), command: command.reject };
+		for (const returned of returnOrder as (keyof typeof returnToComposer)[]) {
+			await returnToComposer[returned]();
+		}
 
 		await act(async () => messageActions.setQuoteMessageIds([]));
 		await waitForReturnedText();
