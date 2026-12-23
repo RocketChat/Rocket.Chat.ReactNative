@@ -63,6 +63,11 @@ export interface IE2EEMentions {
 	e2eChannelMentions: string[];
 }
 
+export interface IMessageLocation {
+	type: 'Point';
+	coordinates: [number, number];
+}
+
 export interface ILastMessage {
 	_id?: string;
 	rid?: string;
@@ -72,6 +77,7 @@ export interface ILastMessage {
 	msg?: string;
 	e2e?: E2EType;
 	ts?: string | Date;
+	location?: IMessageLocation;
 	u: IUserMessage;
 	_updatedAt?: string | Date;
 	urls?: IUrlFromServer[];
@@ -146,6 +152,7 @@ export interface IMessageFromServer {
 	};
 	score?: number;
 	content?: EncryptedContent;
+	location?: IMessageLocation;
 }
 
 export interface ILoadMoreMessage {

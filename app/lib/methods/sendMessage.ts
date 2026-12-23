@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { type Model } from '@nozbe/watermelondb';
 
@@ -7,12 +8,14 @@ import { random } from './helpers/random';
 import normalizeMessage from './helpers/normalizeMessage';
 import { closeUnclosedCodeBlock } from './helpers/closeUnclosedCodeBlock';
 import { Encryption } from '../encryption';
-import type { E2EType, IMessage, MessageType, TMessageModel } from '~/definitions/IMessage';
+import type { E2EType, IMessage, IMessageLocation, MessageType, TMessageModel } from '~/definitions/IMessage';
 import type { IUser } from '~/definitions/IUser';
 import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
 import sdk from '../services/sdk';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
+import { canShareLocationInRoom } from './canShareLocationInRoom';
+import I18n from '~/i18n';
 
 const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
 	if (record.status === messagesStatus.SENT) {
@@ -72,22 +75,41 @@ async function sendMessageCall(message: any) {
 	return changeMessageStatus(_id, messagesStatus.ERROR, tmid);
 }
 
+const wouldLeakPlaintextLocation = (message: IMessage) => !!message.location && message.t === E2E_MESSAGE_TYPE;
+
+const encryptOutgoingMessage = async (message: IMessage): Promise<IMessage | undefined> => {
+	const encrypted = await Encryption.encryptMessage(message);
+	if (encrypted && wouldLeakPlaintextLocation(encrypted)) {
+		return undefined;
+	}
+	return encrypted;
+};
+
 export async function resendMessage(message: TMessageModel, tmid?: string) {
 	const db = database.active;
+	const rid = message.subscription ? message.subscription.id : '';
 	try {
+		if (message.location && !(await canShareLocationInRoom(rid))) {
+			Alert.alert(I18n.t('Location_not_allowed_in_room'));
+			return;
+		}
 		await db.write(async () => {
 			await message.update(m => {
 				m.status = messagesStatus.TEMP;
 			});
 		});
-		const m = await Encryption.encryptMessage({
+		const m = await encryptOutgoingMessage({
 			_id: message.id,
-			rid: message.subscription ? message.subscription.id : '',
+			rid,
 			msg: message.msg,
-			...(tmid && { tmid })
+			...(tmid && { tmid }),
+			...(message.location && { location: message.location })
 		} as IMessage);
 		if (!m) {
 			await changeMessageStatus(message.id, messagesStatus.ERROR, tmid);
+			if (message.location) {
+				Alert.alert(I18n.t('Location_not_allowed_in_room'));
+			}
 			return;
 		}
 
@@ -102,9 +124,10 @@ export async function sendMessage(
 	text: string,
 	tmid: string | undefined,
 	user: Partial<Pick<IUser, 'id' | 'username' | 'name'>>,
-	tshow?: boolean
+	options: { tshow?: boolean; location?: IMessageLocation } = {}
 ): Promise<void> {
 	try {
+		const { tshow, location } = options;
 		const msg = closeUnclosedCodeBlock(text);
 		const db = database.active;
 		const subsCollection = db.get('subscriptions');
@@ -113,12 +136,13 @@ export async function sendMessage(
 		const threadMessagesCollection = db.get('thread_messages');
 		const messageId = random(17);
 
-		const message = await Encryption.encryptMessage({
+		const message = await encryptOutgoingMessage({
 			_id: messageId,
 			rid,
 			msg,
 			tmid,
-			tshow
+			tshow,
+			...(location && { location })
 		} as IMessage);
 
 		const messageDate = new Date();
@@ -178,6 +202,9 @@ export async function sendMessage(
 								}
 								tm.rid = tmid;
 								tm.msg = msg;
+								if (location) {
+									tm.location = location;
+								}
 								tm.ts = messageDate;
 								tm._updatedAt = messageDate;
 								tm.status = status;
@@ -205,6 +232,9 @@ export async function sendMessage(
 							m.subscription.id = rid;
 						}
 						m.msg = msg;
+						if (location) {
+							m.location = location;
+						}
 						m.ts = messageDate;
 						m._updatedAt = messageDate;
 						m.status = status;

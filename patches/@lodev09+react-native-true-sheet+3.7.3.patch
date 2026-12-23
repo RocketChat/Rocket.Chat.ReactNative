@@ -106,3 +106,78 @@ index a811616..bc43932 100644
    companion object {
      const val REACT_CLASS = "TrueSheetHeaderView"
    }
+diff --git a/node_modules/@lodev09/react-native-true-sheet/ios/TrueSheetView.mm b/node_modules/@lodev09/react-native-true-sheet/ios/TrueSheetView.mm
+--- a/node_modules/@lodev09/react-native-true-sheet/ios/TrueSheetView.mm
++++ b/node_modules/@lodev09/react-native-true-sheet/ios/TrueSheetView.mm
+@@ -51,6 +51,7 @@ using namespace facebook::react;
+   BOOL _initialDetentAnimated;
+   BOOL _isSheetUpdatePending;
+   BOOL _pendingLayoutUpdate;
++  BOOL _pendingPropsUpdate;
+   BOOL _didInitiallyPresent;
+ }
+ 
+@@ -256,24 +257,30 @@ using namespace facebook::react;
+   }
+ 
+   if (_controller.isPresented) {
+-    BOOL pendingLayoutUpdate = _pendingLayoutUpdate;
+-    _pendingLayoutUpdate = NO;
+-
+-    [_controller.sheetPresentationController animateChanges:^{
+-      [self->_controller setupSheetProps];
+-      if (pendingLayoutUpdate) {
+-        [self->_controller setupSheetDetentsForDetentsChange];
+-      } else {
+-        [self->_controller setupSheetDetents];
+-      }
+-      [self->_controller applyActiveDetent];
+-    }];
+-    [_controller setupDraggable];
++    [self applySheetPropsUpdate];
+   } else if (_initialDetentIndex >= 0) {
+     _pendingLayoutUpdate = NO;
++  } else if (_controller.presentingViewController) {
++    _pendingPropsUpdate = YES;
+   }
+ }
+ 
++- (void)applySheetPropsUpdate {
++  BOOL pendingLayoutUpdate = _pendingLayoutUpdate;
++  _pendingLayoutUpdate = NO;
++
++  [_controller.sheetPresentationController animateChanges:^{
++    [self->_controller setupSheetProps];
++    if (pendingLayoutUpdate) {
++      [self->_controller setupSheetDetentsForDetentsChange];
++    } else {
++      [self->_controller setupSheetDetents];
++    }
++    [self->_controller applyActiveDetent];
++  }];
++  [_controller setupDraggable];
++}
++
+ - (void)prepareForRecycle {
+   [super prepareForRecycle];
+ 
+@@ -281,6 +288,7 @@ using namespace facebook::react;
+ 
+   _lastStateSize = CGSizeZero;
+   _didInitiallyPresent = NO;
++  _pendingPropsUpdate = NO;
+ }
+ 
+ #pragma mark - Child Component Mounting
+@@ -487,6 +495,11 @@ using namespace facebook::react;
+ - (void)viewControllerDidPresentAtIndex:(NSInteger)index position:(CGFloat)position detent:(CGFloat)detent {
+   [_containerView setupKeyboardHandler];
+   [TrueSheetLifecycleEvents emitDidPresent:_eventEmitter index:index position:position detent:detent];
++
++  if (_pendingPropsUpdate) {
++    _pendingPropsUpdate = NO;
++    [self applySheetPropsUpdate];
++  }
+ }
+ 
+ - (void)viewControllerDidDrag:(UIGestureRecognizerState)state
