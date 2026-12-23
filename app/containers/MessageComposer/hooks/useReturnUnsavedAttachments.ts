@@ -5,6 +5,8 @@ import { useMessageActionKind, useMessageActionStoreApi } from '~/containers/mes
 import { useComposerAttachments, useDraftLoaded, useMessageComposerApi, useRecordingAudio } from '../context';
 import { type IComposerInput } from '../interfaces';
 
+const NATIVE_CLEAR_DURATION = 300;
+
 interface IUnsavedSend {
 	attachments: IShareAttachment[];
 	text?: string;
@@ -27,9 +29,17 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 		if (isComposerBusy || !unsavedSends.length) {
 			return;
 		}
-		unsavedSends.forEach(({ attachments, text, quotedMessageIds, alsoSendThreadToChannel }) => {
+		const [{ attachments, text, quotedMessageIds, alsoSendThreadToChannel }] = unsavedSends;
+		let nativeClearTimer: ReturnType<typeof setTimeout> | undefined;
+
+		const returnSend = () => {
+			const { getText, getTimeSinceClear, setInput } = composerInputRef.current;
+			const nativeClearRemaining = NATIVE_CLEAR_DURATION - getTimeSinceClear();
+			if (!attachments.length && nativeClearRemaining > 0) {
+				nativeClearTimer = setTimeout(returnSend, nativeClearRemaining);
+				return;
+			}
 			addAttachments(attachments);
-			const { getText, setInput } = composerInputRef.current;
 			const isComposerEmpty = !getText() && !hasFileOrQuote;
 			if (text && (attachments.length || isComposerEmpty)) {
 				setInput([getText(), text].filter(Boolean).join('\n'));
@@ -38,8 +48,11 @@ export const useReturnUnsavedAttachments = (composerInputRef: RefObject<ICompose
 				}
 			}
 			quotedMessageIds.forEach(messageActionStore.getState().actions.requestQuote);
-		});
-		setUnsavedSends([]);
+			setUnsavedSends(sends => sends.slice(1));
+		};
+
+		returnSend();
+		return () => clearTimeout(nativeClearTimer);
 	}, [
 		isComposerBusy,
 		hasFileOrQuote,

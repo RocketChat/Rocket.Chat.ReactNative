@@ -50,6 +50,7 @@ export const MessageComposer = ({
 	const composerInputComponentRef = useRef<IComposerInput>({
 		getTextAndClear: () => '',
 		getText: () => '',
+		getTimeSinceClear: () => Infinity,
 		getSelection: () => ({ start: 0, end: 0 }),
 		setInput: () => {},
 		onAutocompleteItemSelected: () => {},

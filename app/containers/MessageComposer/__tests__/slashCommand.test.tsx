@@ -13,16 +13,18 @@ import { type IShareAttachment } from '~/definitions/IAttachment';
 import database from '~/lib/database';
 import SlashCommand from '~/lib/database/model/SlashCommand';
 import appSchema from '~/lib/database/schema/app';
+import { sendAttachments } from '~/lib/methods/sendFileMessage/sendAttachments';
 import { runSlashCommand } from '~/lib/services/restApi';
 import { TwoFactorCancelledError } from '~/lib/services/twoFactor/twoFactorCancelled';
 import { initStore } from '~/lib/store/auxStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import { ComposerProvider } from '../ComposerStore';
-import { useAlsoSendThreadToChannel, useMessageComposerApi } from '../context';
+import { useAlsoSendThreadToChannel, useComposerAttachments, useMessageComposerApi } from '../context';
 import { type IMessageComposerRef } from '../interfaces';
 import { MessageComposerContainer } from '../MessageComposerContainer';
 
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('~/lib/methods/sendFileMessage/sendAttachments', () => ({ sendAttachments: jest.fn() }));
 jest.mock('~/lib/services/restApi', () => ({ runSlashCommand: jest.fn() }));
 jest.mock('~/lib/methods/draftMessage', () => ({
 	loadDraftMessage: () => Promise.resolve(''),
@@ -66,10 +68,12 @@ const createDatabaseWithCommands = async (...commands: string[]) => {
 
 let composerApi: ReturnType<typeof useMessageComposerApi>;
 let alsoSendsThreadToChannel: boolean;
+let composerAttachments: IShareAttachment[];
 
 const ComposerProbe = () => {
 	composerApi = useMessageComposerApi();
 	alsoSendsThreadToChannel = useAlsoSendThreadToChannel();
+	composerAttachments = useComposerAttachments();
 	return null;
 };
 
@@ -114,6 +118,7 @@ const holdCommand = () => {
 	);
 	return {
 		started: () => waitFor(() => expect(runSlashCommand).toHaveBeenCalledTimes(1)),
+		reject: () => act(async () => fail(new Error('Network request failed'))),
 		fail: async (error: Error = new Error('Network request failed')) => {
 			await act(async () => fail(error));
 			await waitForReturnedText();
@@ -137,6 +142,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+	jest.useRealTimers();
 	jest.restoreAllMocks();
 });
 
@@ -299,8 +305,53 @@ describe('when a command fails', () => {
 		expect(composerText()).toBe('message being edited');
 
 		await act(async () => messageActions.setQuoteMessageIds([]));
+		expect(composerText()).toBe('');
+		await waitForReturnedText();
 
 		expect(composerText()).toBe('/shrug foo');
+	});
+
+	it('waits for the native input to clear again when another message was sent before the text returned', async () => {
+		const command = holdCommand();
+		const { send, composerText } = await renderComposer();
+		send('/shrug foo');
+		await command.started();
+		jest.useFakeTimers({ doNotFake: ['nextTick', 'queueMicrotask', 'setImmediate'] });
+		send('first message');
+		await command.reject();
+		await act(async () => jest.advanceTimersByTime(200));
+		send('second message');
+
+		await act(async () => jest.advanceTimersByTime(200));
+		expect(composerText()).toBe('');
+		await act(async () => jest.advanceTimersByTime(200));
+
+		expect(composerText()).toBe('/shrug foo');
+	});
+
+	it('does not add the text to a file that returns to the composer first', async () => {
+		const command = holdCommand();
+		let returnFile = () => {};
+		jest.mocked(sendAttachments).mockReturnValueOnce(
+			new Promise(resolve => {
+				returnFile = () => resolve([photo]);
+			})
+		);
+		const { send, composerText, messageActions } = await renderComposer();
+		await act(async () => composerApi.addAttachments([photo]));
+		fireEvent.press(screen.getByTestId('message-composer-send'));
+		await waitFor(() => expect(sendAttachments).toHaveBeenCalled());
+		send('/shrug foo');
+		await command.started();
+		await act(async () => messageActions.requestEditing('message'));
+		await act(async () => returnFile());
+		await command.fail();
+
+		await act(async () => messageActions.setQuoteMessageIds([]));
+		await waitForReturnedText();
+
+		expect(composerText()).toBe('');
+		expect(composerAttachments).toHaveLength(1);
 	});
 
 	it('does not put the text into the composer of another Room', async () => {

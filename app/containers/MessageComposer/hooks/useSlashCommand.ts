@@ -10,15 +10,12 @@ import { runSlashCommand } from '~/lib/services/restApi';
 import { isTwoFactorCancelled } from '~/lib/services/twoFactor/twoFactorCancelled';
 import { useComposerRid, useComposerTmid } from '../ComposerStore';
 
-const NATIVE_CLEAR_DURATION = 300;
 const SLASH_COMMAND = /^\/(\S+)([\s\S]*)/;
 
 export const useSlashCommand = (returnTextToComposer: (text: string) => void) => {
 	const rid = useComposerRid();
 	const tmid = useComposerTmid();
 	const allowsUnrecognizedCommands = useSetting('Message_AllowUnrecognizedSlashCommand') !== false;
-
-	const returnTextAfterNativeClear = (text: string) => setTimeout(() => returnTextToComposer(text), NATIVE_CLEAR_DURATION);
 
 	return async (text: string): Promise<boolean> => {
 		const slashCommand = SLASH_COMMAND.exec(text);
@@ -35,13 +32,13 @@ export const useSlashCommand = (returnTextToComposer: (text: string) => void) =>
 				if (allowsUnrecognizedCommands || !areCommandsLoaded) {
 					return false;
 				}
-				returnTextAfterNativeClear(text);
+				returnTextToComposer(text);
 				showErrorAlert(I18n.t('No_such_command', { command }));
 				return true;
 			}
 			await withTriggerId(knownCommand.appId, triggerId => runSlashCommand(command, rid, params.trim(), triggerId, tmid));
 		} catch (e) {
-			returnTextAfterNativeClear(text);
+			returnTextToComposer(text);
 			if (!isTwoFactorCancelled(e)) {
 				log(e);
 				showErrorAlert(I18n.t('Something_went_wrong_while_executing_command', { command }));
