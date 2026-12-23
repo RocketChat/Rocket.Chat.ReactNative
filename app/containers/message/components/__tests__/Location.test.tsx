@@ -245,14 +245,19 @@ describe('Location message component', () => {
 	});
 
 	describe('undelivered message', () => {
-		it.each([
-			['failed', messagesStatus.ERROR],
-			['still sending', messagesStatus.TEMP]
-		])('shows the "View location" link and requests no map for a %s message', (_name, status) => {
-			renderLocation(VALID, { extra: { status } });
+		it('shows the "View location" link and requests no map for a failed message', () => {
+			renderLocation(VALID, { extra: { status: messagesStatus.ERROR } });
 
 			expect(screen.UNSAFE_queryByType(ExpoImage)).toBeNull();
 			expect(screen.getByText('View location')).toBeOnTheScreen();
+		});
+
+		it('keeps the map-sized placeholder and requests no map while the message is sending', () => {
+			renderLocation(VALID, { extra: { status: messagesStatus.TEMP } });
+
+			expect(screen.UNSAFE_queryByType(ExpoImage)).toBeNull();
+			expect(screen.queryByText('View location')).toBeNull();
+			expect(screen.getByLabelText('Shared location')).toBeOnTheScreen();
 		});
 
 		it('requests the map once the message is sent', () => {

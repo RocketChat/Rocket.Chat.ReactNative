@@ -45,14 +45,13 @@ const LocationCard = ({ coordinates }: { coordinates: TLocationCoordinates }) =>
 	const apiKey = useStaticMapApiKey();
 	const baseUrl = useBaseUrl();
 	const width = useContext(WidthAwareContext);
-	const { isTemp: undelivered } = useMessageStatus();
+	const { isTemp: undelivered, hasError: sendFailed } = useMessageStatus();
 	const { colors } = useTheme();
 	const [failedImageUri, setFailedImageUri] = useState<string | null>(null);
 
 	const label = I18n.t('Shared_location');
-	const canRequestMap = !!apiKey && !undelivered;
-	const imageUri = canRequestMap && width ? buildStaticMapUrl({ ...coordinates, apiKey, width }) : '';
-	const showLink = !canRequestMap || (!!imageUri && imageUri === failedImageUri);
+	const imageUri = apiKey && !undelivered && width ? buildStaticMapUrl({ ...coordinates, apiKey, width }) : '';
+	const showLink = !apiKey || sendFailed || (!!imageUri && imageUri === failedImageUri);
 	const referer = `${baseUrl.replace(/\/+$/, '')}/`;
 
 	const renderMap = () => {
