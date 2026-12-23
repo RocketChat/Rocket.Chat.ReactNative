@@ -13,8 +13,13 @@ describe('getChannelMentionLabel', () => {
 		expect(getChannelMentionLabel({ name: 'marketingsupports', fname: 'Marketing Supports!' })).toBe('marketingsupports');
 	});
 
-	it('keeps the discussion ID when the display name is unknown', () => {
+	it('drops the spaces around a discussion name', () => {
+		expect(getChannelMentionLabel({ ...discussion, fname: ' Release planning ' })).toBe('Release planning');
+	});
+
+	it('keeps the discussion ID when the display name is unknown or blank', () => {
 		expect(getChannelMentionLabel({ name: DISCUSSION_NAME })).toBe(DISCUSSION_NAME);
+		expect(getChannelMentionLabel({ name: DISCUSSION_NAME, fname: ' ' })).toBe(DISCUSSION_NAME);
 	});
 });
 
@@ -22,13 +27,19 @@ describe('getMentionedDiscussionNames', () => {
 	it('lists each mentioned discussion once and leaves channels out', () => {
 		expect(getMentionedDiscussionNames(`#${DISCUSSION_NAME} #general (#${DISCUSSION_NAME})`)).toEqual([DISCUSSION_NAME]);
 	});
+
+	it.each(['[', '_', '`', '😀', '❤️', '👍🏽', ':smile:'])('finds a discussion mentioned right after %p', precedingText => {
+		expect(getMentionedDiscussionNames(`${precedingText}#${DISCUSSION_NAME}`)).toEqual([DISCUSSION_NAME]);
+	});
 });
 
 describe('replaceDiscussionMentions', () => {
 	it.each([
 		[`#${DISCUSSION_NAME}`, '#Release planning'],
 		[`see #${DISCUSSION_NAME}, then #${DISCUSSION_NAME}`, 'see #Release planning, then #Release planning'],
-		[`(#${DISCUSSION_NAME})`, '(#Release planning)']
+		[`(#${DISCUSSION_NAME})`, '(#Release planning)'],
+		[`[#${DISCUSSION_NAME}]`, '[#Release planning]'],
+		[`😀#${DISCUSSION_NAME}`, '😀#Release planning']
 	])('shows the discussion name in %p', (text, expected) => {
 		expect(replaceDiscussionMentions(text, [discussion])).toBe(expected);
 	});

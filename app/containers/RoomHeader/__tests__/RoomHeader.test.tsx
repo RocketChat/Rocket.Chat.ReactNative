@@ -1,16 +1,19 @@
 import { render, screen } from '@testing-library/react-native';
 import { Provider } from 'react-redux';
 
+import { getDiscussionChannels } from '~/lib/database/services/Discussion';
 import { mockedStore } from '~/reducers/mockedStore';
 import RoomHeader from '../RoomHeader';
 
-it('names the discussion a thread title mentions without treating its name as markdown', () => {
+jest.mock('~/lib/database/services/Discussion', () => ({ getDiscussionChannels: jest.fn() }));
+
+it('names the discussion a thread title mentions without treating its name as markdown', async () => {
+	jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'release_plan_v2' }]);
 	render(
 		<Provider store={mockedStore}>
 			<RoomHeader
 				tmid='thread-1'
 				title='see #oBQqALQgLGiATgdHp'
-				titleChannels={[{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'release_plan_v2' }]}
 				parentTitle='general'
 				type='c'
 				width={400}
@@ -21,6 +24,7 @@ it('names the discussion a thread title mentions without treating its name as ma
 		</Provider>
 	);
 
-	expect(screen.getByText('see #release_plan_v2')).toBeTruthy();
+	expect(await screen.findByText('see #release_plan_v2')).toBeTruthy();
 	expect(screen.getByLabelText(/see #release_plan_v2 general/)).toBeTruthy();
+	expect(getDiscussionChannels).toHaveBeenCalledWith(['oBQqALQgLGiATgdHp'], 'thread-1');
 });

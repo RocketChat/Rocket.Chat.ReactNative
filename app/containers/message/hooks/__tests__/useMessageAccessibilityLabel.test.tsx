@@ -1,9 +1,10 @@
 import { Provider } from 'react-redux';
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 
 import { useMessageAccessibilityLabel } from '../useMessageAccessibilityLabel';
 import { MessageProvider } from '~/containers/message/stores/MessageStore';
 import { MessageRoomProvider, type MessageRoomState } from '~/containers/message/stores/MessageRoomStore';
+import { getDiscussionChannels } from '~/lib/database/services/Discussion';
 import { updateSettings } from '~/actions/settings';
 import { mockedStore } from '~/reducers/mockedStore';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
@@ -12,6 +13,8 @@ import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 jest.mock('~/lib/hooks/useAltTextSupported', () => ({
 	useAltTextSupported: () => false
 }));
+
+jest.mock('~/lib/database/services/Discussion', () => ({ getDiscussionChannels: jest.fn(() => Promise.resolve([])) }));
 
 const FIXED_TS = new Date('2024-01-15T12:34:56Z');
 const HOUR = FIXED_TS.toLocaleTimeString();
@@ -26,7 +29,7 @@ const buildItem = (overrides: Partial<TAnyMessageModel> = {}): TAnyMessageModel 
 		...overrides
 	}) as TAnyMessageModel;
 
-const renderLabel = (item: TAnyMessageModel, config: Partial<MessageRoomState> = {}, previousItem?: TAnyMessageModel) => {
+const renderProbe = (item: TAnyMessageModel, config: Partial<MessageRoomState> = {}, previousItem?: TAnyMessageModel) => {
 	const spy = jest.fn();
 	const Probe = () => {
 		spy(useMessageAccessibilityLabel());
@@ -41,9 +44,10 @@ const renderLabel = (item: TAnyMessageModel, config: Partial<MessageRoomState> =
 			</MessageRoomProvider>
 		</Provider>
 	);
-	const { calls } = spy.mock;
-	return calls[calls.length - 1][0];
+	return spy;
 };
+
+const renderLabel = (...params: Parameters<typeof renderProbe>) => renderProbe(...params).mock.lastCall?.[0];
 
 describe('useMessageAccessibilityLabel', () => {
 	it('builds the default label with user, hour and message', () => {
@@ -94,6 +98,14 @@ describe('useMessageAccessibilityLabel', () => {
 				})
 			)
 		).toBe(`alice ${HOUR} check Release planning not #oBQqALQgLGiATgdHp-notes.`);
+	});
+
+	it('reads a discussion by the name stored in the app when the message has no channels', async () => {
+		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
+		const label = renderProbe(buildItem({ msg: 'check #oBQqALQgLGiATgdHp' }));
+		await act(async () => {});
+
+		expect(label).toHaveBeenLastCalledWith(`alice ${HOUR} check Release planning.`);
 	});
 
 	it('appends "Message was read" when read receipts are enabled and the message is read', () => {

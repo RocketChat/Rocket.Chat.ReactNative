@@ -43,7 +43,6 @@ export const useJsRoomHeader = ({ rid, tmid, name: threadName, roomStore }: IUse
 					prid={headerFields.prid}
 					tmid={tmid}
 					title={headerFields.title}
-					titleChannels={headerFields.titleChannels}
 					teamMain={headerFields.teamMain}
 					parentTitle={headerFields.parentTitle}
 					subtitle={headerFields.subtitle}

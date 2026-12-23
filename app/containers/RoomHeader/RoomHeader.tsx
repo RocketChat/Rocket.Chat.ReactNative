@@ -15,6 +15,7 @@ import { type IUserChannel } from '~/definitions/IMessage';
 import { type TUserStatus } from '~/definitions/TUserStatus';
 import { type IOmnichannelSource } from '~/definitions/IRoom';
 import { type ISubscription } from '~/definitions/ISubscription';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
 import { formatStatusExpiry } from '~/lib/methods/helpers/formatStatusExpiry';
 import { useTheme } from '~/theme';
@@ -77,7 +78,6 @@ type TRoomHeaderHeaderTitle = {
 
 interface IRoomHeader {
 	title?: string;
-	titleChannels?: IUserChannel[];
 	subtitle?: string;
 	statusExpiresAt?: string;
 	type: string;
@@ -150,12 +150,13 @@ const HeaderTitle = memo(({ title, titleChannels, tmid, prid, scale, testID }: T
 	return <MarkdownPreview msg={title} channels={titleChannels} style={[styles.title, titleStyle]} testID={testID} />;
 });
 
-const getTitleAccessibilityLabel = (title = '', titleChannels?: IUserChannel[]): string =>
-	replaceDiscussionMentions(title, titleChannels);
+const useThreadTitle = (title = '', tmid?: string) => {
+	const titleChannels = useDiscussionChannels({ text: tmid && title, messageId: tmid });
+	return { titleChannels, titleAccessibilityLabel: replaceDiscussionMentions(title, titleChannels) };
+};
 
 const Header = ({
 	title,
-	titleChannels,
 	subtitle,
 	statusExpiresAt,
 	parentTitle,
@@ -196,7 +197,7 @@ const Header = ({
 	const fullSubtitleAccessibilityLabel = formattedStatusExpiry
 		? `${subtitleAccessibilityLabel || ''}, ${formattedStatusExpiry}`
 		: subtitleAccessibilityLabel || '';
-	const titleAccessibilityLabel = getTitleAccessibilityLabel(title, titleChannels);
+	const { titleChannels, titleAccessibilityLabel } = useThreadTitle(title, tmid);
 	const accessibilityLabel =
 		type === 'd' && subtitleAccessibilityLabel === statusAccessibilityLabel
 			? `${titleAccessibilityLabel}. ${fullSubtitleAccessibilityLabel}.`

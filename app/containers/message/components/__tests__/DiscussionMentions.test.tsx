@@ -13,8 +13,11 @@ import { getDiscussionChannels } from '~/lib/database/services/Discussion';
 import { getMessageOrThreadMessageById } from '~/lib/database/services/Message';
 import { mockedStore } from '~/reducers/mockedStore';
 import ThreadItem from '~/views/ThreadMessagesView/Item';
+import Audio from '../Attachments/Audio';
 import CollapsibleQuote from '../Attachments/CollapsibleQuote';
+import ImageContainer from '../Attachments/Image/Container';
 import Reply from '../Attachments/Reply';
+import Video from '../Attachments/Video';
 import MarkdownContent from '../Content/MarkdownContent';
 import PreviewContent from '../Content/PreviewContent';
 import RepliedThread from '../RepliedThread';
@@ -25,6 +28,16 @@ jest.mock('~/lib/database/services/Message', () => ({
 	getMessageOrThreadMessageById: jest.fn()
 }));
 jest.mock('~/containers/MessageComposer/components/Buttons/BaseButton', () => ({ BaseButton: () => null }));
+jest.mock('~/containers/AudioPlayer', () => ({ __esModule: true, default: () => null }));
+jest.mock('~/lib/hooks/useAltTextSupported', () => ({ useAltTextSupported: () => false }));
+jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
+	useMediaAutoDownload: ({ file }: { file: object }) => ({
+		status: 'to-download',
+		onPress: jest.fn(),
+		fileUri: 'https://example.com/file',
+		currentFile: file
+	})
+}));
 jest.mock('~/containers/ThreadDetails', () => ({ __esModule: true, default: () => null }));
 
 const DISCUSSION_NAME = 'oBQqALQgLGiATgdHp';
@@ -96,6 +109,23 @@ describe('texts that arrive without channels', () => {
 			)
 		);
 		expect(mockGetDiscussionChannels).toHaveBeenCalledWith([DISCUSSION_NAME], 'quoted-1');
+	});
+
+	it.each([
+		['an audio', <Audio file={{}} msg={TEXT} />],
+		['a video', <Video file={{}} msg={TEXT} />],
+		['an image', <ImageContainer file={{}} msg={TEXT} />],
+		['a file', <Reply attachment={{ description: TEXT }} />]
+	])('names the discussion in the caption of %s', async (_, element) => {
+		mockGetDiscussionChannels.mockResolvedValue([discussion]);
+		renderInMessage(element);
+
+		await waitFor(() =>
+			expect(screen.UNSAFE_getByType(EnrichedMarkdownText).props.markdown).toBe(
+				'see [**Release planning**](<channel://d1>) and \\#general'
+			)
+		);
+		expect(mockGetDiscussionChannels).toHaveBeenCalledWith([DISCUSSION_NAME], 'message-1');
 	});
 
 	it('names the discussion in the header of a thread reply from the thread parent', async () => {

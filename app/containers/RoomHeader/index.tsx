@@ -2,7 +2,6 @@ import { memo } from 'react';
 import { shallowEqual, useSelector } from 'react-redux';
 
 import type { IApplicationState } from '~/definitions/redux';
-import type { IUserChannel } from '~/definitions/IMessage';
 import type { TUserStatus } from '~/definitions/TUserStatus';
 import type { IOmnichannelSource } from '~/definitions/IRoom';
 import type { IVisitor, ISubscription } from '~/definitions/ISubscription';
@@ -12,7 +11,6 @@ import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsi
 
 interface IRoomHeaderContainerProps {
 	title?: string;
-	titleChannels?: IUserChannel[];
 	subtitle?: string;
 	type: string;
 	prid?: string;
@@ -40,7 +38,6 @@ const RoomHeaderContainer = memo(
 		teamMain,
 		testID,
 		title,
-		titleChannels,
 		tmid,
 		type,
 		sourceType,
@@ -78,7 +75,6 @@ const RoomHeaderContainer = memo(
 				prid={prid}
 				tmid={tmid}
 				title={title}
-				titleChannels={titleChannels}
 				subtitle={connectionSubtitle ?? (type === 'd' ? statusText : subtitleProp)}
 				statusExpiresAt={type === 'd' ? statusExpiresAt : undefined}
 				type={type}

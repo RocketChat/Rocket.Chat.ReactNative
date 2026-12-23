@@ -14,6 +14,7 @@ import { type TUserStatus } from '~/definitions/TUserStatus';
 import { type IActiveUser } from '~/reducers/activeUsers';
 import I18n from '~/i18n';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import usePreviewFormatText from '~/lib/hooks/usePreviewFormatText';
 import { useUserStatusColor } from '~/lib/hooks/useUserStatusColor';
 import { getUserPresence } from '~/lib/methods/getUsersPresence';
@@ -92,7 +93,8 @@ const useRoomHeaderContent = (
 	const connectionSubtitle = getConnectionSubtitle({ connecting, connected });
 	const typing = !tmid && usersTyping.length > 0;
 	const subtitle = connectionSubtitle ?? getSubtitle({ fields, tmid, usersTyping, activeUser });
-	const plainTitle = usePreviewFormatText(fields.title ?? '', fields.titleChannels);
+	const titleChannels = useDiscussionChannels({ text: tmid && fields.title, messageId: tmid });
+	const plainTitle = usePreviewFormatText(fields.title ?? '', titleChannels);
 	const formattedSubtitle = usePreviewFormatText(subtitle ?? '');
 	const hasStatusExpiry = fields.type === 'd' && connected && !!formatStatusExpiry(activeUser?.statusExpiresAt);
 	const showsRoomSubtitle = !connectionSubtitle && !tmid && !typing;

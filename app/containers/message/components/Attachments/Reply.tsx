@@ -224,7 +224,7 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 					<UrlImage image={attachment.thumb_url} />
 				</View>
 			</MessageActionTouchable>
-			{msg ? <Markdown msg={msg} md={md} username={user?.username} /> : null}
+			{msg ? <AttachmentText text={msg} md={md} /> : null}
 		</View>
 	);
 };
