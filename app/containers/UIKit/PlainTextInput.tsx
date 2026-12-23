@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { type BlockContext } from '@rocket.chat/ui-kit';
 
@@ -16,12 +16,10 @@ const styles = StyleSheet.create({
 });
 
 export const PlainTextInput = ({ element, context }: { element: IElement; context: BlockContext }) => {
-	const [{ loading, value, error, setLoading }, action] = useBlockContext(
-		{ ...element, actionId: element.actionId || '' },
-		context
-	);
+	const [{ loading, value, error }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
 	const { action: blockAction, appId: appIdFromContext, viewId, submitOnEnter } = useContext(KitContext);
 	const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
+	const [entering, setEntering] = useState(false);
 	const typed = useRef(value);
 	useEffect(() => {
 		typed.current = value;
@@ -31,14 +29,13 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 	if (!multiline) {
 		if (Array.isArray(dispatchActionConfig) && dispatchActionConfig.includes('on_enter_pressed')) {
 			onSubmitEditing = async () => {
-				setLoading(true);
+				setEntering(true);
 				try {
 					await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typed.current, viewId });
 				} catch {
 					// do nothing
-				} finally {
-					setLoading(false);
 				}
+				setEntering(false);
 			};
 		} else if (submitOnEnter) {
 			onSubmitEditing = () => submitOnEnter();
@@ -50,7 +47,7 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 			testID={actionId ? `uikit-input-${actionId}` : undefined}
 			{...(placeholder && { placeholder: placeholder.text })}
 			multiline={multiline}
-			loading={loading}
+			loading={loading || entering}
 			onChangeText={text => {
 				typed.current = text;
 				action({ value: text });

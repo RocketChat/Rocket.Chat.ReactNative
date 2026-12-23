@@ -610,6 +610,75 @@ describe('ModalBlockView', () => {
 			expect(submittedState()).toEqual({ b: { field: 'abc' } });
 		});
 
+		const pendingBlockAction = () => {
+			let resolveAction: (value: boolean) => void = () => {};
+			jest.mocked(triggerBlockAction).mockReturnValueOnce(
+				new Promise(resolve => {
+					resolveAction = resolve;
+				})
+			);
+			return (value: boolean) => act(async () => resolveAction(value));
+		};
+
+		it('keeps text typed while an on_enter_pressed blockAction is pending', async () => {
+			const resolveAction = pendingBlockAction();
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field', onEnter)]), navigation));
+			const { actions } = navigation.setOptions.mock.calls[0][0].headerRight().props;
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+			await pressEnter();
+			fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abcd');
+			await resolveAction(false);
+
+			expect(jest.mocked(triggerBlockAction).mock.calls[0][0]).toMatchObject({ value: 'abc' });
+			expect(screen.getByTestId('uikit-input-field').props.value).toBe('abcd');
+			await act(async () => actions[0].onPress());
+			expect(submittedState()).toEqual({ b: { field: 'abcd' } });
+		});
+
+		it('keeps the loading indicator while an on_enter_pressed blockAction is pending and the user types', async () => {
+			const resolveAction = pendingBlockAction();
+			render(renderModal(modalData('trigger-1', [single('b', 'field', onEnter)]), mockNavigation()));
+
+			await pressEnter();
+			await act(async () => {
+				fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abcd');
+			});
+
+			expect(screen.getByTestId('uikit-input-field-loading')).toBeTruthy();
+			await resolveAction(false);
+			expect(screen.queryByTestId('uikit-input-field-loading')).toBeNull();
+		});
+
+		it.each([
+			['in order', ['first', 'second']],
+			['out of order', ['second', 'first']]
+		])('keeps the value of the later of two block actions on one field when they settle %s', async (_, settleOrder) => {
+			const settle: Record<string, (value: boolean) => Promise<void>> = {};
+			settle.first = pendingBlockAction();
+			settle.second = pendingBlockAction();
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), navigation));
+			const { actions } = navigation.setOptions.mock.calls[0][0].headerRight().props;
+
+			let first: Promise<void> = Promise.resolve();
+			let second: Promise<void> = Promise.resolve();
+			act(() => {
+				first = mockBlockAction({ actionId: 'field', value: 'first', blockId: 'b' });
+				second = mockBlockAction({ actionId: 'field', value: 'second', blockId: 'b' });
+			});
+			for (const name of settleOrder) {
+				await settle[name](false);
+			}
+			await act(async () => {
+				await Promise.all([first, second]);
+			});
+			await act(async () => actions[0].onPress());
+
+			expect(submittedState()).toEqual({ b: { field: 'second' } });
+		});
+
 		const findButton = () => screen.getByText('Go');
 		const findInput = () => screen.getByTestId('uikit-input-element');
 		const asIs = (block: object) => block;

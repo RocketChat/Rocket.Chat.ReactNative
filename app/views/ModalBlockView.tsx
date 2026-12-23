@@ -126,6 +126,10 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	private values: IValues;
 
+	private writes = 0;
+
+	private lastWrite: Record<string, number> = {};
+
 	static navigationOptions = ({ route }: Pick<IModalBlockViewProps, 'route'>) => {
 		const data = route.params?.data;
 		const { view } = data;
@@ -258,6 +262,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	};
 
 	action = async ({ actionId, value, blockId }: IActions) => {
+		const started = ++this.writes;
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
 		const shouldClose = await triggerBlockAction({
@@ -275,10 +280,16 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			this.close();
 			return;
 		}
-		this.changeState({ actionId, value, blockId });
+		if ((this.lastWrite[actionId] ?? 0) > started) {
+			return;
+		}
+		this.writeValue({ actionId, value, blockId }, started);
 	};
 
-	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {
+	changeState = (change: IActions) => this.writeValue(change, ++this.writes);
+
+	writeValue = ({ actionId, value, blockId = 'default' }: IActions, write: number) => {
+		this.lastWrite[actionId] = write;
 		this.values[actionId] = {
 			blockId,
 			value
