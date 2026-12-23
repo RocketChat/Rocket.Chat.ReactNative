@@ -190,7 +190,7 @@ describe('getFilePath', () => {
 			getFilePath({
 				type: 'video',
 				mimeType: 'video/quicktime',
-				urlToCache: 'https://server.com/file-upload/abc/Screen Recording.mov'
+				urlToCache: '/file-upload/abc/Screen Recording.mov'
 			})
 		).toContain('/Screen_Recording.mov');
 	});
@@ -202,7 +202,7 @@ describe('getFilePath', () => {
 	});
 
 	it('keeps the cache file when only the auth params change', () => {
-		const url = 'https://server.com/file-upload/abc/photo.jpg';
+		const url = '/file-upload/abc/photo.jpg';
 		const withoutAuth = getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: url });
 		const withAuth = getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: `${url}?rc_token=t1&rc_uid=u1` });
 		const withOtherAuth = getFilePath({
@@ -255,18 +255,23 @@ describe('getFilePath', () => {
 		expect(second).not.toBe(first);
 	});
 
-	it('keeps the unhashed cache file for an upload on any origin, whatever the settings say', () => {
-		const paths = [{}, { Site_Url: 'https://site.server.com', CDN_PREFIX: 'https://cdn.server.com' }].flatMap(settings => {
+	it('keeps the plain cache file for the workspace upload path, whatever the settings say', () => {
+		const paths = [{}, { Site_Url: 'https://site.server.com', CDN_PREFIX: 'https://cdn.server.com' }].map(settings => {
 			Object.assign(mockSettings, settings);
 			try {
-				return ['https://site.server.com', 'https://cdn.server.com', 'https://server.com/sub'].map(origin =>
-					getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: `${origin}/file-upload/abc/photo.jpg` })
-				);
+				return getFilePath({ type: 'image', mimeType: 'image/jpeg', urlToCache: '/file-upload/abc/photo.jpg' });
 			} finally {
 				Object.keys(mockSettings).forEach(key => delete mockSettings[key]);
 			}
 		});
 		paths.forEach(path => expect(path).toMatch(/\/abc\/photo\.jpg$/));
+	});
+
+	it('gives absolute urls shaped like an upload a cache file per host', () => {
+		const first = getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://a.com/file-upload/images/logo.png' });
+		const second = getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: 'https://b.com/file-upload/images/logo.png' });
+		expect(second).not.toBe(first);
+		expect(getFilePath({ type: 'image', mimeType: 'image/png', urlToCache: '/file-upload/images/logo.png' })).not.toBe(first);
 	});
 
 	it('names an external file the same whether or not the settings have loaded', () => {

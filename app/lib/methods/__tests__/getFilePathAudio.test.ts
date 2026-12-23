@@ -11,7 +11,8 @@ jest.mock('../../store/auxStore', () => ({
 	}
 }));
 
-const pathOf = (audioUrl: string, titleLink?: string) => getFilePathAudio({ audioUrl, audioType: 'audio/mpeg', titleLink });
+const pathOf = (audioUrl: string, titleLink?: string) =>
+	getFilePathAudio({ audio_url: audioUrl, audio_type: 'audio/mpeg', title_link: titleLink });
 
 describe('getFilePathAudio', () => {
 	afterEach(() => {
@@ -47,10 +48,10 @@ describe('getFilePathAudio', () => {
 	});
 
 	it('falls back to the audio extension when the type is unknown', () => {
-		expect(getFilePathAudio({ audioUrl: '/file-upload/abc/voice' })).toMatch(/\/abc\/voice\.mp3$/);
+		expect(getFilePathAudio({ audio_url: '/file-upload/abc/voice' })).toMatch(/\/abc\/voice\.mp3$/);
 	});
 
 	it('returns null without an audio url', () => {
-		expect(getFilePathAudio({ audioUrl: undefined })).toBeNull();
+		expect(getFilePathAudio({})).toBeNull();
 	});
 });

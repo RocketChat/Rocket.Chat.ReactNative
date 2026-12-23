@@ -16,6 +16,7 @@ import { getThreadMessageById } from '../database/services/ThreadMessage';
 import database from '../database';
 import { getThreadById } from '../database/services/Thread';
 import { headers } from './helpers/fetch';
+import { AUTH_QUERY_PARAMS } from './helpers/formatAttachmentUrl';
 
 export type MediaTypes = 'audio' | 'image' | 'video';
 export type TDownloadState = 'to-download' | 'loading' | 'downloaded';
@@ -134,8 +135,6 @@ export const getFilePath = ({
 	return `${folderPath}${filename.substring(0, extensionIndex)}-${urlHash}${filename.substring(extensionIndex)}`;
 };
 
-const AUTH_QUERY_PARAMS = ['rc_token', 'rc_uid'];
-
 // The same query can arrive form-encoded (URLSearchParams) or raw, so hash its decoded form.
 const decodeQueryPart = (part: string) => {
 	try {
@@ -145,12 +144,12 @@ const decodeQueryPart = (part: string) => {
 	}
 };
 
-const UPLOAD_PATH = /\/file-upload\/[^/]+\/[^/]+$/;
+const UPLOAD_PATH = /^\/file-upload\/[^/]+\/[^/]+$/;
 
-// The cache folder and filename come from the url's last two path segments. Only an upload
-// (/file-upload/<id>/<name>) is unique by those; any other url (a.com/x/img.png and b.com/x/img.png,
-// /apps/a/charts/t.png and /apps/b/charts/t.png) hashes its location, and urls that differ only in the
-// query (chart?c=1 and chart?c=2) hash the query.
+// The cache folder and filename come from the key's last two path segments. Only the workspace's own
+// relative upload path (/file-upload/<id>/<name>) is unique by those; any other key (a.com/x/img.png and
+// b.com/x/img.png, /apps/a/charts/t.png and /apps/b/charts/t.png) hashes its location, and keys that
+// differ only in the query (chart?c=1 and chart?c=2) hash the query.
 const getUrlHash = (url: string): string => {
 	const [location, ...query] = url.split('#')[0].split('?');
 	const isUpload = UPLOAD_PATH.test(location);
@@ -162,7 +161,7 @@ const getUrlHash = (url: string): string => {
 			const [key, ...value] = param.split('=');
 			return [decodeQueryPart(key), decodeQueryPart(value.join('='))];
 		})
-		.filter(([key]) => !AUTH_QUERY_PARAMS.includes(key));
+		.filter(([key]) => !(Object.values(AUTH_QUERY_PARAMS) as string[]).includes(key));
 	if (!params.length && isUpload) {
 		return '';
 	}
@@ -288,6 +287,7 @@ export function downloadMediaFile({
 	type,
 	mimeType,
 	downloadUrl,
+	cacheKey = downloadUrl,
 	encryption,
 	originalChecksum
 }: {
@@ -295,6 +295,7 @@ export function downloadMediaFile({
 	type: MediaTypes;
 	mimeType?: string;
 	downloadUrl: string;
+	cacheKey?: string;
 	encryption?: TAttachmentEncryption;
 	originalChecksum?: string;
 }): Promise<string> {
@@ -307,7 +308,7 @@ export function downloadMediaFile({
 			}
 		};
 		try {
-			const path = getFilePath({ type, mimeType, urlToCache: downloadUrl });
+			const path = getFilePath({ type, mimeType, urlToCache: cacheKey });
 			if (!path) {
 				return reject();
 			}
