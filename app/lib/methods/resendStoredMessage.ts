@@ -11,6 +11,7 @@ import { messagesStatus } from '../constants/messagesStatus';
 import {
 	deliverMessage,
 	findStoredMessage,
+	getCurrentUserId,
 	getDeliverySession,
 	isSendInFlight,
 	markAsSending,
@@ -23,7 +24,7 @@ import {
 export const getMessageIdsToResend = async (): Promise<string[]> => {
 	const messages = await database.active
 		.get('messages')
-		.query(Q.where('resend_on_reconnect', true), Q.where('status', Q.notEq(messagesStatus.SENT)), Q.sortBy('ts', Q.asc))
+		.query(Q.where('resend_on_reconnect', true), Q.sortBy('ts', Q.asc))
 		.fetch();
 	return messages.map(({ id }) => id);
 };
@@ -42,7 +43,7 @@ const wouldExposeEncryptedMessage = async (message: IMessage, wasEncrypted: bool
 const resend = async (messageId: string, isAutomatic: boolean): Promise<TMessageDelivery | null> => {
 	const session = getDeliverySession();
 	const stored = await findStoredMessage(session, messageId);
-	if (!stored || (isAutomatic && !stored.isWaiting)) {
+	if (!stored || (isAutomatic && !(stored.isWaiting && stored.authorId === getCurrentUserId()))) {
 		return null;
 	}
 	const save = async (delivery: TMessageDelivery) => {
@@ -53,9 +54,10 @@ const resend = async (messageId: string, isAutomatic: boolean): Promise<TMessage
 		return save({ outcome: 'sent' });
 	}
 
+	const wasLoginReady = isLoginReady();
 	const message = await settleInTime(Encryption.encryptMessage(stored.message), undefined);
 	if (!message || (isAutomatic && (await wouldExposeEncryptedMessage(message, stored.isEncrypted)))) {
-		return save({ outcome: isLoginReady() ? 'held' : 'not-attempted' });
+		return save({ outcome: wasLoginReady ? 'held' : 'not-attempted' });
 	}
 
 	const unsentIn = await markAsSending(messageId, session);

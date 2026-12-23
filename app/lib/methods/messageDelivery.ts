@@ -43,19 +43,24 @@ export const trackSend = async <T>(messageId: string, send: () => Promise<T>): P
 	}
 };
 
-export const settleInTime = <T>(answer: Promise<T>, fallback: T): Promise<T> => {
+export const settleInTime = <T>(answer: Promise<T>, fallback: T, onLateAnswer?: (answer: T) => void): Promise<T> => {
 	let deadline: ReturnType<typeof setTimeout>;
 	const noAnswer = new Promise<T>(resolve => {
-		deadline = setTimeout(() => resolve(fallback), ANSWER_DEADLINE_MS);
+		deadline = setTimeout(() => {
+			resolve(fallback);
+			if (onLateAnswer) {
+				answer.then(onLateAnswer);
+			}
+		}, ANSWER_DEADLINE_MS);
 	});
 	return Promise.race([answer, noAnswer]).finally(() => clearTimeout(deadline));
 };
 
-const getCurrentUserId = (): string | undefined => store.getState().login.user?.id;
+export const getCurrentUserId = (): string | undefined => store.getState().login.user?.id;
 
 export const getDeliverySession = (): IDeliverySession => ({ db: database.active, host: sdk.host, userId: getCurrentUserId() });
 
-export const isSameUser = ({ userId }: IDeliverySession) => getCurrentUserId() === userId;
+const isSameUser = ({ userId }: IDeliverySession) => getCurrentUserId() === userId;
 
 const isCurrentWorkspace = ({ host }: IDeliverySession) => sdk.host === host;
 
@@ -77,7 +82,10 @@ const getFailedDelivery = (error: any, wasLoggedIn: boolean): TMessageDelivery =
 	return { outcome: 'refused' };
 };
 
-const requestDelivery = (request: () => Promise<{ success: boolean; message?: IMessage }>): Promise<TMessageDelivery> => {
+const requestDelivery = (
+	request: () => Promise<{ success: boolean; message?: IMessage }>,
+	onLateAnswer?: (delivery: TMessageDelivery) => void
+): Promise<TMessageDelivery> => {
 	const wasLoggedIn = !!sdk.currentLogin;
 	const ask = async (): Promise<TMessageDelivery> => {
 		try {
@@ -87,7 +95,7 @@ const requestDelivery = (request: () => Promise<{ success: boolean; message?: IM
 			return getFailedDelivery(e, wasLoggedIn);
 		}
 	};
-	return settleInTime<TMessageDelivery>(ask(), { outcome: 'unanswered' });
+	return settleInTime<TMessageDelivery>(ask(), { outcome: 'unanswered' }, onLateAnswer);
 };
 
 const confirmRefusal = async (messageId: string): Promise<TMessageDelivery> => {
@@ -104,14 +112,16 @@ export const deliverMessage = async ({
 	session: IDeliverySession;
 	isAutomatic?: boolean;
 }): Promise<TMessageDelivery> => {
-	if (!isCurrentWorkspace(session) || (isAutomatic && !isLoginReady())) {
+	if (!isCurrentWorkspace(session) || !isSameUser(session) || (isAutomatic && !isLoginReady())) {
 		return { outcome: 'not-attempted' };
 	}
-	if (!isSameUser(session)) {
-		return { outcome: 'held' };
-	}
+	const saveLateDelivery = (delivery: TMessageDelivery) => {
+		if (delivery.outcome === 'sent') {
+			saveDelivery({ messageId: message._id, session, delivery });
+		}
+	};
 	// @ts-ignore
-	const delivery = await requestDelivery(() => sdk.post('chat.sendMessage', { message }));
+	const delivery = await requestDelivery(() => sdk.post('chat.sendMessage', { message }), saveLateDelivery);
 	return delivery.outcome === 'refused' && isCurrentWorkspace(session) ? confirmRefusal(message._id) : delivery;
 };
 
@@ -148,6 +158,7 @@ export interface IStoredMessage {
 	message: IMessage;
 	status: number | null | undefined;
 	isEncrypted: boolean;
+	authorId: string | undefined;
 	isWaiting: boolean;
 }
 
@@ -175,6 +186,7 @@ export const findStoredMessage = async ({ db }: IDeliverySession, messageId: str
 		message,
 		status: copy.status,
 		isEncrypted: copy.t === E2E_MESSAGE_TYPE,
+		authorId: copy.u?._id,
 		isWaiting: !!roomCopy?.resendOnReconnect
 	};
 };

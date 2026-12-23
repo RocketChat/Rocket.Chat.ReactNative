@@ -73,7 +73,7 @@ const createRecord = (table: 'messages' | 'subscriptions', raw: Record<string, u
 	db.write(async () => {
 		const collection = db.get(table);
 		await collection.create((record: any) => {
-			record._raw = sanitizedRaw({ rid: ROOM_ID, ts: 0, u: '{}', ...raw } as any, collection.schema);
+			record._raw = sanitizedRaw({ rid: ROOM_ID, ts: 0, u: JSON.stringify({ _id: USER.id }), ...raw } as any, collection.schema);
 		});
 	});
 
@@ -500,6 +500,38 @@ describe('messages the server already has', () => {
 		expect((await storedMessage('lost answer')).status).toBe(messagesStatus.SENT);
 	});
 
+	it('become sent when the answer comes after the app gave up waiting', async () => {
+		const { answer, accept } = hangingAnswer();
+		post.mockImplementation(() => answer);
+		sendMessage(ROOM_ID, 'slow', undefined, USER);
+		await settle(61_000);
+		expect((await storedMessage('slow')).status).toBe(messagesStatus.ERROR);
+
+		accept();
+		await settle(10);
+
+		expect((await storedMessage('slow')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('lose the error in the thread when a sync marks only the Room copy as sent', async () => {
+		await createRecord('messages', { id: 'parent', msg: 'parent', status: messagesStatus.SENT });
+		loseConnection();
+		await sendMessage(ROOM_ID, 'reply', 'parent', USER);
+		const roomCopy = await storedMessage('reply');
+		await db.write(() =>
+			roomCopy.update(m => {
+				m.status = messagesStatus.SENT;
+			})
+		);
+
+		reconnect();
+		await settle(1000);
+
+		const [threadCopy] = await db.get('thread_messages').query().fetch();
+		expect(threadCopy.status).toBe(messagesStatus.SENT);
+		expect(post).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		['the connection is lost', connectionLost],
 		['the server rate limits', rateLimited(30)]
@@ -581,7 +613,10 @@ describe('leaving the workspace', () => {
 		expect(post).not.toHaveBeenCalled();
 	});
 
-	it('never sends a message under the next user when the first one logs out while it is being encrypted', async () => {
+	it.each([
+		['still open', FIRST_WORKSPACE],
+		['closed', null]
+	])('never sends a message under the next user after a logout during encryption, with the connection %s', async (_, host) => {
 		let finishEncryption: () => void = () => undefined;
 		encryptMessage.mockImplementationOnce(
 			message =>
@@ -592,9 +627,11 @@ describe('leaving the workspace', () => {
 		const sending = sendMessage(ROOM_ID, 'hello', undefined, USER);
 		await settle();
 		store.dispatch(logout());
+		mockSdk.host = host;
 		finishEncryption();
 		await sending;
 
+		mockSdk.host = FIRST_WORKSPACE;
 		store.dispatch(connectSuccess());
 		store.dispatch(loginSuccess({ id: 'next-user-id', username: 'next', name: 'Next' }));
 		await settle(1000);
@@ -730,6 +767,26 @@ describe('encrypted messages', () => {
 		await settle(1000);
 
 		expect(postedTexts()).toEqual(['secret']);
+	});
+
+	it('stay in the queue when the login finishes while Resend is preparing them', async () => {
+		encryptMessage.mockResolvedValue(undefined);
+		await sendMessage(ROOM_ID, 'secret', undefined, USER);
+		loseConnection();
+		let finishEncryption: () => void = () => undefined;
+		encryptMessage.mockImplementation(
+			() =>
+				new Promise(resolve => {
+					finishEncryption = () => resolve(undefined);
+				})
+		);
+		const resending = resendMessage(await storedMessage('secret'));
+		await settle(1);
+		reconnect();
+		finishEncryption();
+		await resending;
+
+		expect((await storedMessage('secret')).resendOnReconnect).toBe(true);
 	});
 
 	it('are left alone when the user has no key for the Room', async () => {

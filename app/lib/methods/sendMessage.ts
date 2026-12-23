@@ -8,14 +8,7 @@ import { Encryption } from '../encryption';
 import type { E2EType, IMessage, MessageType, TMessageModel } from '~/definitions/IMessage';
 import type { IUser } from '~/definitions/IUser';
 import { isLoginReady } from '../services/waitForLoginReady';
-import {
-	deliverMessage,
-	getDeliverySession,
-	type IDeliverySession,
-	isSameUser,
-	saveDelivery,
-	trackSend
-} from './messageDelivery';
+import { deliverMessage, getDeliverySession, type IDeliverySession, saveDelivery, trackSend } from './messageDelivery';
 import { resendStoredMessage } from './resendStoredMessage';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
@@ -87,7 +80,7 @@ async function storeAndDeliverMessage({
 
 		const messageDate = new Date();
 		const status = message ? messagesStatus.TEMP : messagesStatus.ERROR;
-		const resendOnReconnect = isSameUser(session) && (!!message || !wasLoginReady);
+		const resendOnReconnect = !!message || !wasLoginReady;
 		const type = message ? (message.t as MessageType) : E2E_MESSAGE_TYPE;
 
 		try {

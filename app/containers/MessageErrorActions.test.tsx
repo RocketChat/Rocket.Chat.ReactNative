@@ -18,6 +18,9 @@ jest.mock('../lib/methods/helpers/log', () => ({
 	default: jest.fn()
 }));
 
+const mockIsSendInFlight = jest.fn(() => false);
+jest.mock('../lib/methods/messageDelivery', () => ({ isSendInFlight: () => mockIsSendInFlight() }));
+
 jest.mock('../lib/methods/sendMessage', () => ({
 	resendMessage: jest.fn(() => Promise.resolve())
 }));
@@ -95,6 +98,16 @@ describe('MessageErrorActions handleDelete', () => {
 
 		const { options } = mockShowActionSheet.mock.calls[0][0];
 		await act(() => options.find((o: { icon: string }) => o.icon === 'delete').onPress());
+
+		expect(db.batches).toEqual([]);
+	});
+
+	it('keeps a message that is being sent', async () => {
+		const message = db.add('messages', 'msg-1', { status: messagesStatus.TEMP });
+		const ref = renderComponent();
+		mockIsSendInFlight.mockReturnValueOnce(true);
+
+		await act(() => pressDelete(ref, message));
 
 		expect(db.batches).toEqual([]);
 	});
