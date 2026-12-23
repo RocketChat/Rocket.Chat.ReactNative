@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/rules-of-hooks */
-import { useContext, useRef, type ReactElement } from 'react';
+import { useContext, type ReactElement } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import {
 	UiKitParserMessage,
@@ -13,8 +13,7 @@ import {
 
 import Markdown, { MarkdownPreview } from '../markdown';
 import Button from './Button';
-import { FormTextInput } from '../TextInput/FormTextInput';
-import { KitContext, textParser, useBlockContext } from './utils';
+import { textParser, useBlockContext } from './utils';
 import { themes } from '~/lib/constants/colors';
 import sharedStyles from '~/views/Styles';
 import { Divider } from './Divider';
@@ -26,6 +25,7 @@ import { RadioButton } from './RadioButton';
 import { Context } from './Context';
 import { MultiSelect } from './MultiSelect';
 import { Input } from './Input';
+import { PlainTextInput } from './PlainTextInput';
 import { DatePicker } from './DatePicker';
 import { Overflow } from './Overflow';
 import { Icon } from './Icon';
@@ -50,12 +50,6 @@ import VideoConferenceBlock from './VideoConferenceBlock';
 import I18n from '~/i18n';
 
 const styles = StyleSheet.create({
-	input: {
-		marginBottom: 0
-	},
-	multiline: {
-		height: 130
-	},
 	button: {
 		marginBottom: 16
 	},
@@ -251,53 +245,7 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 	}
 
 	plainInput(element: IElement, context: BlockContext): ReactElement {
-		const [{ loading, value, error, setLoading }, action] = useBlockContext(
-			{ ...element, actionId: element.actionId || '' },
-			context
-		);
-		const { action: blockAction, appId: appIdFromContext, viewId, submitOnEnter } = useContext(KitContext);
-		const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
-		const typedValue = useRef(value);
-		const contextValue = useRef(value);
-		if (contextValue.current !== value) {
-			contextValue.current = value;
-			typedValue.current = value;
-		}
-		let onSubmitEditing: (() => void) | undefined;
-		if (!multiline) {
-			if (Array.isArray(dispatchActionConfig) && dispatchActionConfig.includes('on_enter_pressed')) {
-				onSubmitEditing = async () => {
-					setLoading(true);
-					try {
-						await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typedValue.current, viewId });
-					} catch {
-						// do nothing
-					} finally {
-						setLoading(false);
-					}
-				};
-			} else if (submitOnEnter) {
-				onSubmitEditing = () => submitOnEnter();
-			}
-		}
-		return (
-			<FormTextInput
-				key={actionId}
-				testID={actionId ? `uikit-input-${actionId}` : undefined}
-				{...(placeholder && { placeholder: plainText(placeholder) })}
-				multiline={multiline}
-				loading={loading}
-				onChangeText={text => {
-					typedValue.current = text;
-					action({ value: text });
-				}}
-				onSubmitEditing={onSubmitEditing}
-				inputStyle={multiline && styles.multiline}
-				containerStyle={styles.input}
-				value={value}
-				error={{ error }}
-			/>
-		);
+		return <PlainTextInput key={element.actionId} element={element} context={context} />;
 	}
 }
 
