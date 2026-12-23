@@ -5,9 +5,11 @@ import log from '~/lib/methods/helpers/log';
 
 export type TLocationCoordinates = { latitude: number; longitude: number };
 
-type TStaticMapOptions = TLocationCoordinates & { apiKey: string; width: number; height: number };
+type TStaticMapOptions = TLocationCoordinates & { apiKey: string; width: number };
 
 const MAX_MAP_SIZE = 640;
+
+export const MAP_ASPECT_RATIO = 5 / 3;
 
 const isInRange = (value: number, limit: number) => value >= -limit && value <= limit;
 
@@ -28,9 +30,10 @@ export const getLocationCoordinates = (location?: IMessageLocation | null): TLoc
 
 const clampMapSize = (value: number) => Math.min(MAX_MAP_SIZE, Math.max(1, Math.round(value) || 1));
 
-export const buildStaticMapUrl = ({ latitude, longitude, apiKey, width, height }: TStaticMapOptions): string => {
+export const buildStaticMapUrl = ({ latitude, longitude, apiKey, width }: TStaticMapOptions): string => {
 	const point = `${latitude},${longitude}`;
-	const size = `${clampMapSize(width)}x${clampMapSize(height)}`;
+	const mapWidth = clampMapSize(width);
+	const size = `${mapWidth}x${clampMapSize(mapWidth / MAP_ASPECT_RATIO)}`;
 	return `https://maps.googleapis.com/maps/api/staticmap?center=${point}&zoom=15&size=${size}&scale=2&markers=color:red%7C${point}&key=${encodeURIComponent(apiKey.trim())}`;
 };
 

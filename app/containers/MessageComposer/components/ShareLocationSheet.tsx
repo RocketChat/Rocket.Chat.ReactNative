@@ -8,16 +8,15 @@ import { CustomIcon } from '~/containers/CustomIcon';
 import I18n from '~/i18n';
 import { type IUser } from '~/definitions/IUser';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
-import { useSetting } from '~/lib/hooks/useSetting';
+import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import log from '~/lib/methods/helpers/log';
-import { buildStaticMapUrl, type TLocationCoordinates } from '~/lib/methods/helpers/location';
+import { buildStaticMapUrl, MAP_ASPECT_RATIO, type TLocationCoordinates } from '~/lib/methods/helpers/location';
 import { sendMessage } from '~/lib/methods/sendMessage';
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 
 const POSITION_TIMEOUT_MS = 15_000;
 const PREVIEW_WIDTH = 320;
-const PREVIEW_HEIGHT = 200;
 
 const styles = StyleSheet.create({
 	container: {
@@ -30,7 +29,7 @@ const styles = StyleSheet.create({
 	},
 	preview: {
 		width: '100%',
-		height: PREVIEW_HEIGHT,
+		aspectRatio: MAP_ASPECT_RATIO,
 		borderRadius: 4
 	},
 	fallback: {
@@ -92,7 +91,7 @@ type TShareLocationSheetProps = {
 export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShareLocationSheetProps) => {
 	const { colors } = useTheme();
 	const baseUrl = useAppSelector(state => state.server.server);
-	const apiKey = ((useSetting('MapView_GMapsAPIKey') as string | undefined) ?? '').trim();
+	const apiKey = useStaticMapApiKey();
 	const { position, failed } = usePreviewPosition();
 	const [imageFailed, setImageFailed] = useState(false);
 	const [sharing, setSharing] = useState(false);
@@ -158,7 +157,7 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShar
 	}
 
 	const showImage = !imageFailed && apiKey !== '';
-	const imageUri = buildStaticMapUrl({ ...position, apiKey, width: PREVIEW_WIDTH, height: PREVIEW_HEIGHT });
+	const imageUri = buildStaticMapUrl({ ...position, apiKey, width: PREVIEW_WIDTH });
 	const referer = `${baseUrl.replace(/\/+$/, '')}/`;
 
 	return (

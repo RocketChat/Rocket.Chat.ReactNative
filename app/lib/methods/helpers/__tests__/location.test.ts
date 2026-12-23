@@ -117,8 +117,7 @@ describe('buildStaticMapUrl', () => {
 		latitude: 20.25,
 		longitude: 10.5,
 		apiKey: 'KEY',
-		width: 300,
-		height: 200
+		width: 300
 	};
 	const params = (overrides: Partial<Parameters<typeof buildStaticMapUrl>[0]> = {}) =>
 		new URL(buildStaticMapUrl({ ...base, ...overrides })).searchParams;
@@ -153,24 +152,21 @@ describe('buildStaticMapUrl', () => {
 
 		expect(search.get('zoom')).toBe('15');
 		expect(search.get('scale')).toBe('2');
-		expect(search.get('size')).toBe('300x200');
+		expect(search.get('size')).toBe('300x180');
 	});
 
 	it('P2: rounds the size to whole pixels', () => {
-		expect(params({ width: 300.6, height: 199.4 }).get('size')).toBe('301x199');
+		expect(params({ width: 300.6 }).get('size')).toBe('301x181');
 	});
 
 	it.each([
-		['width above 640', { width: 1000, height: 200 }, '640x200'],
-		['height above 640', { width: 300, height: 5000 }, '300x640'],
-		['both above 640', { width: 700, height: 700 }, '640x640'],
-		['width 0', { width: 0, height: 200 }, '1x200'],
-		['height 0', { width: 300, height: 0 }, '300x1'],
-		['negative width', { width: -50, height: 200 }, '1x200'],
-		['exactly 640', { width: 640, height: 640 }, '640x640'],
-		['exactly 1', { width: 1, height: 1 }, '1x1'],
-		['0.4 rounds to 0 then clamps to 1', { width: 0.4, height: 200 }, '1x200']
-	])('P2: clamps the size to [1, 640]: %s', (_name, size, expected) => {
+		['width above 640', { width: 1000 }, '640x384'],
+		['width 0', { width: 0 }, '1x1'],
+		['negative width', { width: -50 }, '1x1'],
+		['exactly 640', { width: 640 }, '640x384'],
+		['exactly 1', { width: 1 }, '1x1'],
+		['0.4 rounds to 0 then clamps to 1', { width: 0.4 }, '1x1']
+	])('P2: clamps the width to [1, 640] and derives the 5:3 height: %s', (_name, size, expected) => {
 		expect(params(size).get('size')).toBe(expected);
 	});
 

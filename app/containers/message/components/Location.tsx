@@ -6,15 +6,12 @@ import MessageActionTouchable from './Touchable/MessageActionTouchable';
 import { WidthAwareContext } from './WidthAwareView';
 import { useLocation } from '../stores/MessageStore';
 import { useBaseUrl } from '../stores/MessageRoomStore';
-import { useSetting } from '~/lib/hooks/useSetting';
+import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import { useTheme } from '~/theme';
 import { CustomIcon } from '~/containers/CustomIcon';
 import I18n from '~/i18n';
-import { buildStaticMapUrl, getLocationCoordinates, openLocationInMaps } from '~/lib/methods/helpers/location';
+import { buildStaticMapUrl, getLocationCoordinates, MAP_ASPECT_RATIO, openLocationInMaps } from '~/lib/methods/helpers/location';
 import sharedStyles from '~/views/Styles';
-
-const MAP_MAX_WIDTH = 640;
-const MAP_ASPECT_RATIO = 5 / 3;
 
 const styles = StyleSheet.create({
 	card: {
@@ -41,7 +38,7 @@ const styles = StyleSheet.create({
 export const Location = () => {
 	const location = useLocation();
 	const coordinates = getLocationCoordinates(location);
-	const apiKey = ((useSetting('MapView_GMapsAPIKey') as string | undefined) ?? '').trim();
+	const apiKey = useStaticMapApiKey();
 	const baseUrl = useBaseUrl();
 	const maxSize = useContext(WidthAwareContext);
 	const { colors } = useTheme();
@@ -52,9 +49,7 @@ export const Location = () => {
 	}
 
 	const label = I18n.t('Shared_location');
-	const width = Math.min(maxSize, MAP_MAX_WIDTH);
-	const height = Math.round(width / MAP_ASPECT_RATIO);
-	const imageUri = apiKey ? buildStaticMapUrl({ ...coordinates, apiKey, width, height }) : '';
+	const imageUri = apiKey ? buildStaticMapUrl({ ...coordinates, apiKey, width: maxSize }) : '';
 	const showImage = !!imageUri && imageUri !== failedImageUri;
 	const referer = `${baseUrl.replace(/\/+$/, '')}/`;
 

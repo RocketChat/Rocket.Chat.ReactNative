@@ -10,6 +10,7 @@ import { type TSubscriptionModel } from '~/definitions/ISubscription';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useSetting } from '~/lib/hooks/useSetting';
+import { useStaticMapApiKey } from '~/lib/hooks/useStaticMapApiKey';
 import { openAppSettings } from '~/lib/methods/helpers/openAppSettings';
 import log from '~/lib/methods/helpers/log';
 import { getUserSelector } from '~/selectors/login';
@@ -63,10 +64,10 @@ export const useShareLocation = () => {
 	const user = useAppSelector(getUserSelector);
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const mapViewEnabled = useSetting('MapView_Enabled') === true;
-	const apiKey = useSetting('MapView_GMapsAPIKey') as string | undefined;
+	const apiKey = useStaticMapApiKey();
 	const subscription = useRoomSubscription(rid);
 
-	const mapReady = mapViewEnabled && !!apiKey?.trim();
+	const mapReady = mapViewEnabled && !!apiKey;
 	const canShareLocation = mapReady && isShareableRoom(subscription);
 	const live = useRef<{ rid?: string; mapReady: boolean }>({ mapReady: false });
 	const pendingRid = useRef<string | undefined>(undefined);
