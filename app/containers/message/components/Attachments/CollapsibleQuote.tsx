@@ -9,6 +9,7 @@ import sharedStyles from '~/views/Styles';
 import Markdown from '~/containers/markdown';
 import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
+import AttachmentText from './AttachmentText';
 import { BUTTON_HIT_SLOP } from '~/containers/message/utils';
 
 const styles = StyleSheet.create({
@@ -56,10 +57,6 @@ const styles = StyleSheet.create({
 	}
 });
 
-interface IMessageAttText {
-	text?: string;
-}
-
 interface IMessageFields {
 	attachment: IAttachment;
 }
@@ -67,16 +64,6 @@ interface IMessageFields {
 interface IMessageReply {
 	attachment: IAttachment;
 }
-
-const AttText = ({ text }: IMessageAttText) => {
-	const user = useMessageUser();
-
-	if (!text) {
-		return null;
-	}
-
-	return <Markdown msg={text} username={user?.username} />;
-};
 
 const Fields = ({ attachment }: IMessageFields) => {
 	const { colors } = useTheme();
@@ -147,7 +134,7 @@ const CollapsibleQuote = ({ attachment }: IMessageReply) => {
 					<View style={styles.authorContainer}>
 						<Text style={[styles.title, { color: colors.fontSecondaryInfo }]}>{attachment.title}</Text>
 					</View>
-					{!collapsed && <AttText text={attachment.text} />}
+					{!collapsed && attachment.text ? <AttachmentText text={attachment.text} messageLink={attachment.message_link} /> : null}
 					{!collapsed && <Fields attachment={attachment} />}
 				</View>
 				<View style={styles.iconContainer}>

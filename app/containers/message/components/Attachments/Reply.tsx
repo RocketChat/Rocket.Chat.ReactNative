@@ -13,6 +13,7 @@ import Markdown, { MarkdownPreview } from '~/containers/markdown';
 import { useBaseUrl, useMessageUser, useTimeFormat } from '~/containers/message/stores/MessageRoomStore';
 import { useAttachmentDescription, useIsEncrypted, useMessageId } from '~/containers/message/stores/MessageStore';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
+import AttachmentText from './AttachmentText';
 import messageStyles from '~/containers/message/styles';
 import dayjs from '~/lib/dayjs';
 
@@ -105,7 +106,6 @@ const Title = ({ attachment }: { attachment: IAttachment }) => {
 };
 
 const Description = ({ attachment }: { attachment: IAttachment }) => {
-	const user = useMessageUser();
 	const text = attachment.text || attachment.title;
 
 	if (!text) {
@@ -122,7 +122,7 @@ const Description = ({ attachment }: { attachment: IAttachment }) => {
 		return <MarkdownPreview msg={text} numberOfLines={0} />;
 	}
 
-	return <Markdown msg={text} username={user?.username} />;
+	return <AttachmentText text={text} messageLink={attachment.message_link} />;
 };
 
 const UrlImage = ({ image }: { image?: string }) => {
@@ -224,7 +224,7 @@ const Reply = ({ attachment, children }: IMessageReply) => {
 					<UrlImage image={attachment.thumb_url} />
 				</View>
 			</MessageActionTouchable>
-			{msg ? <Markdown msg={msg} md={md} username={user?.username} /> : null}
+			{msg ? <AttachmentText text={msg} md={md} /> : null}
 		</View>
 	);
 };

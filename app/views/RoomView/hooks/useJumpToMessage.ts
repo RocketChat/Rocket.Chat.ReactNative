@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import parse from 'url-parse';
+import { getMessageIdFromLink } from '~/lib/methods/helpers/getMessageIdFromLink';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { sendLoadingEvent } from '~/containers/Loading';
@@ -227,8 +227,7 @@ export function useJumpToMessage({
 			return;
 		}
 		try {
-			const parsedUrl = parse(messageUrl, true);
-			const messageId = parsedUrl.query.msg;
+			const messageId = getMessageIdFromLink(messageUrl);
 			if (messageId) {
 				await jumpToMessage(messageId, isFromReply);
 			}

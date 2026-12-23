@@ -7,6 +7,7 @@ import { useOnRemoveQuoteMessage } from '~/containers/MessageComposer/ComposerSt
 import { BaseButton } from '../Buttons/BaseButton';
 import { useMessage } from '~/containers/MessageComposer/hooks/useMessage';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { MarkdownPreview } from '~/containers/markdown';
 
 export const Quote = ({ messageId }: { messageId: string }) => {
@@ -14,6 +15,7 @@ export const Quote = ({ messageId }: { messageId: string }) => {
 	const message = useMessage(messageId);
 	const useRealName = useAppSelector(({ settings }) => settings.UI_Use_Real_Name);
 	const onRemoveQuoteMessage = useOnRemoveQuoteMessage();
+	const channels = useDiscussionChannels({ text: message?.msg, channels: message?.channels });
 
 	let username = '';
 	let msg = '';
@@ -46,7 +48,7 @@ export const Quote = ({ messageId }: { messageId: string }) => {
 					testID={`composer-quote-remove-${message.id}`}
 				/>
 			</View>
-			<MarkdownPreview style={styles.message} numberOfLines={1} msg={msg} />
+			<MarkdownPreview style={styles.message} numberOfLines={1} msg={msg} channels={channels} />
 		</View>
 	);
 };

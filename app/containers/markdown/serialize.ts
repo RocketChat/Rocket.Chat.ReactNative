@@ -12,6 +12,7 @@ import type {
 } from '@rocket.chat/message-parser';
 
 import dayjs from '~/lib/dayjs';
+import { getChannelMentionLabel } from '~/lib/methods/helpers/discussionMentions';
 import { type IUserMention, type IUserChannel } from './interfaces';
 import { type ICustomEmoji, type TGetCustomEmoji } from '~/definitions/IEmoji';
 import { buildChannelLink, buildTimestampLink, buildUserLink, isInternalLink } from './linkSchemes';
@@ -165,7 +166,7 @@ const resolveChannelMention = (hashtag: string, context: IMentionLookupContext):
 		return { text: `#${hashtag}` };
 	}
 	const prefix = context.roomsWithHashTagSymbol ? '#' : '';
-	return { text: prefix + hashtag, url: buildChannelLink(channel._id) };
+	return { text: prefix + getChannelMentionLabel(channel), url: buildChannelLink(channel._id) };
 };
 
 const serializeMention = ({ text, url }: IResolvedMention): string =>

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { Image } from 'react-native';
 
+import { getDiscussionChannels } from '~/lib/database/services/Discussion';
 import { getUserPresence } from '~/lib/methods/getUsersPresence';
 import { type IHeaderFields } from '../useHeaderFields';
 import { useNativeRoomHeader } from '../useNativeRoomHeader';
@@ -15,7 +16,11 @@ jest.mock('~/containers/CustomIcon', () => ({
 	iconAssetName: (name: string) => `icon.${name}`,
 	hasIcon: () => true
 }));
-jest.mock('~/lib/hooks/usePreviewFormatText', () => ({ __esModule: true, default: (text: string) => text.replaceAll('*', '') }));
+jest.mock('~/lib/database/services/Discussion', () => ({ getDiscussionChannels: jest.fn() }));
+jest.mock('~/lib/hooks/useShortnameToUnicode', () => ({
+	__esModule: true,
+	default: () => ({ formatShortnameToUnicode: (text: string) => text })
+}));
 jest.mock('~/lib/hooks/useUserStatusColor', () => ({ useUserStatusColor: (status: string) => status }));
 jest.mock('~/lib/methods/getUsersPresence', () => ({ getUserPresence: jest.fn() }));
 jest.mock('~/lib/methods/helpers/formatStatusExpiry', () => ({ formatStatusExpiry: (expiry?: string) => expiry }));
@@ -68,6 +73,18 @@ it('keeps the parent subtitle and moves its icon below the Thread title while us
 	);
 	expect(latestOptions().headerSubtitleIcon).toEqual({ type: 'xcasset', name: 'icon.channel-public', tintColor: 'title' });
 	expect(latestOptions()).toMatchObject({ headerTitle: 'Thread', headerSubtitle: '*Parent*', headerTitleIcon: undefined });
+});
+
+it('names the discussion a Thread title mentions without treating its name as markdown', async () => {
+	jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: '*Release* plan' }]);
+	renderHook(() => useNativeRoomHeader({ ...fields, title: '*see* #oBQqALQgLGiATgdHp' }, 'thread', undefined, jest.fn()));
+	await waitFor(() => expect(latestOptions().headerTitle).toBe('see #*Release* plan'));
+	expect(getDiscussionChannels).toHaveBeenCalledWith(['oBQqALQgLGiATgdHp'], 'thread');
+});
+
+it('does not look up discussions for a room title', () => {
+	renderHook(() => useNativeRoomHeader({ ...fields, title: '#oBQqALQgLGiATgdHp' }, undefined, undefined, jest.fn()));
+	expect(getDiscussionChannels).not.toHaveBeenCalled();
 });
 
 it('clears the expiry clock during typing and updates the colored presence image', () => {
