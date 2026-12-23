@@ -1,8 +1,8 @@
 import { Provider } from 'react-redux';
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 
 import { useMessageAccessibilityLabel } from '../useMessageAccessibilityLabel';
-import { MessageProvider } from '~/containers/message/stores/MessageStore';
+import { MessageProvider, useRevealIgnored } from '~/containers/message/stores/MessageStore';
 import { MessageRoomProvider, type MessageRoomState } from '~/containers/message/stores/MessageRoomStore';
 import { updateSettings } from '~/actions/settings';
 import { mockedStore } from '~/reducers/mockedStore';
@@ -50,6 +50,42 @@ describe('useMessageAccessibilityLabel', () => {
 		expect(renderLabel(buildItem({ msg: '', location: { type: 'Point', coordinates: [10.5, 20.25] } }))).toBe(
 			`alice ${HOUR}. Shared location`
 		);
+	});
+
+	describe('an ignored location message', () => {
+		const renderIgnored = () => {
+			const labels: string[] = [];
+			let reveal = () => {};
+			const Probe = () => {
+				labels.push(useMessageAccessibilityLabel());
+				reveal = useRevealIgnored();
+				return null;
+			};
+			render(
+				<Provider store={mockedStore}>
+					<MessageRoomProvider>
+						<MessageProvider item={buildItem({ msg: '', location: { type: 'Point', coordinates: [10.5, 20.25] } })} isIgnored>
+							<Probe />
+						</MessageProvider>
+					</MessageRoomProvider>
+				</Provider>
+			);
+			return { lastLabel: () => labels[labels.length - 1], reveal: () => act(() => reveal()) };
+		};
+
+		it('does not announce the location while the message is ignored', () => {
+			const { lastLabel } = renderIgnored();
+
+			expect(lastLabel()).not.toContain('Shared location');
+		});
+
+		it('announces the location once the ignored message is revealed', () => {
+			const { lastLabel, reveal } = renderIgnored();
+
+			reveal();
+
+			expect(lastLabel()).toBe(`alice ${HOUR}. Shared location`);
+		});
 	});
 
 	it('does not announce a location with invalid coordinates', () => {

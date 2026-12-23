@@ -11,6 +11,7 @@ import {
 	useLocation,
 	useMessageAuthor,
 	useMessageHeaderMeta,
+	useMessageIgnored,
 	useMessageText,
 	useThreadData,
 	useThreadPosition
@@ -35,8 +36,8 @@ const stripMentions = (label: string, mentions: IUserMention[] = [], channels: I
 	return result;
 };
 
-const getLocationLabel = (location: IMessageLocation | undefined) =>
-	getLocationCoordinates(location) ? i18n.t('Shared_location') : '';
+const getLocationLabel = (location: IMessageLocation | undefined, isIgnored: boolean) =>
+	!isIgnored && getLocationCoordinates(location) ? i18n.t('Shared_location') : '';
 
 export const useMessageAccessibilityLabel = (): string => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
@@ -51,6 +52,7 @@ export const useMessageAccessibilityLabel = (): string => {
 	const { ts, unread } = useMessageHeaderMeta();
 	const isReadReceiptEnabled = useIsReadReceiptEnabled();
 	const location = useLocation();
+	const isIgnored = useMessageIgnored();
 
 	const imageDescriptionLabel = useImageDescriptionLabel(attachments, messageText);
 	const msg = messageText || '';
@@ -82,7 +84,7 @@ export const useMessageAccessibilityLabel = (): string => {
 	const prefix = isTranslated
 		? [user, hour, translated].filter(Boolean).join(' ')
 		: [user, hour, translated, label].filter(Boolean).join(' ');
-	const locationLabel = getLocationLabel(location);
+	const locationLabel = getLocationLabel(location, isIgnored);
 	const suffix = [imageDescriptionLabel, locationLabel, encryptedMessageLabel, readReceipt].filter(Boolean).join(' ');
 	return suffix ? `${prefix}. ${suffix}` : `${prefix}.`;
 };
