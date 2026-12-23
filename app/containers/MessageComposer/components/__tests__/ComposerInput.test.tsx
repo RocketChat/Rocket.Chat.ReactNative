@@ -1,6 +1,7 @@
-import { createRef } from 'react';
+import { createRef, useEffect } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { ComposerInput } from '../ComposerInput';
 import { MessageComposerProvider, useAutocompleteParams, useFocused } from '../../context';
@@ -9,6 +10,7 @@ import { createMessageActionStore, MessageActionProvider } from '~/containers/me
 import { type IComposerInput } from '../../interfaces';
 import { loadDraftMessage } from '~/lib/methods/draftMessage';
 import { getMessageById } from '~/lib/database/services/Message';
+import { emitter } from '~/lib/methods/helpers/emitter';
 
 jest.mock('react-native', () => {
 	const actual = jest.requireActual('react-native');
@@ -330,6 +332,58 @@ describe('ComposerInput', () => {
 		expect(inputRef.current?.setSelection).not.toHaveBeenCalled();
 		act(() => jest.advanceTimersByTime(1));
 		expect(inputRef.current?.setSelection).toHaveBeenCalledWith(2, 2);
+	});
+
+	describe('toolbar mention button', () => {
+		beforeEach(() => {
+			(useFocusEffect as jest.Mock).mockImplementation(effect => useEffect(effect, [effect]));
+		});
+
+		afterEach(() => {
+			(useFocusEffect as jest.Mock).mockReset();
+		});
+
+		const tapMention = () => act(() => emitter.emit('toolbarMention'));
+
+		it.each([
+			['adds a space after a word', 'hi', 2, 2, 'hi @', 4, 4],
+			['adds a space when the cursor is inside a word', 'hithere', 2, 2, 'hi @there', 4, 4],
+			['adds no space at the start of the text', '', 0, 0, '@', 1, 1],
+			['adds no space at the start of a message with text', 'hi', 0, 0, '@hi', 1, 1],
+			['adds no space after a space', 'hi ', 3, 3, 'hi @', 4, 4],
+			['adds no space after a line break', 'hi\n', 3, 3, 'hi\n@', 4, 4],
+			['keeps the text selected before the tap selected', 'hi diego!', 3, 8, 'hi @diego!', 4, 9],
+			['keeps text selected right after a letter selected', 'hidiego', 2, 7, 'hi @diego', 4, 9]
+		])('%s', (_, text, start, end, expectedText, expectedStart, expectedEnd) => {
+			const { inputRef } = renderInput();
+			const input = screen.getByTestId('message-composer-input');
+
+			fireEvent(input, 'focus');
+			typeText(input, text);
+			fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start, end } } });
+			tapMention();
+			act(() => jest.advanceTimersByTime(50));
+
+			expect(inputRef.current?.setNativeProps).toHaveBeenLastCalledWith({ text: expectedText });
+			expect(inputRef.current?.setSelection).toHaveBeenLastCalledWith(expectedStart, expectedEnd);
+		});
+
+		it('keeps the user list open, filtered by the letter typed after the mention', () => {
+			const { composerRef } = renderInput();
+			const input = screen.getByTestId('message-composer-input');
+
+			fireEvent(input, 'focus');
+			typeText(input, 'hi');
+			act(() => jest.advanceTimersByTime(500));
+			tapMention();
+			act(() => jest.advanceTimersByTime(50));
+			expect(screen.getByTestId('autocomplete').props.children).toBe('@:');
+
+			typeText(input, `${composerRef.current?.getText()}d`);
+			act(() => jest.advanceTimersByTime(500));
+
+			expect(screen.getByTestId('autocomplete').props.children).toBe('@:d');
+		});
 	});
 
 	it('restores an empty draft text together with its Quotes', async () => {

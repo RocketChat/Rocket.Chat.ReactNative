@@ -129,7 +129,7 @@ Then:
 - `Trigger` covers `:` words. `@`, `#` and `!` words take the same path through `getAutocompleteTrigger`, which the helper's unit tests cover. The `/` command rules (`/preview` lookup, corrections back after the command name) are not modeled.
 - Assumptions with no citation: no pick or Send while the native events of the last keystroke, the 50 ms timer or the pick's frame are pending; a keystroke may come while the timer is pending, but not while the other two are, and its native events reach JS before the timer runs; the native events of a keystroke reach JS before the 500 ms debounce runs; on both platforms the keyboard may report text and cursor in either order (Fabric on iOS sends the text first, so the model is a superset there); where `setNativeProps` leaves the native cursor (the model allows the start or the end).
 - The keyboard rules stop at the `autoCorrect`, `autoCapitalize` and `autoComplete` props of the TextInput. `ios/FocusedTextInputTraits.swift` makes the focused iOS keyboard apply them, and nothing here checks it. Check it on a device: typing `teh :trop teh ` must give `The :trop the `.
-- A toolbar mention after a trailing space is covered only by `MessageComposer.test.tsx`.
+- Where the toolbar mention button puts the `@`, the space before it and the cursor is covered only by `ComposerInput.test.tsx` and `MessageComposer.test.tsx`.
 - `focused` stays true: blur, the iOS back-swipe guard, and external keyboards are not modeled. Neither are drafts, edit and quote actions, `toolbarMention`, `addMarkdown`, and canned responses.
 - Conformance plays the native side in Jest. It shows that the JS code follows the model given those native events, not that a device sends them. The `DRIFT` lines watch the React Native sources those events come from.
 - The insertion check covers texts of up to 5 letters over `' '`, `'a'`, `'@'`, and only `@` picks.
@@ -149,4 +149,4 @@ Then:
 | `MessageComposer.tsx`: the send handler (`setAutocompleteParams` close, then `getTextAndClear`)                                         | `Send`                                                                      | `send()`                                                            |
 | `react-native` `RCTTextInputComponentView.mm` (`_comingFromJS`, `notifyDelegate:NO`), `ReactEditText.kt` (`onSelectionChanged`)         | `JsSelectionEvents`                                                         | the fake native side of `recordedComposer`                          |
 
-Sync commit: `62cbf4c723`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
+Sync commit: `9fc0060355`. Move the sync commit forward only after you confirm, by reading the covered code at the new commit, that the model still describes it and `check.sh` passes there.
