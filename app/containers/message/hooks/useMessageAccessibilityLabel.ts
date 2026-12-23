@@ -35,7 +35,8 @@ const stripMentions = (label: string, mentions: IUserMention[] = [], channels: I
 	return result;
 };
 
-const getLocationLabel = (location: IMessageLocation | undefined) => (getLocationCoordinates(location) ? i18n.t('Shared_location') : '');
+const getLocationLabel = (location: IMessageLocation | undefined) =>
+	getLocationCoordinates(location) ? i18n.t('Shared_location') : '';
 
 export const useMessageAccessibilityLabel = (): string => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
