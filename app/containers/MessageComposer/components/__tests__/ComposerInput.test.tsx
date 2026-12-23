@@ -356,32 +356,50 @@ describe('ComposerInput', () => {
 		expect(inputRef.current?.setSelection).toHaveBeenCalledWith(2, 2);
 	});
 
-	it.each<{ kind: string; word: string; item: TAutocompleteItem; inserted: string }>([
+	it.each<{ kind: string; before: string; word: string; after: string; item: TAutocompleteItem; inserted: string }>([
 		{
 			kind: 'mention',
+			before: '\n  hello ',
 			word: '@di',
+			after: ' world  ',
 			item: { type: '@', id: 'u1', title: 'Diego', subtitle: 'diego.mello', t: 'd' },
 			inserted: '@diego.mello '
 		},
 		{
 			kind: 'channel',
+			before: '\n  hello ',
 			word: '#ge',
+			after: ' world  ',
 			item: { type: '#', id: 'r1', title: 'General', subtitle: 'general', t: 'c' },
 			inserted: '#general '
 		},
-		{ kind: 'emoji', word: ':tro', item: { type: ':', id: 'trophy', emoji: 'trophy' }, inserted: ':trophy: ' },
-		{ kind: 'slash command', word: '/he', item: { type: '/', id: 'help', title: 'help' }, inserted: '/help ' }
-	])('replaces only the typed word when a $kind is picked in a text with spaces around it', ({ word, item, inserted }) => {
-		const before = '\n  hello ';
-		const after = ' world  ';
+		{
+			kind: 'emoji',
+			before: '\n  hello ',
+			word: ':tro',
+			after: ' world  ',
+			item: { type: ':', id: 'trophy', emoji: 'trophy' },
+			inserted: ':trophy: '
+		},
+		{
+			kind: 'slash command',
+			before: '',
+			word: '/he',
+			after: '  ',
+			item: { type: '/', id: 'help', title: 'help' },
+			inserted: '/help '
+		}
+	])(
+		'replaces only the typed word when a $kind is picked in a text with spaces around it',
+		({ before, word, after, item, inserted }) => {
+			const { composerRef, inputRef } = pickSuggestion({ before, word, after, item });
 
-		const { composerRef, inputRef } = pickSuggestion({ before, word, after, item });
-
-		const newCursor = before.length + inserted.length;
-		expect(inputRef.current?.setNativeProps).toHaveBeenLastCalledWith({ text: `${before}${inserted}${after}` });
-		expect(inputRef.current?.setSelection).toHaveBeenLastCalledWith(newCursor, newCursor);
-		expect(composerRef.current?.getText()).toBe(`${before}${inserted}${after}`.trim());
-	});
+			const newCursor = before.length + inserted.length;
+			expect(inputRef.current?.setNativeProps).toHaveBeenLastCalledWith({ text: `${before}${inserted}${after}` });
+			expect(inputRef.current?.setSelection).toHaveBeenLastCalledWith(newCursor, newCursor);
+			expect(composerRef.current?.getText()).toBe(`${before}${inserted}${after}`.trim());
+		}
+	);
 
 	it('keeps the text after the cursor when a canned response is picked in a text with spaces around it', () => {
 		const { inputRef } = pickSuggestion({
