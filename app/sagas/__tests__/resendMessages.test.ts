@@ -17,7 +17,9 @@ import Thread from '~/lib/database/model/Thread';
 import ThreadMessage from '~/lib/database/model/ThreadMessage';
 import appSchema from '~/lib/database/schema/app';
 import { Encryption } from '~/lib/encryption';
+import { loadThreadMessages } from '~/lib/methods/loadThreadMessages';
 import { resendMessage, sendMessage } from '~/lib/methods/sendMessage';
+import { getThreadMessages } from '~/lib/services/restApi';
 import sdk from '~/lib/services/sdk';
 import { initStore } from '~/lib/store/auxStore';
 import connectReducer from '~/reducers/connect';
@@ -29,9 +31,12 @@ jest.mock('~/lib/services/sdk', () => ({
 	default: { host: 'https://first.workspace', currentLogin: { userId: 'user-id' }, post: jest.fn(), get: jest.fn() }
 }));
 jest.mock('~/lib/services/restApi', () => ({
-	getSingleMessage: (msgId: string) => jest.requireMock('~/lib/services/sdk').default.get('chat.getMessage', { msgId })
+	getSingleMessage: (msgId: string) => jest.requireMock('~/lib/services/sdk').default.get('chat.getMessage', { msgId }),
+	getThreadMessages: jest.fn()
 }));
-jest.mock('~/lib/encryption', () => ({ Encryption: { encryptMessage: jest.fn() } }));
+jest.mock('~/lib/encryption', () => ({
+	Encryption: { encryptMessage: jest.fn(), decryptMessages: (messages: unknown[]) => Promise.resolve(messages) }
+}));
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
 const FIRST_WORKSPACE = 'https://first.workspace';
@@ -133,7 +138,8 @@ beforeEach(() => {
 		combineReducers({
 			login: loginReducer as any,
 			meteor: connectReducer as any,
-			settings: () => ({ E2E_Enable: true })
+			settings: () => ({ E2E_Enable: true }),
+			server: () => ({ version: '8.7.0' })
 		}),
 		applyMiddleware(sagaMiddleware)
 	);
@@ -530,6 +536,54 @@ describe('messages the server already has', () => {
 		const [threadCopy] = await db.get('thread_messages').query().fetch();
 		expect(threadCopy.status).toBe(messagesStatus.SENT);
 		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('do not stop the others when their thread is loading while they are saved', async () => {
+		await createRecord('messages', { id: 'parent', msg: 'parent', status: messagesStatus.SENT });
+		loseConnection();
+		await sendMessage(ROOM_ID, 'reply', 'parent', USER);
+		await settle(1);
+		await failOffline('after');
+		const { id } = await storedMessage('reply');
+		const updatedLater = new Date(Date.now() + 60_000);
+		(getThreadMessages as jest.Mock).mockResolvedValue({
+			messages: [{ _id: id, rid: ROOM_ID, tmid: 'parent', msg: 'reply', ts: 1, u: { _id: USER.id }, _updatedAt: updatedLater }],
+			total: 1,
+			threadParent: { _id: 'parent', rid: ROOM_ID, msg: 'parent', ts: 1, _updatedAt: updatedLater }
+		});
+		const threads = db.get('threads');
+		const findThread = threads.find.bind(threads);
+		let continueLoading: () => void = () => undefined;
+		jest.spyOn(threads, 'find').mockImplementationOnce(async threadId => {
+			await new Promise<void>(resolve => {
+				continueLoading = resolve;
+			});
+			return findThread(threadId);
+		});
+		const loading = loadThreadMessages({ tmid: 'parent', rid: ROOM_ID });
+		await settle(10);
+
+		reconnect();
+		await settle(100);
+		continueLoading();
+		await loading;
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['reply', 'after']);
+		expect((await storedMessage('reply')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('stay waiting when the workspace is switched before the app can ask for the message', async () => {
+		await failOffline('lost answer');
+		reconnect(() => {
+			mockSdk.host = 'https://second.workspace';
+			return refusedByServer();
+		});
+		await settle(1000);
+
+		const message = await storedMessage('lost answer');
+		expect(message.status).toBe(messagesStatus.ERROR);
+		expect(message.resendOnReconnect).toBe(true);
 	});
 
 	it.each([

@@ -122,7 +122,10 @@ export const deliverMessage = async ({
 	};
 	// @ts-ignore
 	const delivery = await requestDelivery(() => sdk.post('chat.sendMessage', { message }), saveLateDelivery);
-	return delivery.outcome === 'refused' && isCurrentWorkspace(session) ? confirmRefusal(message._id) : delivery;
+	if (delivery.outcome !== 'refused') {
+		return delivery;
+	}
+	return isCurrentWorkspace(session) ? confirmRefusal(message._id) : { outcome: 'unconfirmed' };
 };
 
 const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
