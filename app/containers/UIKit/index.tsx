@@ -27,6 +27,7 @@ import { Context } from './Context';
 import { MultiSelect } from './MultiSelect';
 import { Input } from './Input';
 import { DatePicker } from './DatePicker';
+import { TimePicker } from './TimePicker';
 import { Overflow } from './Overflow';
 import { Icon } from './Icon';
 import { IconButton } from './IconButton';
@@ -70,6 +71,11 @@ const styles = StyleSheet.create({
 const plainText = ({ text } = { text: '' }) => text;
 
 const LAYOUT_BLOCK_TYPES_MISSING_FROM_UI_KIT_MESSAGES = ['info_card', 'markdown'];
+
+const TimePickerBlock = ({ element, context }: { element: IElement; context: BlockContext }) => {
+	const [{ loading, value, error }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
+	return <TimePicker element={element} value={value} action={action} loading={loading} error={error} />;
+};
 
 class MessageParser extends UiKitParserMessage<ReactElement> {
 	constructor() {
@@ -156,6 +162,10 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 				error={error}
 			/>
 		);
+	}
+
+	time_picker(element: IElement, context: BlockContext): ReactElement {
+		return <TimePickerBlock key={element.actionId} element={element} context={context} />;
 	}
 
 	image(element: IElement, context: BlockContext): ReactElement {

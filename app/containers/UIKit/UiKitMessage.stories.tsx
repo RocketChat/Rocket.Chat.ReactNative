@@ -226,6 +226,27 @@ export const SectionDatePicker = () =>
 	]);
 SectionDatePicker.storyName = 'Section + DatePicker';
 
+export const SectionTimePicker = () =>
+	UiKitMessage([
+		{
+			type: 'section',
+			text: {
+				type: 'mrkdwn',
+				text: 'Section + TimePicker'
+			},
+			accessory: {
+				type: 'time_picker',
+				initialTime: '09:30',
+				placeholder: {
+					type: 'plain_text',
+					text: 'Select a time',
+					emoji: true
+				}
+			}
+		}
+	]);
+SectionTimePicker.storyName = 'Section + TimePicker';
+
 export const SectionMultiSelect = () =>
 	UiKitMessage([
 		{
