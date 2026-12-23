@@ -33,7 +33,7 @@ echo "Tool output: $WORK"
 
 ANCHORS=(
 	"$TRIGGER|const words = text.slice(0, cursor).split(/\s+/);"
-	"$TRIGGER|if (word.startsWith('#') || word.startsWith('@') || word.startsWith(':')) {"
+	"$TRIGGER|if (prefix === '#' || prefix === '@' || prefix === ':') {"
 	"$TRIGGER|if (trigger?.type !== '/') {"
 	"$COMPOSER_INPUT|setTypingAutocompleteWord(disablesKeyboardCorrections(text, selection, { roomType: t, sharing }));"
 	"$COMPOSER_INPUT|(text: string, selection: IInputSelection = { start: text.length, end: text.length }) => {"
