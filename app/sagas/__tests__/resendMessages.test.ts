@@ -7,6 +7,7 @@ import createSagaMiddleware, { type Task } from 'redux-saga';
 import { connectRequest, connectSuccess, disconnect } from '~/actions/connect';
 import { encryptionSet } from '~/actions/encryption';
 import { deleteAccount, loginRequest, loginSuccess, logout } from '~/actions/login';
+import { roomsRequest } from '~/actions/rooms';
 import { APP_STATE } from '~/actions/actionsTypes';
 import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 import { messagesStatus } from '~/lib/constants/messagesStatus';
@@ -17,6 +18,8 @@ import Thread from '~/lib/database/model/Thread';
 import ThreadMessage from '~/lib/database/model/ThreadMessage';
 import appSchema from '~/lib/database/schema/app';
 import { Encryption } from '~/lib/encryption';
+import { getRooms } from '~/lib/methods/getRooms';
+import mergeSubscriptionsRooms from '~/lib/methods/helpers/mergeSubscriptionsRooms';
 import { loadThreadMessages } from '~/lib/methods/loadThreadMessages';
 import { resendMessage, sendMessage } from '~/lib/methods/sendMessage';
 import { getThreadMessages } from '~/lib/services/restApi';
@@ -25,6 +28,7 @@ import { initStore } from '~/lib/store/auxStore';
 import connectReducer from '~/reducers/connect';
 import loginReducer from '~/reducers/login';
 import resendMessagesSaga from '../resendMessages';
+import roomsSaga from '../rooms';
 
 jest.mock('~/lib/services/sdk', () => ({
 	__esModule: true,
@@ -37,6 +41,9 @@ jest.mock('~/lib/services/restApi', () => ({
 jest.mock('~/lib/encryption', () => ({
 	Encryption: { encryptMessage: jest.fn(), decryptMessages: (messages: unknown[]) => Promise.resolve(messages) }
 }));
+jest.mock('~/lib/methods/getRooms', () => ({ getRooms: jest.fn() }));
+jest.mock('~/lib/methods/subscribeRooms', () => ({ subscribeRooms: jest.fn() }));
+jest.mock('~/lib/methods/helpers/mergeSubscriptionsRooms', () => jest.fn());
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
 const FIRST_WORKSPACE = 'https://first.workspace';
@@ -70,6 +77,7 @@ const createWorkspaceDatabase = () =>
 
 let store: Store;
 let task: Task;
+let roomsTask: Task;
 let db: typeof database.active;
 
 const settle = (milliseconds = 0) => jest.advanceTimersByTimeAsync(milliseconds);
@@ -139,17 +147,20 @@ beforeEach(() => {
 			login: loginReducer as any,
 			meteor: connectReducer as any,
 			settings: () => ({ E2E_Enable: true }),
-			server: () => ({ version: '8.7.0' })
+			server: () => ({ version: '8.7.0' }),
+			room: () => ({ subscribedRoom: '' })
 		}),
 		applyMiddleware(sagaMiddleware)
 	);
 	initStore(store);
 	task = sagaMiddleware.run(resendMessagesSaga);
+	roomsTask = sagaMiddleware.run(roomsSaga);
 	reconnect();
 });
 
 afterEach(() => {
 	task.cancel();
+	roomsTask.cancel();
 	jest.restoreAllMocks();
 	jest.useRealTimers();
 });
@@ -571,6 +582,34 @@ describe('messages the server already has', () => {
 
 		expect(postedTexts()).toEqual(['reply', 'after']);
 		expect((await storedMessage('reply')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('do not stop the others when the rooms sync brings one of them while it is being resent', async () => {
+		await failOffline('first', 'second');
+		const { id } = await storedMessage('first');
+		(getRooms as jest.Mock).mockResolvedValue([{ remove: [] }, {}]);
+		(mergeSubscriptionsRooms as jest.Mock).mockResolvedValue([
+			{ _id: 'sub-id', rid: ROOM_ID, lastMessage: { _id: id, rid: ROOM_ID, msg: 'first', ts: new Date(), u: { _id: USER.id } } }
+		]);
+		jest.spyOn(db.localStorage, 'get').mockResolvedValue(undefined);
+		let finishOtherWrite: () => void = () => undefined;
+		const otherWrite = db.write(
+			() =>
+				new Promise<void>(resolve => {
+					finishOtherWrite = resolve;
+				})
+		);
+
+		reconnect();
+		await settle(5);
+		store.dispatch(roomsRequest({ allData: true }));
+		await settle(50);
+		finishOtherWrite();
+		await otherWrite;
+		await settle(1000);
+
+		expect(postedTexts()).toContain('second');
+		expect((await storedMessage('first')).status).toBe(messagesStatus.SENT);
 	});
 
 	it('stay waiting when the workspace is switched before the app can ask for the message', async () => {

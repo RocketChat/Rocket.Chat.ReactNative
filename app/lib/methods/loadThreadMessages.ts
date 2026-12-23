@@ -130,6 +130,7 @@ async function saveThreadMessages({
 			(record, message) => tsToMs(record._updatedAt) < tsToMs(message._updatedAt)
 		);
 
+		const threadToUpsert = parent ? prepareThreadUpsert(parent, threadRecord, rid) : null;
 		const threadMessagesToCreate = writes.create.map(threadMessage =>
 			threadMessagesCollection.prepareCreate(
 				protectedFunction((tm: TThreadMessageModel) => {
@@ -160,7 +161,6 @@ async function saveThreadMessages({
 			);
 		});
 
-		const threadToUpsert = parent ? prepareThreadUpsert(parent, threadRecord, rid) : null;
 		const records = [threadToUpsert, ...threadMessagesToCreate, ...threadMessagesToUpdate].filter(Boolean) as Model[];
 		if (!records.length) {
 			return;
