@@ -343,11 +343,8 @@ export default function subscribeRooms() {
 					const subCollection = db.get('subscriptions');
 					const sub = await subCollection.find(data.rid);
 					// TODO - today the Relation type from watermelon just support one to one relations
-					// @ts-ignore
 					const messages = (await sub.messages.fetch()) as TMessageModel[];
-					// @ts-ignore
 					const threads = (await sub.threads.fetch()) as TThreadModel[];
-					// @ts-ignore
 					const threadMessages = (await sub.threadMessages.fetch()) as TThreadMessageModel[];
 
 					const messagesToDelete = messages?.map((m: TMessageModel) => m.prepareDestroyPermanently());
@@ -382,7 +379,6 @@ export default function subscribeRooms() {
 				const [args] = ddpMessage.fields.args;
 				const _id = random(17);
 				const message = {
-					// @ts-ignore
 					u: {
 						_id,
 						username: 'rocket.cat',

@@ -205,7 +205,6 @@ class Sdk {
 		const { user } = reduxStore.getState().login;
 		if (API_Use_REST_For_DDP_Calls) {
 			const url = isEmpty(user) ? 'method.callAnon' : 'method.call';
-			// @ts-ignore
 			return this.post(`${url}/${method}`, {
 				message: EJSON.stringify({ msg: 'method', id: random(10), method, params })
 			});

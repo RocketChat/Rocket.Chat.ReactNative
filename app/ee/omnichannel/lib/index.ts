@@ -17,7 +17,6 @@ export const changeLivechatStatus = () => {
 };
 
 // RC 2.4.0
-// @ts-ignore
 export const getInquiriesQueued = (serverVersion: string) => {
 	const url = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')
 		? 'livechat/inquiries.queuedForUser'

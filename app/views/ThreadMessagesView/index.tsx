@@ -71,6 +71,8 @@ interface IThreadMessagesViewProps extends IBaseScreen<ChatsStackParamList, 'Thr
 }
 
 class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMessagesViewState> {
+	state: IThreadMessagesViewState;
+
 	private mounted: boolean;
 
 	private rid: string;
@@ -196,9 +198,7 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 				if (this.mounted) {
 					this.setState({ messages, displayingThreads });
 				} else {
-					// @ts-ignore
 					this.state.messages = messages;
-					// @ts-ignore
 					this.state.displayingThreads = displayingThreads;
 				}
 			});

@@ -38,7 +38,7 @@ describe('computeExpiresAt', () => {
 	});
 
 	it('returns null for unknown value', () => {
-		// @ts-ignore - testing unexpected value
+		// @ts-expect-error - testing unexpected value
 		const result = computeExpiresAt('unknown', null);
 		expect(result).toBeNull();
 	});

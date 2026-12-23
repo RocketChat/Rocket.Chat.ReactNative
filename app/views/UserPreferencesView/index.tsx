@@ -35,9 +35,8 @@ const UserPreferencesView = ({ navigation }: IUserPreferencesViewProps) => {
 		});
 	}, [navigation]);
 
-	const navigateToScreen = (screen: keyof ProfileStackParamList) => {
+	const navigateToScreen = (screen: 'UserNotificationPrefView') => {
 		logEvent(events.UP_GO_USER_NOTIFICATION_PREF);
-		// @ts-ignore
 		navigation.navigate(screen);
 	};
 

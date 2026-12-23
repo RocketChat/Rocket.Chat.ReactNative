@@ -1,6 +1,5 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, TouchableWithoutFeedback, useWindowDimensions, View } from 'react-native';
-import { type NavigationContainerProps } from '@react-navigation/core';
 import { useKeyboard } from '@react-native-community/hooks';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
 
@@ -11,8 +10,7 @@ import { isAndroid } from '~/lib/methods/helpers/deviceInfo';
 
 const MODAL_MARGIN = 32;
 
-// @ts-ignore
-interface IModalContainer extends NavigationContainerProps {
+interface IModalContainer {
 	navigation: NativeStackNavigationProp<any>;
 	children: ReactNode;
 	theme: TSupportedThemes;

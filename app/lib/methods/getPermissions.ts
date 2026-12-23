@@ -162,8 +162,7 @@ export function getPermissions(): Promise<void> {
 			// if server version is lower than 0.73.0, fetches from old api
 			if (serverVersion && compareServerVersion(serverVersion, 'lowerThan', '0.73.0')) {
 				// RC 0.66.0
-				// @ts-ignore
-				const result: any = await sdk.get('permissions.list');
+				const result = await sdk.get('permissions.list');
 				if (!result.success) {
 					return resolve();
 				}

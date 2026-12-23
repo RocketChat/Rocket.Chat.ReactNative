@@ -68,6 +68,8 @@ interface IUploadProgressState {
 }
 
 class UploadProgress extends Component<IUploadProgressProps, IUploadProgressState> {
+	state: IUploadProgressState;
+
 	private mounted = false;
 	private ranInitialUploadCheck = false;
 	private uploadsObservable?: Observable<TUploadModel[]>;
@@ -104,7 +106,6 @@ class UploadProgress extends Component<IUploadProgressProps, IUploadProgressStat
 			if (this.mounted) {
 				this.setState({ uploads });
 			} else {
-				// @ts-ignore
 				this.state.uploads = uploads;
 			}
 			if (!this.ranInitialUploadCheck) {

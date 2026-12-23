@@ -5,7 +5,7 @@ import isEmpty from 'lodash/isEmpty';
 import { Share, Text, View } from 'react-native';
 import { connect } from 'react-redux';
 import { type Observable, type Subscription } from 'rxjs';
-import { type CompositeNavigationProp } from '@react-navigation/native';
+import { CommonActions, type CompositeNavigationProp } from '@react-navigation/native';
 import { Component } from 'react';
 
 import { leaveRoom } from '~/actions/room';
@@ -32,6 +32,7 @@ import { type ChatsStackParamList } from '~/stacks/types';
 import { withTheme } from '~/theme';
 import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
+import { getEventName } from '~/lib/methods/helpers/log/getEventName';
 import Touch from '~/containers/Touch';
 import styles from './styles';
 import { ERoomType } from '~/definitions/ERoomType';
@@ -125,6 +126,8 @@ interface IRoomActionsViewState {
 }
 
 class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewState> {
+	state: IRoomActionsViewState;
+
 	private mounted: boolean;
 	private rid: string;
 	private t: string;
@@ -190,7 +193,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 					});
 					this.setState({ room: changes, hasE2EEWarning });
 				} else {
-					// @ts-ignore
 					this.state.room = changes;
 				}
 
@@ -201,7 +203,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 						if (this.mounted) {
 							this.setState({ membersCount: counters.members });
 						} else {
-							// @ts-ignore
 							this.state.membersCount = counters.members;
 						}
 						this.updateUsersCount(counters.members);
@@ -338,15 +339,9 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 	}) => {
 		const { route, event, params } = item;
 		if (route) {
-			/**
-			 * TODO: params can vary too much and ts is going to be happy
-			 * Instead of playing with this, we should think on a better `logEvent` function
-			 */
-			// @ts-ignore
-			logEvent(events[`RA_GO_${route.replace('View', '').toUpperCase()}${params.name ? params.name.toUpperCase() : ''}`]);
+			logEvent(getEventName(`RA_GO_${route.replace('View', '').toUpperCase()}${params.name ? params.name.toUpperCase() : ''}`));
 			const { navigation } = this.props;
-			// @ts-ignore
-			navigation.navigate(route, params);
+			navigation.dispatch(CommonActions.navigate(route, params));
 		}
 		if (event) {
 			return event();
@@ -1134,7 +1129,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 									onPress={() => {
 										logEvent(events.ROOM_GO_TEAM_CHANNELS);
 										if (isMasterDetail) {
-											// @ts-ignore TODO: find a way to make this work - OLD Diego :)
 											navigation.navigate('ModalStackNavigator', {
 												screen: 'TeamChannelsView',
 												params: { teamId, joined }

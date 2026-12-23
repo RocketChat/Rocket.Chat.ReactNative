@@ -1,3 +1,5 @@
+import { type ElementType } from 'react';
+
 import { type BiometricInvalidationReason } from '~/definitions/IBiometricTrustStore';
 import { type ILoginCredentials } from '~/definitions/ILoginCredentials';
 import { type IEmitUserInteraction } from '~/containers/UIKit/interfaces';
@@ -17,6 +19,13 @@ type TEventEmitterEmmitArgs =
 	| { cancel: () => void }
 	| { submit: (param: string) => void }
 	| { params: ILoginCredentials }
+	| {
+			customComponent: ElementType;
+			customTime: number;
+			customNotification: boolean;
+			hideOnPress: boolean;
+			swipeEnabled: boolean;
+	  }
 	| IEmitUserInteraction;
 
 class EventEmitter {

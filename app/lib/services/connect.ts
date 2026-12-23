@@ -23,12 +23,13 @@ import { connectRequest, connectSuccess, disconnect as disconnectAction } from '
 import { updatePermission } from '~/actions/permissions';
 import EventEmitter from '../methods/helpers/events';
 import { updateSettings } from '~/actions/settings';
-import { defaultSettings } from '../constants/defaultSettings';
+import { getSettingDefinition } from '../methods/helpers/getSettingDefinition';
 import { unsubscribeRooms } from '../methods/subscribeRooms';
 import { getSettings } from '../methods/getSettings';
 import { onRolesChanged } from '../methods/getRoles';
 import { setPresenceCap } from '../methods/getUsersPresence';
-import { _setUser, type IActiveUsers, _setUserTimer, _activeUsers } from '../methods/setUser';
+import { type IActiveUsers } from '~/reducers/activeUsers';
+import { _setUser, _setUserTimer, _activeUsers } from '../methods/setUser';
 import { compareServerVersion } from '../methods/helpers/compareServerVersion';
 import { isIOS } from '../methods/helpers/deviceInfo';
 import { isSsl } from '../methods/helpers/isSsl';
@@ -151,16 +152,15 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 					const settingsCollection = db.get('settings');
 
 					// Check if the _id exists in defaultSettings
-					if (defaultSettings.hasOwnProperty(_id)) {
+					const settingDefinition = getSettingDefinition(_id);
+					if (settingDefinition) {
 						try {
 							const settingsRecord = await settingsCollection.find(_id);
-							// @ts-ignore
-							const { type } = defaultSettings[_id];
+							const { type } = settingDefinition;
 							if (type) {
 								await db.write(async () => {
 									await settingsRecord.update(u => {
-										// @ts-ignore
-										u[type] = value;
+										Object.assign(u, { [type]: value });
 									});
 								});
 							}
@@ -193,12 +193,10 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 			const [, status, statusText, statusSource, statusExpiresAtRaw] = userStatus;
 			const statusExpiresAt = normalizeStatusExpiresAt(statusExpiresAtRaw);
 			const newStatus = { status: STATUSES[status], statusText, statusSource, statusExpiresAt };
-			// @ts-ignore
 			store.dispatch(setActiveUsers({ [uid]: newStatus }));
 
 			const { user: loggedUser } = store.getState().login;
 			if (loggedUser && loggedUser.id === uid) {
-				// @ts-ignore
 				store.dispatch(setUser(newStatus));
 			}
 		});
@@ -214,7 +212,6 @@ function connect({ server, logoutOnError = false }: { server: string; logoutOnEr
 					if (!_setUserTimer.setUserTimer) {
 						_setUserTimer.setUserTimer = setTimeout(() => {
 							const activeUsersBatch = _activeUsers.activeUsers;
-							// @ts-ignore
 							store.dispatch(setActiveUsers(activeUsersBatch));
 							_setUserTimer.setUserTimer = null;
 							_activeUsers.activeUsers = {} as IActiveUsers;

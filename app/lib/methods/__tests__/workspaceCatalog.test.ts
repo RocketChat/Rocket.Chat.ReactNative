@@ -218,6 +218,26 @@ describe('getCustomEmojis', () => {
 			['wave', 'gif']
 		]);
 	});
+
+	it('compares legacy Custom Emoji timestamps sent as strings with the cached cursor', async () => {
+		mockWorkspaceVersion = '0.74.0';
+		get.mockResolvedValueOnce({ emojis: [emoji] });
+		await getCustomEmojis();
+		get.mockResolvedValueOnce({
+			emojis: [
+				{ ...emoji, extension: 'jpg', _updatedAt: emoji._updatedAt.toISOString() },
+				{ ...emoji, _id: 'wave', name: 'wave', _updatedAt: '2026-02-01T00:00:00.000Z' }
+			]
+		});
+
+		await getCustomEmojis();
+
+		const records = await db.get('custom_emojis').query().fetch();
+		expect(records.map(({ id, extension }) => [id, extension]).sort()).toEqual([
+			['party', 'gif'],
+			['wave', 'gif']
+		]);
+	});
 });
 
 describe('setCustomEmojis', () => {

@@ -4,7 +4,7 @@ const deprecatedSettings = {
 		type: 'valueAsBoolean'
 	},
 	Jitsi_Enable_Channels: {
-		type: 'valuesAsBoolean'
+		type: 'valueAsBoolean'
 	},
 	Jitsi_Enabled: {
 		type: 'valueAsBoolean'
@@ -24,7 +24,7 @@ const deprecatedSettings = {
 	Jitsi_URL_Room_Prefix: {
 		type: 'valueAsString'
 	}
-};
+} as const;
 
 export const defaultSettings = {
 	Accounts_AllowEmailChange: {
