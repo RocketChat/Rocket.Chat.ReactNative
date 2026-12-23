@@ -4,12 +4,9 @@ import { useNavigation } from '@react-navigation/native';
 
 import I18n from '~/i18n';
 import { replyBroadcast as replyBroadcastAction } from '~/actions/messages';
-import getRoomInfo from '~/lib/methods/getRoomInfo';
 import { callJitsi } from '~/lib/methods/callJitsi';
-import { goRoom, type TGoRoomItem } from '~/lib/methods/helpers/goRoom';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
-import log, { events, logEvent } from '~/lib/methods/helpers/log';
-import { showToast } from '~/lib/methods/helpers/showToast';
+import { events, logEvent } from '~/lib/methods/helpers/log';
 import { isInActiveVoipCall } from '~/lib/services/voip/isInActiveVoipCall';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { type IMessage, type TAnyMessageModel } from '~/definitions/IMessage';
@@ -23,6 +20,7 @@ import { isSubscriptionModel } from '~/definitions/TRoom';
 import { useRoomStore, useRoomStoreApi } from '../stores/RoomStoreContext';
 import { blockAction as blockActionService } from '../services/blockAction';
 import { fetchThreadName as fetchThreadNameService } from '../services/fetchThreadName';
+import { openDiscussion } from '../services/openDiscussion';
 import { toggleFollowThread as toggleFollowThreadService } from '~/lib/methods/toggleFollowThread';
 
 export function useRoomMessageHandlers({
@@ -44,19 +42,9 @@ export function useRoomMessageHandlers({
 	const onDiscussionPress = async (drid: TAnyMessageModel['drid']) => {
 		if (!drid || openingDiscussion.current) return;
 		openingDiscussion.current = true;
-		try {
-			const discussion = await getRoomInfo(drid).catch(e => {
-				log(e);
-				return null;
-			});
-			if (!discussion) {
-				showToast(I18n.t('Room_not_found'));
-				return;
-			}
-			await goRoom({ item: discussion as TGoRoomItem, isMasterDetail });
-		} finally {
+		await openDiscussion(drid, isMasterDetail).finally(() => {
 			openingDiscussion.current = false;
-		}
+		});
 	};
 
 	const navToRoomInfo = (navParam: IRoomInfoParam) => {
