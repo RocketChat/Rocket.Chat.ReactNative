@@ -92,6 +92,8 @@ export default class Message extends Model {
 
 	@field('comment') declare comment: string | null;
 
+	@field('resend_on_reconnect') declare resendOnReconnect: boolean | null;
+
 	asPlain() {
 		return {
 			id: this.id,

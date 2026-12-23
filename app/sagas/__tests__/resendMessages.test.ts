@@ -1,0 +1,470 @@
+import { Database } from '@nozbe/watermelondb';
+import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
+import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
+import { applyMiddleware, combineReducers, createStore, type Store } from 'redux';
+import createSagaMiddleware, { type Task } from 'redux-saga';
+
+import { connectRequest, connectSuccess, disconnect } from '~/actions/connect';
+import { encryptionSet } from '~/actions/encryption';
+import { loginRequest, loginSuccess, logout } from '~/actions/login';
+import { APP_STATE } from '~/actions/actionsTypes';
+import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
+import { messagesStatus } from '~/lib/constants/messagesStatus';
+import database from '~/lib/database';
+import Message from '~/lib/database/model/Message';
+import Subscription from '~/lib/database/model/Subscription';
+import Thread from '~/lib/database/model/Thread';
+import ThreadMessage from '~/lib/database/model/ThreadMessage';
+import appSchema from '~/lib/database/schema/app';
+import { Encryption } from '~/lib/encryption';
+import { resendMessage, sendMessage } from '~/lib/methods/sendMessage';
+import sdk from '~/lib/services/sdk';
+import { initStore } from '~/lib/store/auxStore';
+import connectReducer from '~/reducers/connect';
+import loginReducer from '~/reducers/login';
+import resendMessagesSaga from '../resendMessages';
+
+jest.mock('~/lib/services/sdk', () => ({
+	__esModule: true,
+	default: { host: 'https://first.workspace', currentLogin: { userId: 'user-id' }, post: jest.fn(), get: jest.fn() }
+}));
+jest.mock('~/lib/services/restApi', () => ({
+	getSingleMessage: (msgId: string) => jest.requireMock('~/lib/services/sdk').default.get('chat.getMessage', { msgId })
+}));
+jest.mock('~/lib/encryption', () => ({ Encryption: { encryptMessage: jest.fn() } }));
+jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+
+const FIRST_WORKSPACE = 'https://first.workspace';
+const ROOM_ID = 'room-id';
+const USER = { id: 'user-id', username: 'rocket.cat', name: 'Rocket Cat' };
+
+const post = sdk.post as jest.Mock;
+const get = sdk.get as jest.Mock;
+const encryptMessage = Encryption.encryptMessage as jest.Mock;
+const mockSdk = sdk as unknown as { host: string | null; currentLogin: object | null };
+
+const accepted = () => Promise.resolve({ success: true, message: {} });
+const connectionLost = () => Promise.reject(new TypeError('Network request failed'));
+const refusedByServer = () => Promise.reject({ status: 400, data: { success: false, error: 'You_have_been_muted' } });
+const rateLimited = (seconds: number) => () =>
+	Promise.reject({
+		status: 429,
+		data: { success: false, error: `Error, too many requests. Please slow down. You must wait ${seconds} seconds before trying.` }
+	});
+
+const createWorkspaceDatabase = () =>
+	new Database({
+		adapter: new LokiJSAdapter({
+			schema: appSchema,
+			useWebWorker: false,
+			useIncrementalIndexedDB: false,
+			extraLokiOptions: { autosave: false }
+		}),
+		modelClasses: [Message, ThreadMessage, Thread, Subscription]
+	}) as typeof database.active;
+
+let store: Store;
+let task: Task;
+let db: typeof database.active;
+
+const settle = (milliseconds = 0) => jest.advanceTimersByTimeAsync(milliseconds);
+
+const createRecord = (table: 'messages' | 'subscriptions', raw: Record<string, unknown>) =>
+	db.write(async () => {
+		const collection = db.get(table);
+		await collection.create((record: any) => {
+			record._raw = sanitizedRaw({ rid: ROOM_ID, ts: 0, u: '{}', ...raw } as any, collection.schema);
+		});
+	});
+
+const storedMessage = async (text: string) => {
+	const messages = await db.get('messages').query().fetch();
+	return messages.find(({ msg }) => msg === text)!;
+};
+
+const postedTexts = () => post.mock.calls.map(([, { message }]) => message.msg);
+
+const loseConnection = () => {
+	post.mockImplementation(connectionLost);
+	store.dispatch(disconnect());
+};
+
+const reconnect = (answer: () => Promise<unknown> = accepted) => {
+	post.mockReset();
+	post.mockImplementation(answer);
+	store.dispatch(connectRequest());
+	store.dispatch(connectSuccess());
+	store.dispatch(loginRequest({ resume: 'token' }));
+	store.dispatch(loginSuccess(USER));
+};
+
+const failOffline = async (...texts: string[]) => {
+	loseConnection();
+	for (const text of texts) {
+		await sendMessage(ROOM_ID, text, undefined, USER);
+		await settle(1);
+	}
+};
+
+const hangingAnswer = () => {
+	let fail: () => void = () => undefined;
+	let accept: () => void = () => undefined;
+	const answer = new Promise((resolve, reject) => {
+		accept = () => resolve({ success: true, message: {} });
+		fail = () => reject(new TypeError('Network request failed'));
+	});
+	return { answer, accept, fail };
+};
+
+beforeEach(() => {
+	jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'] });
+	post.mockReset();
+	get.mockReset();
+	get.mockImplementation(refusedByServer);
+	encryptMessage.mockReset();
+	encryptMessage.mockImplementation(message => Promise.resolve(message));
+	mockSdk.host = FIRST_WORKSPACE;
+	mockSdk.currentLogin = { userId: 'user-id' };
+	db = createWorkspaceDatabase();
+	jest.replaceProperty(database, 'active', db);
+
+	const sagaMiddleware = createSagaMiddleware();
+	store = createStore(
+		combineReducers({
+			login: loginReducer as any,
+			meteor: connectReducer as any,
+			settings: () => ({ E2E_Enable: true })
+		}),
+		applyMiddleware(sagaMiddleware)
+	);
+	initStore(store);
+	task = sagaMiddleware.run(resendMessagesSaga);
+	reconnect();
+});
+
+afterEach(() => {
+	task.cancel();
+	jest.restoreAllMocks();
+	jest.useRealTimers();
+});
+
+describe('messages that failed for lack of connection', () => {
+	it('are sent in the order they were written, once each, and lose the error', async () => {
+		await failOffline('first', 'second', 'third');
+		expect((await storedMessage('first')).status).toBe(messagesStatus.ERROR);
+
+		reconnect();
+		await settle(5000);
+
+		expect(postedTexts()).toEqual(['first', 'second', 'third']);
+		expect((await storedMessage('first')).status).toBe(messagesStatus.SENT);
+		expect((await storedMessage('third')).status).toBe(messagesStatus.SENT);
+
+		reconnect();
+		await settle(5000);
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('keep the pace under five sends per second', async () => {
+		await failOffline('1', '2', '3', '4', '5', '6', '7', '8');
+
+		reconnect();
+		await settle(999);
+
+		expect(post.mock.calls.length).toBeGreaterThan(1);
+		expect(post.mock.calls.length).toBeLessThan(5);
+	});
+
+	it('wait as long as the server asks when it rate limits, then go on in order', async () => {
+		await failOffline('first', 'second');
+
+		reconnect(rateLimited(30));
+		await settle(29_000);
+		expect(postedTexts()).toEqual(['first']);
+
+		post.mockImplementation(accepted);
+		await settle(5000);
+		expect(postedTexts()).toEqual(['first', 'first', 'second']);
+	});
+
+	it('are resent automatically only once, leaving the ones not tried yet for the next reconnection', async () => {
+		await failOffline('first', 'second');
+
+		reconnect(connectionLost);
+		await settle(5000);
+		expect(postedTexts()).toEqual(['first']);
+		expect((await storedMessage('first')).status).toBe(messagesStatus.ERROR);
+
+		reconnect();
+		await settle(5000);
+		expect(postedTexts()).toEqual(['second']);
+	});
+
+	it('are resent again after a manual Resend also failed for lack of connection', async () => {
+		await failOffline('hello');
+		reconnect(connectionLost);
+		await settle(5000);
+		await resendMessage(await storedMessage('hello'));
+
+		reconnect();
+		await settle(5000);
+
+		expect(postedTexts()).toEqual(['hello']);
+	});
+
+	it('include one still unanswered at the reconnection that fails afterwards', async () => {
+		const { answer, fail } = hangingAnswer();
+		store.dispatch(disconnect());
+		post.mockImplementation(() => answer);
+		const sending = sendMessage(ROOM_ID, 'slow', undefined, USER);
+		await settle();
+
+		reconnect();
+		await settle(20_000);
+		expect(post).not.toHaveBeenCalled();
+
+		fail();
+		await sending;
+		await settle(1000);
+		expect(postedTexts()).toEqual(['slow']);
+		expect((await storedMessage('slow')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('include one left as sending when the app was closed', async () => {
+		await createRecord('messages', { id: 'left', msg: 'left', status: messagesStatus.TEMP, resend_on_reconnect: true });
+
+		reconnect();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['left']);
+	});
+
+	it('include one sent before the login finished, which the server answers with 401', async () => {
+		mockSdk.currentLogin = null;
+		post.mockImplementation(() => Promise.reject({ status: 401, data: {} }));
+		await sendMessage(ROOM_ID, 'early', undefined, USER);
+		mockSdk.currentLogin = { userId: 'user-id' };
+
+		reconnect();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['early']);
+	});
+
+	it('keep their thread', async () => {
+		await createRecord('messages', { id: 'parent', msg: 'parent', status: messagesStatus.SENT });
+		loseConnection();
+		await sendMessage(ROOM_ID, 'reply', 'parent', USER, true);
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).toHaveBeenCalledWith('chat.sendMessage', {
+			message: expect.objectContaining({ msg: 'reply', tmid: 'parent', tshow: true })
+		});
+		const [threadCopy] = await db.get('thread_messages').query().fetch();
+		expect(threadCopy.status).toBe(messagesStatus.SENT);
+	});
+});
+
+describe('messages that stay as they are', () => {
+	it('the server refused them', async () => {
+		post.mockImplementation(refusedByServer);
+		await sendMessage(ROOM_ID, 'refused', undefined, USER);
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+		expect((await storedMessage('refused')).status).toBe(messagesStatus.ERROR);
+	});
+
+	it('they failed before the app tracked the reason', async () => {
+		await createRecord('messages', { id: 'old', msg: 'old', status: messagesStatus.ERROR });
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('the app is only resumed', async () => {
+		post.mockImplementation(connectionLost);
+		await sendMessage(ROOM_ID, 'hello', undefined, USER);
+		post.mockClear();
+
+		store.dispatch({ type: APP_STATE.BACKGROUND });
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await settle(10_000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('the server delivered them through the Room stream in the meantime', async () => {
+		await failOffline('hello');
+		const message = await storedMessage('hello');
+		await db.write(() =>
+			message.update(m => {
+				m.status = messagesStatus.SENT;
+			})
+		);
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+});
+
+describe('messages the server already has', () => {
+	it('become sent when the server rejects the repeated id', async () => {
+		await failOffline('lost answer');
+		get.mockImplementation(accepted);
+
+		reconnect(refusedByServer);
+		await settle(1000);
+
+		expect(get).toHaveBeenCalledWith('chat.getMessage', { msgId: (await storedMessage('lost answer')).id });
+		expect((await storedMessage('lost answer')).status).toBe(messagesStatus.SENT);
+	});
+
+	it('are posted once when Resend is tapped during the automatic resend', async () => {
+		await failOffline('hello');
+		const { answer, accept } = hangingAnswer();
+
+		reconnect(() => answer as Promise<unknown>);
+		await settle(100);
+		await resendMessage(await storedMessage('hello'));
+		accept();
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['hello']);
+	});
+
+	it('are posted once when the app reconnects during a manual Resend', async () => {
+		await failOffline('hello');
+		post.mockReset();
+		const { answer, accept } = hangingAnswer();
+		post.mockImplementation(() => answer);
+		const resending = resendMessage(await storedMessage('hello'));
+		await settle();
+		store.dispatch(connectSuccess());
+		store.dispatch(loginSuccess(USER));
+		await settle(6000);
+		accept();
+		await resending;
+		await settle(1000);
+
+		expect(postedTexts()).toEqual(['hello']);
+	});
+});
+
+describe('leaving the workspace', () => {
+	it.each([
+		['logging out', () => store.dispatch(logout())],
+		['switching workspace', () => store.dispatch(connectRequest())]
+	])('stops the resend when %s', async (_, leave) => {
+		await failOffline('first', 'second');
+		reconnect();
+		await settle(100);
+		leave();
+		await settle(10_000);
+
+		expect(postedTexts()).toEqual(['first']);
+	});
+
+	it.each(['sent', 'resent'])(
+		'sends nothing to the next workspace while a message is being %s, and keeps it waiting',
+		async kind => {
+			await failOffline('hello');
+			post.mockClear();
+			let finishEncryption: () => void = () => undefined;
+			encryptMessage.mockImplementation(
+				message =>
+					new Promise(resolve => {
+						finishEncryption = () => resolve(message);
+					})
+			);
+			const sending =
+				kind === 'sent' ? sendMessage(ROOM_ID, 'new', undefined, USER) : resendMessage(await storedMessage('hello'));
+			await settle();
+
+			mockSdk.host = 'https://second.workspace';
+			jest.replaceProperty(database, 'active', createWorkspaceDatabase());
+			finishEncryption();
+			await sending;
+
+			const message = await storedMessage(kind === 'sent' ? 'new' : 'hello');
+			expect(post).not.toHaveBeenCalled();
+			expect(message.status).toBe(messagesStatus.ERROR);
+			expect(message.resendOnReconnect).toBe(true);
+		}
+	);
+});
+
+describe('encrypted messages', () => {
+	const encrypted = (message: object) => Promise.resolve({ ...message, t: E2E_MESSAGE_TYPE });
+
+	it('are encrypted again and sent', async () => {
+		encryptMessage.mockImplementation(encrypted);
+		await failOffline('secret');
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).toHaveBeenCalledWith('chat.sendMessage', { message: expect.objectContaining({ t: E2E_MESSAGE_TYPE }) });
+	});
+
+	it('wait for the keys instead of going out as plain text', async () => {
+		encryptMessage.mockImplementation(encrypted);
+		await failOffline('secret');
+		encryptMessage.mockImplementation(message => Promise.resolve(message));
+
+		reconnect();
+		await settle(1000);
+		expect(post).not.toHaveBeenCalled();
+
+		encryptMessage.mockImplementation(encrypted);
+		store.dispatch(encryptionSet(true));
+		await settle(1000);
+		expect(post).toHaveBeenCalledTimes(1);
+	});
+
+	it('written offline before the keys were loaded are sent once the keys are ready', async () => {
+		await createRecord('subscriptions', { id: ROOM_ID, encrypted: true });
+		encryptMessage.mockResolvedValue(undefined);
+		await failOffline('secret');
+		encryptMessage.mockImplementation(message => Promise.resolve(message));
+
+		reconnect();
+		await settle(1000);
+		expect(post).not.toHaveBeenCalled();
+
+		encryptMessage.mockImplementation(encrypted);
+		store.dispatch(encryptionSet(true));
+		await settle(1000);
+		expect(post).toHaveBeenCalledTimes(1);
+	});
+
+	it('keep their automatic resend when the keys become ready while the app is offline', async () => {
+		encryptMessage.mockImplementation(encrypted);
+		await failOffline('secret');
+		post.mockClear();
+
+		store.dispatch(encryptionSet(true));
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+
+	it('are left alone when the user has no key for the Room', async () => {
+		encryptMessage.mockResolvedValue(undefined);
+		await sendMessage(ROOM_ID, 'secret', undefined, USER);
+		encryptMessage.mockImplementation(encrypted);
+
+		reconnect();
+		await settle(1000);
+
+		expect(post).not.toHaveBeenCalled();
+	});
+});

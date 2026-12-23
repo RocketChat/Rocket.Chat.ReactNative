@@ -17,7 +17,7 @@ const MessageErrorActions = forwardRef<IMessageErrorActions, { tmid?: string }>(
 	const { showActionSheet } = useActionSheet();
 
 	const handleResend = protectedFunction(async (message: TMessageModel) => {
-		await resendMessage(message, tmid);
+		await resendMessage(message);
 	});
 
 	const handleDelete = async (message: TMessageModel) => {

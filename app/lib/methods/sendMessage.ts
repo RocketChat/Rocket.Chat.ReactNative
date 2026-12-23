@@ -1,117 +1,62 @@
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { type Model } from '@nozbe/watermelondb';
 
-import database from '../database';
 import log from './helpers/log';
 import { random } from './helpers/random';
-import normalizeMessage from './helpers/normalizeMessage';
 import { closeUnclosedCodeBlock } from './helpers/closeUnclosedCodeBlock';
 import { Encryption } from '../encryption';
 import type { E2EType, IMessage, MessageType, TMessageModel } from '~/definitions/IMessage';
 import type { IUser } from '~/definitions/IUser';
-import type { TThreadMessageModel } from '~/definitions/IThreadMessage';
-import sdk from '../services/sdk';
+import { isLoginReady } from '../services/waitForLoginReady';
+import { deliverMessage, getDeliverySession, saveDelivery, trackSend } from './messageDelivery';
+import { resendStoredMessage } from './resendStoredMessage';
 import { E2E_MESSAGE_TYPE, E2E_STATUS } from '../constants/keys';
 import { messagesStatus } from '../constants/messagesStatus';
 
-const applySendResult = (record: TMessageModel | TThreadMessageModel, status: number, message: IMessage | null) => {
-	if (record.status === messagesStatus.SENT) {
-		return;
-	}
-	record.status = status;
-	if (!message) {
-		return;
-	}
-	record.mentions = message.mentions;
-	record.channels = message.channels;
-	if (message.t === E2E_MESSAGE_TYPE) {
-		return;
-	}
-	record.attachments = message.attachments;
-	record.urls = message.urls;
-	record.md = message.md;
-};
-
-const changeMessageStatus = async (id: string, status: number, tmid?: string, serverMessage?: IMessage) => {
-	const message = normalizeMessage(serverMessage) as IMessage | null;
-	const db = database.active;
-	const msgCollection = db.get('messages');
-	const threadMessagesCollection = db.get('thread_messages');
-
+export async function resendMessage({ id }: Pick<TMessageModel, 'id'>): Promise<void> {
 	try {
-		await db.write(async () => {
-			const successBatch: Model[] = [];
-			const messageRecord = await msgCollection.find(id);
-			successBatch.push(messageRecord.prepareUpdate(m => applySendResult(m, status, message)));
-
-			if (tmid) {
-				const threadMessageRecord = await threadMessagesCollection.find(id);
-				successBatch.push(threadMessageRecord.prepareUpdate(tm => applySendResult(tm, status, message)));
-			}
-
-			await db.batch(successBatch);
-		});
-	} catch (error) {
-		// Do nothing
-	}
-};
-
-async function sendMessageCall(message: any) {
-	const { _id, tmid } = message;
-	try {
-		// RC 0.60.0
-		// @ts-ignore
-		const result = await sdk.post('chat.sendMessage', { message });
-		if (result.success) {
-			// @ts-ignore
-			return changeMessageStatus(_id, messagesStatus.SENT, tmid, result.message);
-		}
-	} catch {
-		// do nothing
-	}
-	return changeMessageStatus(_id, messagesStatus.ERROR, tmid);
-}
-
-export async function resendMessage(message: TMessageModel, tmid?: string) {
-	const db = database.active;
-	try {
-		await db.write(async () => {
-			await message.update(m => {
-				m.status = messagesStatus.TEMP;
-			});
-		});
-		const m = await Encryption.encryptMessage({
-			_id: message.id,
-			rid: message.subscription ? message.subscription.id : '',
-			msg: message.msg,
-			...(tmid && { tmid })
-		} as IMessage);
-		if (!m) {
-			await changeMessageStatus(message.id, messagesStatus.ERROR, tmid);
-			return;
-		}
-
-		await sendMessageCall(m);
+		await resendStoredMessage(id);
 	} catch (e) {
 		log(e);
 	}
 }
 
-export async function sendMessage(
+type TMessageAuthor = Partial<Pick<IUser, 'id' | 'username' | 'name'>>;
+
+export function sendMessage(
 	rid: string,
 	text: string,
 	tmid: string | undefined,
-	user: Partial<Pick<IUser, 'id' | 'username' | 'name'>>,
+	user: TMessageAuthor,
 	tshow?: boolean
 ): Promise<void> {
+	const messageId = random(17);
+	return trackSend(messageId, () => createAndSendMessage({ messageId, rid, text, tmid, user, tshow }));
+}
+
+async function createAndSendMessage({
+	messageId,
+	rid,
+	text,
+	tmid,
+	user,
+	tshow
+}: {
+	messageId: string;
+	rid: string;
+	text: string;
+	tmid: string | undefined;
+	user: TMessageAuthor;
+	tshow?: boolean;
+}): Promise<void> {
 	try {
+		const session = getDeliverySession();
 		const msg = closeUnclosedCodeBlock(text);
-		const db = database.active;
+		const { db } = session;
 		const subsCollection = db.get('subscriptions');
 		const msgCollection = db.get('messages');
 		const threadCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
-		const messageId = random(17);
 
 		const message = await Encryption.encryptMessage({
 			_id: messageId,
@@ -123,19 +68,21 @@ export async function sendMessage(
 
 		const messageDate = new Date();
 		const status = message ? messagesStatus.TEMP : messagesStatus.ERROR;
+		const resendOnReconnect = !!message || !isLoginReady();
 
 		try {
 			await db.write(async () => {
 				const batch: Model[] = [];
-				let tMessageRecord: TMessageModel;
+				let tMessageRecord: TMessageModel | undefined;
 
 				// If it's replying to a thread
 				if (tmid) {
 					try {
 						// Find thread message header in Messages collection
-						tMessageRecord = await msgCollection.find(tmid);
+						const threadHeader = await msgCollection.find(tmid);
+						tMessageRecord = threadHeader;
 						batch.push(
-							tMessageRecord.prepareUpdate(m => {
+							threadHeader.prepareUpdate(m => {
 								m.tlm = messageDate;
 								if (m.tcount) {
 									m.tcount += 1;
@@ -155,16 +102,16 @@ export async function sendMessage(
 										tm.subscription.id = rid;
 									}
 									tm.tmid = tmid;
-									tm.msg = tMessageRecord.msg;
-									tm.md = tMessageRecord.md;
-									tm.ts = tMessageRecord.ts;
+									tm.msg = threadHeader.msg;
+									tm.md = threadHeader.md;
+									tm.ts = threadHeader.ts;
 									tm._updatedAt = messageDate;
 									tm.status = messagesStatus.SENT; // Original message was sent already
-									tm.u = tMessageRecord.u;
-									tm.t = tMessageRecord.t;
-									tm.attachments = tMessageRecord.attachments;
-									tm.e2e = tMessageRecord.e2e;
-									tm.content = tMessageRecord.content;
+									tm.u = threadHeader.u;
+									tm.t = threadHeader.t;
+									tm.attachments = threadHeader.attachments;
+									tm.e2e = threadHeader.e2e;
+									tm.content = threadHeader.content;
 								})
 							);
 						}
@@ -208,15 +155,15 @@ export async function sendMessage(
 						m.ts = messageDate;
 						m._updatedAt = messageDate;
 						m.status = status;
+						m.resendOnReconnect = resendOnReconnect;
 						m.u = {
 							_id: user.id || '1',
 							username: user.username,
 							name: user.name
 						};
-						if (tmid && tMessageRecord) {
+						if (tmid) {
 							m.tmid = tmid;
-							// m.tlm = messageDate; // I don't think this is necessary... leaving it commented just in case...
-							m.tmsg = tMessageRecord.msg;
+							m.tmsg = tMessageRecord?.msg;
 							m.tshow = tshow;
 						}
 						m.t = message?.t as MessageType;
@@ -247,7 +194,8 @@ export async function sendMessage(
 		}
 
 		if (message) {
-			await sendMessageCall(message);
+			const delivery = await deliverMessage(message, session);
+			await saveDelivery({ messageId, session, delivery });
 		}
 	} catch (e) {
 		log(e);
