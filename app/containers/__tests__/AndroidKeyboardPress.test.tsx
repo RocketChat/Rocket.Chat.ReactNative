@@ -58,7 +58,7 @@ it.each([false, true])('coalesces a keyboard long press with its click, click fi
 });
 
 it('cancels pending keyboard actions on blur', () => {
-	const { button, onPress, onBlur } = renderButton('message');
+	const { button, onPress, onBlur } = renderButton('room');
 	fireEvent(button, 'keyUpPress', { nativeEvent: { keyCode: 66, isLongPress: false } });
 	fireEvent.press(button);
 	fireEvent(button, 'focusChange', { nativeEvent: { isFocused: false } });
