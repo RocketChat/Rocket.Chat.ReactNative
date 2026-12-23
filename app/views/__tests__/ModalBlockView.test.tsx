@@ -557,14 +557,15 @@ describe('ModalBlockView', () => {
 			expect(submittedState()).toEqual({ b: { field: 'abc' } });
 		});
 
-		it('lets a pending submit finish after an update that disables Enter, then Enter does nothing', async () => {
+		it('lets a pending submit finish after an update that disables Enter, then only the header submits', async () => {
 			let resolveSubmit: (value: boolean) => void = () => {};
 			jest.mocked(triggerSubmitView).mockReturnValueOnce(
 				new Promise(resolve => {
 					resolveSubmit = resolve;
 				})
 			);
-			render(renderModal(modalData('trigger-1', [single('b', 'field')]), mockNavigation()));
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', [single('b', 'field')]), navigation));
 
 			await pressEnter();
 			emitBlocks([single('b', 'field'), single('c', 'second')]);
@@ -572,6 +573,11 @@ describe('ModalBlockView', () => {
 			await pressEnter();
 
 			expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+
+			const { actions } = navigation.setOptions.mock.calls.at(-1)[0].headerRight().props;
+			await act(async () => actions[0].onPress());
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(2);
 		});
 
 		it('sends one blockAction with the typed value, ids and container for on_enter_pressed and never submits', async () => {
@@ -604,15 +610,22 @@ describe('ModalBlockView', () => {
 			expect(submittedState()).toEqual({ b: { field: 'abc' } });
 		});
 
+		const findButton = () => screen.getByText('Go');
+		const findInput = () => screen.getByTestId('uikit-input-element');
+		const asIs = (block: object) => block;
+		const inConditional = (block: object) => ({ type: 'conditional', render: [block] });
 		it.each([
-			['a plain_text_input for a button', 'plain_text_input', 'button', () => screen.getByText('Go')],
-			['a button for a plain_text_input', 'button', 'plain_text_input', () => screen.getByTestId('uikit-input-element')]
-		])('renders after modal.update swaps %s inside an actions block', (_, from, to, findSwappedIn) => {
-			const actionsBlock = (type: string) => ({
-				type: 'actions',
-				blockId: 'actions',
-				elements: [{ type, actionId: 'element', appId: 'app-id', blockId: 'actions', text: { type: 'plain_text', text: 'Go' } }]
-			});
+			['a plain_text_input for a button', 'plain_text_input', 'button', findButton, asIs],
+			['a button for a plain_text_input', 'button', 'plain_text_input', findInput, asIs],
+			['a plain_text_input for a button in a conditional block', 'plain_text_input', 'button', findButton, inConditional],
+			['a button for a plain_text_input in a conditional block', 'button', 'plain_text_input', findInput, inConditional]
+		])('renders after modal.update swaps %s inside an actions block', (_, from, to, findSwappedIn, wrap) => {
+			const actionsBlock = (type: string) =>
+				wrap({
+					type: 'actions',
+					blockId: 'actions',
+					elements: [{ type, actionId: 'element', appId: 'app-id', blockId: 'actions', text: { type: 'plain_text', text: 'Go' } }]
+				});
 			render(renderModal(modalData('trigger-1', [actionsBlock(from)]), mockNavigation()));
 
 			act(() =>

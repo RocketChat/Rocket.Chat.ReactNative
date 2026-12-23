@@ -91,6 +91,23 @@ describe('countImplicitSubmissionFields', () => {
 		expect(countImplicitSubmissionFields(undefined)).toBe(0);
 	});
 
+	it.each([
+		['a number', 5],
+		['an object', {}],
+		['a string', 'abc']
+	])('returns 0 for %s instead of a list', (_, blocks) => {
+		expect(countImplicitSubmissionFields(blocks)).toBe(0);
+	});
+
+	it('counts nothing for a conditional block whose render is not a list', () => {
+		expect(
+			countImplicitSubmissionFields([{ type: 'conditional', render: input({ type: 'plain_text_input', actionId: 'a' }) }])
+		).toBe(0);
+		expect(
+			countImplicitSubmissionFields([{ type: 'conditional', render: 'x', element: { type: 'plain_text_input', actionId: 'a' } }])
+		).toBe(0);
+	});
+
 	it('returns 0 for an empty list', () => {
 		expect(countImplicitSubmissionFields([])).toBe(0);
 	});

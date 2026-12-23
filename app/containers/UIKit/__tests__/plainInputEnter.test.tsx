@@ -329,9 +329,9 @@ describe('plain_text_input typed value among several fields', () => {
 			field('block-2', 'other'),
 			field('block-3', 'multi', { multiline: true })
 		]);
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'mine');
 		fireEvent.changeText(screen.getByTestId('uikit-input-other'), 'other-text');
 		fireEvent.changeText(screen.getByTestId('uikit-input-multi'), 'multi-text');
-		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'mine');
 
 		await pressEnter('uikit-input-field');
 
@@ -401,5 +401,34 @@ describe('plain_text_input context changes between renders', () => {
 
 		expect(props.action).toHaveBeenCalledTimes(1);
 		expect(props.submitOnEnter).not.toHaveBeenCalled();
+	});
+});
+
+describe('plain_text_input rendering', () => {
+	it('shows the initialValue, then the value from a later update', () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine({ initialValue: 'hello' })]);
+		expect(screen.getByTestId('uikit-input-field').props.value).toBe('hello');
+
+		rerenderWith([singleLine({ initialValue: 'hello' })], { ...props, values: { field: { value: 'new', blockId: 'block-1' } } });
+
+		expect(screen.getByTestId('uikit-input-field').props.value).toBe('new');
+	});
+
+	it('renders a multiline TextInput for multiline: true', () => {
+		renderModal([singleLine({ multiline: true })]);
+
+		expect(screen.getByTestId('uikit-input-field').props.multiline).toBe(true);
+	});
+
+	it('does not carry the typed value over to an input with another actionId at the same position', async () => {
+		const { props, rerenderWith } = renderWithRerender([singleLine(onEnter)]);
+		fireEvent.changeText(screen.getByTestId('uikit-input-field'), 'abc');
+
+		rerenderWith([singleLine({ ...onEnter, actionId: 'other' })]);
+		await pressEnter('uikit-input-other');
+
+		expect(props.action).toHaveBeenCalledTimes(1);
+		expect(props.action.mock.calls[0][0]).toMatchObject({ actionId: 'other' });
+		expect(props.action.mock.calls[0][0].value).not.toBe('abc');
 	});
 });
