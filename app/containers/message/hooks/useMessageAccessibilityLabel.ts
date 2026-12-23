@@ -14,26 +14,43 @@ import {
 	useThreadPosition
 } from '../stores/MessageStore';
 import { useIsReadReceiptEnabled, useRoomTranslateLanguage } from '../stores/MessageRoomStore';
-import { isDiscussionRoomName, replaceDiscussionMentions } from '~/lib/methods/helpers/discussionMentions';
+import {
+	getChannelMentionLabel,
+	isDiscussionRoomName,
+	replaceDiscussionMentions,
+	splitChannelMentions
+} from '~/lib/methods/helpers/discussionMentions';
 import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { useSetting } from '~/lib/hooks/useSetting';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
 
-const stripMentions = (label: string, mentions: IUserMention[] = [], channels: IUserChannel[] = []) => {
-	let result = label;
-	mentions?.forEach(item => {
+const stripSigils = (text: string, mentions: IUserMention[], channels: IUserChannel[]) => {
+	let strippedText = text;
+	mentions.forEach(item => {
 		if (item?.username) {
-			result = result.replaceAll(`@${item.username}`, item.username);
+			strippedText = strippedText.replaceAll(`@${item.username}`, item.username);
 		}
 	});
-	channels?.forEach(item => {
+	channels.forEach(item => {
 		if (item?.name && !isDiscussionRoomName(item.name)) {
-			result = result.replaceAll(`#${item.name}`, item.name);
+			strippedText = strippedText.replaceAll(`#${item.name}`, item.name);
 		}
 	});
-	return replaceDiscussionMentions(result, channels, '');
+	return strippedText;
 };
+
+const stripMentions = (label: string, mentions?: IUserMention[] | null, channels?: IUserChannel[] | null) =>
+	splitChannelMentions(label)
+		.map((part, index) => {
+			const isChannelMention = index % 2 === 1;
+			if (isChannelMention && isDiscussionRoomName(part)) {
+				const discussion = channels?.find(({ name }) => name === part);
+				return discussion ? getChannelMentionLabel(discussion) : `#${part}`;
+			}
+			return stripSigils(isChannelMention ? `#${part}` : part, mentions ?? [], channels ?? []);
+		})
+		.join('');
 
 export const useMessageAccessibilityLabel = (): string => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;

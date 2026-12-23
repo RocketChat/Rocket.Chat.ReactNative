@@ -115,6 +115,32 @@ describe('useMessageAccessibilityLabel', () => {
 		).toBe(`alice ${HOUR} Meet @alice in #general alice general.`);
 	});
 
+	it('reads a discussion by its name when a mentioned channel is named like the start of its ID', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: '#oBQ and #oBQqALQgLGiATgdHp',
+					channels: [
+						{ _id: 'c1', name: 'oBQ' },
+						{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }
+					]
+				})
+			)
+		).toBe(`alice ${HOUR} oBQ and Release planning.`);
+	});
+
+	it('reads a discussion by its name directly after @all', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: '@all#oBQqALQgLGiATgdHp',
+					mentions: [{ _id: 'all', username: 'all', name: 'all', type: 'user' }],
+					channels: [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]
+				})
+			)
+		).toBe(`alice ${HOUR} allRelease planning.`);
+	});
+
 	it('reads a discussion by the name stored in the app when the message has no channels', async () => {
 		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
 		const label = renderProbe(buildItem({ msg: 'check #oBQqALQgLGiATgdHp' }));
