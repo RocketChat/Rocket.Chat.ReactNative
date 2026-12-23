@@ -19,8 +19,7 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 	const [{ loading, value, error }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
 	const { action: blockAction, appId: appIdFromContext, viewId, submitOnEnter } = useContext(KitContext);
 	const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
-	const [entering, setEntering] = useState(false);
-	const pendingEnters = useRef(0);
+	const [pendingEnters, setPendingEnters] = useState(0);
 	const typed = useRef(value);
 	useEffect(() => {
 		typed.current = value;
@@ -30,17 +29,13 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 	if (!multiline) {
 		if (Array.isArray(dispatchActionConfig) && dispatchActionConfig.includes('on_enter_pressed')) {
 			onSubmitEditing = async () => {
-				pendingEnters.current += 1;
-				setEntering(true);
+				setPendingEnters(count => count + 1);
 				try {
 					await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typed.current, viewId });
 				} catch {
 					// do nothing
 				}
-				pendingEnters.current -= 1;
-				if (pendingEnters.current === 0) {
-					setEntering(false);
-				}
+				setPendingEnters(count => count - 1);
 			};
 		} else if (submitOnEnter) {
 			onSubmitEditing = () => submitOnEnter();
@@ -52,7 +47,7 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 			testID={actionId ? `uikit-input-${actionId}` : undefined}
 			{...(placeholder && { placeholder: placeholder.text })}
 			multiline={multiline}
-			loading={loading || entering}
+			loading={loading || pendingEnters > 0}
 			onChangeText={text => {
 				typed.current = text;
 				action({ value: text });

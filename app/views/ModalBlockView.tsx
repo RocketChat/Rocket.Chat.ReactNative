@@ -10,7 +10,7 @@ import EventEmitter from '../lib/methods/helpers/events';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
-import { countImplicitSubmissionFields, getInitialValue, textParser } from '../containers/UIKit/utils';
+import { countImplicitSubmissionFields, getBlockElements, getInitialValue, textParser } from '../containers/UIKit/utils';
 import { type MasterDetailInsideStackParamList } from '../stacks/MasterDetailStack/types';
 import { ContainerTypes, ModalActions, type TModalAction } from '../containers/UIKit/interfaces';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
@@ -85,11 +85,10 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 	}
 	return [element.actionId, { value: getInitialValue(element), blockId }];
 };
-const elementTypes = (block: any): string =>
-	[
-		...[block.element, ...(Array.isArray(block.elements) ? block.elements : [])].map(element => element?.type ?? ''),
-		...(Array.isArray(block.render) ? block.render.map(elementTypes) : [])
-	].join(',');
+const blockElementTypes = (block: any) =>
+	getBlockElements(block)
+		.map(element => element.type)
+		.join(',');
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 
@@ -144,7 +143,11 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		super(props);
 		this.submitting = false;
 		const data = props.route.params?.data;
-		this.values = data.view.blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
+		this.values = data.view.blocks
+			.flatMap((block: any) => (block?.type === 'conditional' && Array.isArray(block.render) ? block.render : [block]))
+			.filter(filterInputFields)
+			.map(mapElementToState)
+			.reduce(reduceState, {});
 		this.state = {
 			data,
 			loading: false
@@ -231,7 +234,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	submit = async () => {
 		const { data } = this.state;
-		if (this.submitting) {
+		if (this.submitting || this.closed) {
 			return;
 		}
 
@@ -307,7 +310,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		// Key must change when block structure changes so the tree remounts and hook count matches.
 		// Kept stable when only form values change (typing) so the input keeps focus.
 		const modalKey = `${data.viewId}-${blocks.length}-${blocks
-			.map((b: any, index: number) => `${b.blockId || b.type}-${index}-${elementTypes(b)}`)
+			.map((b: any, index: number) => `${b.blockId || b.type}-${index}-${blockElementTypes(b)}`)
 			.join('-')}`;
 		return (
 			<KeyboardView>

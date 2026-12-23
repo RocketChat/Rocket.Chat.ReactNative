@@ -10,26 +10,21 @@ export const textParser = ([{ text }]: IText[]) => text;
 export const getInitialValue = ({ initialValue, initialOption }: Pick<IElement, 'initialValue' | 'initialOption'>) =>
 	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
 
-const IMPLICIT_SUBMISSION_TYPES = ['datepicker', 'time_picker'];
+const IMPLICIT_SUBMISSION_TYPES = ['datepicker', 'time_picker', 'static_select', 'multi_static_select'];
 
 const isImplicitSubmissionField = (element: any) =>
 	element?.type === 'plain_text_input' ? !element.multiline : IMPLICIT_SUBMISSION_TYPES.includes(element?.type);
 
-export const countImplicitSubmissionFields = (blocks?: unknown): number => {
-	if (!Array.isArray(blocks)) return 0;
-	const flattened = blocks.flatMap(block =>
-		block?.type === 'conditional' ? (Array.isArray(block.render) ? block.render : []) : [block]
-	);
-	let count = 0;
-	for (const block of flattened) {
-		const candidates: any[] = [];
-		if (block?.element) candidates.push(block.element);
-		if (block?.type === 'actions' && Array.isArray(block.elements)) candidates.push(...block.elements);
-		if (block?.accessory) candidates.push(block.accessory);
-		count += candidates.filter(isImplicitSubmissionField).length;
+export const getBlockElements = (block: any): any[] => {
+	if (block?.type === 'conditional') {
+		return Array.isArray(block.render) ? block.render.flatMap(getBlockElements) : [];
 	}
-	return count;
+	const actionsElements = block?.type === 'actions' && Array.isArray(block.elements) ? block.elements : [];
+	return [block?.element, ...actionsElements, block?.accessory].filter(Boolean);
 };
+
+export const countImplicitSubmissionFields = (blocks?: unknown): number =>
+	Array.isArray(blocks) ? blocks.flatMap(getBlockElements).filter(isImplicitSubmissionField).length : 0;
 
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),
