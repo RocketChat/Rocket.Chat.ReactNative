@@ -49,6 +49,7 @@ export const MessageComposer = ({
 	const composerInputComponentRef = useRef<IComposerInput>({
 		getTextAndClear: () => '',
 		getText: () => '',
+		getRawText: () => '',
 		getSelection: () => ({ start: 0, end: 0 }),
 		setInput: () => {},
 		onAutocompleteItemSelected: () => {},
@@ -191,7 +192,7 @@ export const MessageComposer = ({
 	};
 
 	const onKeyboardItemSelected = (eventType: EventTypes, emoji?: IEmoji) => {
-		const text = composerInputComponentRef.current.getText();
+		const text = composerInputComponentRef.current.getRawText();
 		let newText = '';
 		// if input has an active cursor
 		const { start, end } = composerInputComponentRef.current.getSelection();

@@ -239,7 +239,7 @@ export const ComposerInput = memo(
 				return;
 			}
 
-			const text = textRef.current;
+			const text = rawTextRef.current;
 			const { start, end } = selectionRef.current;
 			const cursor = Math.max(start, end);
 			const regexp = getMentionRegexp();
@@ -337,7 +337,7 @@ export const ComposerInput = memo(
 			useCallback(() => {
 				const addMarkdown = ({ style }: TEmitterEvents['addMarkdown']) => {
 					const { start, end } = selectionRef.current;
-					const text = textRef.current;
+					const text = rawTextRef.current;
 					const markdown = MARKDOWN_STYLES[style];
 					const newText = `${text.substr(0, start)}${markdown}${text.substr(start, end - start)}${markdown}${text.substr(end)}`;
 					setInput(newText, {
@@ -371,6 +371,7 @@ export const ComposerInput = memo(
 				return text;
 			},
 			getText: () => textRef.current,
+			getRawText: () => rawTextRef.current,
 			getSelection: () => selectionRef.current,
 			setInput,
 			onAutocompleteItemSelected,
