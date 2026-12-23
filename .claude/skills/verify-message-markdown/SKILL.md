@@ -100,7 +100,7 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `3c04c34933`. A mention of a discussion shows the discussion's `fname`, which users type, so the harness gives one mentioned discussion a name full of markdown with a space at each end: it must show literally and add no link or image. The fragments also hold a discussion without `fname`, the 17-letter lowercase channel `#marketingsupports`, and a channel whose name starts with a discussion ID.
+Last confirmed to describe the code at commit `5745a64055`. A mention of a discussion shows the discussion's `fname`, which users type, so the harness gives one mentioned discussion a name full of markdown with a space at each end: it must show literally and add no link or image. The fragments also hold a discussion without `fname`, the 17-letter lowercase channel `#marketingsupports`, and a channel whose name starts with a discussion ID.
 
 A deterministic dense Message exercises both Mention indexes. The native targets must preserve the first username, display name, team, or Channel match and leave a Channel with a missing ID unresolved.
 
@@ -121,7 +121,7 @@ A deterministic dense Message exercises both Mention indexes. The native targets
 To see whether the check needs another look:
 
 ```bash
-git diff 3c04c34933 -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/methods/helpers/discussionMentions.ts app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
+git diff 5745a64055 -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/methods/helpers/discussionMentions.ts app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
 ```
 
 Move the sync commit forward only after reading that diff, updating `expectedTargets` / `expectedVisibleText` / `parseOptions` / `md4c_cli.cpp` / `KNOWN_FINDINGS` to match, and seeing `SKIP_KNOWN=1 RUNS=200000 run.sh` pass at the new commit.
