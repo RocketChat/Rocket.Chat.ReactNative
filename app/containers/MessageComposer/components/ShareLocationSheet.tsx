@@ -16,6 +16,7 @@ import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 
 const POSITION_TIMEOUT_MS = 15_000;
+const COORDINATE_DECIMALS = 5;
 const PREVIEW_WIDTH = 320;
 
 const styles = StyleSheet.create({
@@ -51,6 +52,11 @@ const styles = StyleSheet.create({
 		padding: 24
 	}
 });
+
+const formatCoordinate = (value: number) => String(Number(value.toFixed(COORDINATE_DECIMALS)));
+
+const formatCoordinates = ({ latitude, longitude }: TLocationCoordinates) =>
+	`${formatCoordinate(latitude)}, ${formatCoordinate(longitude)}`;
 
 const usePreviewPosition = () => {
 	const [position, setPosition] = useState<TLocationCoordinates | null>(null);
@@ -173,7 +179,7 @@ export const ShareLocationSheet = ({ rid, tmid, user, onClose, canShare }: TShar
 			) : (
 				<View style={styles.fallback}>
 					<CustomIcon name='pin-map' size={20} color={colors.fontInfo} />
-					<Text style={[styles.fallbackText, { color: colors.fontInfo }]}>{I18n.t('Shared_location')}</Text>
+					<Text style={[styles.fallbackText, { color: colors.fontInfo }]}>{formatCoordinates(position)}</Text>
 				</View>
 			)}
 			<Button title={I18n.t('Share')} onPress={handleShare} disabled={sharing} />

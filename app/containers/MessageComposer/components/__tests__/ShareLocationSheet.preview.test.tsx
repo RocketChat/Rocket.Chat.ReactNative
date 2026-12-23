@@ -46,6 +46,10 @@ describe('ShareLocationSheet preview', () => {
 		location.getCurrentPositionAsync.mockResolvedValue({ coords: { latitude: 20.25, longitude: 10.5 } } as any);
 	});
 
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	it('trims the key before putting it in the map request', async () => {
 		renderSheet({ key: '  KEY  ' });
 		await flushPromises();
@@ -63,7 +67,19 @@ describe('ShareLocationSheet preview', () => {
 		await flushPromises();
 
 		expect(screen.UNSAFE_queryByType(ExpoImage)).toBeNull();
-		expect(screen.getByText('Share')).toBeTruthy();
+		expect(screen.getByText('20.25, 10.5')).toBeOnTheScreen();
+		expect(screen.UNSAFE_queryAllByProps({ name: 'pin-map' }).length).toBeGreaterThan(0);
+		expect(screen.queryByText('Shared location')).toBeNull();
+	});
+
+	it('rounds the fallback coordinates to five decimals', async () => {
+		location.getCurrentPositionAsync.mockResolvedValue({
+			coords: { latitude: -33.8688197123, longitude: 151.2092955987 }
+		} as any);
+		renderSheet({ key: '' });
+		await flushPromises();
+
+		expect(screen.getByText('-33.86882, 151.2093')).toBeOnTheScreen();
 	});
 
 	it('sends a Referer with a single trailing slash when the server URL already ends in one', async () => {
@@ -84,6 +100,5 @@ describe('ShareLocationSheet preview', () => {
 		});
 
 		expect(mockLog).not.toHaveBeenCalled();
-		jest.useRealTimers();
 	});
 });
