@@ -136,7 +136,7 @@ Read every model result with `/statechart`, on a copy of `model/` in `.scratch/`
 
 ## Coverage record
 
-Sync commit: `32be691d7d225dfa1d6584f4bac932463db2dcde`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
+Sync commit: `45dd5b28ce948df3617fa292f68ebefb530d85a0`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
 
 | Part of the check                                    | Code                                                                                                                                                                                  |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
