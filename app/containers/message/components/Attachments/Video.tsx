@@ -1,13 +1,13 @@
 import { type ReactElement } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView } from 'expo-glass-effect';
 import { type Root } from '@rocket.chat/message-parser';
 
 import { type IUserMessage } from '~/definitions/IMessage';
 import { type IAttachment } from '~/definitions/IAttachment';
 import I18n from '~/i18n';
-import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { hasLiquidGlass, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { fileDownload } from '~/lib/methods/helpers/fileDownload';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { useTheme } from '~/theme';
@@ -23,7 +23,7 @@ import { useMessageId } from '~/containers/message/stores/MessageStore';
 import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
 import messageStyles from '~/containers/message/styles';
-import { useVideoThumbnail } from '~/containers/message/hooks/useVideoThumbnail';
+import { useLocalVideoThumbnail } from '~/lib/hooks/useLocalVideoThumbnail';
 
 const SUPPORTED_TYPES = ['video/quicktime', 'video/mp4', ...(isIOS ? [] : ['video/3gp', 'video/mkv'])];
 const isPlayable = (file: IAttachment) => !file.video_type || SUPPORTED_TYPES.includes(file.video_type);
@@ -71,8 +71,6 @@ const styles = StyleSheet.create({
 		filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: 4, color: 'rgba(0, 0, 0, 0.5)' } }]
 	}
 });
-
-const hasLiquidGlass = isLiquidGlassAvailable();
 
 interface IMessageVideo {
 	file: IAttachment;
@@ -128,7 +126,7 @@ const StatusIndicator = ({
 const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState; encrypted: boolean; file: IAttachment }) => {
 	const { colors } = useTheme();
 	const messageId = useMessageId();
-	const thumbnailUri = useVideoThumbnail(getThumbnailSource({ status, encrypted, file }), messageId);
+	const thumbnailUri = useLocalVideoThumbnail(getThumbnailSource({ status, encrypted, file }), messageId);
 	const frameStyle = [styles.frame, { borderColor: colors.strokeLight }];
 
 	return (

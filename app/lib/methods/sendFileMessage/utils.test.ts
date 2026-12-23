@@ -91,6 +91,15 @@ describe('createUploadRecord', () => {
 		expect(record).toBe(stale);
 	});
 
+	it('saves the caption of the new send on a reused record', async () => {
+		const stale: any = { id: uploadPath, msg: 'old caption', update: jest.fn((cb: (u: any) => void) => cb(stale)) };
+		mockFind.mockResolvedValue(stale);
+
+		await createUploadRecord({ rid: 'GENERAL', fileInfo: { ...fileInfo, msg: 'new caption' }, tmid: undefined });
+
+		expect(stale.msg).toBe('new caption');
+	});
+
 	it('reuses the existing record when force-retry', async () => {
 		const existing: any = { id: uploadPath, update: jest.fn((cb: (u: any) => void) => cb(existing)) };
 		mockFind.mockResolvedValue(existing);

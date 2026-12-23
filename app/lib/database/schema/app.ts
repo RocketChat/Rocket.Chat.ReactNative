@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export default appSchema({
-	version: 33,
+	version: 34,
 	tables: [
 		tableSchema({
 			name: 'subscriptions',
@@ -245,6 +245,7 @@ export default appSchema({
 				{ name: 'size', type: 'number' },
 				{ name: 'type', type: 'string', isOptional: true },
 				{ name: 'store', type: 'string', isOptional: true },
+				{ name: 'msg', type: 'string', isOptional: true },
 				{ name: 'progress', type: 'number' },
 				{ name: 'error', type: 'boolean' }
 			]
