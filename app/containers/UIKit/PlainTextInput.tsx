@@ -1,4 +1,4 @@
-import { useContext, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import { type BlockContext } from '@rocket.chat/ui-kit';
 
@@ -22,10 +22,10 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 	);
 	const { action: blockAction, appId: appIdFromContext, viewId, submitOnEnter } = useContext(KitContext);
 	const { multiline, actionId, placeholder, blockId, appId, dispatchActionConfig } = element;
-	const typed = useRef({ from: value, text: value });
-	if (typed.current.from !== value) {
-		typed.current = { from: value, text: value };
-	}
+	const typed = useRef(value);
+	useEffect(() => {
+		typed.current = value;
+	}, [value]);
 
 	let onSubmitEditing: (() => void) | undefined;
 	if (!multiline) {
@@ -33,7 +33,7 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 			onSubmitEditing = async () => {
 				setLoading(true);
 				try {
-					await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typed.current.text, viewId });
+					await blockAction({ blockId, appId: appId || appIdFromContext, actionId, value: typed.current, viewId });
 				} catch {
 					// do nothing
 				} finally {
@@ -52,7 +52,7 @@ export const PlainTextInput = ({ element, context }: { element: IElement; contex
 			multiline={multiline}
 			loading={loading}
 			onChangeText={text => {
-				typed.current.text = text;
+				typed.current = text;
 				action({ value: text });
 			}}
 			onSubmitEditing={onSubmitEditing}
