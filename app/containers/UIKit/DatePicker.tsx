@@ -43,7 +43,10 @@ export const DatePicker = ({ element, language, action, context, loading, value,
 	const initial_date = element?.initialDate;
 	const placeholder = element?.placeholder;
 
-	const [currentDate, onChangeDate] = useState(() => new Date(value || initial_date));
+	const [currentDate, onChangeDate] = useState(() => {
+		const date = value || initial_date;
+		return date ? dayjs(date).toDate() : new Date(date);
+	});
 
 	const onChange: BaseProps['onChange'] = ({ nativeEvent: { timestamp } }, date?) => {
 		if (date || timestamp) {

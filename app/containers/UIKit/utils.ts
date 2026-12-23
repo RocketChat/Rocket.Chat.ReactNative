@@ -17,7 +17,9 @@ const isImplicitSubmissionField = (element: any) =>
 
 export const getBlockElements = (block: any): any[] => {
 	if (block?.type === 'conditional') {
-		return Array.isArray(block.render) ? block.render.flatMap(getBlockElements) : [];
+		return Array.isArray(block.render)
+			? block.render.flatMap((child: any) => (child?.type === 'conditional' ? [] : getBlockElements(child)))
+			: [];
 	}
 	const actionsElements = block?.type === 'actions' && Array.isArray(block.elements) ? block.elements : [];
 	return [block?.element, ...actionsElements, block?.accessory].filter(Boolean);
