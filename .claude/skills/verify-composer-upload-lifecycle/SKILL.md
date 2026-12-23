@@ -132,11 +132,12 @@ Read every model result with `/statechart`, on a copy of `model/` in `.scratch/`
 - `ReturnedFileText.tla` has one Send of a file with a caption and maybe a quote, and one more Send of a second file with only a caption. Neither upload is saved. The second Send happens before the first file returns. The model gives the second file a caption; a replay covers one without. The user types nothing else, may quote one other message before the file returns, and removes no quote. The recording ends with a delete, and the edit with Cancel. Saving the edit ends it the same way as Cancel, and a replay checks that the saved edit does not take the returned file. Sending the recording is not modeled.
 - The draft model relies on WatermelonDB: the Subscription is in `RecordCache`, so the draft loads before the next tap, and `Database.batch` keeps a failed write on the cached record, so a load never sees an older draft than the last one saved. The replay reads the real database; the recorded run holds the load back to observe the step before it.
 - `useReturnUnsavedAttachments` also returns the text of a slash command that did not run. That text comes without a file and is put back only into a composer without text, a file or a quote. `app/containers/MessageComposer/__tests__/slashCommand.test.tsx` checks it; the models here always have a file.
+- The hook returns one waiting send at a time, files before slash command text. The model returns all waiting files in one step, because nothing the user does can run between them. Slash command text also waits until 300 ms after the input was last cleared; a file does not wait.
 - Not covered: leaving the Room while a send runs, a newer draft or the text of an active edit overwritten when a file comes back, files with `canUpload: false`, batches of several files, `sendFileMessage` for servers below 6.10, the share extension, encryption, and an app restart during an upload.
 
 ## Coverage record
 
-Sync commit: `45dd5b28ce948df3617fa292f68ebefb530d85a0`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
+Sync commit: `f0922cd587d98fe66b77dcd58073c2bb0e82eebf`. Move it forward only after you confirm that the model and the harness describe the code at the new commit.
 
 | Part of the check                                    | Code                                                                                                                                                                                  |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
