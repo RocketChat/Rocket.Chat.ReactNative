@@ -28,6 +28,9 @@ export const getLocationCoordinates = (location?: IMessageLocation | null): TLoc
 	return { latitude, longitude };
 };
 
+export const sanitizeLocation = (location: unknown): IMessageLocation | undefined =>
+	getLocationCoordinates(location as IMessageLocation) ? (location as IMessageLocation) : undefined;
+
 const clampMapSize = (value: number) => Math.min(MAX_MAP_SIZE, Math.round(value));
 
 export const buildStaticMapUrl = ({ latitude, longitude, apiKey, width }: TStaticMapOptions): string => {

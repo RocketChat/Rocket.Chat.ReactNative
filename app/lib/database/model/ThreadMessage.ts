@@ -6,6 +6,7 @@ import type { IMessage } from '~/definitions/IMessage';
 import type Subscription from './Subscription';
 
 import { sanitizer } from '../utils';
+import { sanitizeLocation } from '~/lib/methods/helpers/location';
 
 export const THREAD_MESSAGES_TABLE = 'thread_messages';
 
@@ -84,7 +85,7 @@ export default class ThreadMessage extends Model {
 
 	@json('content', sanitizer, { memo: true }) declare content: IMessage['content'];
 
-	@json('location', sanitizer, { memo: true }) declare location: IMessage['location'];
+	@json('location', sanitizeLocation, { memo: true }) declare location: IMessage['location'];
 
 	@json('md', sanitizer, { memo: true }) declare md: IMessage['md'];
 

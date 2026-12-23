@@ -6,6 +6,7 @@ import type { IMessage } from '~/definitions/IMessage';
 import type Subscription from './Subscription';
 
 import { sanitizer } from '../utils';
+import { sanitizeLocation } from '~/lib/methods/helpers/location';
 
 export const THREADS_TABLE = 'threads';
 
@@ -80,7 +81,7 @@ export default class Thread extends Model {
 
 	@json('content', sanitizer, { memo: true }) declare content: IMessage['content'];
 
-	@json('location', sanitizer, { memo: true }) declare location: IMessage['location'];
+	@json('location', sanitizeLocation, { memo: true }) declare location: IMessage['location'];
 
 	@field('e2e') declare e2e: NonNullable<IMessage['e2e']> | null;
 

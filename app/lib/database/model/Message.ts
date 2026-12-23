@@ -6,6 +6,7 @@ import type { IMessage } from '~/definitions/IMessage';
 import type Subscription from './Subscription';
 
 import { sanitizer } from '../utils';
+import { sanitizeLocation } from '~/lib/methods/helpers/location';
 
 export const MESSAGES_TABLE = 'messages';
 
@@ -90,7 +91,7 @@ export default class Message extends Model {
 
 	@json('content', sanitizer, { memo: true }) declare content: IMessage['content'];
 
-	@json('location', sanitizer, { memo: true }) declare location: IMessage['location'];
+	@json('location', sanitizeLocation, { memo: true }) declare location: IMessage['location'];
 
 	@field('comment') declare comment: string | null;
 
