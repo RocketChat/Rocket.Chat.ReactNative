@@ -101,7 +101,7 @@ import { loadMissedMessages } from '~/lib/methods/loadMissedMessages';
 import { initStore } from '~/lib/store/auxStore';
 import { APP_STATE } from '~/actions/actionsTypes';
 import { appStart } from '~/actions/app';
-import { loginRequest, loginSuccess } from '~/actions/login';
+import { loginFailure, loginRequest, loginSuccess } from '~/actions/login';
 import { connectSuccess, disconnect } from '~/actions/connect';
 import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
@@ -255,6 +255,28 @@ describe('foreground resume over the real SDK socket', () => {
 		expect(loadMissedMessages).toHaveBeenCalledWith({ rid: ROOM_ID });
 		expect(roomTopicsOn(reopened)).toEqual(expect.arrayContaining(ROOM_TOPICS));
 		expect(resumedUser()).toEqual(expect.objectContaining({ id: USER_ID, token: RESUME_TOKEN, username: 'the-user' }));
+	});
+
+	it('signs the live socket back in when the last login failed while the socket stayed open', async () => {
+		bootApp();
+		await openSignedInSocket();
+		const live = mockConnections[0];
+		store.dispatch(loginFailure({ error: 'too-many-requests' }));
+		await flushMicrotasksAndTimers();
+		const loginFramesOn = (connection: MockConnection) =>
+			framesOn(connection, 'method').filter(frame => frame.method === 'login');
+		expect(store.getState().login.isAuthenticated).toBe(false);
+		expect(loginFramesOn(live)).toHaveLength(0);
+		dispatched.length = 0;
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushMicrotasksAndTimers();
+		await settleUntil(() => resumedUser() !== undefined);
+
+		expect(mockConnections).toHaveLength(1);
+		expect(dispatched).toContainEqual(loginRequest({ resume: RESUME_TOKEN }, false));
+		expect(loginFramesOn(live)).toHaveLength(1);
+		expect(store.getState().login.isAuthenticated).toBe(true);
 	});
 
 	it('lands on a reconnected, still-signed-in app instead of forcing a relaunch after the network dropped while away', async () => {

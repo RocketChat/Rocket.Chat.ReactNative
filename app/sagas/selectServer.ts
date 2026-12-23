@@ -3,10 +3,10 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { Q } from '@nozbe/watermelondb';
 import valid from 'semver/functions/valid';
 import coerce from 'semver/functions/coerce';
-import { call, delay, race } from 'typed-redux-saga';
+import { call, delay, fork, race, take } from 'typed-redux-saga';
 
 import Navigation from '../lib/navigation/appNavigation';
-import { SERVER } from '../actions/actionsTypes';
+import { LOGOUT, SERVER } from '../actions/actionsTypes';
 import {
 	type ISelectServerAction,
 	type IServerRequestAction,
@@ -17,7 +17,7 @@ import {
 	serverFailure
 } from '../actions/server';
 import { clearSettings } from '../actions/settings';
-import { clearUser, setUser } from '../actions/login';
+import { clearUser, loginRequest, setUser } from '../actions/login';
 import { clearActiveUsers } from '../actions/activeUsers';
 import database from '../lib/database';
 import log, { logServerVersion } from '../lib/methods/helpers/log';
@@ -45,6 +45,7 @@ import sdk from '../lib/services/sdk';
 import { appSelector } from '../lib/hooks/useAppSelector';
 import { getServerById } from '../lib/database/services/Server';
 import { getLoggedUserById } from '../lib/database/services/LoggedUser';
+import { type TLoggedUserModel } from '../definitions/ILoggedUser';
 import { applyServerCertificate } from '../lib/methods/helpers/sslPinning';
 
 const getServerVersion = function (version: string | null) {
@@ -153,15 +154,91 @@ export const startInsideUnlessSharing = function* startInsideUnlessSharing() {
 	}
 };
 
+const userFromRecord = (userRecord: TLoggedUserModel, token: string) => ({
+	id: userRecord.id,
+	token,
+	username: userRecord.username,
+	name: userRecord.name,
+	language: userRecord.language,
+	status: userRecord.status,
+	statusText: userRecord.statusText,
+	roles: userRecord.roles,
+	avatarETag: userRecord.avatarETag,
+	bio: userRecord.bio,
+	nickname: userRecord.nickname,
+	requirePasswordChange: userRecord.requirePasswordChange,
+	sidebarCategories: userRecord.sidebarCategories
+});
+
+const userFromRecordOrToken = (userRecord: TLoggedUserModel | null, token: string) =>
+	userRecord ? userFromRecord(userRecord, token) : { token };
+
+const findLoggedUserRecord = async (userId: string) => {
+	try {
+		return await getLoggedUserById(userId);
+	} catch (e) {
+		log(e);
+		return null;
+	}
+};
+
+const restoreSessionOfLiveSocket = function* restoreSessionOfLiveSocket(userId: string | null, token: string) {
+	const loginBeforeLookup = yield* appSelector(state => state.login);
+	if (!userId || loginBeforeLookup.user.token) {
+		return false;
+	}
+	const { userRecord, loggedOut } = yield* race({
+		userRecord: call(findLoggedUserRecord, userId),
+		loggedOut: take(LOGOUT)
+	});
+	const { user, isAuthenticated, isFetching } = yield* appSelector(state => state.login);
+	if (loggedOut) {
+		return true;
+	}
+	if (user.token) {
+		return false;
+	}
+	yield put(setUser(userRecord ? userFromRecord(userRecord, token) : { id: userId, token }));
+	const socketConnected = yield* appSelector(state => state.meteor.connected);
+	if (socketConnected && !isAuthenticated && !isFetching) {
+		yield put(loginRequest({ resume: token }, false));
+	}
+	return false;
+};
+
+const waitForLogout = function* waitForLogout() {
+	yield* take(LOGOUT);
+};
+
+const prepareSelection = function* prepareSelection(server: string) {
+	const logoutWatcher = yield* fork(waitForLogout);
+	yield* call(applyServerCertificate, server);
+	yield* call(migrateTokenKeysToServerScoped);
+	const loggedOutWhilePreparing = !logoutWatcher.isRunning();
+	logoutWatcher.cancel();
+	return loggedOutWhilePreparing;
+};
+
+const selectLiveWorkspace = function* selectLiveWorkspace(
+	server: string,
+	userId: string | null,
+	token: string,
+	loggedOutWhilePreparing: boolean
+) {
+	applyBasicAuth(server);
+	const loggedOut = loggedOutWhilePreparing || (yield* restoreSessionOfLiveSocket(userId, token));
+	if (!loggedOut) {
+		yield* startInsideUnlessSharing();
+	}
+	yield put(selectServerCancel());
+};
+
 const handleSelectServer = function* handleSelectServer({ server, version, fetchVersion }: ISelectServerAction) {
 	try {
-		yield* call(applyServerCertificate, server);
-		yield* call(migrateTokenKeysToServerScoped);
+		const loggedOutWhilePreparing = yield* prepareSelection(server);
 		const { userId, token } = getStoredSession(server);
 		if (sdk.host === server && token) {
-			applyBasicAuth(server);
-			yield* startInsideUnlessSharing();
-			yield put(selectServerCancel());
+			yield* selectLiveWorkspace(server, userId, token, loggedOutWhilePreparing);
 			return;
 		}
 		yield put(inquiryReset());
@@ -171,23 +248,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		if (userId && token) {
 			// search credentials on database
 			const userRecord = yield* call(getLoggedUserById, userId);
-			user = userRecord
-				? {
-						id: userRecord.id,
-						token,
-						username: userRecord.username,
-						name: userRecord.name,
-						language: userRecord.language,
-						status: userRecord.status,
-						statusText: userRecord.statusText,
-						roles: userRecord.roles,
-						avatarETag: userRecord.avatarETag,
-						bio: userRecord.bio,
-						nickname: userRecord.nickname,
-						requirePasswordChange: userRecord.requirePasswordChange,
-						sidebarCategories: userRecord.sidebarCategories
-					}
-				: { token };
+			user = userFromRecordOrToken(userRecord, token);
 		}
 
 		applyBasicAuth(server);

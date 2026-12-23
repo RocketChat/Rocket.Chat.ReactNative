@@ -13,7 +13,7 @@ import { loginRequest } from '../actions/login';
 import { type deepLinkingOpen, type deepLinkingClickCallPush } from '../actions/deepLinking';
 import { type TServerModel } from '../definitions/IServer';
 import { SubscriptionType } from '../definitions/ISubscription';
-import { selectServerRequest, serverInitAdd } from '../actions/server';
+import { selectServerRequest, serverInitAdd, type ISelectServerAction } from '../actions/server';
 import { RootEnum } from '../definitions/redux/TRootEnum';
 import { CURRENT_SERVER, getServerUserIdKey } from '../lib/constants/keys';
 import database from '../lib/database';
@@ -318,6 +318,9 @@ const waitForServerConnection = function* waitForServerConnection() {
 	return true;
 };
 
+const isSelectionOfOtherWorkspace = (server: string) => (action: Action) =>
+	action.type === types.SERVER.SELECT_REQUEST && (action as ISelectServerAction).server !== server;
+
 const signInWithDeepLinkToken = function* signInWithDeepLinkToken({
 	token,
 	hostAlreadyConnected = false
@@ -342,11 +345,13 @@ const signInWithDeepLinkToken = function* signInWithDeepLinkToken({
 			return false;
 		}
 	}
+	const serverAtRequest = yield* appSelector(state => state.server.server);
 	yield put(loginRequest({ resume: token }, true));
 	const { signedIn, failed } = yield* race({
 		signedIn: take(types.LOGIN.SUCCESS),
 		failed: take(types.LOGIN.FAILURE),
-		loggedOut: take(types.LOGOUT)
+		loggedOut: take(types.LOGOUT),
+		switchedWorkspace: take(isSelectionOfOtherWorkspace(serverAtRequest))
 	});
 	if (failed) {
 		showToast(I18n.t('Deep_link_login_failed'));
