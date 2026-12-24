@@ -4,6 +4,7 @@ import timezone from 'dayjs/plugin/timezone';
 import calendar from 'dayjs/plugin/calendar';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
+import advancedFormat from 'dayjs/plugin/advancedFormat';
 
 import 'dayjs/locale/en';
 import 'dayjs/locale/ar';
@@ -36,6 +37,8 @@ dayjs.extend(timezone);
 dayjs.extend(calendar);
 dayjs.extend(relativeTime);
 dayjs.extend(localizedFormat);
+// Enables ordinal tokens such as `Do` (e.g. "Dec 23rd 2026"), which moment supported natively
+dayjs.extend(advancedFormat);
 
 export const formatLongDate = (ts: Date | number | string): string => dayjs(ts).format('LL');
 
