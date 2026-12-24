@@ -12,15 +12,6 @@ export const compareServerVersion = (
 	method: keyof typeof methods,
 	versionToCompare: string
 ): boolean => {
-	if (!currentServerVersion) {
-		return false;
-	}
-
-	const coercedCurrent = coerce(currentServerVersion);
-	const coercedTarget = coerce(versionToCompare);
-	if (!coercedCurrent || !coercedTarget) {
-		return false;
-	}
-
-	return methods[method](coercedCurrent, coercedTarget);
+	const coercedServerVersion = coerce(currentServerVersion);
+	return coercedServerVersion !== null && methods[method](coercedServerVersion, versionToCompare);
 };
