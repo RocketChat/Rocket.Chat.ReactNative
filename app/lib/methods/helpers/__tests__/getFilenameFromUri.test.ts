@@ -15,6 +15,10 @@ describe('getFilenameFromUri', () => {
 		expect(getFilenameFromUri('file:///tmp/%D0%9F%D1%80%D0%B8%D0%BC%D0%B5%D1%80.pdf?token=abc')).toBe('Пример.pdf');
 	});
 
+	it('keeps the path filename when a query value contains a slash', () => {
+		expect(getFilenameFromUri('content://provider/report.pdf?source=folder/item')).toBe('report.pdf');
+	});
+
 	it('decodes spaces and leaves plus signs alone', () => {
 		expect(getFilenameFromUri('file:///tmp/my%20file.pdf')).toBe('my file.pdf');
 		expect(getFilenameFromUri('file:///tmp/a+b.pdf')).toBe('a+b.pdf');
