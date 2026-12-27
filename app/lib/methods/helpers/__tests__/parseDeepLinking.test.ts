@@ -28,6 +28,10 @@ describe('parseDeepLinking', () => {
 		expect(result).toMatchObject({ type: 'shareextension' });
 	});
 
+	it('returns null for a URL with malformed percent encoding', () => {
+		expect(parseDeepLinking('rocketchat://room?host=%E0%A4%A')).toBeNull();
+	});
+
 	it('returns null for a non-matching URL', () => {
 		expect(parseDeepLinking('https://example.com/some/path')).toBeNull();
 	});
