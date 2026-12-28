@@ -1,10 +1,11 @@
 import { takeLatest } from 'redux-saga/effects';
-import { call } from 'typed-redux-saga';
+import { call, fork, put } from 'typed-redux-saga';
 
 import { appSelector } from '../lib/hooks/useAppSelector';
 import log from '../lib/methods/helpers/log';
 import { localAuthenticate, saveLastLocalAuthenticationSession } from '../lib/methods/helpers/localAuthentication';
 import { APP_STATE } from '../actions/actionsTypes';
+import { loginRequest } from '../actions/login';
 import { RootEnum } from '../definitions/redux/TRootEnum';
 import { recoverSocket } from '../lib/services/socketHealth';
 import { setUserPresenceOnline, setUserPresenceAway } from '../lib/services/restApi';
@@ -16,6 +17,25 @@ const isAuthAndConnected = function* isAuthAndConnected() {
 	return login.isAuthenticated && meteor.connected;
 };
 
+const recoverSocketAndResumeLogin = function* recoverSocketAndResumeLogin() {
+	try {
+		const serverBeforeRecovery = yield* appSelector(state => state.server.server);
+		const outcome = yield* call(recoverSocket);
+		const connectListenerResumesLogin = outcome !== 'confirmed-alive';
+		if (connectListenerResumesLogin) {
+			return;
+		}
+		const { server, connecting } = yield* appSelector(state => state.server);
+		const { isAuthenticated, isFetching, user } = yield* appSelector(state => state.login);
+		if (server !== serverBeforeRecovery || connecting || isAuthenticated || isFetching || !user.token) {
+			return;
+		}
+		yield* put(loginRequest({ resume: user.token }, false));
+	} catch (e) {
+		log(e);
+	}
+};
+
 const appHasComeBackToForeground = function* appHasComeBackToForeground() {
 	const appRoot = yield* appSelector(state => state.app.root);
 	if (appRoot !== RootEnum.ROOT_INSIDE) {
@@ -23,8 +43,12 @@ const appHasComeBackToForeground = function* appHasComeBackToForeground() {
 	}
 	// Socket state is deliberately not checked here: a closed socket is the case
 	// recoverSocket below exists for.
-	const { isAuthenticated } = yield* appSelector(state => state.login);
+	const { isAuthenticated, isFetching, user } = yield* appSelector(state => state.login);
 	if (!isAuthenticated) {
+		const selectingWorkspace = yield* appSelector(state => state.server.connecting);
+		if (!isFetching && !selectingWorkspace && user.token) {
+			yield* fork(recoverSocketAndResumeLogin);
+		}
 		return;
 	}
 	try {

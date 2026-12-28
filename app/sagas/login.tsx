@@ -123,8 +123,34 @@ const authenticateIgnoringCancel = function* authenticateIgnoringCancel(server: 
 	}
 };
 
+const handleLoginRequestFailure = function* handleLoginRequestFailure(e: unknown, serverAtRequest: string) {
+	const currentServer = yield* appSelector(state => state.server.server);
+	if (currentServer !== serverAtRequest) {
+		return;
+	}
+	const loginError = e as TLoginError | null | undefined;
+	if (loginError?.data?.message && /you've been logged out by the server/i.test(loginError.data.message)) {
+		logEvent(events.LOGOUT_BY_SERVER);
+		yield put(logoutAction(true, 'Logged_out_by_server'));
+	} else if (loginError?.data?.message && /your session has expired/i.test(loginError.data.message)) {
+		logEvent(events.LOGOUT_TOKEN_EXPIRED);
+		yield put(logoutAction(true, 'Token_expired'));
+	} else if (loginError?.status === 401) {
+		logEvent(events.LOGIN_DEFAULT_LOGIN_F);
+		const userId = yield* appSelector(state => state.login.user.id);
+		if (!userId) {
+			yield put(loginFailure(e as Record<string, unknown>));
+			return;
+		}
+		yield put(logoutAction(true));
+	} else {
+		yield put(loginFailure(e as Record<string, unknown>));
+	}
+};
+
 const handleLoginRequest = function* handleLoginRequest({ credentials, registerCustomFields }: TLoginRequest) {
 	logEvent(events.LOGIN_DEFAULT_LOGIN);
+	const serverAtRequest = yield* appSelector(state => state.server.server);
 	try {
 		let result: ILoggedUser;
 		if (credentials.resume) {
@@ -132,14 +158,17 @@ const handleLoginRequest = function* handleLoginRequest({ credentials, registerC
 		} else {
 			result = yield* call(loginWithPasswordCall, credentials as Parameters<typeof loginWithPassword>[0]);
 		}
+		const serverAfterLogin = yield* appSelector(state => state.server.server);
+		if (serverAfterLogin !== serverAtRequest) {
+			return;
+		}
 		const { username } = result;
 		if (!username) {
 			yield put(serverFinishAdd());
 			yield put(setUser(result));
 			yield put(appStart({ root: RootEnum.ROOT_SET_USERNAME }));
 		} else {
-			const server = yield* appSelector(state => state.server.server);
-			yield* authenticateIgnoringCancel(server);
+			yield* authenticateIgnoringCancel(serverAtRequest);
 
 			// Saves username on server history
 			const serversDB = database.servers;
@@ -147,13 +176,13 @@ const handleLoginRequest = function* handleLoginRequest({ credentials, registerC
 			const serversCollection = serversDB.get('servers');
 			yield serversDB.write(async () => {
 				try {
-					const serversHistory = await serversHistoryCollection.query(Q.where('url', server)).fetch();
+					const serversHistory = await serversHistoryCollection.query(Q.where('url', serverAtRequest)).fetch();
 					if (serversHistory?.length) {
 						const serverHistoryRecord = serversHistory[0];
 						// Get server iconURL from servers table
 						let iconURL: string | null | undefined = null;
 						try {
-							const serverRecord = await serversCollection.find(server);
+							const serverRecord = await serversCollection.find(serverAtRequest);
 							iconURL = serverRecord.iconURL;
 						} catch (e) {
 							// Server record might not exist yet
@@ -177,24 +206,7 @@ const handleLoginRequest = function* handleLoginRequest({ credentials, registerC
 			}
 		}
 	} catch (e) {
-		const loginError = e as TLoginError | null | undefined;
-		if (loginError?.data?.message && /you've been logged out by the server/i.test(loginError.data.message)) {
-			logEvent(events.LOGOUT_BY_SERVER);
-			yield put(logoutAction(true, 'Logged_out_by_server'));
-		} else if (loginError?.data?.message && /your session has expired/i.test(loginError.data.message)) {
-			logEvent(events.LOGOUT_TOKEN_EXPIRED);
-			yield put(logoutAction(true, 'Token_expired'));
-		} else if (loginError?.status === 401) {
-			logEvent(events.LOGIN_DEFAULT_LOGIN_F);
-			const userId = yield* appSelector(state => state.login.user.id);
-			if (!userId) {
-				yield put(loginFailure(e as Record<string, unknown>));
-				return;
-			}
-			yield put(logoutAction(true));
-		} else {
-			yield put(loginFailure(e as Record<string, unknown>));
-		}
+		yield* handleLoginRequestFailure(e, serverAtRequest);
 	}
 };
 

@@ -93,6 +93,7 @@ export default function login(state = initialState, action: TActionsLogin): ILog
 			return {
 				...state,
 				user: {},
+				isFetching: false,
 				isAuthenticated: false,
 				isLocalAuthenticated: false
 			};

@@ -108,7 +108,7 @@ import RNCallKeep from 'react-native-callkeep';
 
 import { deepLinkingOpen, deepLinkingClickCallPush } from '~/actions/deepLinking';
 import { loginFailure, loginSuccess, logout } from '~/actions/login';
-import { selectServerFailure, selectServerSuccess } from '~/actions/server';
+import { selectServerFailure, selectServerRequest, selectServerSuccess } from '~/actions/server';
 import { appStart } from '~/actions/app';
 import { connectSuccess } from '~/actions/connect';
 import { APP, LOGIN, LOGOUT, SERVER } from '~/actions/actionsTypes';
@@ -341,6 +341,29 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 		expect(toastedMessages(emitSpy)).toContain('Deep_link_login_failed');
 
 		store.dispatch(loginSuccess({ id: 'user-1', token: makeStoredUser() } as any));
+		store.dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
+		await flushSagaMicrotasks();
+
+		expect(jest.mocked(goRoom)).not.toHaveBeenCalled();
+		emitSpy.mockRestore();
+	});
+
+	it('stops waiting and does not open the room when another workspace is selected before the login answers', async () => {
+		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const { store } = setupStore();
+
+		store.dispatch(deepLinkingOpen(makeParamsWithToken()));
+		await flushSagaMicrotasks();
+		await jest.advanceTimersByTimeAsync(1000);
+		await flushSagaMicrotasks();
+
+		store.dispatch(selectServerSuccess({ ...makeServerRecord(), name: 'open.rocket.chat', server: HOST }));
+		store.dispatch(connectSuccess());
+		await flushSagaMicrotasks();
+		store.dispatch(selectServerRequest('https://another.rocket.chat', '6.0.0'));
+		await flushSagaMicrotasks();
+
+		store.dispatch(loginSuccess({ id: 'user-2', token: makeStoredUser() } as any));
 		store.dispatch(appStart({ root: RootEnum.ROOT_INSIDE }));
 		await flushSagaMicrotasks();
 

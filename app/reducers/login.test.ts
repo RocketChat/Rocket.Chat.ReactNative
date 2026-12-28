@@ -138,6 +138,13 @@ describe('test selectedUsers reducer', () => {
 		expect(state).toEqual({});
 	});
 
+	it('should stop the loading state of an abandoned login after clearUser', () => {
+		mockedStore.dispatch(loginRequest({ resume: 'token' }));
+		expect(mockedStore.getState().login.isFetching).toBe(true);
+		mockedStore.dispatch(clearUser());
+		expect(mockedStore.getState().login.isFetching).toBe(false);
+	});
+
 	// TODO PREFERENCE REDUCER WITH EMPTY PREFERENCE - NON USED?
 	// it('should return modified store after setPreference', () => {
 	// 	mockedStore.dispatch(setPreference({ showAvatar: true }));
