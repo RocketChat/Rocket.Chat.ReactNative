@@ -109,10 +109,10 @@ describe('TimePicker: picks whose value the parent stores', () => {
 		const Host = () => {
 			const [value, setValue] = useState('09:30');
 			const action = async ({ value: next }: { value: unknown }) => {
-				const ok = await answers.shift();
-				if (ok) {
-					setValue(next as string);
+				if (!(await answers.shift())) {
+					throw new Error('rejected');
 				}
+				setValue(next as string);
 				return undefined as unknown as boolean;
 			};
 			return <TimePicker element={element} value={value} action={action} loading={false} error='' />;
@@ -139,6 +139,21 @@ describe('TimePicker: picks whose value the parent stores', () => {
 
 		await settle(newer, true);
 		expect(label()).toBe('11:00 AM');
+	});
+
+	test('a failed pick does not drop the older and newer picks still being sent', async () => {
+		const first = deferred();
+		const middle = deferred();
+		const newest = deferred();
+		renderEchoing([first.promise, middle.promise, newest.promise]);
+
+		await pick(at(10, 0));
+		await pick(at(11, 0));
+		await pick(at(12, 0));
+		await settle(middle, false);
+		await settle(first, true);
+
+		expect(label()).toBe('12:00 PM');
 	});
 });
 
@@ -212,6 +227,50 @@ describe('TimePicker: server value during a pending pick', () => {
 		await act(async () => first.resolve(true));
 
 		expect(label()).toBe('11:30 AM');
+	});
+
+	test('a server value matching no pick replaces both pending picks, and a later success does not overwrite it', async () => {
+		const first = deferred();
+		const second = deferred();
+		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+		const { rerender } = renderPicker({ value: '09:00', action });
+
+		await pick(at(10, 0));
+		await pick(at(11, 0));
+		rerender(picker({ value: '12:00', action }));
+		expect(label()).toBe('12:00 PM');
+
+		await act(async () => second.resolve(true));
+		expect(label()).toBe('12:00 PM');
+	});
+
+	test('the value of an older pick arriving first does not stop the newer pick from being accepted', async () => {
+		const first = deferred();
+		const second = deferred();
+		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+		const { rerender } = renderPicker({ value: '09:00', action });
+
+		await pick(at(10, 0));
+		await pick(at(11, 0));
+		rerender(picker({ value: '10:00', action }));
+		await act(async () => first.resolve(true));
+		await act(async () => second.resolve(true));
+
+		expect(label()).toBe('11:00 AM');
+	});
+
+	test('a server value equal to an older failed pick replaces the newer pending pick', async () => {
+		const first = deferred();
+		const second = deferred();
+		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+		const { rerender } = renderPicker({ value: '09:00', action });
+
+		await pick(at(10, 0));
+		await pick(at(11, 0));
+		await act(async () => first.resolve(false));
+		rerender(picker({ value: '10:00', action }));
+
+		expect(label()).toBe('10:00 AM');
 	});
 });
 

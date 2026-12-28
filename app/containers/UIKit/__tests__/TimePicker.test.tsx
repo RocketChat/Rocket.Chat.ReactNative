@@ -292,6 +292,7 @@ describe('UIKit TimePicker', () => {
 
 			expect(screen.getByTestId('uikit-time-picker-when-native')).toBeOnTheScreen();
 			expect(screen.UNSAFE_getByType(DateTimePicker).props.mode).toBe('time');
+			expect(screen.UNSAFE_getByType(DateTimePicker).props.display).toBe('spinner');
 		});
 
 		test('the native picker starts on the shown time', () => {
@@ -473,6 +474,35 @@ describe('UIKit TimePicker', () => {
 			unmount();
 
 			expect(dialog.dismiss).not.toHaveBeenCalled();
+		});
+
+		test('unmounting after its Android dialog was set does not dismiss', async () => {
+			setAndroid(true);
+			const dialog = mockAndroidDialog();
+			const { unmount } = renderPicker({ value: '09:30' });
+			openPicker();
+			await dialog.set(at(10, 0));
+
+			unmount();
+
+			expect(dialog.dismiss).not.toHaveBeenCalled();
+		});
+
+		test('a dismiss that rejects is not left unhandled', async () => {
+			setAndroid(true);
+			const dialog = mockAndroidDialog();
+			dialog.dismiss.mockImplementation(() => Promise.reject(new Error('no dialog')));
+			const unhandled = jest.fn();
+			process.on('unhandledRejection', unhandled);
+			const { unmount } = renderPicker({ value: '09:30' });
+			openPicker();
+
+			unmount();
+			await new Promise(resolve => setImmediate(resolve));
+			process.off('unhandledRejection', unhandled);
+
+			expect(dialog.dismiss).toHaveBeenCalledWith('time');
+			expect(unhandled).not.toHaveBeenCalled();
 		});
 	});
 });
