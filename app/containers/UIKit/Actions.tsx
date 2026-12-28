@@ -25,11 +25,7 @@ const ActionElement = ({
 	blockId?: string;
 	appId?: string;
 	parser: IParser;
-}) => {
-	'use no memo';
-
-	return parser.renderActions({ blockId, appId, ...element }, BlockContext.ACTION);
-};
+}) => parser.renderActions({ blockId, appId, ...element }, BlockContext.ACTION);
 
 export const Actions = ({ blockId, appId, elements, parser }: IActions) => {
 	'use no memo';
@@ -47,7 +43,7 @@ export const Actions = ({ blockId, appId, elements, parser }: IActions) => {
 			{elements.map((element, index) => {
 				const isVisible = !collapsed || index < MAX_VISIBLE;
 				return (
-					<View key={`${element.type}-${element.actionId || index}`} style={!isVisible ? styles.hidden : undefined}>
+					<View key={element.actionId || `action-${index}`} style={!isVisible ? styles.hidden : undefined}>
 						<ActionElement element={element} blockId={blockId} appId={appId} parser={parser} />
 					</View>
 				);
