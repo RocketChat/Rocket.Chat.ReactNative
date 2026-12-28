@@ -1,7 +1,6 @@
 import { renderHook } from '@testing-library/react-native';
 
-import { type IAppActionButton } from '~/lib/apps/definitions';
-import { type IAppActionButtonItem } from '~/lib/apps/useAppActionButtons';
+import { type IAppActionButton, type IAppActionButtonItem } from '~/lib/apps/definitions';
 import { useComposerAppActionOptions } from '../useComposerAppActionOptions';
 
 let mockItems: IAppActionButtonItem[] = [];

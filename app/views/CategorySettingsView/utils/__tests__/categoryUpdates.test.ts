@@ -23,6 +23,10 @@ describe('removeCategory', () => {
 });
 
 describe('getRoomChanges', () => {
+	it('preserves the order of additions and removals', () => {
+		expect(getRoomChanges(['c', 'b', 'a'], ['e', 'b', 'd'])).toEqual({ addedRoomIds: ['e', 'd'], removedRoomIds: ['c', 'a'] });
+	});
+
 	it('splits the selection into added and removed rooms', () => {
 		expect(getRoomChanges(['a', 'b'], ['b', 'c'])).toEqual({ addedRoomIds: ['c'], removedRoomIds: ['a'] });
 	});

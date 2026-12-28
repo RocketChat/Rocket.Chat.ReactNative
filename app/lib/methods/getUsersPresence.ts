@@ -43,6 +43,19 @@ export function subscribeUsersPresence() {
 
 let usersBatch: string[] = [];
 
+const indexUsersById = (users: IUser[], requestedUserCount: number) => {
+	if (requestedUserCount < 2) {
+		return;
+	}
+	const usersById = new Map<string, IUser>();
+	for (const user of users) {
+		if (!usersById.has(user._id)) {
+			usersById.set(user._id, user);
+		}
+	}
+	return usersById;
+};
+
 export async function getUsersPresence(usersParams: string[]) {
 	const serverVersion = reduxStore.getState().server.version as string;
 	const { user: loggedUser } = reduxStore.getState().login;
@@ -76,18 +89,22 @@ export async function getUsersPresence(usersParams: string[]) {
 			}
 
 			if (result.success) {
-				const { users } = result;
+				const users: IUser[] = result.users;
+				const usersById = indexUsersById(users, usersParams.length);
 
 				const activeUsers = usersParams.reduce((ret: IActiveUsers, id) => {
-					const user = users.find((u: IUser) => u._id === id) ?? { _id: id, status: 'offline' };
-					const { _id, status, statusText, statusExpiresAt, statusSource } = user;
+					const user = usersById ? usersById.get(id) : users.find(candidate => candidate._id === id);
+					const presence: Pick<IUser, 'status' | 'statusText' | 'statusExpiresAt' | 'statusSource'> = user ?? {
+						status: 'offline'
+					};
+					const { status, statusText, statusExpiresAt, statusSource } = presence;
 					const normalizedStatusExpiresAt = normalizeStatusExpiresAt(statusExpiresAt);
 
-					if (loggedUser && loggedUser.id === _id) {
+					if (loggedUser && loggedUser.id === id) {
 						reduxStore.dispatch(setUser({ status, statusText, statusExpiresAt: normalizedStatusExpiresAt, statusSource }));
 					}
 
-					ret[_id] = { status, statusText, statusExpiresAt: normalizedStatusExpiresAt, statusSource };
+					ret[id] = { status, statusText, statusExpiresAt: normalizedStatusExpiresAt, statusSource };
 					return ret;
 				}, {});
 				reduxStore.dispatch(setActiveUsers(activeUsers));
@@ -95,9 +112,9 @@ export async function getUsersPresence(usersParams: string[]) {
 				const db = database.active;
 				const userCollection = db.get('users');
 				await db.write(async () => {
-					const userRecords = await userCollection.query(Q.where('id', Q.oneOf(users.map((user: IUser) => user._id)))).fetch();
+					const userRecords = await userCollection.query(Q.where('id', Q.oneOf(users.map(user => user._id)))).fetch();
 					const userRecordsById = new Map(userRecords.map(userRecord => [userRecord.id, userRecord]));
-					const preparedUsers = users.map((user: IUser) => {
+					const preparedUsers = users.map(user => {
 						const userRecord = userRecordsById.get(user._id);
 						if (userRecord) {
 							return userRecord.prepareUpdate(record => {

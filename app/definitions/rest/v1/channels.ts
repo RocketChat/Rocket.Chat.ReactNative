@@ -48,7 +48,7 @@ export type ChannelsEndpoints = {
 				teamId?: string;
 			};
 		}) => {
-			group: Partial<IServerRoom>;
+			channel: Partial<IServerRoom>;
 		};
 	};
 	'channels.convertToTeam': {

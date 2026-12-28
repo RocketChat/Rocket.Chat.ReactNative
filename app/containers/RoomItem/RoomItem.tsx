@@ -17,6 +17,7 @@ import { formatLastMessage } from '~/lib/methods/formatLastMessage';
 import useStatusAccessibilityLabel from '~/lib/hooks/useStatusAccessibilityLabel';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { CustomIcon } from '../CustomIcon';
+import TextLineCenter from '../TextLineCenter';
 import { useTheme } from '~/theme';
 
 const RoomItem = ({
@@ -50,6 +51,7 @@ const RoomItem = ({
 	navigationSwipeEdgeWidth,
 	onPress,
 	onLongPress,
+	onShowActions,
 	onMoveToCategoryPress,
 	teamMain,
 	autoJoin,
@@ -96,7 +98,7 @@ const RoomItem = ({
 			<Wrapper
 				testID={testID}
 				accessibilityLabel={accessibilityLabel}
-				accessibilityHint={I18n.t('Long_press_for_more_actions')}
+				onShowActions={onShowActions}
 				avatar={avatar}
 				type={type}
 				rid={rid}
@@ -141,13 +143,9 @@ const RoomItem = ({
 								hideUnreadStatus={hideUnreadStatus}
 							/>
 							{isInvited ? (
-								<CustomIcon
-									size={24}
-									name='mail'
-									role='status'
-									accessibilityLabel={I18n.t('Invited')}
-									color={colors.badgeBackgroundLevel2}
-								/>
+								<TextLineCenter lineHeight={styles.markdownText.lineHeight}>
+									<CustomIcon size={24} name='mail' accessibilityLabel={I18n.t('Invited')} color={colors.badgeBackgroundLevel2} />
+								</TextLineCenter>
 							) : null}
 						</View>
 						{isLargeFontScale ? <UpdatedAt date={date} isUnread={isUnread} /> : null}
@@ -169,13 +167,7 @@ const RoomItem = ({
 							<Title name={name} isUnread={isUnread} />
 							{autoJoin ? <Tag name={I18n.t('Auto-join')} /> : null}
 							{isInvited ? (
-								<CustomIcon
-									size={24}
-									name='mail'
-									role='status'
-									accessibilityLabel={I18n.t('Invited')}
-									color={colors.badgeBackgroundLevel2}
-								/>
+								<CustomIcon size={24} name='mail' accessibilityLabel={I18n.t('Invited')} color={colors.badgeBackgroundLevel2} />
 							) : null}
 
 							<View style={styles.wrapUpdatedAndBadge}>

@@ -7,6 +7,7 @@ import { type IRoomHistoryRequest } from '~/actions/room';
 import { type RoomType } from '~/definitions/IRoom';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
 import database from '~/lib/database';
+import { fetchQuerySync } from '~/lib/database/readSync';
 import { getMessageById } from '~/lib/database/services/Message';
 import { getThreadById } from '~/lib/database/services/Thread';
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
@@ -26,6 +27,8 @@ jest.mock('~/lib/database', () => ({
 		}
 	}
 }));
+
+jest.mock('~/lib/database/readSync', () => ({ fetchQuerySync: jest.fn(() => []) }));
 
 jest.mock('~/lib/database/services/Message', () => ({
 	getMessageById: jest.fn(() => Promise.resolve(null))
@@ -115,12 +118,15 @@ describe('useMessages', () => {
 			});
 		mockDbGet.mockImplementation(() => ({
 			query: jest.fn((...args: unknown[]) => {
-				queryCalls.push(args);
-				const { query, unsubscribe, emit } = createObservableQuery<TAnyMessageModel>(() => emittedRows);
-				unsubscribeSpies.push(unsubscribe);
-				emitVisibleRows = emit;
 				return {
-					...query,
+					clauses: args,
+					observe: () => {
+						queryCalls.push(args);
+						const { query, unsubscribe, emit } = createObservableQuery<TAnyMessageModel>(() => emittedRows);
+						unsubscribeSpies.push(unsubscribe);
+						emitVisibleRows = emit;
+						return query.observe();
+					},
 					// Targeted one-shot read for the rejoin raise (region above the current bound).
 					fetch: jest.fn(() => {
 						fetchCalls.push(args);
@@ -187,11 +193,43 @@ describe('useMessages', () => {
 		await emitAt(0);
 	};
 
+	it('renders cached rows immediately and lets the live query replace them', async () => {
+		const hiddenTypes = ['uj'];
+		const cached = msg({ id: 'cached' });
+		jest.mocked(fetchQuerySync).mockReturnValueOnce([cached]);
+		emittedRows = [msg({ id: 'live' }), cached];
+		const renders: { ids: string[]; observed: boolean }[] = [];
+		const { result, rerender } = renderHook(
+			() => {
+				const [rows, , window] = useMessages({ ...baseArgs, hideSystemMessages: hiddenTypes, showMessageInMainThread: false });
+				renders.push({ ids: rows.map(row => row.id), observed: window.hasObservedWindow });
+				return rows;
+			},
+			{ wrapper }
+		);
+
+		expect(renders[0]).toEqual({ ids: ['cached'], observed: true });
+		await waitFor(() => expect(result.current.map(row => row.id)).toEqual(['live', 'cached']));
+		rerender({});
+		expect(fetchQuerySync).toHaveBeenCalledTimes(1);
+		expect(fetchQuerySync).toHaveBeenCalledWith(expect.objectContaining({ clauses: queryCalls[0] }));
+		expect(queryCalls).toHaveLength(1);
+	});
+
+	it('distinguishes an empty database result from a window that has not been observed yet', async () => {
+		const { result, rerender } = renderUseMessages({ rid: '' });
+		expect(result.current[2].hasObservedWindow).toBe(false);
+
+		rerender({ rid: baseArgs.rid });
+		await waitFor(() => expect(result.current[2].hasObservedWindow).toBe(true));
+		expect(result.current[0]).toHaveLength(0);
+	});
+
 	it('returns fetchMessages as a function', async () => {
 		emittedRows = [msg({ id: 'm1' })];
 		const { result } = renderUseMessages();
 		await waitFor(() => {
-			expect(typeof result.current[2]).toBe('function');
+			expect(typeof result.current[1]).toBe('function');
 		});
 	});
 
@@ -208,9 +246,10 @@ describe('useMessages', () => {
 		emittedRows = [msg({ id: 'x' })];
 		const { result } = renderUseMessages({ rid: '' });
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 		expect(mockDbGet).not.toHaveBeenCalled();
+		expect(fetchQuerySync).not.toHaveBeenCalled();
 	});
 
 	it('asks the database to exclude system message types listed in hideSystemMessages', async () => {
@@ -221,12 +260,67 @@ describe('useMessages', () => {
 		expect(queryCalls[0]).toContainEqual(buildVisibleSystemTypesClause(['uj']));
 	});
 
-	it('returns visibleMessagesIds aligned with visible messages', async () => {
-		emittedRows = [msg({ id: 'p' }), msg({ id: 'q' })];
+	it('keeps the window when the anchor is set to the bound it already has', async () => {
+		emittedRows = [msg({ id: 'live-1' })];
 		const { result } = renderUseMessages();
 		await waitFor(() => {
-			expect(result.current[1].current).toEqual(['p', 'q']);
+			expect(queryCalls.length).toBeGreaterThan(0);
 		});
+		const queriesBefore = queryCalls.length;
+		const windowKeyBefore = result.current[2].windowKey;
+
+		let moved = true;
+		act(() => {
+			moved = result.current[2].reseedWindowAt(null);
+		});
+
+		expect(moved).toBe(false);
+		expect(queryCalls).toHaveLength(queriesBefore);
+		expect(result.current[2].windowKey).toBe(windowKeyBefore);
+	});
+
+	it('publishes the jump target and window key together with the new rows', async () => {
+		emittedRows = [msg({ id: 'live-1' }), msg({ id: 'live-2' })];
+		const renders: { windowKey: number; initialMessageId?: string; ids: string[] }[] = [];
+		const { result } = renderHook(
+			() => {
+				const value = useMessages(baseArgs);
+				const { windowKey, initialMessageId } = value[2];
+				renders.push({ windowKey, initialMessageId, ids: value[0].map(({ id }) => id) });
+				return value;
+			},
+			{ wrapper }
+		);
+		await waitFor(() => {
+			expect(result.current[0]).toHaveLength(2);
+		});
+		const liveWindowKey = result.current[2].windowKey;
+
+		emittedRows = [msg({ id: 'anchored-1' })];
+		act(() => {
+			result.current[2].reseedWindowAt(1500, 'anchored-1');
+		});
+		await waitFor(() => {
+			expect(result.current[0].map(({ id }) => id)).toEqual(['anchored-1']);
+		});
+
+		expect(result.current[2].windowKey).not.toBe(liveWindowKey);
+		expect(result.current[2].initialMessageId).toBe('anchored-1');
+		expect(renders.filter(row => row.windowKey === liveWindowKey).every(row => !row.initialMessageId)).toBe(true);
+		const rendersWithNewKey = renders.filter(({ windowKey }) => windowKey !== liveWindowKey);
+		expect(rendersWithNewKey.every(({ ids }) => ids.join() === 'anchored-1')).toBe(true);
+	});
+
+	it('loads a gap found in the synchronous cache exactly once when the observer repeats it', () => {
+		const dispatchSpy = jest.spyOn(mockedStore, 'dispatch');
+		emittedRows = [msg({ id: 'cached-gap', t: MessageTypeLoad.PREVIOUS_CHUNK })];
+		jest.mocked(fetchQuerySync).mockReturnValueOnce(emittedRows);
+
+		renderUseMessages({ serverVersion: '6.0.0', hideSystemMessages: ['uj'] });
+		emitRows([...emittedRows]);
+
+		expect(getHistoryDispatches(dispatchSpy)).toEqual([expect.objectContaining({ rid: 'ROOM_ID', loaderId: 'cached-gap' })]);
+		dispatchSpy.mockRestore();
 	});
 
 	it('dispatches room history request when server is 3.16+, user hides system messages, and a load row exists', async () => {
@@ -354,8 +448,6 @@ describe('useMessages', () => {
 		rerender({ rid: 'ROOM_B', serverVersion: '6.0.0', hideSystemMessages: ['uj'] });
 
 		await waitFor(() => {
-			// Exactly 1 dispatch for ROOM_B (not 2) — the old room-a-loader was
-			// snapshotted into lastDispatchedLoaderId on rid change, so it is skipped.
 			expect(getHistoryDispatchCount(dispatchSpy)).toBe(2);
 			expect(getHistoryDispatches(dispatchSpy).at(-1)).toEqual(
 				expect.objectContaining({ rid: 'ROOM_B', loaderId: 'room-b-loader' })
@@ -390,6 +482,7 @@ describe('useMessages', () => {
 		await waitFor(() => {
 			expect(mockDbGet).toHaveBeenCalledWith('thread_messages');
 		});
+		expect(fetchQuerySync).not.toHaveBeenCalled();
 		await waitFor(() => {
 			const ids = result.current[0].map(m => m.id);
 			expect(ids).toContain('parent-thread');
@@ -427,7 +520,7 @@ describe('useMessages', () => {
 		emittedRows = [...emittedRows, msg({ id: 'oldest', tmid: 'THREAD_ID' })];
 
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 
 		expect(result.current[0].map(m => m.id).slice(-2)).toEqual(['oldest', 'parent-thread']);
@@ -453,7 +546,7 @@ describe('useMessages', () => {
 		const queriesBefore = queryCalls.length;
 
 		await act(async () => {
-			result.current[3].loadOlderMessages();
+			result.current[2].loadOlderMessages();
 		});
 
 		expect(mockLoadOlderThreadMessages).toHaveBeenCalledWith({ tmid: 'THREAD_ID', rid: 'ROOM_ID' });
@@ -468,7 +561,7 @@ describe('useMessages', () => {
 		});
 
 		await act(async () => {
-			result.current[3].loadOlderMessages();
+			result.current[2].loadOlderMessages();
 		});
 
 		expect(mockLoadOlderThreadMessages).not.toHaveBeenCalled();
@@ -601,7 +694,7 @@ describe('useMessages', () => {
 		expect(initialTake).toEqual(expect.objectContaining({ type: 'take' }));
 
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 
 		await waitFor(() => {
@@ -612,6 +705,20 @@ describe('useMessages', () => {
 		const firstTake = JSON.stringify(queryCalls[0].at(-1));
 		const secondTake = JSON.stringify(queryCalls[1].at(-1));
 		expect(firstTake).not.toEqual(secondTake);
+	});
+
+	it('keeps the query take size when the hidden system messages change', async () => {
+		const { rerender } = renderUseMessages();
+		await waitFor(() => {
+			expect(queryCalls).toHaveLength(1);
+		});
+
+		rerender({ hideSystemMessages: ['uj'] });
+
+		await waitFor(() => {
+			expect(queryCalls).toHaveLength(2);
+		});
+		expect(queryCalls.map(clauses => findTakeClause(clauses)?.count)).toEqual([QUERY_SIZE, QUERY_SIZE]);
 	});
 
 	it('calls readThreads when tmid is set', async () => {
@@ -661,7 +768,7 @@ describe('useMessages', () => {
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeUndefined();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 
 		await waitFor(() => {
@@ -685,14 +792,14 @@ describe('useMessages', () => {
 
 		// Grow the Live Window a couple of pages first.
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 		await act(async () => {
-			await result.current[2]();
+			await result.current[1]();
 		});
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 
 		await waitFor(() => {
@@ -706,21 +813,21 @@ describe('useMessages', () => {
 		expect(take?.count).toBe(QUERY_SIZE);
 	});
 
-	it('exposes highTs and setHighTs as the 4th tuple element', async () => {
+	it('exposes highTs and reseedWindowAt as the 4th tuple element', async () => {
 		emittedRows = [msg({ id: 'm1' })];
 		const { result } = renderUseMessages();
 		await waitFor(() => {
 			expect(queryCalls.length).toBeGreaterThan(0);
 		});
-		expect(result.current[3].highTs).toBeNull();
-		expect(typeof result.current[3].setHighTs).toBe('function');
+		expect(result.current[2].highTs).toBeNull();
+		expect(typeof result.current[2].reseedWindowAt).toBe('function');
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBe(1500);
+			expect(result.current[2].highTs).toBe(1500);
 		});
 	});
 
@@ -745,7 +852,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages({ tmid: 'THREAD_ID' });
 
 		act(() => {
-			result.current[2]();
+			result.current[1]();
 		});
 		await act(async () => {
 			releaseLookup(null);
@@ -769,7 +876,7 @@ describe('useMessages', () => {
 
 		// Anchor the window at the boundary loader's ts.
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -784,7 +891,7 @@ describe('useMessages', () => {
 
 		// Rejoin RAISE: bound climbs to the surviving loader's ts (1900) AND the window grows by a page.
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBe(1900);
+			expect(result.current[2].highTs).toBe(1900);
 		});
 		const lastCall = queryCalls[queryCalls.length - 1];
 		expect(findBoundClause(lastCall)?.comparison.right.value).toBe(1900);
@@ -796,7 +903,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -809,7 +916,7 @@ describe('useMessages', () => {
 
 		// Rejoin RELEASE: bound becomes null → Live Window. The captured query drops the Q.lte clause.
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBeNull();
+			expect(result.current[2].highTs).toBeNull();
 		});
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeUndefined();
 	});
@@ -822,7 +929,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -837,7 +944,7 @@ describe('useMessages', () => {
 		emitRows([msg({ id: 'm1', ts: at(1000) })]);
 
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBeNull();
+			expect(result.current[2].highTs).toBeNull();
 		});
 
 		// The released Live Window's take spans the anchored window PLUS the 120 messages above it, so the
@@ -851,7 +958,7 @@ describe('useMessages', () => {
 		const { result } = renderUseMessages();
 
 		act(() => {
-			result.current[3].setHighTs(1500);
+			result.current[2].reseedWindowAt(1500);
 		});
 		await waitFor(() => {
 			expect(findBoundClause(queryCalls[queryCalls.length - 1])?.comparison.right.value).toBe(1500);
@@ -865,9 +972,9 @@ describe('useMessages', () => {
 		// The Gap is still open, so the window must NOT release to a Live Window: highTs stays finite
 		// (it climbs to the surviving loader instead of becoming null), and the upper bound persists.
 		await waitFor(() => {
-			expect(result.current[3].highTs).toBe(1900);
+			expect(result.current[2].highTs).toBe(1900);
 		});
-		expect(result.current[3].highTs).not.toBeNull();
+		expect(result.current[2].highTs).not.toBeNull();
 		expect(findBoundClause(queryCalls[queryCalls.length - 1])).toBeDefined();
 	});
 });

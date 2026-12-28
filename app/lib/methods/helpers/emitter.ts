@@ -15,8 +15,9 @@ export type TEmitterEvents = TDynamicMediaDownloadEvents & {
 	setKeyboardHeightThread: number;
 	setComposerHeight: number;
 	setComposerHeightThread: number;
-	audioFocused: string;
 	navigationReady: undefined;
+	videoConfUpdated: string;
+	roomReconnected: string;
 };
 
 export type TKeyEmitterEvent = keyof TEmitterEvents;

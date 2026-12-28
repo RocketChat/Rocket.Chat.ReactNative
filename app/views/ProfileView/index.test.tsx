@@ -41,8 +41,8 @@ jest.mock('~/containers/ActionSheet/Provider', () => ({
 }));
 
 jest.mock('react-native-keyboard-controller', () => {
-	const { View } = require('react-native');
-	return { KeyboardAvoidingView: View };
+	const { ScrollView } = require('react-native');
+	return { KeyboardAwareScrollView: ScrollView };
 });
 
 jest.mock('./components/DeleteAccountActionSheetContent', () => () => null);

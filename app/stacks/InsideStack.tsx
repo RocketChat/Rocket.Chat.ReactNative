@@ -47,6 +47,7 @@ import CannedResponsesListView from '../views/CannedResponsesListView';
 import CannedResponseDetail from '../views/CannedResponseDetail';
 import ConferenceView from '../views/ConferenceView';
 import JitsiMeetView from '../views/JitsiMeetView';
+import VideoConfWebView from '../views/VideoConfWebView';
 import DiscussionsView from '../views/DiscussionsView';
 import ChangeAvatarView from '../views/ChangeAvatarView';
 import AddChannelTeamView from '../views/AddChannelTeamView';
@@ -132,7 +133,6 @@ const CreateChannelViewScreen = CreateChannelView as any;
 const AddChannelTeamViewScreen = AddChannelTeamView as any;
 const AddExistingChannelViewScreen = AddExistingChannelView as any;
 const CannedResponseDetailScreen = CannedResponseDetail as any;
-const JitsiMeetViewScreen = JitsiMeetView as any;
 const ConferenceViewScreen = ConferenceView as any;
 const ChangeAvatarViewScreen = ChangeAvatarView as any;
 const UserNotificationPrefViewScreen: ComponentType<StaticScreenProps<undefined>> = UserNotificationPrefView as any;
@@ -218,11 +218,7 @@ const ChatsStack = createNativeStackNavigator({
 		}),
 		QueueListView: QueueListViewScreen,
 		CannedResponsesListView: CannedResponsesListViewScreen,
-		CannedResponseDetail: CannedResponseDetailScreen,
-		JitsiMeetView: createNativeStackScreen({
-			screen: JitsiMeetViewScreen,
-			options: { headerShown: false, animation: isIOS ? 'default' : 'none' }
-		})
+		CannedResponseDetail: CannedResponseDetailScreen
 	}
 }).with(({ Navigator }) => {
 	const { theme } = useContext(ThemeContext);
@@ -397,6 +393,14 @@ const InsideStack = createNativeStackNavigator({
 		CallView: createNativeStackScreen({
 			screen: CallViewScreen,
 			options: { headerShown: false }
+		}),
+		JitsiMeetView: createNativeStackScreen({
+			screen: JitsiMeetView,
+			options: { headerShown: false, presentation: 'card', animation: isIOS ? 'default' : 'none' }
+		}),
+		VideoConfWebView: createNativeStackScreen({
+			screen: VideoConfWebView,
+			options: { animation: isIOS ? 'default' : 'none' }
 		}),
 		// Lives at the root, not in ChatsStack: the conference header is mounted app-wide, so
 		// "return to call" has to resolve from Settings, Profile and Admin too.

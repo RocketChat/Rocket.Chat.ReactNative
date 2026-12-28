@@ -4,6 +4,7 @@ import { SafeAreaView as SafeAreaContext } from 'react-native-safe-area-context'
 
 import { themes } from '../lib/constants/colors';
 import { useTheme } from '../theme';
+import { screenBackgroundColor } from '../lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	view: {
@@ -23,7 +24,7 @@ const SafeAreaView = memo(({ style, children, vertical = true, ...props }: ISafe
 	const { theme } = useTheme();
 	return (
 		<SafeAreaContext
-			style={[styles.view, { backgroundColor: themes[theme].surfaceHover }, style]}
+			style={[styles.view, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceHover') }, style]}
 			edges={vertical ? ['right', 'left'] : undefined}
 			{...props}>
 			{children}

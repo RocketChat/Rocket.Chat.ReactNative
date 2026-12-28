@@ -1,8 +1,9 @@
 import { CommonActions } from '@react-navigation/native';
 
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
+import { type Serialized } from '~/definitions/rest/helpers';
 import Navigation from '~/lib/navigation/appNavigation';
-import { type IOmnichannelRoom } from '~/definitions/IRoom';
+import { type IOmnichannelRoom, type RoomType } from '~/definitions/IRoom';
 import { SubscriptionType, type IVisitor, type TSubscriptionModel, type ISubscription } from '~/definitions/ISubscription';
 import { getRoomTitle } from './getRoomTitle';
 import { getUidDirectMessage } from './getUidDirectMessage';
@@ -12,11 +13,11 @@ import { emitErrorCreateDirectMessage } from './emitErrorCreateDirectMessage';
 interface IGoRoomItem {
 	search?: boolean; // comes from spotlight
 	username?: string;
-	t?: SubscriptionType;
+	t?: SubscriptionType | RoomType;
 	rid?: string;
 	name?: string;
 	prid?: string;
-	visitor?: IVisitor;
+	visitor?: IVisitor | Serialized<IVisitor>;
 	joinCodeRequired?: boolean;
 }
 
@@ -25,9 +26,9 @@ export type TGoRoomItem = IGoRoomItem | TSubscriptionModel | ISubscription | IOm
 interface RoomRouteParams {
 	rid?: string;
 	name: string;
-	t?: SubscriptionType;
+	t?: SubscriptionType | RoomType;
 	prid?: string;
-	visitor?: IVisitor;
+	visitor?: IVisitor | Serialized<IVisitor>;
 	joinCodeRequired?: boolean;
 	roomUserId?: string;
 }
@@ -98,7 +99,9 @@ export const goRoom = async ({
 }: {
 	item: TGoRoomItem;
 	isMasterDetail: boolean;
+	messageId?: string;
 	jumpToMessageId?: string;
+	jumpToThreadId?: string;
 	usedCannedResponse?: string;
 }): Promise<void> => {
 	if (!('id' in item) && item.t === SubscriptionType.DIRECT && item?.search) {

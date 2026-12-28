@@ -15,6 +15,7 @@ import { PressableEmoji } from '~/containers/EmojiPicker/PressableEmoji';
 import { EmojiSearch } from '~/containers/EmojiPicker/EmojiSearch';
 import { EMOJI_BUTTON_SIZE } from '~/containers/EmojiPicker/styles';
 import { useEmojiKeyboard } from '../hooks/useEmojiKeyboard';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 
 const BUTTON_HIT_SLOP = { top: 4, right: 4, bottom: 4, left: 4 };
 
@@ -40,7 +41,7 @@ export const EmojiSearchbar = (): ReactElement => {
 	const renderItem = ({ item }: { item: IEmoji }) => <PressableEmoji emoji={item} onPress={handleEmojiSelected} />;
 
 	return (
-		<View style={{ backgroundColor: colors.surfaceLight }}>
+		<View style={{ backgroundColor: hasLiquidGlass ? undefined : colors.surfaceLight }}>
 			<FlatList
 				horizontal
 				data={searchText ? emojis : frequentlyUsed}

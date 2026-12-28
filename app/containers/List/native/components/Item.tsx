@@ -1,17 +1,16 @@
 import { CustomIcon } from '~/containers/CustomIcon';
 import { NativeListRowContent } from '~/containers/NativeListRow';
 import Indicator from '~/containers/NativeListRow/components/Indicator';
-import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { useTheme } from '~/theme';
-import { BASE_HEIGHT, ICON_SIZE } from '~/containers/List/constants';
+import { ICON_SIZE } from '~/containers/List/constants';
 import { type INativeListItem } from '../types';
 import { nativeListItemAccessibilityLabel, nativeListItemSubtitle, nativeListItemTitle } from '../utils/itemProps';
-import styles, { ROW_MIN_HEIGHT } from '../styles';
+import styles from '../styles';
+import { useNativeListRowMinHeight } from '../hooks/useNativeListRowMinHeight';
 
 const NativeListItem = ({ item }: INativeListItem) => {
 	const { colors } = useTheme();
-	const { fontScale } = useResponsiveLayout();
-	const minHeight = Math.max(ROW_MIN_HEIGHT, (item.heightContainer ?? BASE_HEIGHT) * fontScale);
+	const minHeight = useNativeListRowMinHeight(item.heightContainer);
 
 	return (
 		<NativeListRowContent

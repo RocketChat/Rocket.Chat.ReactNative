@@ -35,9 +35,11 @@ interface IBaseParams {
 const ListPicker = ({
 	value,
 	title,
+	testID,
 	onChangeValue
 }: {
 	title: string;
+	testID: string;
 } & IBaseParams) => {
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const { colors } = useTheme();
@@ -72,10 +74,12 @@ const ListPicker = ({
 	return (
 		<List.Picker
 			title={title}
+			testID={testID}
 			options={OPTIONS.map(i => ({ label: i.label, value: i.value }))}
 			selection={option.value}
 			onSelectionChange={onChangeValue}>
 			<List.Item
+				testID={testID}
 				accessibilityLabel={`${title}. ${option?.label}`}
 				onPress={() => showActionSheet({ options: getOptions() })}
 				title={title}

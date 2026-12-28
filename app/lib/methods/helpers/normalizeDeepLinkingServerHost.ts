@@ -1,8 +1,4 @@
-/**
- * Normalize a Rocket.Chat server base URL for deep linking and VoIP host comparison.
- * Matches the historical behavior in `app/sagas/deepLinking.js` (`handleOpen` host handling).
- */
-export function normalizeDeepLinkingServerHost(rawHost: string): string {
+export function normalizeDeepLinkingServerHost(rawHost = ''): string {
 	let host = rawHost;
 	if (!host) {
 		return '';

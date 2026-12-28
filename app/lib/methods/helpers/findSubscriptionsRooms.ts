@@ -1,16 +1,21 @@
 import { Q } from '@nozbe/watermelondb';
 
+import type { Serialized } from '~/definitions/rest/helpers';
 import { type IServerSubscription } from '~/definitions/ISubscription';
 import { type IServerRoom } from '~/definitions/IRoom';
 import database from '~/lib/database';
 
-export default async function findSubscriptionsRooms(subscriptions: IServerSubscription[], rooms: IServerRoom[]) {
+export default async function findSubscriptionsRooms(
+	subscriptions: (IServerSubscription | Serialized<IServerSubscription>)[],
+	rooms: Pick<IServerRoom, '_id'>[]
+) {
 	let sub = subscriptions;
 	try {
 		const db = database.active;
 		const subCollection = db.get('subscriptions');
 
-		const roomIds = rooms.filter(r => !subscriptions.find(s => s.rid === r._id)).map(r => r._id);
+		const subscribedRoomIds = new Set(subscriptions.map(subscription => subscription.rid));
+		const roomIds = rooms.map(room => room._id).filter(id => !subscribedRoomIds.has(id));
 		const existingSubs = await subCollection.query(Q.where('rid', Q.oneOf(roomIds))).fetch();
 		const mappedExistingSubs = existingSubs.map(s => ({
 			_id: s._id,

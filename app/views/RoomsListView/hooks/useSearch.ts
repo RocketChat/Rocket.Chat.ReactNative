@@ -105,8 +105,10 @@ export const useSearch = () => {
 	}, [search]);
 
 	const resetSearch = useCallback(() => {
+		search.cancel();
+		searchId.current += 1;
 		dispatch({ type: 'STOP_SEARCH' });
-	}, []);
+	}, [search]);
 
 	const stopSearch = useCallback(() => {
 		searchBarRef.current?.cancelSearch();

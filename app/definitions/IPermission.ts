@@ -6,4 +6,4 @@ export interface IPermission {
 	_updatedAt: Date | string;
 }
 
-export type TPermissionModel = IPermission & Model;
+export type TPermissionModel = Omit<IPermission, '_updatedAt'> & { _updatedAt: Date | null } & Model;

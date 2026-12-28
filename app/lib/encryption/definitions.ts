@@ -32,5 +32,7 @@ export interface IDecryptionFileQueue {
 export interface IEncryption {
 	privateKey: string | null;
 	publicKey: string | null;
+	readonly sessionGeneration: number;
+	getRoomLifetime: (rid: string) => Readonly<{ active: boolean }>;
 	deleteRoomInstance: (rid: string) => void;
 }

@@ -7,6 +7,8 @@ import { BorderlessButton } from '~/containers/GestureButtons';
 import Markdown, { MarkdownPreview } from '~/containers/markdown';
 import { CustomIcon } from '~/containers/CustomIcon';
 import styles from '../styles';
+import { GlassSurface } from '~/containers/GlassSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useTheme } from '~/theme';
 
 interface IBannerProps {
@@ -25,15 +27,17 @@ const Banner = memo(({ text, title, bannerClosed, closeBanner }: IBannerProps) =
 	if (text && !bannerClosed) {
 		return (
 			<>
-				<BorderlessButton
-					style={[styles.bannerContainer, { backgroundColor: colors.surfaceNeutral }]}
-					testID='room-view-banner'
-					onPress={toggleModal}>
-					<MarkdownPreview msg={text} style={styles.bannerText} />
-					<BorderlessButton onPress={closeBanner} hitSlop={10}>
-						<CustomIcon color={colors.fontSecondaryInfo} name='close' size={20} />
+				<GlassSurface shape='banner'>
+					<BorderlessButton
+						style={[styles.bannerContainer, !hasLiquidGlass && { backgroundColor: colors.surfaceNeutral }]}
+						testID='room-view-banner'
+						onPress={toggleModal}>
+						<MarkdownPreview msg={text} style={styles.bannerText} />
+						<BorderlessButton onPress={closeBanner} hitSlop={10}>
+							<CustomIcon color={colors.fontSecondaryInfo} name='close' size={20} />
+						</BorderlessButton>
 					</BorderlessButton>
-				</BorderlessButton>
+				</GlassSurface>
 				<Modal
 					onBackdropPress={toggleModal}
 					onBackButtonPress={toggleModal}

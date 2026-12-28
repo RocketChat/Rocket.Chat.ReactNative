@@ -8,8 +8,6 @@ import { useConferenceCallStore } from '~/lib/services/conference/useConferenceC
 import { navigateToCallRoom } from '~/lib/services/voip/navigateToCallRoom';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from '../MediaCallHeader.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const mockNavigateToCallRoom = jest.mocked(navigateToCallRoom);
 
@@ -374,5 +372,3 @@ describe('MediaCallHeader with a conference call', () => {
 		expect(queryByTestId('conference-call-header')).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

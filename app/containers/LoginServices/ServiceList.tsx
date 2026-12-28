@@ -4,6 +4,7 @@ import Service from './Service';
 import Button from '../Button';
 import { type IServiceList, type IItemService } from './interfaces';
 import I18n from '~/i18n';
+import { COLLAPSED_SERVICE_ROWS } from './styles';
 
 const ServiceList = ({
 	services,
@@ -24,7 +25,7 @@ const ServiceList = ({
 			/>
 		)}
 		{Object.values(services).map((service: IItemService, index: number) => {
-			if (index > 2 && collapsed) return null;
+			if (collapsed && index >= COLLAPSED_SERVICE_ROWS - Number(showLoginOnWebButton)) return null;
 
 			return (
 				<Service

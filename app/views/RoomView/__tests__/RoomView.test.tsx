@@ -4,15 +4,23 @@ import { Provider } from 'react-redux';
 import { createStore as createReduxStore } from 'redux';
 
 import RoomView from '../index';
+import RoomScreen from '../RoomScreen';
+import { createRoomStore, observeRoom } from '../stores/RoomStore';
 import { type IRoomViewProps } from '../definitions';
 import { type TRoomOrPreview } from '~/definitions/TRoom';
 import { isInviteSubscription } from '~/lib/methods/isInviteSubscription';
 import { useE2EEStatus } from '../hooks/useE2EEStatus';
 
+const mockSubscriptions = new Map<string, TRoomOrPreview>();
+jest.mock('~/lib/database', () => ({
+	__esModule: true,
+	default: { active: { get: () => ({ _cache: mockSubscriptions }) } }
+}));
+
 jest.mock('../RoomScreen', () => {
 	const { createElement } = require('react');
 	const { View: RNView } = require('react-native');
-	return { __esModule: true, default: () => createElement(RNView, { testID: 'room-screen' }) };
+	return { __esModule: true, default: jest.fn(() => createElement(RNView, { testID: 'room-screen' })) };
 });
 jest.mock('../components/InvitedRoomScreen', () => {
 	const { createElement } = require('react');
@@ -47,14 +55,14 @@ jest.mock('../stores/RoomStore', () => {
 	const { createStore } = require('zustand');
 	const store = createStore(() => ({ room: {} }));
 	return {
-		createRoomStore: () => {
+		createRoomStore: jest.fn(() => {
 			store.setState({ room: room.current }, true);
 			return store;
-		},
-		observeRoom: (_rid: string, _store: unknown, onReady: () => void) => {
+		}),
+		observeRoom: jest.fn((_rid: string, _store: unknown, onReady: () => void) => {
 			onReady();
 			return jest.fn();
-		}
+		})
 	};
 });
 
@@ -74,9 +82,28 @@ const renderRoomView = (params: Record<string, unknown> | null = { rid: 'rid-1',
 describe('RoomView', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockSubscriptions.clear();
 		room.current = { rid: 'rid-1', t: 'c' };
 		jest.mocked(useE2EEStatus).mockReturnValue({ showMissingE2EEKey: false, showE2EEDisabledRoom: false, hasE2EEWarning: false });
 		jest.mocked(isInviteSubscription).mockReturnValue(false);
+	});
+
+	it('opens a cached subscription ready on the first render and still observes changes', () => {
+		const subscription = { id: 'rid-1', rid: 'rid-1', t: 'c', name: 'cached' } as TRoomOrPreview;
+		mockSubscriptions.set(subscription.rid, subscription);
+		renderRoomView();
+
+		expect(jest.mocked(createRoomStore).mock.calls[0][0].initialRoom).toBe(subscription);
+		expect(jest.mocked(RoomScreen).mock.calls[0][0].ready).toBe(true);
+		expect(observeRoom).toHaveBeenCalledWith(subscription.rid, expect.anything(), expect.any(Function));
+	});
+
+	it('waits for observation when only another room is cached', () => {
+		mockSubscriptions.set('other', { rid: 'other', t: 'p' });
+		renderRoomView();
+
+		expect(jest.mocked(createRoomStore).mock.calls[0][0].initialRoom).toMatchObject({ rid: 'rid-1', t: 'c' });
+		expect(jest.mocked(RoomScreen).mock.calls.map(([props]) => props.ready)).toEqual([false, true]);
 	});
 
 	it('mounts the room screen when the room is not blocked', () => {

@@ -76,8 +76,9 @@ export const isVisibleGroup = (key: string, { customCategoryNames, showFavorites
 };
 
 export const reorderGroups = (groupOrder: string[], reorderedGroups: string[]) => {
-	const remainingGroups = [...reorderedGroups];
-	return groupOrder.map(key => (reorderedGroups.includes(key) ? (remainingGroups.shift() ?? key) : key));
+	const reorderedGroupIds = new Set(reorderedGroups);
+	let nextGroupIndex = 0;
+	return groupOrder.map(key => (reorderedGroupIds.has(key) ? (reorderedGroups[nextGroupIndex++] ?? key) : key));
 };
 
 export const toSidebarCategories = (

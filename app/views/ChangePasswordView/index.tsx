@@ -33,6 +33,7 @@ import useVerifyPassword from '~/lib/hooks/useVerifyPassword';
 import EventEmitter from '~/lib/methods/helpers/events';
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import handleSaveUserProfileError from '~/lib/methods/helpers/handleSaveUserProfileError';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	disabled: {
@@ -185,6 +186,7 @@ const ChangePasswordView = ({ navigation }: IChangePasswordViewProps) => {
 			<StatusBar />
 			<SafeAreaView style={{ backgroundColor: colors.surfaceTint }} testID='change-password-view'>
 				<ScrollView
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					contentContainerStyle={[
 						sharedStyles.containerScrollView,
 						styles.containerScrollView,

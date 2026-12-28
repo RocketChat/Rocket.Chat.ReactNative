@@ -13,6 +13,8 @@ import { usersAutoComplete, getRoomInfo, getDepartments } from '../lib/services/
 import { type TNavigation } from '../stacks/stackType';
 import { useTheme } from '../theme';
 import { type IOptionsField } from './NotificationPreferencesView/options';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	container: {
@@ -157,7 +159,8 @@ const ForwardLivechatView = (): ReactElement => {
 	};
 
 	return (
-		<View style={[styles.container, { backgroundColor: colors.surfaceHover }]}>
+		<View style={[styles.container, { backgroundColor: screenBackgroundColor(colors, 'surfaceHover') }]}>
+			<NativeHeaderSpacer />
 			<Input onPress={onPressDepartment} placeholder={I18n.t('Select_a_Department')} />
 			<OrSeparator />
 			<Input onPress={onPressUser} placeholder={I18n.t('Select_a_User')} />

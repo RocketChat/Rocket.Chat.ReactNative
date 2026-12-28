@@ -1,14 +1,5 @@
 import { useMemo, useState, type ReactElement, type Ref } from 'react';
-import {
-	type StyleProp,
-	StyleSheet,
-	Text,
-	type TextInput as RNTextInput,
-	type TextInputProps,
-	type TextStyle,
-	View,
-	type ViewStyle
-} from 'react-native';
+import { type StyleProp, StyleSheet, Text, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
 import { A11y } from 'react-native-a11y-order';
 
 import i18n from '~/i18n';
@@ -16,7 +7,7 @@ import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import ActivityIndicator from '../ActivityIndicator';
 import { CustomIcon, type TIconsName } from '../CustomIcon';
-import { TextInput } from './TextInput';
+import { TextInput, type TextInputInstance } from './TextInput';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import Touch from '../Touch';
 
@@ -86,7 +77,7 @@ export interface IRCTextInputProps extends TextInputProps {
 	loading?: boolean;
 	containerStyle?: StyleProp<ViewStyle>;
 	inputStyle?: StyleProp<TextStyle>;
-	inputRef?: Ref<RNTextInput>;
+	inputRef?: Ref<TextInputInstance>;
 	iconLeft?: TIconsName;
 	iconRight?: TIconsName;
 	left?: ReactElement;
@@ -224,7 +215,6 @@ export const FormTextInput = ({
 								size={20}
 								color={colors.fontDefault}
 								style={[styles.iconContainer, styles.iconRight]}
-								accessible={false}
 							/>
 						) : null}
 
@@ -255,7 +245,7 @@ export const FormTextInput = ({
 					</View>
 					{showErrorMessage && inputError ? (
 						<View accessible={false} style={styles.errorContainer}>
-							<CustomIcon accessible={false} name='warning' size={16} color={colors.fontDanger} />
+							<CustomIcon name='warning' size={16} color={colors.fontDanger} />
 							<Text accessible={false} style={{ ...styles.error, color: colors.fontDanger }}>
 								{inputError}
 							</Text>

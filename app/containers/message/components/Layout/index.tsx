@@ -1,4 +1,7 @@
-import { WidthAwareView } from '../WidthAwareView';
+import { PlainMessageBody, getPlainMessageText } from '../Message/PlainMessageBody';
+import { useBroadcast } from '~/containers/message/stores/MessageRoomStore';
+import User from '../User';
+import MessageTime from '../Time';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import BlocksLayout from './BlocksLayout';
 import JitsiLayout from './JitsiLayout';
@@ -13,18 +16,28 @@ export const Layout = ({ isPreview, isHeader }: { isPreview?: boolean; isHeader:
 	const { blocks } = useBlocks();
 	const showTimeLarge = isLargeFontScale && isHeader;
 
-	let layout;
-	if (blocks && blocks.length) {
-		layout = <BlocksLayout showTimeLarge={showTimeLarge} />;
-	} else if (type === 'jitsi_call_started') {
-		layout = <JitsiLayout showTimeLarge={showTimeLarge} />;
-	} else if (type === 'discussion-created') {
-		layout = <DiscussionLayout showTimeLarge={showTimeLarge} />;
-	} else if (isPreview) {
-		layout = <PreviewLayout showTimeLarge={showTimeLarge} />;
-	} else {
-		layout = <StandardLayout showTimeLarge={showTimeLarge} />;
+	const plainText = useMessageField(getPlainMessageText);
+	const broadcast = useBroadcast();
+	if (plainText && !isPreview && !broadcast) {
+		return (
+			<>
+				{isHeader ? <User /> : null}
+				{showTimeLarge ? <MessageTime /> : null}
+				<PlainMessageBody text={plainText} />
+			</>
+		);
 	}
-
-	return <WidthAwareView>{layout}</WidthAwareView>;
+	if (blocks && blocks.length) {
+		return <BlocksLayout showTimeLarge={showTimeLarge} />;
+	}
+	if (type === 'jitsi_call_started') {
+		return <JitsiLayout showTimeLarge={showTimeLarge} />;
+	}
+	if (type === 'discussion-created') {
+		return <DiscussionLayout showTimeLarge={showTimeLarge} />;
+	}
+	if (isPreview) {
+		return <PreviewLayout showTimeLarge={showTimeLarge} />;
+	}
+	return <StandardLayout isHeader={isHeader} showTimeLarge={showTimeLarge} />;
 };

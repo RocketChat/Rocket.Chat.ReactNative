@@ -1,0 +1,14 @@
+name: 'Require latest develop commit'
+description: 'Fails when develop has a newer commit than the one this run builds, so a re-run of an old run cannot send an older build to the stores'
+
+runs:
+  using: "composite"
+  steps:
+    - name: Require latest develop commit
+      run: |
+        latest_commit=$(git ls-remote --exit-code origin refs/heads/develop | cut -f1)
+        if [ "$latest_commit" != "$GITHUB_SHA" ]; then
+          echo "::error::This run builds $GITHUB_SHA, but develop is at $latest_commit. Use the run for the latest commit."
+          exit 1
+        fi
+      shell: bash

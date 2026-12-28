@@ -8,6 +8,7 @@ import JoinCode from './components/JoinCode';
 import { type IJoinCode, type IRoomScreenProps } from './definitions';
 import { RoomProviders } from './components/RoomProviders';
 import { RoomAnnouncementBanner } from './components/RoomAnnouncementBanner';
+import { RoomAnnouncementOverlay } from './components/RoomAnnouncementOverlay';
 import { RoomBodyFocusAnchor } from './components/RoomBodyFocusAnchor';
 import { RoomFooter } from './components/RoomFooter/RoomFooter';
 import { RoomMessageActions } from './components/RoomMessageActions';
@@ -15,13 +16,16 @@ import { RoomMessageList } from './components/RoomMessageList';
 import { RoomUploadProgress } from './components/RoomUploadProgress';
 import { RoomStoreContext } from './stores/RoomStoreContext';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
-import { RoomScreenContext } from './stores/RoomScreenContext';
+import { LastSeenContext, RoomScreenContext } from './stores/RoomScreenContext';
 import { useRoomMessaging } from './hooks/useRoomMessaging';
 import { useRoomSubscription } from './hooks/useRoomSubscription';
 import { useRoomAudioLifecycle } from './hooks/useRoomAudioLifecycle';
 import { useRoomRemoved } from './hooks/useRoomRemoved';
 import { useOmnichannelPermissions } from './hooks/useOmnichannelPermissions';
 import { useInAppFeedback } from './hooks/useInAppFeedback';
+import { useRoomTopInset } from './hooks/useRoomTopInset';
+import { RoomTopInsetContext } from './stores/RoomTopInsetContext';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
 
 const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps) => {
 	const { colors } = useTheme();
@@ -37,7 +41,7 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 		roomScreen,
 		messageComposerRef,
 		listContainerRef,
-		flatListRef,
+		listRef,
 		messageActionsRef,
 		messageErrorActionsRef,
 		onThreadPress,
@@ -69,6 +73,9 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 	useInAppFeedback();
 	useOmnichannelPermissions({ rid, t, roomStore });
 
+	const { headerHeight, topInset, onBannerLayout } = useRoomTopInset();
+	const showsAnnouncement = !tmid;
+
 	const joinCodeRef = useRef<IJoinCode | null>(null);
 	const onJoin = () => {
 		roomStore.getState().join();
@@ -90,20 +97,27 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 					onSendMessage={sendMessage}>
 					<RoomBodyFocusAnchor>
 						<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='room-view'>
-							{!tmid ? <RoomAnnouncementBanner /> : null}
-							<RoomMessageList
-								tmid={tmid}
-								listContainerRef={listContainerRef}
-								flatListRef={flatListRef}
-								onLongPress={onMessageLongPress}
-								onThreadPress={onThreadPress}
-								onReactionPress={onReactionPress}
-								sendMessage={sendMessage}
-								jumpToMessage={jumpToMessage}
-								closeEmojiAndAction={closeEmojiAndAction}
-								reactionInit={onReactionInit}
-								errorActionsShow={errorActionsShow}
-							/>
+							{showsAnnouncement && !hasNativeHeaderBar ? <RoomAnnouncementBanner /> : null}
+							<RoomTopInsetContext.Provider value={topInset}>
+								<LastSeenContext.Provider value={roomScreen.lastSeen}>
+									<RoomMessageList
+										tmid={tmid}
+										listContainerRef={listContainerRef}
+										listRef={listRef}
+										onLongPress={onMessageLongPress}
+										onThreadPress={onThreadPress}
+										onReactionPress={onReactionPress}
+										sendMessage={sendMessage}
+										jumpToMessage={jumpToMessage}
+										closeEmojiAndAction={closeEmojiAndAction}
+										reactionInit={onReactionInit}
+										errorActionsShow={errorActionsShow}
+									/>
+								</LastSeenContext.Provider>
+							</RoomTopInsetContext.Provider>
+							{showsAnnouncement && hasNativeHeaderBar ? (
+								<RoomAnnouncementOverlay top={headerHeight} onLayout={onBannerLayout} />
+							) : null}
 							<RoomFooter messageComposerRef={messageComposerRef} joinCodeRef={joinCodeRef} ready={ready} />
 							<RoomMessageActions
 								tmid={tmid}
