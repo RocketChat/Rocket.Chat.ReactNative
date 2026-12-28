@@ -87,11 +87,6 @@ jest.mock('../../methods/getSettings', () => ({
 	getSettings: jest.fn()
 }));
 
-jest.mock('../../methods/helpers/events', () => ({
-	__esModule: true,
-	default: { emit: jest.fn(), on: jest.fn(), removeListener: jest.fn() }
-}));
-
 const mockLog = jest.fn<void, unknown[]>();
 const mockTwoFactor = jest.fn<Promise<{ twoFactorCode: string }>, [unknown]>(() => Promise.resolve({ twoFactorCode: '123456' }));
 jest.mock('../twoFactor/twoFactor', () => ({

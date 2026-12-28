@@ -12,7 +12,7 @@ import {
 } from '~/containers/UIKit/interfaces';
 import { toServerModalInteractionType, toUserInteraction } from '~/containers/UIKit/interactionAdapters';
 import I18n from '~/i18n';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter, uikitViewEvent } from '~/lib/methods/helpers/emitter';
 import { showToast } from '~/lib/methods/helpers/showToast';
 import log from '~/lib/methods/helpers/log';
 import { random } from '~/lib/methods/helpers/random';
@@ -78,7 +78,7 @@ export const handlePayloadUserInteraction = (type: string, { triggerId, ...data 
 		return;
 	}
 
-	EventEmitter.emit(viewId, { ...data, appId, type: modalType, triggerId, viewId } as IEmitUserInteraction);
+	emitter.emit(uikitViewEvent(viewId), { ...data, appId, type: modalType, triggerId, viewId } as IEmitUserInteraction);
 };
 
 type TTriggerResult = TModalAction | typeof ACKNOWLEDGED | undefined;

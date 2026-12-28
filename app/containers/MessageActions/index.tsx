@@ -10,8 +10,7 @@ import I18n from '~/i18n';
 import log, { logEvent } from '~/lib/methods/helpers/log';
 import Navigation from '~/lib/navigation/appNavigation';
 import { getMessageTranslation } from '../message/utils';
-import { LISTENER } from '../Toast';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { showConfirmationAlert } from '~/lib/methods/helpers/info';
 import { type TActionSheetOptionsItem, useActionSheet } from '../ActionSheet/Provider';
 import { ACTION_SHEET_ANIMATION_DURATION } from '../ActionSheet/ActionSheet';
@@ -271,7 +270,7 @@ const MessageActions = memo(
 				try {
 					const permalink = await getPermalink(message);
 					Clipboard.setString(permalink ?? '');
-					EventEmitter.emit(LISTENER, { message: I18n.t('Permalink_copied_to_clipboard') });
+					showToast(I18n.t('Permalink_copied_to_clipboard'));
 				} catch {
 					logEvent(events.ROOM_MSG_ACTION_PERMALINK_F);
 				}
@@ -280,7 +279,7 @@ const MessageActions = memo(
 			const handleCopy = async (message: TAnyMessageModel) => {
 				logEvent(events.ROOM_MSG_ACTION_COPY);
 				await Clipboard.setString((message?.attachments?.[0]?.description || message.msg) ?? '');
-				EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+				showToast(I18n.t('Copied_to_clipboard'));
 			};
 
 			const handleShare = async (message: TAnyMessageModel) => {
@@ -321,7 +320,7 @@ const MessageActions = memo(
 				logEvent(starred ? events.ROOM_MSG_ACTION_UNSTAR : events.ROOM_MSG_ACTION_STAR);
 				try {
 					await toggleStarMessage(messageId, starred);
-					EventEmitter.emit(LISTENER, { message: starred ? I18n.t('Message_unstarred') : I18n.t('Message_starred') });
+					showToast(starred ? I18n.t('Message_unstarred') : I18n.t('Message_starred'));
 				} catch (e) {
 					logEvent(events.ROOM_MSG_ACTION_STAR_F);
 					log(e);

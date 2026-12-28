@@ -7,8 +7,7 @@ import dayjs from '~/lib/dayjs';
 import { isInternalLink, parseInternalLink } from '../linkSchemes';
 import { TIMESTAMP_FULL_FORMAT } from '../serialize';
 import { useTheme } from '~/theme';
-import { LISTENER } from '~/containers/Toast';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import openLink from '~/lib/methods/helpers/openLink';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
@@ -72,7 +71,7 @@ export const useMarkdownLinkPress = ({ navToRoomInfo, onLinkPress }: IUseMarkdow
 
 			if (internalLink?.type === 'timestamp') {
 				const message = dayjs(internalLink.unixSeconds * 1000).format(TIMESTAMP_FULL_FORMAT);
-				EventEmitter.emit(LISTENER, { message });
+				showToast(message);
 				return;
 			}
 
@@ -102,7 +101,7 @@ export const useMarkdownLinkPress = ({ navToRoomInfo, onLinkPress }: IUseMarkdow
 		}
 
 		Clipboard.setString(url);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		showToast(I18n.t('Copied_to_clipboard'));
 	}, []);
 
 	return { handleLinkPress, handleLinkLongPress };

@@ -10,8 +10,7 @@ import RoomTypeIcon from '~/containers/RoomTypeIcon';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import CollapsibleText from '~/containers/CollapsibleText';
 import StatusRows from '~/containers/Status/StatusRows';
-import EventEmitter from '~/lib/methods/helpers/events';
-import { LISTENER } from '~/containers/Toast';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import I18n from '~/i18n';
 
 interface IRoomInfoViewTitle {
@@ -39,7 +38,7 @@ const RoomInfoViewTitle = ({
 
 	const copyInfoToClipboard = (data: string) => {
 		Clipboard.setString(data);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+		showToast(I18n.t('Copied_to_clipboard'));
 	};
 
 	if (type === SubscriptionType.DIRECT) {

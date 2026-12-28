@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import I18n from '~/i18n';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import Navigation from '~/lib/navigation/appNavigation';
 import { type RoomStore } from '../definitions';
@@ -20,7 +20,7 @@ const handleRoomRemoved = (removedRid: string, rid: string | undefined, isMaster
 export function useRoomRemoved(rid: string | undefined, isMasterDetail: boolean, roomStore: RoomStore): void {
 	useEffect(() => {
 		const onRoomRemoved = ({ rid: removedRid }: { rid: string }) => handleRoomRemoved(removedRid, rid, isMasterDetail, roomStore);
-		EventEmitter.addEventListener('ROOM_REMOVED', onRoomRemoved);
-		return () => EventEmitter.removeListener('ROOM_REMOVED', onRoomRemoved);
+		emitter.on('ROOM_REMOVED', onRoomRemoved);
+		return () => emitter.off('ROOM_REMOVED', onRoomRemoved);
 	}, [rid, isMasterDetail, roomStore]);
 }

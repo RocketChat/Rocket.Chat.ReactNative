@@ -17,8 +17,7 @@ import styles from './styles';
 import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
 import Button from '~/containers/Button';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
-import EventEmitter from '~/lib/methods/helpers/events';
-import { LISTENER } from '~/containers/Toast';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { reportUser } from '~/lib/services/restApi';
 import KeyboardView from '~/containers/KeyboardView';
 import Navigation from '~/lib/navigation/appNavigation';
@@ -71,7 +70,7 @@ const ReportUserView = () => {
 		try {
 			setLoading(true);
 			await reportUser(userId, description);
-			EventEmitter.emit(LISTENER, { message: I18n.t('Report_sent_successfully') });
+			showToast(I18n.t('Report_sent_successfully'));
 			setLoading(false);
 			if (isMasterDetail) {
 				navigation.navigate('DrawerNavigator');

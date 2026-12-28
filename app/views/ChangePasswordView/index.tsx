@@ -19,7 +19,6 @@ import { TwoFactorMethods } from '~/definitions/ITotp';
 import { saveUserProfile, setPassword } from '~/lib/services/restApi';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { setUser } from '~/actions/login';
-import { LISTENER } from '~/containers/Toast';
 import { getUserSelector } from '~/selectors/login';
 import SafeAreaView from '~/containers/SafeAreaView';
 import I18n from '~/i18n';
@@ -30,7 +29,7 @@ import scrollPersistTaps from '~/lib/methods/helpers/scrollPersistTaps';
 import sharedStyles from '../Styles';
 import PasswordPolicies from '~/containers/PasswordPolicies';
 import useVerifyPassword from '~/lib/hooks/useVerifyPassword';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import handleSaveUserProfileError from '~/lib/methods/helpers/handleSaveUserProfileError';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
@@ -136,7 +135,7 @@ const ChangePasswordView = ({ navigation }: IChangePasswordViewProps) => {
 			if (result) {
 				logEvent(events.PROFILE_SAVE_CHANGES);
 				dispatch(setUser({ ...params }));
-				EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully') });
+				showToast(I18n.t('Profile_saved_successfully'));
 				navigation.goBack();
 			}
 		} catch (e: any) {

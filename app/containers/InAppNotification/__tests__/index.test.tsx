@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react-native';
 import { Notifier } from 'react-native-notifier';
 
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { INAPP_NOTIFICATION_EMITTER } from '~/lib/constants/notifications';
 import InAppNotification from '..';
 
@@ -24,7 +24,7 @@ jest.mock('~/lib/methods/helpers/navigation', () => ({ getActiveRoute: () => moc
 
 const notify = () =>
 	act(() => {
-		EventEmitter.emit(INAPP_NOTIFICATION_EMITTER, {
+		emitter.emit(INAPP_NOTIFICATION_EMITTER, {
 			payload: { rid: 'other-room', _id: 'm1', name: 'bob', message: { msg: 'hi' } }
 		} as any);
 	});

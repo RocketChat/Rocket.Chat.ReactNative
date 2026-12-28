@@ -7,7 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { hasNotch } from '../lib/methods/helpers/deviceInfo';
 import { PasscodeChoose } from '../containers/Passcode';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { CustomIcon } from '../containers/CustomIcon';
 import { CHANGE_PASSCODE_EMITTER } from '../lib/constants/localAuthentication';
 import { useDeferredModalSettle } from '../lib/hooks/useDeferredModalSettle';
@@ -68,9 +68,9 @@ const ChangePasscodeView = memo(() => {
 	};
 
 	useEffect(() => {
-		const listener = EventEmitter.addEventListener(CHANGE_PASSCODE_EMITTER, showChangePasscode);
+		emitter.on(CHANGE_PASSCODE_EMITTER, showChangePasscode);
 		return () => {
-			EventEmitter.removeListener(CHANGE_PASSCODE_EMITTER, listener);
+			emitter.off(CHANGE_PASSCODE_EMITTER, showChangePasscode);
 		};
 	}, [showChangePasscode]);
 

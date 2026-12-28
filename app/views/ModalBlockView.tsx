@@ -6,7 +6,7 @@ import { type RouteProp } from '@react-navigation/native';
 import { connect } from 'react-redux';
 
 import { type TSupportedThemes } from '../theme';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter, uikitViewEvent } from '~/lib/methods/helpers/emitter';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
@@ -146,7 +146,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	componentDidMount() {
 		const { data } = this.state;
 		const { viewId } = data;
-		EventEmitter.addEventListener(viewId, this.handleUpdate);
+		emitter.on(uikitViewEvent(viewId), this.handleUpdate);
 	}
 
 	componentDidUpdate(prevProps: IModalBlockViewProps) {
@@ -162,7 +162,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		this.closed = true;
 		const { data } = this.state;
 		const { viewId } = data;
-		EventEmitter.removeListener(viewId, this.handleUpdate);
+		emitter.off(uikitViewEvent(viewId), this.handleUpdate);
 	}
 
 	setHeader = () => {

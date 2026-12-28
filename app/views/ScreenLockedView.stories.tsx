@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
 
 import ScreenLockedView from './ScreenLockedView';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { LOCAL_AUTHENTICATE_EMITTER } from '../lib/constants/localAuthentication';
 
 const styles = StyleSheet.create({
@@ -23,7 +23,7 @@ interface IStoryWrapperProps {
 const StoryWrapper = ({ hasBiometry = false, canClose = false }: IStoryWrapperProps) => {
 	useEffect(() => {
 		// Emit the event to show the ScreenLockedView
-		EventEmitter.emit(LOCAL_AUTHENTICATE_EMITTER, {
+		emitter.emit(LOCAL_AUTHENTICATE_EMITTER, {
 			submit: () => {},
 			cancel: () => {},
 			hasBiometry,

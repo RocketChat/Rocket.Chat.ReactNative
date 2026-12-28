@@ -128,7 +128,7 @@ import { waitForNavigationReady } from '~/lib/navigation/appNavigation';
 import { loginOAuthOrSso } from '~/lib/services/connect';
 import sdk from '~/lib/services/sdk';
 import database from '~/lib/database';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { cancelSagaTasks, createRecordingStore, flushSagaMicrotasks } from '~/lib/testUtils/sagaStore';
 import type { PreloadedState, RecordingStore } from '~/lib/testUtils/sagaStore';
 
@@ -297,7 +297,7 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 	});
 
 	it('opens the room when the login answers after the sign-in timeout window', async () => {
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store } = setupStore();
 
 		store.dispatch(deepLinkingOpen(makeParamsWithToken()));
@@ -324,7 +324,7 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 	});
 
 	it('stops waiting, tells the user and does not open the room when the deep link login fails', async () => {
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store } = setupStore();
 
 		store.dispatch(deepLinkingOpen(makeParamsWithToken()));
@@ -349,7 +349,7 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 	});
 
 	it('stays silent when the server logs the user out instead of answering the deep link login', async () => {
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store } = setupStore();
 
 		store.dispatch(deepLinkingOpen(makeParamsWithToken()));
@@ -373,7 +373,7 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 	});
 
 	it('tells the user and never sends the login when the server does not connect in time', async () => {
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store, dispatchedActions } = setupStore();
 
 		store.dispatch(deepLinkingOpen(makeParamsWithToken()));
@@ -400,7 +400,7 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 	it('does not touch the deep link server when the login confirmation is declined', async () => {
 		jest.mocked(showConfirmationAlert).mockClear();
 		jest.mocked(showConfirmationAlert).mockImplementationOnce(({ onCancel }: any) => onCancel?.());
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 
 		const { store, dispatchedActions } = setupStore();
 
@@ -453,7 +453,7 @@ describe('deepLinking saga — Regression race (new server + token + room path)'
 	it('leaves a running app where it was when the login confirmation is declined', async () => {
 		jest.mocked(showConfirmationAlert).mockClear();
 		jest.mocked(showConfirmationAlert).mockImplementationOnce(({ onCancel }: any) => onCancel?.());
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 
 		const { store, dispatchedActions } = setupStore({ app: { root: RootEnum.ROOT_INSIDE } } as PreloadedState);
 
@@ -709,7 +709,7 @@ describe('deepLinking saga — server already connected, should skip changing se
 	 * which would dispatch SELECT_CANCEL and leave deeplink auth stuck.
 	 */
 	it('does not emit NewServer when the SDK is already connected to the deeplink host', async () => {
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 
 		const { store } = setupStore();
 		store.dispatch(deepLinkingOpen(makeParamsWithToken()));
@@ -740,7 +740,7 @@ describe('deepLinking saga — server already connected, should skip changing se
 		['a failed unlock', () => new Error('unlock failed')],
 		['a canceled unlock', () => new UserCanceledError()]
 	])('drops the deep link on %s for an existing secondary server', async (_label, makeError) => {
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store, dispatchedActions } = setupStore();
 		const error = makeError();
 		setupFailedUnlock(error);
@@ -1048,7 +1048,7 @@ describe('deepLinking saga — unknown host hands off to the add-server flow', (
 	});
 
 	it('starts the outside stack, seeds the previous server, then emits NewServer for the host', async () => {
-		const emit = jest.spyOn(EventEmitter, 'emit').mockImplementation(() => {});
+		const emit = jest.spyOn(emitter, 'emit').mockImplementation(() => {});
 		const { store, dispatchedActions } = setupStore();
 
 		store.dispatch(deepLinkingOpen(makeParams() as any));
@@ -1086,7 +1086,7 @@ describe('deepLinking saga — unknown host hands off to the add-server flow', (
 		jest.mocked(showConfirmationAlert).mockClear();
 		jest.mocked(showConfirmationAlert).mockImplementationOnce(({ onCancel }: any) => onCancel?.());
 		jest.mocked(resetVoipState).mockClear();
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store, dispatchedActions } = setupStore();
 
 		store.dispatch(deepLinkingOpen(makeParams({ path: 'channel/general' }) as any));
@@ -1175,7 +1175,7 @@ describe('deepLinking saga — unknown host hands off to the add-server flow', (
 	it('shows a neutral toast when a tokenless confirmation is declined in a running app', async () => {
 		jest.mocked(showConfirmationAlert).mockClear();
 		jest.mocked(showConfirmationAlert).mockImplementationOnce(({ onCancel }: any) => onCancel?.());
-		const emitSpy = jest.spyOn(EventEmitter, 'emit');
+		const emitSpy = jest.spyOn(emitter, 'emit');
 		const { store, dispatchedActions } = setupStore({ app: { root: RootEnum.ROOT_INSIDE } } as PreloadedState);
 
 		store.dispatch(deepLinkingOpen(makeParams({ path: 'channel/general' }) as any));

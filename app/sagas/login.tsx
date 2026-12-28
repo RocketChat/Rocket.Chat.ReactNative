@@ -25,7 +25,7 @@ import log, { events, logEvent } from '../lib/methods/helpers/log';
 import I18n, { setLanguage } from '../i18n';
 import database from '../lib/database';
 import { findLoggedInServer } from '../lib/methods/loggedInServer';
-import EventEmitter from '../lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { inviteLinksRequest } from '../actions/inviteLinks';
 import { showErrorAlert } from '../lib/methods/helpers/info';
 import { localAuthenticate, UserCanceledError } from '../lib/methods/helpers/localAuthentication';
@@ -409,7 +409,6 @@ const handleLoginSuccess = function* handleLoginSuccess({ user }: TLoginSuccess)
 		UserPreferences.setString(getServerUserIdKey(server), userId);
 		UserPreferences.setString(getUserTokenKey(server, userId), token);
 		UserPreferences.setString(CURRENT_SERVER, server);
-		EventEmitter.emit('connected');
 		yield* startInsideUnlessSharing();
 		const inviteLinkToken = yield* appSelector(state => state.inviteLinks.token);
 		if (inviteLinkToken) {
@@ -442,7 +441,7 @@ const handleLogout = function* handleLogout({ forcedByServer, message }: ReturnT
 					showErrorAlert(I18n.t(message), I18n.t('Oops'));
 				}
 				yield delay(300);
-				EventEmitter.emit('NewServer', { server });
+				emitter.emit('NewServer', { server });
 			} else {
 				if (loggedInServer) {
 					yield put(selectServerRequest(loggedInServer.id, loggedInServer.version));

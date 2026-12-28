@@ -11,8 +11,7 @@ import Button from '~/containers/Button';
 import { Encryption } from '~/lib/encryption';
 import { isTwoFactorCancelled } from '~/lib/services/twoFactor/twoFactorCancelled';
 import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
-import EventEmitter from '~/lib/methods/helpers/events';
-import { LISTENER } from '~/containers/Toast';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { styles } from './styles';
 import { generatePassphrase } from '~/lib/encryption/utils';
@@ -46,7 +45,7 @@ const ChangePassword = () => {
 				logEvent(events.E2E_SEC_CHANGE_PASSWORD);
 				try {
 					await Encryption.changePassword(server, newPassword);
-					EventEmitter.emit(LISTENER, { message: I18n.t('E2E_encryption_change_password_success') });
+					showToast(I18n.t('E2E_encryption_change_password_success'));
 					newPasswordInputRef?.current?.clear();
 					newPasswordInputRef?.current?.blur();
 				} catch (e) {
@@ -78,7 +77,7 @@ const ChangePassword = () => {
 		logEvent(events.E2E_SEC_COPY_PASSWORD);
 		if (newPassword) {
 			Clipboard.setString(newPassword);
-			EventEmitter.emit(LISTENER, { message: I18n.t('Copied_to_clipboard') });
+			showToast(I18n.t('Copied_to_clipboard'));
 		}
 	};
 

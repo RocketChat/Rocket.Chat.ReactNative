@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ModalBlockView from '../ModalBlockView';
 import type { ButtonElement, PlainText } from '@rocket.chat/ui-kit';
 import { type IEmitUserInteraction, ModalActions } from '~/containers/UIKit/interfaces';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter, uikitViewEvent } from '~/lib/methods/helpers/emitter';
 import { mockedStore } from '~/reducers/mockedStore';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
 
@@ -195,7 +195,7 @@ describe('ModalBlockView', () => {
 			const navigation = mockNavigation();
 			render(renderModal(modalData('trigger-1'), navigation));
 
-			act(() => EventEmitter.emit('view-id', { type: ModalActions.CLOSE, triggerId: 'trigger-2', appId: 'app-id' }));
+			act(() => emitter.emit(uikitViewEvent('view-id'), { type: ModalActions.CLOSE, triggerId: 'trigger-2', appId: 'app-id' }));
 
 			expect(navigation.goBack).toHaveBeenCalledTimes(1);
 		});
@@ -239,7 +239,7 @@ describe('ModalBlockView', () => {
 				}
 			}) as IEmitUserInteraction;
 
-		const emitUpdate = (overrides: TViewOverrides) => act(() => EventEmitter.emit('view-id', updateEvent(overrides)));
+		const emitUpdate = (overrides: TViewOverrides) => act(() => emitter.emit(uikitViewEvent('view-id'), updateEvent(overrides)));
 
 		const lastHeader = (navigation: TNavigation) => navigation.setOptions.mock.calls.at(-1)[0];
 
@@ -279,7 +279,7 @@ describe('ModalBlockView', () => {
 			const callsBefore = navigation.setOptions.mock.calls.length;
 
 			act(() =>
-				EventEmitter.emit('view-id', {
+				emitter.emit(uikitViewEvent('view-id'), {
 					type: ModalActions.ERRORS,
 					appId: 'app-id',
 					triggerId: 'trigger-2',
@@ -299,7 +299,7 @@ describe('ModalBlockView', () => {
 			const event = updateEvent({ title: 'Title B', close: 'Close B', submit: 'Submit B' });
 			event.appId = 'app-b';
 
-			act(() => EventEmitter.emit('view-id', event));
+			act(() => emitter.emit(uikitViewEvent('view-id'), event));
 			renderHeaderActions(lastHeader(navigation));
 			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 

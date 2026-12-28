@@ -3,11 +3,10 @@ import { Text, View } from 'react-native';
 
 import { CustomIcon } from '../CustomIcon';
 import { useTheme } from '~/theme';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import I18n from '~/i18n';
 import { type TActionSheetOptionsItem } from './Provider';
 import styles from './styles';
-import { LISTENER } from '../Toast';
 import Touch from '../Touch';
 import { useActionSheetItemHeight } from './useActionSheetItemHeight';
 
@@ -25,7 +24,7 @@ export const Item = memo(({ item, hide }: IActionSheetItem) => {
 			hide();
 			item?.onPress();
 		} else {
-			EventEmitter.emit(LISTENER, { message: item?.disabledReason || I18n.t('You_dont_have_permission_to_perform_this_action') });
+			showToast(item?.disabledReason || I18n.t('You_dont_have_permission_to_perform_this_action'));
 		}
 	};
 

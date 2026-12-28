@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { AccessibilityInfo } from 'react-native';
 
 import NotifierComponent, { type INotifierComponent } from './NotifierComponent';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import Navigation from '~/lib/navigation/appNavigation';
 import { getActiveRoute } from '~/lib/methods/helpers/navigation';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
@@ -12,13 +12,24 @@ import { setInAppFeedback } from '~/actions/inAppFeedback';
 import I18n from '~/i18n';
 import { INAPP_NOTIFICATION_EMITTER } from '~/lib/constants/notifications';
 
-type INotifierNotification = INotifierComponent['notification'] & {
+interface INotificationDisplayOptions {
 	customComponent?: ElementType;
 	customTime?: number;
 	customNotification?: boolean;
 	hideOnPress?: boolean;
 	swipeEnabled?: boolean;
-};
+}
+
+type TMessageNotification = INotifierComponent['notification'] & INotificationDisplayOptions;
+
+type TCustomNotification = INotificationDisplayOptions &
+	Record<string, unknown> & {
+		customComponent: ElementType;
+		customNotification: true;
+		payload?: never;
+	};
+
+export type INotifierNotification = TMessageNotification | TCustomNotification;
 
 const announceForAccessibility = ({ payload }: INotifierNotification) => {
 	if (!payload?.name || !payload?.message) return;
@@ -76,9 +87,9 @@ const InAppNotification = memo(() => {
 	};
 
 	useEffect(() => {
-		const listener = EventEmitter.addEventListener(INAPP_NOTIFICATION_EMITTER, show);
+		emitter.on(INAPP_NOTIFICATION_EMITTER, show);
 		return () => {
-			EventEmitter.removeListener(INAPP_NOTIFICATION_EMITTER, listener);
+			emitter.off(INAPP_NOTIFICATION_EMITTER, show);
 		};
 	}, [subscribedRoom, appState]);
 

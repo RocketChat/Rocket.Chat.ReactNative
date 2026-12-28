@@ -1,19 +1,19 @@
 import { settings } from '@rocket.chat/sdk';
 
 import { TWO_FACTOR } from '~/lib/constants/twoFactor';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter, type TTwoFactorMethod } from '~/lib/methods/helpers/emitter';
 import { type ILoginCredentials } from '~/definitions/ILoginCredentials';
 import { TwoFactorCancelledError } from './twoFactorCancelled';
 
 interface ITwoFactor {
-	method: string;
+	method: TTwoFactorMethod;
 	invalid: boolean;
 	params?: ILoginCredentials;
 }
 
 export const twoFactor = ({ method, invalid, params }: ITwoFactor): Promise<{ twoFactorCode: string; twoFactorMethod: string }> =>
 	new Promise((resolve, reject) => {
-		EventEmitter.emit(TWO_FACTOR, {
+		emitter.emit(TWO_FACTOR, {
 			method,
 			invalid,
 			params,

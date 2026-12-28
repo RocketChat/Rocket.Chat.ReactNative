@@ -8,7 +8,7 @@ import log from '../helpers/log';
 import { store } from '~/lib/store/auxStore';
 import { handlePayloadUserInteraction } from '~/lib/apps/actions';
 import buildMessage from '../helpers/buildMessage';
-import EventEmitter from '../helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { removedRoom } from '~/actions/room';
 import { setPreference, setUser } from '~/actions/login';
 import { INAPP_NOTIFICATION_EMITTER } from '~/lib/constants/notifications';
@@ -363,7 +363,7 @@ export default function subscribeRooms() {
 					if (isOwnRemoval) {
 						store.dispatch(removedRoom(data.rid));
 					} else {
-						EventEmitter.emit('ROOM_REMOVED', { rid: data.rid });
+						emitter.emit('ROOM_REMOVED', { rid: data.rid });
 					}
 				} catch (e) {
 					log(e);
@@ -420,7 +420,7 @@ export default function subscribeRooms() {
 			} catch (e) {
 				log(e);
 			}
-			EventEmitter.emit(INAPP_NOTIFICATION_EMITTER, notification);
+			emitter.emit(INAPP_NOTIFICATION_EMITTER, notification);
 		}
 		if (/uiInteraction/.test(ev)) {
 			const { type: eventType, ...args } = type;

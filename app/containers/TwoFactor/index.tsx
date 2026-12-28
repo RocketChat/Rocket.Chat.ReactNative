@@ -11,7 +11,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ControlledFormTextInput } from '../TextInput/ControlledFormTextInput';
 import I18n from '~/i18n';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import { useTheme } from '~/theme';
 import Button from '../Button';
 import sharedStyles from '~/views/Styles';
@@ -127,9 +127,9 @@ const TwoFactor = memo(() => {
 	};
 
 	useEffect(() => {
-		const listener = EventEmitter.addEventListener(TWO_FACTOR, showTwoFactor);
+		emitter.on(TWO_FACTOR, showTwoFactor);
 
-		return () => EventEmitter.removeListener(TWO_FACTOR, listener);
+		return () => emitter.off(TWO_FACTOR, showTwoFactor);
 	}, []);
 
 	const onCancel = () => {

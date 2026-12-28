@@ -16,8 +16,7 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { type NewMessageStackParamList } from '~/stacks/types';
 import { postMessage } from '~/lib/services/restApi';
 import MessagePreview from '~/containers/message/components/Preview';
-import EventEmitter from '~/lib/methods/helpers/events';
-import { LISTENER } from '~/containers/Toast';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
@@ -45,7 +44,7 @@ const ForwardMessageView = () => {
 			const msg = `[ ](${permalink})\n`;
 			try {
 				await Promise.all(rooms.map(roomId => postMessage(roomId, msg)));
-				EventEmitter.emit(LISTENER, { message: I18n.t('Message_has_been_shared') });
+				showToast(I18n.t('Message_has_been_shared'));
 				navigation.dispatch(StackActions.pop());
 			} catch (e: any) {
 				Alert.alert(I18n.t('Oops'), e.message);

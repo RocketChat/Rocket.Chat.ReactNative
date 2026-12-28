@@ -1,14 +1,13 @@
 import { Q } from '@nozbe/watermelondb';
 import { Alert } from 'react-native';
 
-import { LISTENER } from '~/containers/Toast';
 import { type IGetRoomRoles } from '~/definitions/IRole';
 import { type IUser, type TUserModel } from '~/definitions/IUser';
 import { SubscriptionType, type TSubscriptionModel } from '~/definitions/ISubscription';
 import I18n from '~/i18n';
 import { getRoomTitle } from '~/lib/methods/helpers/getRoomTitle';
 import { showConfirmationAlert, showErrorAlert } from '~/lib/methods/helpers/info';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { goRoom, type TGoRoomItem } from '~/lib/methods/helpers/goRoom';
 import log from '~/lib/methods/helpers/log';
 import Navigation from '~/lib/navigation/appNavigation';
@@ -53,9 +52,7 @@ export const fetchRoomMembersRoles = async (roomType: TRoomType, rid: string, up
 export const handleMute = async (user: TUserModel, rid: string) => {
 	try {
 		await toggleMuteUserInRoom(rid, user.username, user._id, !user.muted);
-		EventEmitter.emit(LISTENER, {
-			message: I18n.t('User_has_been_key', { key: user?.muted ? I18n.t('unmuted') : I18n.t('muted') })
-		});
+		showToast(I18n.t('User_has_been_key', { key: user?.muted ? I18n.t('unmuted') : I18n.t('muted') }));
 	} catch (e) {
 		log(e);
 	}
@@ -78,12 +75,12 @@ export const handleModerator = async (
 		const message = isModerator
 			? 'User__username__is_now_a_moderator_of__room_name_'
 			: 'User__username__removed_from__room_name__moderators';
-		EventEmitter.emit(LISTENER, {
-			message: I18n.t(message, {
+		showToast(
+			I18n.t(message, {
 				username,
 				room_name: getRoomTitle(room)
 			})
-		});
+		);
 		callback();
 	} catch (e) {
 		log(e);
@@ -128,7 +125,7 @@ const removeFromTeam = async (
 		});
 		if (result.success) {
 			const message = I18n.t('User_has_been_removed_from_s', { s: getRoomTitle(room) });
-			EventEmitter.emit(LISTENER, { message });
+			showToast(message);
 			const newMembers = members.filter(member => member._id !== userId);
 			updateState({
 				members: newMembers
@@ -202,12 +199,12 @@ export const handleLeader = async (
 		const message = isLeader
 			? 'User__username__is_now_a_leader_of__room_name_'
 			: 'User__username__removed_from__room_name__leaders';
-		EventEmitter.emit(LISTENER, {
-			message: I18n.t(message, {
+		showToast(
+			I18n.t(message, {
 				username,
 				room_name: getRoomTitle(room)
 			})
-		});
+		);
 		callback();
 	} catch (e) {
 		log(e);
@@ -223,7 +220,7 @@ export const handleRemoveUserFromRoom = async (
 		const userId = selectedUser._id;
 		await removeUserFromRoom({ roomId: room.rid, t: room.t as RoomTypes, userId });
 		const message = I18n.t('User_has_been_removed_from_s', { s: getRoomTitle(room) });
-		EventEmitter.emit(LISTENER, { message });
+		showToast(message);
 		callback();
 	} catch (e: any) {
 		if (e.data && e.data.errorType === 'error-you-are-last-owner') {
@@ -252,12 +249,12 @@ export const handleOwner = async (
 			isOwner
 		});
 		const message = isOwner ? 'User__username__is_now_a_owner_of__room_name_' : 'User__username__removed_from__room_name__owners';
-		EventEmitter.emit(LISTENER, {
-			message: I18n.t(message, {
+		showToast(
+			I18n.t(message, {
 				username,
 				room_name: getRoomTitle(room)
 			})
-		});
+		);
 	} catch (e) {
 		log(e);
 	}

@@ -1,6 +1,5 @@
 import I18n from '~/i18n';
-import EventEmitter from '~/lib/methods/helpers/events';
-import { LISTENER } from '~/containers/Toast';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { type IListItem } from '~/containers/List/components/ListItem';
 
 export const translateListText = (text: string, shouldTranslate = true) => (shouldTranslate ? I18n.t(text) : text);
@@ -32,7 +31,7 @@ export const nativeListItemAccessibilityLabel = (item: IListItem) =>
 
 export const pressNativeListItem = ({ disabled, disabledReason, onPress, title }: IListItem) => {
 	if (disabled && disabledReason) {
-		EventEmitter.emit(LISTENER, { message: disabledReason });
+		showToast(disabledReason);
 		return;
 	}
 	if (!disabled) {

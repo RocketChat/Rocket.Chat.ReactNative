@@ -2,11 +2,10 @@ import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 
 import { setUser } from '~/actions/login';
-import { LISTENER } from '~/containers/Toast';
 import { type ISidebarCategory } from '~/definitions/IUser';
 import I18n from '~/i18n';
 import { useCaptureSession } from '~/lib/hooks/useCaptureSession';
-import EventEmitter from '~/lib/methods/helpers/events';
+import { showToast } from '~/lib/methods/helpers/showToast';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import log from '~/lib/methods/helpers/log';
 import { random } from '~/lib/methods/helpers/random';
@@ -62,7 +61,7 @@ export const useCreateCategory = () => {
 			}
 		}
 		setCreating(false);
-		EventEmitter.emit(LISTENER, { message: I18n.t('Category_created') });
+		showToast(I18n.t('Category_created'));
 		Navigation.popTo('DrawerNavigator');
 	};
 
