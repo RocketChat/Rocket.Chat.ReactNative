@@ -87,16 +87,15 @@ const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 const seedValues = (blocks: any[]): IValues => blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
 const collectInputBlockIds = (blocks: any[]): [string, string][] =>
-	blocks.flatMap(({ element, blockId, elements = [] }: { element?: any; blockId: string; elements?: any[] }) =>
-		(elements.length ? elements : [element])
-			.filter((e: any) => e?.actionId)
-			.map((e: any) => [e.actionId, blockId] as [string, string])
+	blocks.flatMap(
+		({ element, accessory, blockId, elements = [] }: { element?: any; accessory?: any; blockId: string; elements?: any[] }) =>
+			[...elements, element, accessory].filter((e: any) => e?.actionId).map((e: any) => [e.actionId, blockId] as [string, string])
 	);
 const reseedValues = (values: IValues, blocks: any[]): IValues => {
 	const seeded = seedValues(blocks);
 	return collectInputBlockIds(blocks).reduce<IValues>((next, [actionId, blockId]) => {
 		if (values[actionId]) {
-			next[actionId] = { value: values[actionId].value, blockId };
+			next[actionId] = { value: values[actionId].value, blockId: blockId ?? values[actionId].blockId };
 		} else if (seeded[actionId]) {
 			next[actionId] = seeded[actionId];
 		}

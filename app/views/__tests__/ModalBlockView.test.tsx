@@ -461,6 +461,30 @@ describe('ModalBlockView', () => {
 
 			expect(await submitState()).toEqual({ 'actions-block': { 'city-select': 'rome' } });
 		});
+
+		it('keeps the value the user picked in a section accessory that the update keeps', async () => {
+			const section = {
+				type: 'section',
+				blockId: 'section-block',
+				text: text('Pick'),
+				accessory: { type: 'static_select', actionId: 'pick', options: [{ text: text('a'), value: 'a' }] }
+			};
+			const navigation = openModal([section]);
+			edit('pick', 'a', 'section-block');
+
+			applyUpdate(navigation, [section]);
+
+			expect(await submitState()).toEqual({ 'section-block': { pick: 'a' } });
+		});
+
+		it('keeps the blockId of a user value when the updated block has none', async () => {
+			const navigation = openModal([field('name-block', 'name')]);
+			edit('name', 'Ada', 'name-block');
+
+			applyUpdate(navigation, [{ type: 'actions', elements: [{ type: 'plain_text_input', actionId: 'name' }] }]);
+
+			expect(await submitState()).toEqual({ 'name-block': { name: 'Ada' } });
+		});
 	});
 
 	describe('bottom inset', () => {
