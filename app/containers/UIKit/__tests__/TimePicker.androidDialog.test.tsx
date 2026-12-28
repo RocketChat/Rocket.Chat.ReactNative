@@ -1,4 +1,5 @@
 import { Provider } from 'react-redux';
+import { AppState } from 'react-native';
 import { DateTimePickerAndroid, type AndroidNativeProps } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
@@ -28,6 +29,7 @@ const picker = (id: string, value: string, action: jest.Mock) => (
 // never answered; the answer goes to the call that created the dialog.
 const nativeDialog = () => {
 	let shown: { props: AndroidNativeProps; args: AndroidNativeProps } | null = null;
+	AppState.currentState = 'active';
 	const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(props => {
 		if (shown) {
 			shown.args = props;

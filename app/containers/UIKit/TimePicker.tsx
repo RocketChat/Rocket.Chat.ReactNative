@@ -1,5 +1,5 @@
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
 import dayjs from '~/lib/dayjs';
@@ -91,10 +91,30 @@ const openAndroidDialog = (owner: string, commit: (date: Date) => void, value: D
 	});
 };
 
+const dismissAndroidDialog = () => {
+	Promise.resolve(DateTimePickerAndroid.dismiss('time')).catch(() => undefined);
+};
+
+const dismissAndroidDialogWhenActive = () => {
+	if (AppState.currentState === 'active') {
+		dismissAndroidDialog();
+		return;
+	}
+	const subscription = AppState.addEventListener('change', state => {
+		if (state !== 'active') {
+			return;
+		}
+		subscription.remove();
+		if (!activeDialog) {
+			dismissAndroidDialog();
+		}
+	});
+};
+
 const closeAndroidDialog = (owner: string) => {
 	if (activeDialog?.owner === owner) {
 		activeDialog = undefined;
-		Promise.resolve(DateTimePickerAndroid.dismiss('time')).catch(() => undefined);
+		dismissAndroidDialogWhenActive();
 	}
 };
 

@@ -1,5 +1,5 @@
 import { useSyncExternalStore, type ReactElement } from 'react';
-import { View } from 'react-native';
+import { AppState, View } from 'react-native';
 import { DateTimePickerAndroid, type AndroidNativeProps } from '@react-native-community/datetimepicker';
 import { act, render, type RenderOptions } from '@testing-library/react-native';
 
@@ -49,6 +49,7 @@ export const renderWithActionSheet = (ui: ReactElement, options?: RenderOptions)
 };
 
 export const mockAndroidDialog = () => {
+	AppState.currentState = 'active';
 	const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(() => undefined);
 	const dismiss = jest.spyOn(DateTimePickerAndroid, 'dismiss').mockImplementation(() => Promise.resolve(true));
 	open.mockClear();

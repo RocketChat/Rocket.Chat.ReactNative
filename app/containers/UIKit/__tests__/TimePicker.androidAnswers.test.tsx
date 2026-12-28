@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 import { DateTimePickerAndroid, type AndroidNativeProps } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
@@ -28,6 +29,7 @@ const picker = (id: string, value: string, action: jest.Mock, key: string = id) 
 const nativeDialog = () => {
 	let shown: { props: AndroidNativeProps; args: AndroidNativeProps } | null = null;
 	const inFlight: (() => void)[] = [];
+	AppState.currentState = 'active';
 	const answer = (props: AndroidNativeProps, date?: Date) => {
 		inFlight.push(() =>
 			date ? props.onValueChange?.({ nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, date) : props.onDismiss?.()
@@ -585,5 +587,53 @@ describe('TimePicker: Android failing actions on folded dialogs', () => {
 		view.rerender(<></>);
 		await act(async () => reject(new Error('late')));
 		expect(a).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('TimePicker: Android dialog of a picker removed in the background', () => {
+	const appStateListeners = () => {
+		const listeners = new Set<(state: AppStateStatus) => void>();
+		jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+			listeners.add(listener);
+			return { remove: () => listeners.delete(listener) } as unknown as NativeEventSubscription;
+		});
+		return (state: AppStateStatus) => act(() => [...listeners].forEach(listener => listener(state)));
+	};
+
+	test('is closed once the app is active again, and only once', async () => {
+		const native = nativeDialog();
+		const emit = appStateListeners();
+		const a = jest.fn().mockResolvedValue(true);
+		const view = renderWithActionSheet(<>{[picker('a', '09:00', a)]}</>);
+		fireEvent.press(field('a'));
+		AppState.currentState = 'background';
+
+		view.rerender(<></>);
+		expect(native.dismiss).not.toHaveBeenCalled();
+
+		await emit('inactive');
+		expect(native.dismiss).not.toHaveBeenCalled();
+		await emit('active');
+		expect(native.dismiss).toHaveBeenCalledTimes(1);
+		await emit('background');
+		await emit('active');
+		expect(native.dismiss).toHaveBeenCalledTimes(1);
+	});
+
+	test('leaves a dialog another picker opened before the app became active', async () => {
+		const native = nativeDialog();
+		const emit = appStateListeners();
+		const a = jest.fn().mockResolvedValue(true);
+		const b = jest.fn().mockResolvedValue(true);
+		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
+		fireEvent.press(field('a'));
+		AppState.currentState = 'background';
+		view.rerender(<>{[picker('b', '18:00', b)]}</>);
+		fireEvent.press(field('b'));
+
+		await emit('active');
+
+		expect(native.dismiss).not.toHaveBeenCalled();
+		expect(native.isShown()).toBe(true);
 	});
 });
