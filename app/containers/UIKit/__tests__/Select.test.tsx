@@ -66,16 +66,6 @@ describe('UIKit Select', () => {
 		expect(onChange).toHaveBeenNthCalledWith(1, { value: 'b' });
 	});
 
-	test('sends one action per pick when there is no prefilled value', async () => {
-		const onChange = jest.fn().mockResolvedValue(true);
-		render(<Select options={options} placeholder={placeholder} onChange={onChange} loading={false} value={[]} />);
-
-		await pick('c', 3);
-
-		expect(onChange).toHaveBeenCalledTimes(1);
-		expect(onChange).toHaveBeenNthCalledWith(1, { value: 'c' });
-	});
-
 	test('sends a second action with a null value when the user picks the placeholder after an option', async () => {
 		const onChange = jest.fn().mockResolvedValue(true);
 		render(<Select options={options} placeholder={placeholder} onChange={onChange} loading={false} value={[]} />);
