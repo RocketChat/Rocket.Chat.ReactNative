@@ -24,7 +24,7 @@ jest.mock('~/lib/store/auxStore', () => ({
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
 import subscribeRooms from '../rooms';
-import { setPreference } from '~/actions/login';
+import { setPreference, setUser } from '~/actions/login';
 import { store } from '~/lib/store/auxStore';
 import sdk from '~/lib/services/sdk';
 import type { IDDPMessage } from '~/definitions/IDDPMessage';
@@ -64,5 +64,11 @@ describe('subscribeRooms user data', () => {
 		await receive(userDataFrame({ unset: { 'settings.preferences.sidebarSectionsOrder': 1 } }));
 
 		expect(store.dispatch).toHaveBeenCalledWith(setPreference({ sidebarSectionsOrder: undefined }));
+	});
+
+	it.each(['name', 'username', 'bio', 'nickname'])('stores a %s changed on another device', async field => {
+		await receive(userDataFrame({ diff: { [field]: 'new value' } }));
+
+		expect(store.dispatch).toHaveBeenCalledWith(setUser({ [field]: 'new value' }));
 	});
 });

@@ -312,12 +312,11 @@ const handleUserData = ({ diff, unset }: { diff: any; unset: any }) => {
 	if (unset?.avatarETag) {
 		store.dispatch(setUser({ avatarETag: '' }));
 	}
-	if (diff?.bio) {
-		store.dispatch(setUser({ bio: diff.bio }));
-	}
-	if (diff?.nickname) {
-		store.dispatch(setUser({ nickname: diff.nickname }));
-	}
+	(['name', 'username', 'bio', 'nickname'] as const).forEach(field => {
+		if (diff?.[field]) {
+			store.dispatch(setUser({ [field]: diff[field] }));
+		}
+	});
 };
 
 export default function subscribeRooms() {
