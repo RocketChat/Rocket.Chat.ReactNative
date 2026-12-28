@@ -29,6 +29,7 @@ public class AppDelegate: ExpoAppDelegate {
     SDWebImageDownloader.shared.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
     ReplyNotification.configure()
     InvertedScrollEdgeEffects.install()
+    FocusedTextInputTraits.install()
     if !VoipRegion.isChina() {
       VoipService.voipRegistration()
       RNCallKeep.setup([

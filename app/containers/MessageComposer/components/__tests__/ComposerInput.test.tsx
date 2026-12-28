@@ -50,6 +50,11 @@ jest.mock('../../hooks/usePasteMedia', () => ({ usePasteMedia: jest.fn(() => ({ 
 jest.mock('~/lib/methods/draftMessage', () => ({ loadDraftMessage: jest.fn(() => Promise.resolve(undefined)) }));
 jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn(() => Promise.resolve(null)) }));
 
+let mockIsIOS = true;
+jest.mock('~/lib/methods/helpers/deviceInfo', () =>
+	Object.defineProperty({ ...jest.requireActual('~/lib/methods/helpers/deviceInfo') }, 'isIOS', { get: () => mockIsIOS })
+);
+
 const mockLoadDraftMessage = loadDraftMessage as jest.Mock;
 const mockGetMessageById = getMessageById as jest.Mock;
 
@@ -58,6 +63,23 @@ const FocusProbe = () => (useFocused() ? <Text>Focused</Text> : null);
 const AutocompleteProbe = () => {
 	const params = useAutocompleteParams();
 	return <Text testID='autocomplete'>{`${params.type}:${params.text}`}</Text>;
+};
+
+const typeText = (
+	input: ReturnType<typeof screen.getByTestId>,
+	text: string,
+	order: 'textFirst' | 'selectionFirst' = 'textFirst'
+) => {
+	const changeText = () => fireEvent.changeText(input, text);
+	const moveCursorToEnd = () =>
+		fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: text.length, end: text.length } } });
+	if (order === 'textFirst') {
+		changeText();
+		moveCursorToEnd();
+	} else {
+		moveCursorToEnd();
+		changeText();
+	}
 };
 
 const composerState = {
@@ -103,6 +125,7 @@ describe('ComposerInput', () => {
 	beforeEach(() => {
 		jest.useFakeTimers();
 		jest.clearAllMocks();
+		mockIsIOS = true;
 		mockLoadDraftMessage.mockResolvedValue(undefined);
 	});
 
@@ -199,6 +222,101 @@ describe('ComposerInput', () => {
 
 		// The raw trailing space makes autocomplete stop; a trimmed value would produce an @ suggestion.
 		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
+	});
+
+	it.each([
+		['the text change comes first', 'textFirst'],
+		['the selection change comes first', 'selectionFirst']
+	] as const)('turns keyboard corrections off as soon as an autocomplete trigger is typed, when %s', (_, order) => {
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		expect(input.props.autoCorrect).toBeUndefined();
+
+		typeText(input, ':tro', order);
+
+		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
+		expect(input.props).toMatchObject({ autoCorrect: false, autoCapitalize: 'none', autoComplete: 'off' });
+	});
+
+	it('gives keyboard corrections back once the cursor leaves the autocomplete word', () => {
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro');
+		typeText(input, ':tro h');
+
+		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
+	it('gives keyboard corrections back after an autocomplete suggestion replaces the typed word', () => {
+		const { composerRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro');
+		act(() => jest.advanceTimersByTime(500));
+		expect(screen.getByTestId('autocomplete').props.children).toBe('::tro');
+
+		act(() => {
+			composerRef.current?.onAutocompleteItemSelected({ id: 'tropical_fish', emoji: 'tropical_fish', type: ':' });
+		});
+		act(() => jest.runOnlyPendingTimers());
+
+		expect(screen.getByTestId('autocomplete').props.children).toBe('null:');
+
+		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
+	it('gives keyboard corrections back after a mid-text pick, even when the message ends with another autocomplete word', () => {
+		const { composerRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro @ali');
+		fireEvent(input, 'selectionChange', { nativeEvent: { selection: { start: 4, end: 4 } } });
+		expect(input.props.autoCorrect).toBe(false);
+
+		act(() => {
+			composerRef.current?.onAutocompleteItemSelected({ id: 'tropical_fish', emoji: 'tropical_fish', type: ':' });
+		});
+
+		expect(composerRef.current?.getText()).toBe(':tropical_fish:  @ali');
+		expect(input.props.autoCorrect).toBeUndefined();
+	});
+
+	it('keeps keyboard corrections on Android until the autocomplete list opens, so typing past a trigger never restarts the keyboard', () => {
+		mockIsIOS = false;
+		renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		typeText(input, ':tro');
+		expect(input.props.autoCorrect).toBeUndefined();
+
+		act(() => jest.advanceTimersByTime(500));
+		expect(screen.getByTestId('autocomplete').props.children).toBe('::tro');
+		expect(input.props).toMatchObject({ autoCorrect: false, autoCapitalize: 'none', autoComplete: 'off' });
+
+		typeText(input, ':tro h');
+		expect(input.props.autoCorrect).toBe(false);
+	});
+
+	it('gives keyboard corrections back when the delayed selection moves the cursor out of a word typed in the meantime', () => {
+		const { composerRef } = renderInput();
+		const input = screen.getByTestId('message-composer-input');
+
+		fireEvent(input, 'focus');
+		act(() => composerRef.current?.setInput('@bo ', { start: 4, end: 4 }));
+		typeText(input, '@bo @');
+		expect(input.props.autoCorrect).toBe(false);
+
+		act(() => jest.advanceTimersByTime(50));
+
+		expect(composerRef.current?.getSelection()).toEqual({ start: 4, end: 4 });
+		expect(input.props.autoCorrect).toBeUndefined();
 	});
 
 	it('delays explicit native selection by exactly 50 ms while getText is already updated', () => {
