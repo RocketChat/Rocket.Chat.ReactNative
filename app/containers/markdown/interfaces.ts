@@ -7,6 +7,7 @@ export interface IUserMention {
 
 export interface IUserChannel {
 	name: string;
+	fname?: string;
 	_id: string;
 }
 

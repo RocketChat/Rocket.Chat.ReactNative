@@ -15,10 +15,9 @@ import sharedStyles from '~/views/Styles';
 import { CustomIcon } from '~/containers/CustomIcon';
 import RCActivityIndicator from '~/containers/ActivityIndicator';
 import { LISTENER } from '~/containers/Toast';
-import Markdown from '~/containers/markdown';
+import AttachmentText from './AttachmentText';
 import MessageActionTouchable from '../Touchable/MessageActionTouchable';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
-import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { useMessageId } from '~/containers/message/stores/MessageStore';
 import { LOCAL_DOCUMENT_DIRECTORY, type TDownloadState } from '~/lib/methods/handleMediaDownload';
 import { encodeAttachmentUrl } from '~/lib/methods/helpers/formatAttachmentUrl';
@@ -150,7 +149,6 @@ const Thumbnail = ({ status, encrypted = false, file }: { status: TDownloadState
 };
 
 const Video = ({ file, showAttachment, author, msg, md }: IMessageVideo): ReactElement | null => {
-	const user = useMessageUser();
 	const { status, onPress, url, isEncrypted, currentFile } = useMediaAutoDownload({ file, author, showAttachment });
 
 	const _onPress = async () => {
@@ -178,7 +176,7 @@ const Video = ({ file, showAttachment, author, msg, md }: IMessageVideo): ReactE
 
 	return (
 		<View style={{ gap: 4 }}>
-			{msg ? <Markdown msg={msg} md={md} username={user?.username} /> : null}
+			{msg ? <AttachmentText text={msg} md={md} /> : null}
 			<MessageActionTouchable onPress={_onPress} style={messageStyles.image}>
 				<Thumbnail status={status} encrypted={isEncrypted} file={currentFile} />
 			</MessageActionTouchable>

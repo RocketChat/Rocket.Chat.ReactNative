@@ -1,9 +1,10 @@
 import { Provider } from 'react-redux';
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 
 import { useMessageAccessibilityLabel } from '../useMessageAccessibilityLabel';
 import { MessageProvider } from '~/containers/message/stores/MessageStore';
 import { MessageRoomProvider, type MessageRoomState } from '~/containers/message/stores/MessageRoomStore';
+import { getDiscussionChannels } from '~/lib/database/services/Discussion';
 import { updateSettings } from '~/actions/settings';
 import { mockedStore } from '~/reducers/mockedStore';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
@@ -12,6 +13,8 @@ import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 jest.mock('~/lib/hooks/useAltTextSupported', () => ({
 	useAltTextSupported: () => false
 }));
+
+jest.mock('~/lib/database/services/Discussion', () => ({ getDiscussionChannels: jest.fn(() => Promise.resolve([])) }));
 
 const FIXED_TS = new Date('2024-01-15T12:34:56Z');
 const HOUR = FIXED_TS.toLocaleTimeString();
@@ -26,7 +29,7 @@ const buildItem = (overrides: Partial<TAnyMessageModel> = {}): TAnyMessageModel 
 		...overrides
 	}) as TAnyMessageModel;
 
-const renderLabel = (item: TAnyMessageModel, config: Partial<MessageRoomState> = {}, previousItem?: TAnyMessageModel) => {
+const renderProbe = (item: TAnyMessageModel, config: Partial<MessageRoomState> = {}, previousItem?: TAnyMessageModel) => {
 	const spy = jest.fn();
 	const Probe = () => {
 		spy(useMessageAccessibilityLabel());
@@ -41,9 +44,10 @@ const renderLabel = (item: TAnyMessageModel, config: Partial<MessageRoomState> =
 			</MessageRoomProvider>
 		</Provider>
 	);
-	const { calls } = spy.mock;
-	return calls[calls.length - 1][0];
+	return spy;
 };
+
+const renderLabel = (...params: Parameters<typeof renderProbe>) => renderProbe(...params).mock.lastCall?.[0];
 
 describe('useMessageAccessibilityLabel', () => {
 	it('builds the default label with user, hour and message', () => {
@@ -85,6 +89,72 @@ describe('useMessageAccessibilityLabel', () => {
 		).toBe(`alice ${HOUR} hey alice check general.`);
 	});
 
+	it('strips the # of a channel whose name has combining vowel signs', () => {
+		expect(renderLabel(buildItem({ msg: 'check #हिन्दी', channels: [{ _id: 'c1', name: 'हिन्दी' }] }))).toBe(
+			`alice ${HOUR} check हिन्दी.`
+		);
+	});
+
+	it('reads a mentioned discussion by its display name', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: 'check #oBQqALQgLGiATgdHp not #oBQqALQgLGiATgdHp-notes',
+					channels: [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]
+				})
+			)
+		).toBe(`alice ${HOUR} check Release planning not #oBQqALQgLGiATgdHp-notes.`);
+	});
+
+	it('reads a discussion name that contains mentions unchanged', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: '#oBQqALQgLGiATgdHp @alice #general',
+					mentions: [{ _id: 'u1', username: 'alice', name: 'Alice', type: 'user' }],
+					channels: [
+						{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Meet @alice in #general' },
+						{ _id: 'c1', name: 'general' }
+					]
+				})
+			)
+		).toBe(`alice ${HOUR} Meet @alice in #general alice general.`);
+	});
+
+	it('reads a discussion by its name when a mentioned channel is named like the start of its ID', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: '#oBQ and #oBQqALQgLGiATgdHp',
+					channels: [
+						{ _id: 'c1', name: 'oBQ' },
+						{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }
+					]
+				})
+			)
+		).toBe(`alice ${HOUR} oBQ and Release planning.`);
+	});
+
+	it('reads a discussion by its name directly after @all', () => {
+		expect(
+			renderLabel(
+				buildItem({
+					msg: '@all#oBQqALQgLGiATgdHp',
+					mentions: [{ _id: 'all', username: 'all', name: 'all', type: 'user' }],
+					channels: [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]
+				})
+			)
+		).toBe(`alice ${HOUR} allRelease planning.`);
+	});
+
+	it('reads a discussion by the name stored in the app when the message has no channels', async () => {
+		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
+		const label = renderProbe(buildItem({ msg: 'check #oBQqALQgLGiATgdHp' }));
+		await act(async () => {});
+
+		expect(label).toHaveBeenLastCalledWith(`alice ${HOUR} check Release planning.`);
+	});
+
 	it('appends "Message was read" when read receipts are enabled and the message is read', () => {
 		expect(renderLabel(buildItem({ unread: false }), { isReadReceiptEnabled: true })).toBe(
 			`alice ${HOUR} hello world. Message was read`
@@ -109,6 +179,19 @@ describe('useMessageAccessibilityLabel', () => {
 				buildItem({ msg: 'caption', attachments: [{ image_url: 'https://example.com/img.png', altText: 'A wavy pattern' }] })
 			)
 		).toBe(`alice ${HOUR} caption. Image description: A wavy pattern`);
+	});
+
+	it('reads a discussion mentioned in an image caption by its display name', async () => {
+		jest.mocked(getDiscussionChannels).mockResolvedValue([{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]);
+		const label = renderProbe(
+			buildItem({
+				msg: undefined,
+				attachments: [{ image_url: 'https://example.com/img.png', description: 'see #oBQqALQgLGiATgdHp' }]
+			})
+		);
+		await act(async () => {});
+
+		expect(label).toHaveBeenLastCalledWith(`alice ${HOUR}. Image description: see #Release planning`);
 	});
 
 	it('does not announce "undefined" for attachment-only messages', () => {

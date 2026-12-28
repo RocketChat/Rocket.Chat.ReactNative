@@ -89,11 +89,11 @@ describe('per-row a11y wrapper gating', () => {
 	});
 
 	describe('MessageAccessibleIndex — index=2', () => {
-		const renderIndex = (gate: boolean, style?: object) =>
+		const renderIndex = (gate: boolean, style?: object, itemOverrides: Record<string, any> = {}) =>
 			render(
 				<A11yGateContext.Provider value={gate}>
 					<MessageProviders
-						item={createMockMessage({ autoTranslate: true })}
+						item={createMockMessage({ autoTranslate: true, ...itemOverrides })}
 						room={{ ...room, autoTranslateLanguage: 'pt-BR', autoTranslateRoom: true }}>
 						<MessageAccessibleIndex style={style}>
 							<Text testID='index-child'>child</Text>
@@ -120,6 +120,15 @@ describe('per-row a11y wrapper gating', () => {
 			const index = getByTestId('a11y-index-2');
 			expect(index.props.accessibilityLanguage).toBe('pt-BR');
 			expect(index.props.style).toEqual({ flex: 1 });
+		});
+
+		it('gate true: reads a discussion mentioned in a translated message by its display name', () => {
+			const { getByTestId } = renderIndex(true, undefined, {
+				translations: [{ _id: 't1', language: 'pt-BR', value: 'veja #oBQqALQgLGiATgdHp' }],
+				channels: [{ _id: 'd1', name: 'oBQqALQgLGiATgdHp', fname: 'Release planning' }]
+			});
+
+			expect(getByTestId('a11y-index-2').props.accessibilityLabel).toBe('veja #Release planning');
 		});
 	});
 });

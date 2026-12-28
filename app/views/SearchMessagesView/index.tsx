@@ -6,7 +6,7 @@ import { connect } from 'react-redux';
 import { dequal } from 'dequal';
 import { type EdgeInsets } from 'react-native-safe-area-context';
 import { Component } from 'react';
-import parse from 'url-parse';
+import { getMessageIdFromLink } from '~/lib/methods/helpers/getMessageIdFromLink';
 
 import { withSafeAreaInsets } from '~/lib/hooks/withSafeAreaInsets';
 import { FormTextInput } from '~/containers/TextInput/FormTextInput';
@@ -235,7 +235,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 
 	jumpToMessageByUrl = (messageUrl: string) => {
 		try {
-			const messageId = parse(messageUrl, true).query.msg;
+			const messageId = getMessageIdFromLink(messageUrl);
 			if (!messageId) {
 				return;
 			}

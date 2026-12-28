@@ -1,13 +1,12 @@
 import { type ReactElement } from 'react';
 import { View } from 'react-native';
 
-import Markdown from '~/containers/markdown';
+import AttachmentText from '../AttachmentText';
 import { useMediaAutoDownload } from '~/containers/message/hooks/useMediaAutoDownload';
 import { Button } from './Button';
 import { MessageImage } from './Image';
 import AltTextLabel from '~/containers/AltTextLabel';
 import { type IImageContainer } from './definitions';
-import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
 import I18n from '~/i18n';
 
@@ -20,7 +19,6 @@ const ImageContainer = ({
 	imagePreview,
 	imageType
 }: IImageContainer): ReactElement | null => {
-	const user = useMessageUser();
 	const { status, onPress, fileUri, isEncrypted } = useMediaAutoDownload({ file, author, showAttachment });
 	const isAltTextSupported = useAltTextSupported();
 	const altText = file.altText || (isAltTextSupported ? msg : undefined);
@@ -54,7 +52,7 @@ const ImageContainer = ({
 	if (msg) {
 		return (
 			<View style={{ gap: 4 }}>
-				<Markdown msg={msg} md={md} username={user?.username} />
+				<AttachmentText text={msg} md={md} />
 				{image}
 			</View>
 		);

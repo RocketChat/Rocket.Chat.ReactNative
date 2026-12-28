@@ -40,6 +40,7 @@ export interface IUserMention extends IUserMessage {
 export interface IUserChannel {
 	[index: number]: string | number;
 	name: string;
+	fname?: string;
 	_id: string;
 }
 

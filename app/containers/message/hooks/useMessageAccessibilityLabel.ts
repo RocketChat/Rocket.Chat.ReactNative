@@ -14,31 +14,56 @@ import {
 	useThreadPosition
 } from '../stores/MessageStore';
 import { useIsReadReceiptEnabled, useRoomTranslateLanguage } from '../stores/MessageRoomStore';
+import {
+	getChannelMentionLabel,
+	isDiscussionRoomName,
+	replaceDiscussionMentions,
+	splitDiscussionMentions
+} from '~/lib/methods/helpers/discussionMentions';
+import { useDiscussionChannels } from '~/lib/hooks/useDiscussionChannels';
 import { useSetting } from '~/lib/hooks/useSetting';
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: 'numeric', second: 'numeric' });
 
-const stripMentions = (label: string, mentions: IUserMention[] = [], channels: IUserChannel[] = []) => {
-	let result = label;
-	mentions?.forEach(item => {
+const stripSigils = (text: string, mentions: IUserMention[], channels: IUserChannel[]) => {
+	let strippedText = text;
+	mentions.forEach(item => {
 		if (item?.username) {
-			result = result.replaceAll(`@${item.username}`, item.username);
+			strippedText = strippedText.replaceAll(`@${item.username}`, item.username);
 		}
 	});
-	channels?.forEach(item => {
-		if (item?.name) {
-			result = result.replaceAll(`#${item.name}`, item.name);
+	channels.forEach(item => {
+		if (item?.name && !isDiscussionRoomName(item.name)) {
+			strippedText = strippedText.replaceAll(`#${item.name}`, item.name);
 		}
 	});
-	return result;
+	return strippedText;
 };
+
+const stripMentions = (label: string, mentions?: IUserMention[] | null, channels?: IUserChannel[] | null) =>
+	splitDiscussionMentions(label)
+		.map((part, index) => {
+			const isDiscussionMention = index % 2 === 1;
+			if (isDiscussionMention) {
+				const discussion = channels?.find(({ name }) => name === part);
+				return discussion ? getChannelMentionLabel(discussion) : `#${part}`;
+			}
+			return stripSigils(part, mentions ?? [], channels ?? []);
+		})
+		.join('');
 
 export const useMessageAccessibilityLabel = (): string => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
 	const roomTranslateLanguage = useRoomTranslateLanguage();
-	const { attachments, mentions, channels, comment, t: type } = useContentData();
+	const { attachments, mentions, channels: messageChannels, comment, t: type } = useContentData();
 	const { u: author, role } = useMessageAuthor();
 	const { messageText, isTranslated } = useMessageText();
+	const msg = messageText || '';
+	const imageDescriptionLabel = useImageDescriptionLabel(attachments, messageText);
+	const channels = useDiscussionChannels({
+		text: `${msg} ${imageDescriptionLabel}`,
+		channels: messageChannels
+	});
 	const { tmid } = useThreadData();
 	const { isThreadReply, isThreadSequential } = useThreadPosition();
 	const isInfo = useIsInfoMessage();
@@ -46,8 +71,6 @@ export const useMessageAccessibilityLabel = (): string => {
 	const { ts, unread } = useMessageHeaderMeta();
 	const isReadReceiptEnabled = useIsReadReceiptEnabled();
 
-	const imageDescriptionLabel = useImageDescriptionLabel(attachments, messageText);
-	const msg = messageText || '';
 	const threadMessageLabel = i18n.t('Thread_message', { msg });
 	let label = isInfo ? msg : `${tmid ? threadMessageLabel : msg}`;
 	if (isThreadReply) {
@@ -76,6 +99,8 @@ export const useMessageAccessibilityLabel = (): string => {
 	const prefix = isTranslated
 		? [user, hour, translated].filter(Boolean).join(' ')
 		: [user, hour, translated, label].filter(Boolean).join(' ');
-	const suffix = [imageDescriptionLabel, encryptedMessageLabel, readReceipt].filter(Boolean).join(' ');
+	const suffix = [replaceDiscussionMentions(imageDescriptionLabel, channels), encryptedMessageLabel, readReceipt]
+		.filter(Boolean)
+		.join(' ');
 	return suffix ? `${prefix}. ${suffix}` : `${prefix}.`;
 };
