@@ -46,7 +46,8 @@ const AvatarContainer = ({
 	isStatic,
 	rid,
 	accessibilityLabel,
-	accessible
+	accessible,
+	keyboardFocusable
 }: IAvatar): ReactElement => {
 	const {
 		server,
@@ -84,6 +85,7 @@ const AvatarContainer = ({
 			serverVersion={serverVersion}
 			cdnPrefix={cdnPrefix}
 			accessibilityLabel={accessibilityLabel}
+			keyboardFocusable={keyboardFocusable}
 			accessible={accessible}>
 			{children}
 		</Avatar>

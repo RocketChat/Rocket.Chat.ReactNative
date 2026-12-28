@@ -83,7 +83,7 @@ describe('Blocks', () => {
 		await expect(lastContext().action({ actionId: 'submit', value: 'v', blockId: 'block-1' })).resolves.toBeUndefined();
 	});
 
-	it('keeps the block subtree mounted when the block action handler changes', () => {
+	it('keeps the block subtree mounted and calls the latest block action handler when it changes', () => {
 		const onMount = jest.fn();
 		MessageBlock.mockImplementation(() => {
 			useEffect(() => onMount(), []);
@@ -91,10 +91,12 @@ describe('Blocks', () => {
 		});
 		const blocks = [{ appId: 'app-1' }] as TAnyMessageModel['blocks'];
 
+		const latestBlockAction = jest.fn();
 		const { rerender } = renderBlocks(blocks, { handlers: { blockAction: jest.fn() } as any });
-		rerender(buildTree(blocks, { handlers: { blockAction: jest.fn() } as any }));
+		rerender(buildTree(blocks, { handlers: { blockAction: latestBlockAction } as any }));
+		lastContext().action({ actionId: 'submit', value: 'v', blockId: 'block-1' });
 
-		expect(MessageBlock.mock.calls.length).toBeGreaterThan(1);
 		expect(onMount).toHaveBeenCalledTimes(1);
+		expect(latestBlockAction).toHaveBeenCalled();
 	});
 });

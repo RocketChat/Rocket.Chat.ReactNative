@@ -11,7 +11,9 @@ const mockShowInitCallActionSheet = jest.fn();
 const mockIsInActiveVoipCall = jest.fn(() => false);
 jest.mock('~/lib/hooks/useVideoConf', () => ({ useVideoConf: () => ({ showInitCallActionSheet: mockShowInitCallActionSheet }) }));
 jest.mock('~/lib/services/voip/isInActiveVoipCall', () => ({ useIsInActiveVoipCall: () => mockIsInActiveVoipCall() }));
-jest.mock('~/lib/hooks/useAppSelector', () => ({ useAppSelector: (fn: any) => fn({ login: { user: { username: 'me' } } }) }));
+jest.mock('~/lib/hooks/useAppSelector', () => ({
+	useAppSelector: (fn: any) => fn({ login: { user: { username: 'me' } }, server: { server: '' }, settings: {} })
+}));
 jest.mock('~/containers/Avatar', () => () => null);
 jest.mock('~/containers/Touch', () => {
 	const { Pressable } = jest.requireActual('react-native');

@@ -24,4 +24,5 @@ export interface IAvatar {
 	cdnPrefix?: string;
 	accessibilityLabel?: string;
 	accessible?: boolean;
+	keyboardFocusable?: boolean;
 }

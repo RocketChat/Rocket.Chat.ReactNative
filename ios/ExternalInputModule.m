@@ -2,10 +2,12 @@
 #import <GameController/GameController.h>
 #import <stdarg.h>
 
+static NSString *const KeyboardChangedEvent = @"externalKeyboardChanged";
+
 @implementation ExternalInputModule
 {
   BOOL _hasExternalKeyboard;
-  BOOL _hasInitializedKeyboardState;
+  BOOL _hasListeners;
 }
 
 RCT_EXPORT_MODULE(ExternalInput);
@@ -19,10 +21,6 @@ RCT_EXPORT_MODULE(ExternalInput);
 {
   self = [super init];
   if (self) {
-    GCKeyboard *coalescedKeyboard = [GCKeyboard coalescedKeyboard];
-    _hasExternalKeyboard = coalescedKeyboard != nil;
-    _hasInitializedKeyboardState = YES;
-
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(handleKeyboardDidConnect:)
                                                  name:GCKeyboardDidConnectNotification
@@ -31,6 +29,8 @@ RCT_EXPORT_MODULE(ExternalInput);
                                              selector:@selector(handleKeyboardDidDisconnect:)
                                                  name:GCKeyboardDidDisconnectNotification
                                                object:nil];
+
+    _hasExternalKeyboard = [GCKeyboard coalescedKeyboard] != nil;
   }
   return self;
 }
@@ -40,23 +40,43 @@ RCT_EXPORT_MODULE(ExternalInput);
   [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
+- (NSArray<NSString *> *)supportedEvents
+{
+  return @[ KeyboardChangedEvent ];
+}
+
+- (void)startObserving
+{
+  _hasListeners = YES;
+  [self sendEventWithName:KeyboardChangedEvent body:nil];
+}
+
+- (void)stopObserving
+{
+  _hasListeners = NO;
+}
+
+- (void)setExternalKeyboardConnected:(BOOL)connected
+{
+  _hasExternalKeyboard = connected;
+  if (_hasListeners) {
+    [self sendEventWithName:KeyboardChangedEvent body:nil];
+  }
+}
+
 - (void)handleKeyboardDidConnect:(NSNotification *)notification
 {
-  _hasExternalKeyboard = YES;
-  _hasInitializedKeyboardState = YES;
+  [self setExternalKeyboardConnected:YES];
 }
 
 - (void)handleKeyboardDidDisconnect:(NSNotification *)notification
 {
-  _hasExternalKeyboard = NO;
-  _hasInitializedKeyboardState = YES;
+  [self setExternalKeyboardConnected:NO];
 }
 
 RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(isExternalKeyboardConnected)
 {
-  BOOL fallbackFromCoalesced = [GCKeyboard coalescedKeyboard] != nil;
-  BOOL hasExternalKeyboard = _hasInitializedKeyboardState ? _hasExternalKeyboard : fallbackFromCoalesced;
-  return @(hasExternalKeyboard);
+  return @(_hasExternalKeyboard);
 }
 
 @end

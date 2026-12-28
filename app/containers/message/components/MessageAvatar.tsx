@@ -8,6 +8,7 @@ import { SubscriptionType } from '~/definitions/ISubscription';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { useAvatar, useMessageField, useMessageGrouping } from '../stores/MessageStore';
 import { useMessageUser, useNavToRoomInfo } from '../stores/MessageRoomStore';
+import { useA11yGate } from '../stores/A11yGate';
 
 const AVATAR_BASE_SIZE = 36;
 
@@ -24,6 +25,7 @@ const MessageAvatar = ({ small }: IMessageAvatar) => {
 	const { avatar, emoji } = useAvatar();
 	const author = useMessageField(item => item.u);
 	const isHeader = useMessageGrouping();
+	const keyboardNavigation = useA11yGate();
 	const smallSize = 20 * fontScaleLimited;
 	const normalSize = AVATAR_BASE_SIZE * fontScaleLimited;
 	const size = small ? smallSize : normalSize;
@@ -44,6 +46,7 @@ const MessageAvatar = ({ small }: IMessageAvatar) => {
 					size={size}
 					borderRadius={4}
 					onPress={onPress}
+					keyboardFocusable={keyboardNavigation}
 					avatar={avatar}
 					emoji={emoji}
 				/>

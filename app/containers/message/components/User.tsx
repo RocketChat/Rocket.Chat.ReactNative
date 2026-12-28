@@ -8,9 +8,8 @@ import RightIcons from './RightIcons';
 import { messageHaveAuthorName } from '../utils';
 import MessageTime from './Time';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
-import { useSetting } from '~/lib/hooks/useSetting';
 import { useIsOwnMessage, useMessageAuthor, useMessageGrouping, useMessageHeaderMeta } from '../stores/MessageStore';
-import { useNavToRoomInfo } from '../stores/MessageRoomStore';
+import { useNavToRoomInfo, useShowRealName } from '../stores/MessageRoomStore';
 
 const styles = StyleSheet.create({
 	container: {
@@ -42,7 +41,7 @@ const styles = StyleSheet.create({
 });
 
 const User = () => {
-	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
+	const useRealName = useShowRealName();
 	const navToRoomInfo = useNavToRoomInfo();
 	const { colors } = useTheme();
 	const { isLargeFontScale } = useResponsiveLayout();

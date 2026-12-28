@@ -1,4 +1,3 @@
-import { useTheme } from '~/theme';
 import MessageA11yOrder from '../MessageA11yOrder';
 import MessageA11yIndex from '../MessageA11yIndex';
 import Touch from './Touch';
@@ -17,11 +16,8 @@ import {
 	useMessageTouchable
 } from '~/containers/message/stores/MessageStore';
 
-const MessageTouchable = (props: TMessageProps) => {
-	const { colors } = useTheme();
+const TouchableMessage = (props: TMessageProps) => {
 	const { ref: touchRef, markAsLastFocused } = useLastFocusedMessageRef();
-	const isInfo = useIsInfoMessage();
-	const { hasError } = useMessageStatus();
 	const { tappable } = useMessageTouchable();
 	const id = useMessageId();
 	const isBeingEdited = useIsBeingEdited(id);
@@ -31,20 +27,12 @@ const MessageTouchable = (props: TMessageProps) => {
 	const accessibilityActions = useMessageAccessibilityActions(!tappable);
 	const accessibilityHint = useMessageAccessibilityHint();
 
-	let backgroundColor = undefined;
+	let background: 'editing' | 'highlighted' | undefined;
 	if (isBeingEdited) {
-		backgroundColor = colors.statusBackgroundWarning2;
+		background = 'editing';
 	}
 	if (props.highlighted) {
-		backgroundColor = colors.surfaceNeutral;
-	}
-
-	if (hasError || isInfo) {
-		return (
-			<MessageA11yOrder>
-				<Message isPreview={props.isPreview} />
-			</MessageA11yOrder>
-		);
+		background = 'highlighted';
 	}
 
 	const handleLongPress = () => {
@@ -60,7 +48,7 @@ const MessageTouchable = (props: TMessageProps) => {
 					onLongPress={handleLongPress}
 					onPress={onPressAction}
 					disabled={!tappable}
-					backgroundColor={backgroundColor}
+					background={background}
 					testID={isBeingEdited ? `message-editing-${id}` : undefined}
 					accessible
 					accessibilityRole='button'
@@ -75,6 +63,21 @@ const MessageTouchable = (props: TMessageProps) => {
 			</MessageA11yIndex>
 		</MessageA11yOrder>
 	);
+};
+
+const MessageTouchable = (props: TMessageProps) => {
+	const isInfo = useIsInfoMessage();
+	const { hasError } = useMessageStatus();
+
+	if (hasError || isInfo) {
+		return (
+			<MessageA11yOrder>
+				<Message isPreview={props.isPreview} />
+			</MessageA11yOrder>
+		);
+	}
+
+	return <TouchableMessage isPreview={props.isPreview} highlighted={props.highlighted} />;
 };
 
 export default MessageTouchable;

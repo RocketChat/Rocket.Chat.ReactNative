@@ -40,7 +40,10 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('~/lib/hooks/useAltTextSupported', () => ({ useAltTextSupported: jest.fn(() => false) }));
 jest.mock('~/lib/hooks/useMasterDetail', () => ({ useMasterDetail: jest.fn(() => false) }));
-jest.mock('~/lib/methods/helpers/externalInput', () => ({ isExternalKeyboardConnected: jest.fn(() => false) }));
+jest.mock('~/lib/methods/helpers/externalInput', () => ({
+	isExternalKeyboardConnected: jest.fn(() => false),
+	subscribeExternalKeyboard: jest.fn(() => () => {})
+}));
 jest.mock('../../hooks/useIOSBackSwipeHandler', () => ({
 	__esModule: true,
 	default: jest.fn(() => ({ iOSBackSwipe: { current: false } }))

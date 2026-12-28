@@ -1,11 +1,10 @@
 import Markdown from '~/containers/markdown';
-import { useSetting } from '~/lib/hooks/useSetting';
 import { useMarkdownData, useOnLinkPress } from '~/containers/message/stores/MessageStore';
-import { useMessageUser, useNavToRoomInfo } from '~/containers/message/stores/MessageRoomStore';
+import { useMessageUser, useNavToRoomInfo, useShowRealName } from '~/containers/message/stores/MessageRoomStore';
 import ContentWrapper from './ContentWrapper';
 
 const MarkdownContent = () => {
-	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
+	const useRealName = useShowRealName();
 	const user = useMessageUser();
 	const onLinkPress = useOnLinkPress();
 	const navToRoomInfo = useNavToRoomInfo();

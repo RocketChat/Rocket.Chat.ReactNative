@@ -9,14 +9,17 @@ import {
 	useAutoTranslate,
 	useBlockAction,
 	useIsArchived,
+	useMessageUser,
 	useNavToRoomInfo,
 	useReactionInit,
 	useRoomTranslateLanguage,
 	useShowAttachment,
+	useShowRealName,
 	useTimeFormat
 } from '../MessageRoomStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import { updateSettings } from '~/actions/settings';
+import { SubscriptionType } from '~/definitions/ISubscription';
 
 describe('MessageRoomStore', () => {
 	describe('outside a MessageRoomProvider', () => {
@@ -202,72 +205,131 @@ describe('MessageRoomStore', () => {
 		expect(spy).toHaveBeenLastCalledWith(true);
 	});
 
-	describe('handlers bag', () => {
-		it('reads a handler through the fine-grained selector on the first render', () => {
-			const blockAction = jest.fn();
+	describe('message settings', () => {
+		it('follows the real name setting', () => {
 			const spy = jest.fn();
 			const Consumer = () => {
-				spy(useBlockAction());
+				spy(useShowRealName());
 				return null;
 			};
-
+			mockedStore.dispatch(updateSettings('UI_Use_Real_Name', false));
 			render(
 				<Provider store={mockedStore}>
-					<MessageRoomProvider timeFormat='fixed-format' handlers={{ blockAction }}>
+					<MessageRoomProvider timeFormat='fixed-format'>
 						<Consumer />
 					</MessageRoomProvider>
 				</Provider>
 			);
+			expect(spy).toHaveBeenLastCalledWith(false);
 
-			expect(spy).toHaveBeenNthCalledWith(1, blockAction);
+			act(() => {
+				mockedStore.dispatch(updateSettings('UI_Use_Real_Name', true));
+			});
+
+			expect(spy).toHaveBeenLastCalledWith(true);
 		});
 
-		it('exposes navToRoomInfo/showAttachment from the handler bag', () => {
-			const bagNav = jest.fn();
-			const bagShow = jest.fn();
-			const navSpy = jest.fn();
-			const showSpy = jest.fn();
+		it('does not re-render consumers when an unrelated setting changes', () => {
+			const spy = jest.fn();
+			const Consumer = memo(() => {
+				spy(useMessageUser());
+				return null;
+			});
+			render(
+				<Provider store={mockedStore}>
+					<MessageRoomProvider timeFormat='fixed-format'>
+						<Consumer />
+					</MessageRoomProvider>
+				</Provider>
+			);
+			const callsBefore = spy.mock.calls.length;
+
+			act(() => {
+				mockedStore.dispatch(updateSettings('Katex_Enabled', true));
+			});
+
+			expect(spy.mock.calls.length).toBe(callsBefore);
+		});
+	});
+
+	describe('handlers', () => {
+		const renderSpy = jest.fn();
+		const BlockActionConsumer = memo(() => {
+			const blockAction = useBlockAction();
+			renderSpy(blockAction);
+			return <Text onPress={() => blockAction?.(blockParams)}>block</Text>;
+		});
+		const blockParams = { actionId: 'a', appId: 'app', value: 1, blockId: 'b', rid: 'r', mid: 'm' };
+		const wrap = (handlers?: MessageRoomState['handlers']) => (
+			<Provider store={mockedStore}>
+				<MessageRoomProvider timeFormat='fixed-format' handlers={handlers}>
+					<BlockActionConsumer />
+				</MessageRoomProvider>
+			</Provider>
+		);
+
+		beforeEach(() => renderSpy.mockClear());
+
+		it('calls the supplied handler on the first render', () => {
+			const blockAction = jest.fn();
+			render(wrap({ blockAction }));
+
+			fireEvent.press(screen.getByText('block'));
+
+			expect(blockAction).toHaveBeenCalledWith(blockParams);
+		});
+
+		it('exposes navToRoomInfo and showAttachment from the handlers', () => {
+			const navToRoomInfo = jest.fn();
+			const showAttachment = jest.fn();
 			const Consumer = () => {
-				navSpy(useNavToRoomInfo());
-				showSpy(useShowAttachment());
-				return null;
+				const nav = useNavToRoomInfo();
+				const show = useShowAttachment();
+				return (
+					<>
+						<Text onPress={() => nav?.({ rid: 'r', t: SubscriptionType.DIRECT })}>nav</Text>
+						<Text onPress={() => show?.({ title: 'file' })}>show</Text>
+					</>
+				);
 			};
-
 			render(
 				<Provider store={mockedStore}>
-					<MessageRoomProvider timeFormat='fixed-format' handlers={{ navToRoomInfo: bagNav, showAttachment: bagShow }}>
+					<MessageRoomProvider timeFormat='fixed-format' handlers={{ navToRoomInfo, showAttachment }}>
 						<Consumer />
 					</MessageRoomProvider>
 				</Provider>
 			);
 
-			expect(navSpy).toHaveBeenLastCalledWith(bagNav);
-			expect(showSpy).toHaveBeenLastCalledWith(bagShow);
+			fireEvent.press(screen.getByText('nav'));
+			fireEvent.press(screen.getByText('show'));
+
+			expect(navToRoomInfo).toHaveBeenCalledWith({ rid: 'r', t: SubscriptionType.DIRECT });
+			expect(showAttachment).toHaveBeenCalledWith({ title: 'file' });
 		});
 
-		it('resyncs the bag when the provider receives a new handlers prop', () => {
+		it('calls the latest handler without re-rendering consumers when the handlers object is rebuilt', () => {
 			const first = jest.fn();
 			const second = jest.fn();
-			const spy = jest.fn();
-			const Consumer = () => {
-				spy(useBlockAction());
-				return null;
-			};
-			const tree = (blockAction: jest.Mock) => (
-				<Provider store={mockedStore}>
-					<MessageRoomProvider timeFormat='fixed-format' handlers={{ blockAction }}>
-						<Consumer />
-					</MessageRoomProvider>
-				</Provider>
-			);
+			const { rerender } = render(wrap({ blockAction: first }));
+			const renderCallsBefore = renderSpy.mock.calls.length;
 
-			const { rerender } = render(tree(first));
+			act(() => rerender(wrap({ blockAction: second })));
+			fireEvent.press(screen.getByText('block'));
 
-			expect(spy).toHaveBeenLastCalledWith(first);
+			expect(renderSpy.mock.calls.length).toBe(renderCallsBefore);
+			expect(second).toHaveBeenCalledWith(blockParams);
+			expect(first).not.toHaveBeenCalled();
+		});
 
-			rerender(tree(second));
+		it('stays undefined until the provider supplies the handler', () => {
+			const blockAction = jest.fn();
+			const { rerender } = render(wrap());
+			expect(renderSpy).toHaveBeenLastCalledWith(undefined);
 
-			expect(spy).toHaveBeenLastCalledWith(second);
+			act(() => rerender(wrap({ blockAction })));
+			fireEvent.press(screen.getByText('block'));
+
+			expect(blockAction).toHaveBeenCalledWith(blockParams);
 		});
 	});
 

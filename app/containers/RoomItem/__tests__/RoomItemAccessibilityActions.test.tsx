@@ -11,7 +11,10 @@ import { openSwipeItem, settleSwipeRow } from '../utils/openSwipeItem';
 const mockShowActionSheet = jest.fn();
 jest.mock('../../ActionSheet/Provider', () => ({ useActionSheet: () => ({ showActionSheet: mockShowActionSheet }) }));
 jest.unmock('~/lib/hooks/useResponsiveLayout/useResponsiveLayout');
-jest.mock('~/lib/methods/helpers/externalInput', () => ({ isExternalKeyboardConnected: () => false }));
+jest.mock('~/lib/methods/helpers/externalInput', () => ({
+	isExternalKeyboardConnected: () => false,
+	subscribeExternalKeyboard: () => () => {}
+}));
 
 const item = { rid: 'rid', t: 'c', name: 'general' };
 const testID = 'rooms-list-view-item-general';
