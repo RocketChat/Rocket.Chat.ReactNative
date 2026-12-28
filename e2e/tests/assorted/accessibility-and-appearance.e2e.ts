@@ -10,10 +10,10 @@ const MENTIONS_SWITCH = 'accessibility-mentions-with-at-symbol-switch';
 const HASHTAG_SWITCH = 'accessibility-rooms-with-hashtag-symbol-switch';
 
 const SYMBOL_TOGGLES = [
-	[MENTIONS_SWITCH, ['@all - all mention', '@rocket.cat - user mention']],
-	[MENTIONS_SWITCH, ['all - all mention', 'rocket.cat - user mention']],
-	[HASHTAG_SWITCH, ['#general - channel mention']],
-	[HASHTAG_SWITCH, ['general - channel mention']]
+	[MENTIONS_SWITCH, ['@all', '- all mention', '@rocket.cat', '- user mention']],
+	[MENTIONS_SWITCH, ['all', '- all mention', 'rocket.cat', '- user mention']],
+	[HASHTAG_SWITCH, ['#general', '- channel mention']],
+	[HASHTAG_SWITCH, ['general', '- channel mention']]
 ] as const;
 
 afterEach(deleteCreatedUsers);
@@ -21,7 +21,7 @@ afterEach(deleteCreatedUsers);
 test(
 	'toggles mention and room symbols from accessibility and appearance',
 	{ tags: ['test-6'], platforms: ['android'], timeout: 600_000 },
-	async fixtures => {
+	async ({ fixtures }) => {
 		const { screen } = fixtures;
 		const user = await createUser();
 		await loginToApp(fixtures, user);

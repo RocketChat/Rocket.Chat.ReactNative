@@ -19,6 +19,7 @@ import com.facebook.react.ReactNativeHost
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.ReactContext
 import com.facebook.react.bridge.ReactApplicationContext
+import com.facebook.react.common.assets.ReactFontManager
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
 import com.nozbe.watermelondb.jsi.WatermelonDBJSIPackage;
@@ -31,7 +32,6 @@ import chat.rocket.reactnative.storage.SecureStoragePackage;
 import chat.rocket.reactnative.notification.VideoConfTurboPackage
 import chat.rocket.reactnative.notification.PushNotificationTurboPackage
 import chat.rocket.reactnative.VoipTurboPackage
-import chat.rocket.reactnative.scroll.InvertedScrollPackage
 import chat.rocket.reactnative.input.ExternalInputPackage
 import chat.rocket.reactnative.biometric.BiometricEnrollmentPackage
 
@@ -50,7 +50,7 @@ import chat.rocket.reactnative.biometric.BiometricEnrollmentPackage
 open class MainApplication : Application(), ReactApplication {
 
   override val reactNativeHost: ReactNativeHost =
-      object : DefaultReactNativeHost(this) {
+      object : DefaultReactNativeHost(this@MainApplication) {
         override fun getPackages(): List<ReactPackage> =
             PackageList(this).packages.apply {
               add(SSLPinningTurboPackage())
@@ -59,7 +59,6 @@ open class MainApplication : Application(), ReactApplication {
               add(PushNotificationTurboPackage())
               add(VoipTurboPackage())
               add(SecureStoragePackage())
-              add(InvertedScrollPackage())
               add(ExternalInputPackage())
               add(BiometricEnrollmentPackage())
             }
@@ -87,6 +86,10 @@ open class MainApplication : Application(), ReactApplication {
 
     // Must run before any OkHttp client is created
     SSLPinningTurboModule.installClientCertificates(this)
+
+    ReactFontManager.getInstance().addCustomFont(this, "Inter", R.font.inter)
+    ReactFontManager.getInstance().addCustomFont(this, "Inter-Medium", R.font.inter_medium)
+    ReactFontManager.getInstance().addCustomFont(this, "Inter-SemiBold", R.font.inter_semibold)
 
     // Load the native entry point for the New Architecture
     loadReactNative(this)

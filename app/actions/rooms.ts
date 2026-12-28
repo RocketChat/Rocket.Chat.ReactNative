@@ -3,7 +3,7 @@ import { type Action } from 'redux';
 import { ROOMS } from './actionsTypes';
 
 export interface IRoomsRequest extends Action {
-	params: any;
+	params: { allData: boolean };
 }
 
 export interface ISetSearch extends Action {
@@ -11,7 +11,7 @@ export interface ISetSearch extends Action {
 }
 
 export interface IRoomsFailure extends Action {
-	err: Record<string, any> | string;
+	err: unknown;
 }
 
 export type IRoomsAction = IRoomsRequest & ISetSearch & IRoomsFailure;
@@ -33,7 +33,7 @@ export function roomsSuccess(): Action {
 	};
 }
 
-export function roomsFailure(err: string): IRoomsFailure {
+export function roomsFailure(err: unknown): IRoomsFailure {
 	return {
 		type: ROOMS.FAILURE,
 		err

@@ -6,7 +6,7 @@ import { type TUserStatus } from '../definitions/TUserStatus';
 export interface IActiveUser {
 	status: TUserStatus;
 	statusDefault?: TUserStatus;
-	statusText: string;
+	statusText?: string;
 	statusExpiresAt?: string;
 	statusSource?: TStatusSource;
 }

@@ -1,4 +1,4 @@
-import { search, searchLocal, searchRemote, type TSearch } from '../search';
+import { localSearchSubscription, search, searchLocal, searchRemote, type TSearch } from '../search';
 import { spotlight } from '../../services/restApi';
 import database from '../../database/index';
 import { store as reduxStore } from '../../store/auxStore';
@@ -37,10 +37,6 @@ jest.mock('../../database/utils', () => ({
 jest.mock('../helpers/isGroupChat', () => ({
 	isGroupChat: jest.fn(() => false)
 }));
-jest.mock('../helpers/isReadOnly', () => ({
-	isReadOnly: jest.fn(() => Promise.resolve(false))
-}));
-
 jest.mock('../../encryption/utils', () => ({
 	isE2EEDisabledEncryptedRoom: jest.fn(() => false),
 	isMissingRoomE2EEKey: jest.fn(() => false)
@@ -165,6 +161,44 @@ describe('searchRemote', () => {
 		expect(appended).toMatchObject({ rid: 'new-room', search: true });
 	});
 
+	it('keeps first user IDs and first Room IDs in response order', async () => {
+		const localData = [buildLocalSubscription({ name: 'local' })];
+		mockedSpotlight.mockResolvedValue({
+			users: [
+				buildSpotlightUser({ _id: 'local-id', username: 'local' }),
+				buildSpotlightUser({ _id: 'local-id', username: 'alias' }),
+				buildSpotlightUser({ _id: 'first', username: 'shared' }),
+				buildSpotlightUser({ _id: 'second', username: 'shared' })
+			],
+			rooms: [
+				buildSpotlightRoom({ _id: 'shared' }),
+				buildSpotlightRoom({ _id: 'new', name: 'first-name' }),
+				buildSpotlightRoom({ _id: 'new', name: 'second-name' })
+			]
+		});
+
+		const results = (await searchRemote({ text: 'lookup', localData })) as ISearch[];
+
+		expect(results.map(({ _id, name }) => [_id, name])).toEqual([
+			['sub-id', 'local'],
+			['first', 'shared'],
+			['second', 'shared'],
+			['new', 'first-name']
+		]);
+	});
+
+	it('returns only local results for a request superseded by clearing the query', async () => {
+		let respond: (response: Awaited<ReturnType<typeof spotlight>>) => void = () => {};
+		mockedSpotlight.mockReturnValueOnce(new Promise(resolve => (respond = resolve)));
+		const localData = [buildLocalSubscription()];
+		const olderSearch = searchRemote({ text: 'doe', localData });
+		const clearedSearch = searchRemote({ text: '', localData });
+		respond({ users: [buildSpotlightUser()], rooms: [] });
+
+		await expect(olderSearch).resolves.toEqual(localData);
+		await expect(clearedSearch).resolves.toEqual(localData);
+	});
+
 	it('does not append users when filterUsers is false', async () => {
 		mockedSpotlight.mockResolvedValue({ users: [buildSpotlightUser()], rooms: [buildSpotlightRoom()] });
 
@@ -261,6 +295,30 @@ describe('searchLocal', () => {
 		const result = await searchLocal({ text: 'user' });
 
 		expect(result).toHaveLength(20);
+	});
+
+	it('uses roles from the fetched Subscription and checks the Room ID when they belong to different records', async () => {
+		mockedGetState.mockReturnValue({
+			login: { user: { id: 'me', username: 'me', roles: ['member'] } },
+			encryption: { enabled: false },
+			permissions: { 'post-readonly': ['moderator'] }
+		});
+		const room = (rid: string, fields: Record<string, unknown>) => ({ id: rid, rid, name: rid, ro: true, ...fields });
+		const subscriptions = [
+			room('allowed', { roles: ['moderator'] }),
+			room('muted', { roles: ['moderator'], muted: ['me'] }),
+			room('archived', { roles: ['moderator'], archived: true }),
+			room('unmuted', { unmuted: ['me'] }),
+			room('denied', {}),
+			room('different', { id: 'legacy', roles: ['moderator'] })
+		];
+		const find = jest.fn().mockResolvedValue({ roles: ['member'] });
+		mockedGet.mockReturnValue({ find, query: () => ({ fetch: async () => subscriptions }) });
+
+		const results = await localSearchSubscription({ filterMessagingAllowed: true });
+
+		expect(results.map(({ rid }) => rid)).toEqual(['allowed', 'unmuted']);
+		expect(find.mock.calls).toEqual([['different']]);
 	});
 });
 

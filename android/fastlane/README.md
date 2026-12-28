@@ -16,21 +16,16 @@ or alternatively using `brew install fastlane`
 
 # Available Actions
 ## Android
-### android beta
-```
-fastlane android beta
-```
-Upload App to Play Store Internal
 ### android internal_app_sharing
 ```
 fastlane android internal_app_sharing
 ```
 Upload App to Internal App Sharing
-### android production
+### android open_testing
 ```
-fastlane android production
+fastlane android open_testing
 ```
-Upload App to Play Store Production
+Upload App to Play Store Open Testing
 
 ----
 

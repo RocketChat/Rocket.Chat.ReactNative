@@ -22,6 +22,8 @@ import sharedStyles from './Styles';
 import { getUsernameSuggestion, saveUserProfile } from '../lib/services/restApi';
 import { isTwoFactorCancelled } from '../lib/services/twoFactor/twoFactorCancelled';
 import { useAppSelector } from '../lib/hooks/useAppSelector';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	loginTitle: {
@@ -94,8 +96,11 @@ const SetUsernameView = () => {
 	};
 
 	return (
-		<KeyboardView backgroundColor={colors.surfaceHover}>
-			<ScrollView {...scrollPersistTaps} contentContainerStyle={sharedStyles.containerScrollView}>
+		<KeyboardView backgroundColor={screenBackgroundColor(colors, 'surfaceHover')}>
+			<ScrollView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				{...scrollPersistTaps}
+				contentContainerStyle={sharedStyles.containerScrollView}>
 				<SafeAreaView testID='set-username-view'>
 					<Text style={[sharedStyles.loginTitle, sharedStyles.textBold, styles.loginTitle, { color: colors.fontTitlesLabels }]}>
 						{I18n.t('Username')}
@@ -109,7 +114,7 @@ const SetUsernameView = () => {
 						autoFocus
 						placeholder={I18n.t('Username')}
 						returnKeyType='send'
-						onSubmitEditing={handleSubmit(submit)}
+						onSubmitEditing={() => handleSubmit(submit)()}
 						testID='set-username-view-input'
 						clearButtonMode='while-editing'
 						containerStyle={sharedStyles.inputLastChild}
@@ -129,7 +134,7 @@ const SetUsernameView = () => {
 						autoFocus
 						placeholder={I18n.t('Name')}
 						returnKeyType='send'
-						onSubmitEditing={handleSubmit(submit)}
+						onSubmitEditing={() => handleSubmit(submit)()}
 						testID='set-name-view-input'
 						clearButtonMode='while-editing'
 						containerStyle={sharedStyles.inputLastChild}

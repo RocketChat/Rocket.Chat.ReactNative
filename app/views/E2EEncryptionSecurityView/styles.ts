@@ -1,11 +1,11 @@
 import { StyleSheet } from 'react-native';
 
-import { PADDING_HORIZONTAL } from '~/containers/List/constants';
 import sharedStyles from '../Styles';
 
 export const styles = StyleSheet.create({
 	container: {
-		paddingHorizontal: PADDING_HORIZONTAL,
+		...sharedStyles.containerScrollView,
+		paddingTop: 32,
 		gap: 8
 	},
 	title: {

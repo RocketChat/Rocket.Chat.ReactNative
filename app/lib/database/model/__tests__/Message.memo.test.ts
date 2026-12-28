@@ -6,9 +6,9 @@ import path from 'path';
 // decorator option (app/containers/message/stores/MessageStore.tsx:62-67). This is a source
 // characterization test: it can't observe the runtime accessor without an LDB mock, so it guards
 // the textual invariant instead.
-const messageSource = fs.readFileSync(path.join(__dirname, '../Message.js'), 'utf8');
+const messageSource = fs.readFileSync(path.join(__dirname, '../Message.ts'), 'utf8');
 
-describe('Message.js @json memo invariant', () => {
+describe('Message.ts @json memo invariant', () => {
 	const jsonDeclarations = messageSource.match(/@json\([^)]*\)/g) ?? [];
 
 	// Positive control: a regex that matches nothing would let every assertion below pass vacuously.

@@ -3,7 +3,7 @@ import { type ReactElement } from 'react';
 import { type IServices } from '~/selectors/login';
 import { type TIconsName } from '../CustomIcon';
 
-type TAuthType = 'oauth' | 'oauth_custom' | 'saml' | 'cas' | 'apple';
+type TAuthType = 'oauth' | 'oauth_custom' | 'saml' | 'cas' | 'apple' | 'not_supported';
 
 type TServiceName = 'facebook' | 'github' | 'gitlab' | 'google' | 'linkedin' | 'meteor-developer' | 'twitter' | 'wordpress';
 export interface IOpenSSOWebView {
@@ -55,8 +55,7 @@ export interface IServiceList {
 }
 
 export interface IServicesSeparator {
-	totalServices: number;
-	separator: boolean;
+	collapsible: boolean;
 	collapsed: boolean;
 	onPress(): void;
 }

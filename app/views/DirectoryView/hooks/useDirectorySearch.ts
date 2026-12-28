@@ -10,21 +10,14 @@ type DirectoryResults = { rooms: IServerRoom[]; fetchedCount: number; total: num
 
 const emptyResults: DirectoryResults = { rooms: [], fetchedCount: 0, total: -1 };
 
-const appendPage = (results: DirectoryResults, page: IServerRoom[], total: number): DirectoryResults => {
-	const ids = new Set(results.rooms.map(room => room._id));
-	const newRooms = page.filter(room => {
+const newRoomsInPage = (page: IServerRoom[], ids: Set<string>) =>
+	page.filter(room => {
 		if (ids.has(room._id)) {
 			return false;
 		}
 		ids.add(room._id);
 		return true;
 	});
-	return {
-		rooms: [...results.rooms, ...newRooms],
-		fetchedCount: results.fetchedCount + page.length,
-		total
-	};
-};
 
 const hasMore = (results: DirectoryResults) => results.fetchedCount < results.total;
 
@@ -34,7 +27,7 @@ export const useDirectorySearch = (directoryDefaultView: string) => {
 	const [text, setText] = useState('');
 	const [globalUsers, setGlobalUsers] = useState(true);
 	const [type, setType] = useState(directoryDefaultView);
-	const searchGeneration = useRef(0);
+	const searchRoomIds = useRef(new Set<string>());
 	const newSearchPending = useRef(false);
 
 	// useDebounce keeps a ref to the latest callback, so this always reads fresh state
@@ -45,8 +38,8 @@ export const useDirectorySearch = (directoryDefaultView: string) => {
 			return;
 		}
 
-		const requestGeneration = searchGeneration.current;
-		const isStale = () => requestGeneration !== searchGeneration.current;
+		const roomIds = searchRoomIds.current;
+		const isStale = () => roomIds !== searchRoomIds.current;
 		setLoading(true);
 
 		try {
@@ -62,7 +55,16 @@ export const useDirectorySearch = (directoryDefaultView: string) => {
 				return;
 			}
 			if (directories.success) {
-				setResults(prev => appendPage(newSearch ? emptyResults : prev, directories.result as IServerRoom[], directories.total));
+				const page = directories.result as IServerRoom[];
+				const newRooms = newRoomsInPage(page, roomIds);
+				setResults(previous => {
+					const current = newSearch ? emptyResults : previous;
+					return {
+						rooms: newRooms.length > 0 ? current.rooms.concat(newRooms) : current.rooms,
+						fetchedCount: current.fetchedCount + page.length,
+						total: directories.total
+					};
+				});
 				setLoading(false);
 				// Announce the full total on a fresh search; loadMore pages shouldn't re-announce
 				if (newSearch) {
@@ -80,7 +82,7 @@ export const useDirectorySearch = (directoryDefaultView: string) => {
 	}, 200);
 
 	const startSearch = () => {
-		searchGeneration.current += 1;
+		searchRoomIds.current = new Set<string>();
 		newSearchPending.current = true;
 		load();
 	};

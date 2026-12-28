@@ -16,6 +16,8 @@ import { useTheme } from '~/theme';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import scrollPersistTaps from '~/lib/methods/helpers/scrollPersistTaps';
 import styles from './styles';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 type IInviteUsersViewProps = IBaseScreen<ChatsStackParamList, 'InviteUsersView'>;
 
@@ -85,8 +87,12 @@ const InviteUsersView = ({ route, navigation }: IInviteUsersViewProps): ReactEle
 	};
 
 	return (
-		<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }}>
-			<ScrollView {...scrollPersistTaps} style={{ backgroundColor: colors.surfaceHover }} showsVerticalScrollIndicator={false}>
+		<SafeAreaView style={{ backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }}>
+			<ScrollView
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				{...scrollPersistTaps}
+				style={{ backgroundColor: screenBackgroundColor(colors, 'surfaceHover') }}
+				showsVerticalScrollIndicator={false}>
 				<View style={styles.innerContainer}>
 					<FormTextInput label={I18n.t('Invite_Link')} value={invite && invite.url} editable={false} />
 					{renderExpiration()}

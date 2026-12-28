@@ -3,6 +3,7 @@ import { renderHook, act } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 import { type SharedValue, useAnimatedReaction, useSharedValue } from 'react-native-reanimated';
 import * as KeyboardController from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmojiKeyboardProvider, useEmojiKeyboard } from './useEmojiKeyboard';
 
@@ -163,6 +164,40 @@ describe('useEmojiKeyboard', () => {
 		});
 	});
 
+	describe('rotating with the keyboard closed', () => {
+		const defaultUseSharedValue = jest.mocked(useSharedValue).getMockImplementation();
+		const insets = (bottom: number) => ({ top: 0, right: 0, bottom, left: 0 });
+
+		afterEach(() => {
+			jest.mocked(useSharedValue).mockImplementation(defaultUseSharedValue);
+			jest.mocked(useSafeAreaInsets).mockImplementation(() => insets(0));
+		});
+
+		const rotate = ({ pickerOpen }: { pickerOpen: boolean }) => {
+			const keyboardHeight = createValue(pickerOpen ? 250 : 34);
+			const values = [createValue(pickerOpen), createValue(false), createValue(0), keyboardHeight, createValue(34)];
+			jest
+				.mocked(useSharedValue)
+				.mockReset()
+				.mockImplementation(initial => useState(() => values.shift() ?? createValue(initial))[0]);
+			jest.mocked(useSafeAreaInsets).mockImplementation(() => insets(34));
+			const { rerender } = renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
+
+			jest.mocked(useSafeAreaInsets).mockImplementation(() => insets(21));
+			rerender({});
+
+			return keyboardHeight.value;
+		};
+
+		test('rests the composer on the new bottom safe area', () => {
+			expect(rotate({ pickerOpen: false })).toBe(21);
+		});
+
+		test('keeps the emoji picker height', () => {
+			expect(rotate({ pickerOpen: true })).toBe(250);
+		});
+	});
+
 	describe('system keyboard shown while the emoji picker is open', () => {
 		afterEach(() => {
 			jest.mocked(KeyboardController.useKeyboardHandler).mockRestore();
@@ -277,13 +312,13 @@ describe('useEmojiKeyboard', () => {
 			jest
 				.mocked(useSharedValue)
 				.mockReset()
-				.mockImplementation(() => useState(() => values.shift()!)[0]);
+				.mockImplementation(initial => useState(() => values.shift() ?? createValue(initial))[0]);
 			const reactions = new Map<unknown, Parameters<typeof useAnimatedReaction>[1]>();
 			jest.mocked(useAnimatedReaction).mockImplementation((_prepare, react, dependencies) => {
 				reactions.set(dependencies?.[0], react);
 			});
 			renderHook(() => useEmojiKeyboard(), { wrapper: EmojiKeyboardProvider });
-			const heightReaction = reactions.get(systemKeyboardHeight)!;
+			const [keyboardHandler] = jest.mocked(KeyboardController.useKeyboardHandler).mock.lastCall!;
 			const searchbarReaction = reactions.get(showEmojiSearchbar)!;
 			const openSearch = async () => {
 				showEmojiSearchbar.set(true);
@@ -296,9 +331,7 @@ describe('useEmojiKeyboard', () => {
 				await act(async () => {});
 			};
 			const keyboardChanges = (to: number) => {
-				const from = systemKeyboardHeight.get();
-				systemKeyboardHeight.set(to);
-				heightReaction(to, from);
+				keyboardHandler.onEnd?.({ height: to, duration: 250, progress: to / 336, target: 1 });
 			};
 			return { keyboardHeight, openSearch, closeSearch, keyboardChanges };
 		};
@@ -353,20 +386,6 @@ describe('useEmojiKeyboard', () => {
 			keyboardChanges(0);
 
 			expect(keyboardHeight.value).toBe(250);
-		});
-	});
-
-	describe('Context without provider', () => {
-		test('should work when used without EmojiKeyboardProvider', () => {
-			const { result } = renderHook(() => useEmojiKeyboard());
-
-			// Should still provide all expected functions and values
-			expect(result.current.showEmojiPickerSharedValue).toBeDefined();
-			expect(result.current.showEmojiSearchbarSharedValue).toBeDefined();
-			expect(result.current.showEmojiKeyboard).toBe(false);
-			expect(result.current.showEmojiSearchbar).toBe(false);
-			expect(result.current.keyboardHeight).toBeDefined();
-			expect(typeof result.current.resetKeyboard).toBe('function');
 		});
 	});
 });

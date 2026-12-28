@@ -1,6 +1,6 @@
 import { type ReactElement, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, type TextInputProps } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import * as List from '~/containers/List';
@@ -15,6 +15,7 @@ import sharedStyles from '../Styles';
 import { PlainSeparator } from '~/containers/NativeListRow/components/Separator';
 import { useListBackgroundColor } from '~/containers/NativeListRow/hooks/useListBackgroundColor';
 import Item from './Item';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	noResult: {
@@ -41,7 +42,7 @@ const PickerView = (): ReactElement => {
 	const { colors } = useTheme();
 	const listBackgroundColor = useListBackgroundColor(colors.surfaceHover);
 
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const [data, setData] = useState(paramData);
 	const totalRef = useRef(paramTotal ?? 0);
 	const searchTextRef = useRef('');
@@ -78,6 +79,7 @@ const PickerView = (): ReactElement => {
 	return (
 		<SafeAreaView style={{ backgroundColor: listBackgroundColor }}>
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				data={data}
 				keyExtractor={item => item.value as string}
 				renderItem={({ item, index }) => (

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { FlatList } from 'react-native';
 import { shallowEqual } from 'react-redux';
 import { type StaticScreenProps, useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
@@ -25,6 +25,7 @@ import HeaderNewMessage from './HeaderNewMessage';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
 import { useSidebarCategories } from '~/views/RoomsListView/hooks/useSidebarCategories';
 import { type TNewMessageChat, useOpenChat } from './hooks/useOpenChat';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const QUERY_SIZE = 50;
 
@@ -43,7 +44,7 @@ const NewMessageView = ({ route }: StaticScreenProps<NewMessageViewParams>) => {
 	const { colors } = useTheme();
 
 	const navigation = useNavigation<NativeStackNavigationProp<NewMessageStackParamList, 'NewMessageView'>>();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 
 	const { maxUsers, useRealName } = useAppSelector(
 		state => ({
@@ -111,6 +112,7 @@ const NewMessageView = ({ route }: StaticScreenProps<NewMessageViewParams>) => {
 	return (
 		<SafeAreaView testID='new-message-view'>
 			<FlatList
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				data={listedChats}
 				keyExtractor={item => item._id || item.rid}
 				ListHeaderComponent={

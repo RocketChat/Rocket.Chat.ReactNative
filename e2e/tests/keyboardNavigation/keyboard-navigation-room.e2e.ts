@@ -20,7 +20,7 @@ afterEach(restoreKeyboardSettings);
 test(
 	'sends a message and an emoji with a hardware keyboard',
 	{ tags: ['test-9'], platforms: ['android'], timeout: 600_000 },
-	async fixtures => {
+	async ({ fixtures }) => {
 		const { screen } = fixtures;
 		const user = await createUser();
 		const room = await createRandomRoom(user);
@@ -40,9 +40,12 @@ test(
 		await pressKeys('down', 'right', 'enter');
 		await expect(screen.getByTestId(`message-content-${message}`)).toBeVisible({ timeout: LONG_TIMEOUT });
 
-		await pressKeys('up', 'down', 'right', 'enter');
+		await pressKeys('up', 'down');
+		await moveFocusTo(fixtures, 'message-composer-open-emoji', 'right');
+		await pressKeys('enter');
 		await expect(screen.getByTestId('message-composer-close-emoji')).toBeVisible({ timeout: LONG_TIMEOUT });
 		await pressKeys('down', 'down', 'down');
+		await moveFocusTo(fixtures, 'emoji-picker-tab-clock', 'left');
 		await moveFocusTo(fixtures, 'emoji-picker-tab-emoji', 'right');
 		await pressKeys('enter');
 		await pressKeys('down', 'right');

@@ -27,7 +27,7 @@ jobs:
     permissions:
       contents: read
     needs: build-hold
-    if: ${{ always() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
+    if: ${{ !cancelled() && (needs.build-hold.result == 'success' || needs.build-hold.result == 'skipped') }}
     outputs:
       BUILD_VERSION: ${{ steps.version.outputs.BUILD_VERSION }}
     steps:
@@ -75,7 +75,7 @@ jobs:
           - name: Upload sourcemaps/NDK symbols to Bugsnag
             run: |
               pnpm bugsnag:upload-android --variant release --app-manifest android/app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
-              pnpm exec bugsnag-cli upload android-aab android/app/build/outputs/bundle/release/app-release.aab
+              pnpm exec bugsnag-cli upload android-aab --exclude "**/libratex_ffi.so*" android/app/build/outputs/bundle/release/app-release.aab
 
           - name: Upload AAB
             uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -102,10 +102,14 @@ jobs:
       contents: read
       pull-requests: write
     needs: [build-android, upload-hold]
-    if: ${{ always() && needs.build-android.result == 'success' && (needs.upload-hold.result == 'success' || needs.upload-hold.result == 'skipped') }}
+    if: ${{ !cancelled() && needs.build-android.result == 'success' && (needs.upload-hold.result == 'success' || needs.upload-hold.result == 'skipped') }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Require latest develop commit
+        if: ${{ inputs.trigger == 'develop' }}
+        uses: ./.github/actions/require-latest-develop-commit
 
       - name: Upload Android
         uses: ./.github/actions/upload-android

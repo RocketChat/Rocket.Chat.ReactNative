@@ -2,10 +2,10 @@ import { useContext } from 'react';
 
 import { type TActionSheetOptionsItem } from '~/containers/ActionSheet/Provider';
 import { type TIconsName } from '~/containers/CustomIcon';
-import { UIActionButtonContext } from '~/lib/apps/definitions';
+import { hasContext, type IAppActionButtonItem, type TRoomActionButton, UIActionButtonContext } from '~/lib/apps/definitions';
 import { applyCategoryFilter } from '~/lib/apps/filters';
 import { triggerAppActionButton } from '~/lib/apps/actions';
-import { type IAppActionButtonItem, useAppActionButtons } from '~/lib/apps/useAppActionButtons';
+import { useAppActionButtons } from '~/lib/apps/useAppActionButtons';
 import { useComposerRid, useComposerTmid } from '../ComposerStore';
 import { MessageInnerContext } from '../context';
 
@@ -19,7 +19,7 @@ export const useComposerAppActionOptions = (): TActionSheetOptionsItem[] => {
 	}
 
 	const toOption = (
-		{ id, label, button }: IAppActionButtonItem,
+		{ id, label, button }: IAppActionButtonItem<TRoomActionButton>,
 		icon: TIconsName,
 		testIDPrefix: string
 	): TActionSheetOptionsItem => ({
@@ -31,10 +31,12 @@ export const useComposerAppActionOptions = (): TActionSheetOptionsItem[] => {
 	});
 
 	const aiOptions = appButtons
-		.filter(({ button }) => button.context === UIActionButtonContext.ROOM_ACTION && applyCategoryFilter(button, 'ai'))
+		.filter(hasContext(UIActionButtonContext.ROOM_ACTION))
+		.filter(({ button }) => applyCategoryFilter(button, 'ai'))
 		.map(item => toOption(item, 'stars', 'message-composer-ai-action'));
 	const messageBoxOptions = appButtons
-		.filter(({ button }) => button.context === UIActionButtonContext.MESSAGE_BOX_ACTION && applyCategoryFilter(button, 'default'))
+		.filter(hasContext(UIActionButtonContext.MESSAGE_BOX_ACTION))
+		.filter(({ button }) => applyCategoryFilter(button, 'default'))
 		.map(item => toOption(item, 'apps', 'message-composer-app-action'));
 
 	return [...aiOptions, ...messageBoxOptions];

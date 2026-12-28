@@ -116,6 +116,8 @@ const mockE2eUpdateGroupKey = e2eUpdateGroupKey as jest.Mock;
 const createEncryption = (overrides: Partial<IEncryption> = {}): IEncryption => ({
 	privateKey: 'private-key',
 	publicKey: 'public-key',
+	sessionGeneration: 0,
+	getRoomLifetime: () => ({ active: true }),
 	deleteRoomInstance: jest.fn(),
 	...overrides
 });
@@ -934,7 +936,7 @@ describe('decrypt', () => {
 		const room = createRoom();
 		(room as any).ready = true;
 		jest.spyOn(room, 'decryptContent').mockResolvedValue({ text: 'decrypted text', attachments: [{ title: 'a' }] });
-		jest.spyOn(room, 'decryptQuoteAttachment').mockImplementation((m: any) => m);
+		jest.spyOn(room, 'decryptQuoteAttachment');
 		const message = {
 			t: E2E_MESSAGE_TYPE,
 			e2e: E2E_STATUS.PENDING,

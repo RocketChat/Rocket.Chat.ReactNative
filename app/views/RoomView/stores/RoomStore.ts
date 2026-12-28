@@ -22,6 +22,7 @@ import {
 	type RoomStore,
 	type TRoomInitResult
 } from '../definitions';
+import { getUnreadAnchor } from '../services/getUnreadAnchor';
 import getMessages from '../services/getMessages';
 import { joinRoom, resumeRoom } from '../services/joinRoom';
 
@@ -95,7 +96,7 @@ const loadRoom = async (
 			}
 
 			if (membership === 'subscribed' && isSubscriptionModel(room)) {
-				lastSeen = room.alert || room.unread || room.userMentions ? room.ls : null;
+				lastSeen = getUnreadAnchor(room);
 				shouldMarkRead = true;
 			}
 		}

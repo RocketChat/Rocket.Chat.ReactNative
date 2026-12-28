@@ -21,6 +21,9 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import okhttp3.ConnectionPool;
 import okhttp3.HttpUrl;
+import okhttp3.Interceptor;
+import okhttp3.Request;
+import okhttp3.Response;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -44,6 +47,7 @@ import java.util.concurrent.TimeUnit;
 
 import com.reactnativecommunity.webview.RNCWebViewClient;
 import expo.modules.filesystem.legacy.FileSystemLegacyModule;
+import chat.rocket.reactnative.notification.NotificationHelper;
 
 public class SSLPinningTurboModule extends NativeSSLPinningSpec implements KeyChainAliasCallback {
 
@@ -64,6 +68,10 @@ public class SSLPinningTurboModule extends NativeSSLPinningSpec implements KeyCh
         RNCWebViewClient.setCertificateAliasResolver(SSLPinningTurboModule::aliasForHost);
         OkHttpClientProvider.setOkHttpClientFactory(() ->
             OkHttpClientProvider.createClientBuilder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .writeTimeout(60, TimeUnit.SECONDS)
+                .addInterceptor(SSLPinningTurboModule::withAppUserAgent)
                 .sslSocketFactory(sslSocketFactory, trustManager)
                 .hostnameVerifier(hostnameVerifier)
                 .connectionPool(connectionPool)
@@ -75,6 +83,16 @@ public class SSLPinningTurboModule extends NativeSSLPinningSpec implements KeyCh
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
             .build());
+    }
+
+    private static Response withAppUserAgent(Interceptor.Chain chain) throws IOException {
+        Request request = chain.request();
+        String userAgent = request.header("User-Agent");
+        boolean callerSetUserAgent = userAgent != null && !userAgent.equals(System.getProperty("http.agent"));
+        if (callerSetUserAgent) {
+            return chain.proceed(request);
+        }
+        return chain.proceed(request.newBuilder().header("User-Agent", NotificationHelper.getUserAgent()).build());
     }
 
     public SSLPinningTurboModule(ReactApplicationContext reactContext) {

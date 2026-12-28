@@ -3,6 +3,9 @@ import type { IRoomNotifications, IRoomSettings, IServerRoom } from '~/definitio
 import type { IUser } from '~/definitions/IUser';
 
 export type RoomsEndpoints = {
+	'rooms.get': {
+		GET: (params: { updatedSince?: string }) => { update: IServerRoom[]; remove: IServerRoom[] };
+	};
 	'rooms.autocomplete.channelAndPrivate': {
 		GET: (params: { selector: string }) => {
 			items: IServerRoom[];
@@ -35,7 +38,7 @@ export type RoomsEndpoints = {
 			encrypted?: boolean;
 			reply?: string;
 		}) => {
-			discussion: IServerRoom;
+			discussion: IServerRoom & { rid: string };
 		};
 	};
 	'rooms.favorite': {

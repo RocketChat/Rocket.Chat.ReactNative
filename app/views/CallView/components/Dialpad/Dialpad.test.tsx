@@ -6,8 +6,6 @@ import { type ReactNode } from 'react';
 import Dialpad from './Dialpad';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './Dialpad.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import { useCallLayoutMode } from '~/views/CallView/useCallLayoutMode';
 import {
 	BASE_ROW_HEIGHT,
@@ -210,5 +208,3 @@ describe('Dialpad', () => {
 		expect(queryByTestId('dialpad-landscape-container')).toBeNull();
 	});
 });
-
-generateSnapshots(stories);

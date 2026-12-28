@@ -9,7 +9,11 @@ export const patchCategory = (
 export const removeCategory = (categories: ISidebarCategory[], categoryId: string): ISidebarCategory[] =>
 	categories.filter(category => category._id !== categoryId);
 
-export const getRoomChanges = (initialRoomIds: string[], selectedRoomIds: string[]) => ({
-	addedRoomIds: selectedRoomIds.filter(rid => !initialRoomIds.includes(rid)),
-	removedRoomIds: initialRoomIds.filter(rid => !selectedRoomIds.includes(rid))
-});
+export const getRoomChanges = (initialRoomIds: string[], selectedRoomIds: string[]) => {
+	const initialRooms = new Set(initialRoomIds);
+	const selectedRooms = new Set(selectedRoomIds);
+	return {
+		addedRoomIds: selectedRoomIds.filter(rid => !initialRooms.has(rid)),
+		removedRoomIds: initialRoomIds.filter(rid => !selectedRooms.has(rid))
+	};
+};

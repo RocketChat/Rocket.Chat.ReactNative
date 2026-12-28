@@ -6,10 +6,11 @@ import IconOrAvatar from './IconOrAvatar';
 import { type IWrapperProps } from './interfaces';
 import styles from './styles';
 import { useResponsiveLayout } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import I18n from '~/i18n';
 
 const Wrapper = ({
 	accessibilityLabel,
-	accessibilityHint,
+	onShowActions,
 	children,
 	displayMode,
 	testID,
@@ -29,10 +30,17 @@ const Wrapper = ({
 				{ height: displayMode === DisplayMode.Condensed ? rowHeightCondensed : rowHeight }
 			]}
 			accessibilityLabel={accessibilityLabel}
-			accessibilityHint={accessibilityHint}
 			testID={testID}
 			accessible
-			accessibilityRole='button'>
+			accessibilityRole='button'
+			accessibilityActions={onShowActions ? [{ name: 'showActions', label: I18n.t('Show_room_actions') }] : undefined}
+			onAccessibilityAction={
+				onShowActions
+					? event => {
+							if (event.nativeEvent.actionName === 'showActions') onShowActions();
+						}
+					: undefined
+			}>
 			<IconOrAvatar avatar={avatar} type={type} rid={rid} showAvatar={showAvatar} />
 			<View style={styles.centerContainer}>{children}</View>
 		</View>

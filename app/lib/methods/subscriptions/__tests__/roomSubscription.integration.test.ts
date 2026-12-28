@@ -72,7 +72,10 @@ import { initStore } from '~/lib/store/auxStore';
 import { getMessageById } from '~/lib/database/services/Message';
 import buildMessage from '~/lib/methods/helpers/buildMessage';
 import { subscribeRoom, unsubscribeRoom } from '~/actions/room';
-import { clearUserTyping } from '~/actions/usersTyping';
+import { USERS_TYPING } from '~/actions/actionsTypes';
+import { addUserTyping, clearUserTyping, removeUserTyping } from '~/actions/usersTyping';
+import { loadMissedMessages } from '~/lib/methods/loadMissedMessages';
+import { emitter } from '~/lib/methods/helpers/emitter';
 import {
 	flushMicrotasksAndTimers,
 	framesOn,
@@ -152,7 +155,7 @@ describe('RoomSubscription over the real SDK', () => {
 
 		await subscribeToRoom('room-rid');
 
-		expect(framesOn(mockConnections[0], 'sub')).toHaveLength(5);
+		expect(framesOn(mockConnections[0], 'sub')).toHaveLength(6);
 		expect(redux.store.dispatch).toHaveBeenCalledWith(subscribeRoom('room-rid'));
 	});
 
@@ -174,14 +177,144 @@ describe('RoomSubscription over the real SDK', () => {
 		expect(record).toMatchObject({ _id: 'msg-1', rid: 'room-rid', msg: 'hello' });
 	});
 
-	it('stops its listeners and unsubscribes all five subscriptions', async () => {
+	it('forwards a videoconf frame for this room to the emitter', async () => {
+		await connectDriver();
+		await subscribeToRoom('room-rid');
+		const onUpdate = jest.fn();
+		emitter.on('videoConfUpdated', onUpdate);
+
+		receiveFrame(mockConnections[0], {
+			msg: 'changed',
+			collection: 'stream-notify-room',
+			fields: { eventName: 'other-rid/videoconf', args: ['call-0'] }
+		});
+		receiveFrame(mockConnections[0], {
+			msg: 'changed',
+			collection: 'stream-notify-room',
+			fields: { eventName: 'room-rid/videoconf', args: ['call-1'] }
+		});
+		await flushMicrotasksAndTimers();
+		emitter.off('videoConfUpdated', onUpdate);
+
+		expect(onUpdate.mock.calls).toEqual([['call-1']]);
+	});
+
+	it('announces the room on reconnect so its call cards can refresh', async () => {
+		await connectDriver();
+		await subscribeToRoom('room-rid');
+		const onReconnected = jest.fn();
+		emitter.on('roomReconnected', onReconnected);
+
+		receiveFrame(mockConnections[0], { msg: 'connected', session: 'session-id' });
+		await flushMicrotasksAndTimers();
+		emitter.off('roomReconnected', onReconnected);
+
+		expect(onReconnected.mock.calls).toEqual([['room-rid']]);
+	});
+
+	it('does not announce a room unsubscribed while its missed messages were loading', async () => {
+		await connectDriver();
+		const room = await subscribeToRoom('room-rid');
+		let finishLoading!: () => void;
+		(loadMissedMessages as jest.Mock).mockReturnValueOnce(
+			new Promise<void>(resolve => {
+				finishLoading = resolve;
+			})
+		);
+		const onReconnected = jest.fn();
+		emitter.on('roomReconnected', onReconnected);
+
+		receiveFrame(mockConnections[0], { msg: 'connected', session: 'session-id' });
+		await flushMicrotasksAndTimers();
+		await room.unsubscribe();
+		finishLoading();
+		await flushMicrotasksAndTimers();
+		emitter.off('roomReconnected', onReconnected);
+
+		expect(loadMissedMessages).toHaveBeenCalledWith({ rid: 'room-rid' });
+		expect(onReconnected).not.toHaveBeenCalled();
+	});
+
+	describe('typing', () => {
+		const notifyRoom = async (event: string, args: unknown[]) => {
+			receiveFrame(mockConnections[0], {
+				msg: 'changed',
+				collection: 'stream-notify-room',
+				fields: { eventName: `room-rid/${event}`, args }
+			});
+			await flushMicrotasksAndTimers();
+		};
+		const typingActions = () =>
+			redux.store.dispatch.mock.calls
+				.map(([action]) => action)
+				.filter(({ type }) => type === USERS_TYPING.ADD || type === USERS_TYPING.REMOVE);
+
+		beforeEach(async () => {
+			redux.state.login.user = { username: 'me', name: 'Me Myself' };
+			redux.state.room.subscribedRoom = 'room-rid';
+			await connectDriver();
+			await subscribeToRoom('room-rid');
+		});
+
+		it('adds a user who starts typing and removes them when they stop', async () => {
+			await notifyRoom('typing', ['bob', true]);
+			await notifyRoom('typing', ['bob', false]);
+
+			expect(typingActions()).toEqual([addUserTyping('bob'), removeUserTyping('bob')]);
+		});
+
+		it('ignores typing when the room is not the open room', async () => {
+			redux.state.room.subscribedRoom = 'other-rid';
+
+			await notifyRoom('typing', ['bob', true]);
+			await notifyRoom('user-activity', ['bob', ['user-typing']]);
+
+			expect(typingActions()).toEqual([]);
+		});
+
+		it('ignores the own user by username', async () => {
+			await notifyRoom('typing', ['me', true]);
+			await notifyRoom('typing', ['Me Myself', true]);
+
+			expect(typingActions()).toEqual([addUserTyping('Me Myself')]);
+		});
+
+		it('ignores the own user by name when UI_Use_Real_Name is on', async () => {
+			redux.state.settings.UI_Use_Real_Name = true;
+
+			await notifyRoom('typing', ['Me Myself', true]);
+			await notifyRoom('typing', ['me', true]);
+
+			expect(typingActions()).toEqual([addUserTyping('me')]);
+		});
+
+		it('adds a user whose activities include typing', async () => {
+			await notifyRoom('user-activity', ['bob', ['user-recording', 'user-typing']]);
+
+			expect(typingActions()).toEqual([addUserTyping('bob')]);
+		});
+
+		it('does not add a user whose activities do not include typing', async () => {
+			await notifyRoom('user-activity', ['bob', ['user-recording']]);
+
+			expect(typingActions()).toEqual([]);
+		});
+
+		it.each([[[]], [undefined]])('removes a user whose activities are %j', async activities => {
+			await notifyRoom('user-activity', ['bob', activities]);
+
+			expect(typingActions()).toEqual([removeUserTyping('bob')]);
+		});
+	});
+
+	it('stops its listeners and unsubscribes all six subscriptions', async () => {
 		await connectDriver();
 		const room = await subscribeToRoom('room-rid');
 
 		await room.unsubscribe();
 		await flushMicrotasksAndTimers();
 
-		expect(framesOn(mockConnections[0], 'unsub')).toHaveLength(5);
+		expect(framesOn(mockConnections[0], 'unsub')).toHaveLength(6);
 		expect(redux.store.dispatch).toHaveBeenCalledWith(unsubscribeRoom('room-rid'));
 		expect(redux.store.dispatch).toHaveBeenCalledWith(clearUserTyping());
 

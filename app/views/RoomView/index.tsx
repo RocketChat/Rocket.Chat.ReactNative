@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import database from '~/lib/database';
 import { type IRoomViewProps } from './definitions';
 import { RoomViewContent } from './components/RoomViewContent/RoomViewContent';
 import { RoomViewHeader } from './components/RoomViewHeader/RoomViewHeader';
@@ -11,8 +12,13 @@ const RoomView = ({ route, navigation }: IRoomViewProps) => {
 	const [mountedRouteParams] = useState(() => parseRoomRoute(route.params));
 	const { rid, t, tmid, name, initialRoom, roomUserId } = mountedRouteParams;
 
-	const [roomStore] = useState<RoomStore>(() => createRoomStore({ rid, initialRoom, roomUserId }));
-	const [ready, setReady] = useState(false);
+	const [subscription] = useState(() => {
+		if (!rid) return undefined;
+		const cached = database.active.get('subscriptions')._cache.get(rid);
+		return cached?.rid === rid ? cached : undefined;
+	});
+	const [roomStore] = useState<RoomStore>(() => createRoomStore({ rid, initialRoom: subscription ?? initialRoom, roomUserId }));
+	const [ready, setReady] = useState(!!subscription);
 	useEffect(() => observeRoom(rid, roomStore, () => setReady(true)), [rid, roomStore]);
 
 	return (

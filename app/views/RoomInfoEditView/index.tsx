@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { dequal } from 'dequal';
 import { AccessibilityInfo, Alert, Keyboard, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import { useForm, useWatch } from 'react-hook-form';
 import { type SetValueConfig } from 'react-hook-form';
 import * as yup from 'yup';
@@ -41,6 +41,8 @@ import { saveRoomSettings, toggleArchiveRoom } from '~/lib/services/restApi';
 import Button from '~/containers/Button';
 import useRoomSubscription from './hooks/useRoomSubscription';
 import useRoomDeletionActions from './hooks/useRoomDeletionActions';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 interface IRoomInfoEditViewProps extends IBaseScreen<ChatsStackParamList | ModalStackParamList, 'RoomInfoEditView'> {}
 
@@ -59,7 +61,7 @@ const schema = yup.object().shape({
 
 const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const { encryptionEnabled, serverVersion } = useAppSelector(state => ({
 		serverVersion: state.server.version as string,
 		encryptionEnabled: state.encryption.enabled
@@ -347,8 +349,9 @@ const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 
 	return (
 		<KeyboardView>
-			<SafeAreaView testID='room-info-edit-view' style={{ backgroundColor: colors.surfaceRoom }}>
+			<SafeAreaView testID='room-info-edit-view' style={{ backgroundColor: screenBackgroundColor(colors, 'surfaceRoom') }}>
 				<ScrollView
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					contentContainerStyle={[sharedStyles.containerScrollView, { paddingBottom: bottom }]}
 					testID='room-info-edit-view-list'
 					{...scrollPersistTaps}>
