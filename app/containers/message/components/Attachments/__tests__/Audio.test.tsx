@@ -29,7 +29,7 @@ describe('MessageAudio', () => {
 			status: 'downloaded',
 			onPress: jest.fn(),
 			url: REMOTE_URL,
-			currentFile: { title_link: LOCAL_FILE }
+			fileUri: LOCAL_FILE
 		});
 		render(<MessageAudio file={{ audio_url: '/audio.m4a' }} />);
 
@@ -41,7 +41,7 @@ describe('MessageAudio', () => {
 			status: 'to-download',
 			onPress: jest.fn(),
 			url: REMOTE_URL,
-			currentFile: { title_link: '/file-upload/audio.m4a' }
+			fileUri: REMOTE_URL
 		});
 		render(<MessageAudio file={{ audio_url: '/audio.m4a' }} />);
 

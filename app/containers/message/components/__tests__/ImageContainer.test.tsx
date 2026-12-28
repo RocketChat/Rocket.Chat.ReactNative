@@ -25,10 +25,11 @@ jest.mock('~/containers/message/hooks/useMediaAutoDownload', () => ({
 	}))
 }));
 
-const mockMessageImage = jest.fn((_props: { uri: string }) => null);
+const mockMessageImage = jest.fn((_props: { uri: string; encrypted?: boolean }) => null);
 jest.mock('../Attachments/Image/Image', () => ({
-	MessageImage: (props: { uri: string }) => mockMessageImage(props)
+	MessageImage: (props: { uri: string; encrypted?: boolean }) => mockMessageImage(props)
 }));
+const { useMediaAutoDownload: mockedUseMediaAutoDownload } = jest.requireMock('~/containers/message/hooks/useMediaAutoDownload');
 
 const mockUseAltTextSupported = jest.fn();
 jest.mock('~/lib/hooks/useAltTextSupported', () => ({
@@ -55,6 +56,37 @@ const renderImageContainer = (props?: Partial<ComponentProps<typeof ImageContain
 describe('ImageContainer', () => {
 	beforeEach(() => {
 		mockUseAltTextSupported.mockReset();
+		mockMessageImage.mockClear();
+	});
+
+	it('AC4: renders the image from fileUri (local file), not the remote url', () => {
+		mockUseAltTextSupported.mockReturnValue(true);
+		mockedUseMediaAutoDownload.mockReturnValueOnce({
+			status: 'downloaded',
+			onPress: jest.fn(),
+			url: 'https://open.rocket.chat/image.png',
+			fileUri: 'file:///documents/server/message/image.png',
+			isEncrypted: false
+		});
+		renderImageContainer();
+
+		expect(mockMessageImage).toHaveBeenCalledWith(expect.objectContaining({ uri: 'file:///documents/server/message/image.png' }));
+	});
+
+	it('AC4: renders the decrypted local file for an E2EE image', () => {
+		mockUseAltTextSupported.mockReturnValue(true);
+		mockedUseMediaAutoDownload.mockReturnValueOnce({
+			status: 'downloaded',
+			onPress: jest.fn(),
+			url: 'https://open.rocket.chat/image.png',
+			fileUri: 'file:///documents/server/message/decrypted.png',
+			isEncrypted: false
+		});
+		renderImageContainer();
+
+		const props = mockMessageImage.mock.calls[0][0];
+		expect(props.uri).toBe('file:///documents/server/message/decrypted.png');
+		expect(props.encrypted).toBe(false);
 	});
 
 	it('sets the accessibility label on the pressable when alt text is supported', () => {
