@@ -24,13 +24,14 @@ const SUBTITLE_KEYS: Record<BiometricInvalidationReason, string> = {
 interface IPasscodePasscodeEnter {
 	hasBiometry: boolean;
 	reason?: BiometricInvalidationReason;
-	finishProcess: Function;
+	finishProcess: (enteredAt: number) => void;
 }
 
 const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason, finishProcess }: IPasscodePasscodeEnter) => {
 	const ref = useRef<IBase>(null);
 	const attempts = useRef(0);
 	const autoPrompted = useRef(false);
+	const isUnlocked = useRef(false);
 	const [passcode] = useUserPreferences(PASSCODE_KEY);
 	const [status, setStatus] = useState<TYPE | null>(null);
 	// Mirrored locally so an invalidation hides the biometry button within the same modal session.
@@ -39,6 +40,14 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 	const { getItem: getAttempts, setItem: setAttempts } = useAsyncStorage(ATTEMPTS_KEY);
 	const { setItem: setLockedUntil } = useAsyncStorage(LOCKED_OUT_TIMER_KEY);
 
+	const unlock = useCallback(
+		(enteredAt: number) => {
+			isUnlocked.current = true;
+			finishProcess(enteredAt);
+		},
+		[finishProcess]
+	);
+
 	const biometry = useCallback(async () => {
 		if (!hasBiometry || status !== TYPE.ENTER) {
 			return;
@@ -46,13 +55,13 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 		const result = await biometryAuth();
 		const outcome = await resolveBiometricTrust(result);
 		if (outcome.unlocked) {
-			finishProcess();
+			unlock(Date.now());
 			return;
 		}
 		const { modal } = outcome;
 		setHasBiometry(modal.hasBiometry);
 		setReason(modal.reason);
-	}, [hasBiometry, status, finishProcess]);
+	}, [hasBiometry, status, unlock]);
 
 	const readStorage = async () => {
 		// Seed from storage so a remount mid-session doesn't grant a fresh attempt budget.
@@ -88,9 +97,13 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 	}, [status, biometry]);
 
 	const onEndProcess = (p: string) => {
+		const enteredAt = Date.now();
 		setTimeout(async () => {
+			if (isUnlocked.current) {
+				return;
+			}
 			if (sha256(p) === passcode) {
-				finishProcess();
+				unlock(enteredAt);
 				return;
 			}
 			attempts.current += 1;
@@ -99,6 +112,9 @@ const PasscodeEnter = ({ hasBiometry: initialHasBiometry, reason: initialReason,
 				// Every failure, the lockout-triggering one included: readStorage re-seeds the counter from
 				// here, so a count that stopped at MAX_ATTEMPTS - 1 would grant a remount an extra attempt.
 				await setAttempts(attempts.current.toString());
+				if (isUnlocked.current) {
+					return;
+				}
 				if (locked) {
 					// Awaited before the status flip, which mounts Locked and has it read this timer back.
 					await setLockedUntil(new Date().toISOString());

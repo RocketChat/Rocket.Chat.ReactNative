@@ -1,16 +1,7 @@
-import { type TUserStatus } from '../definitions/TUserStatus';
-import {
-	clearUser,
-	loginFailure,
-	loginRequest,
-	loginSuccess,
-	logout,
-	setLocalAuthenticated,
-	setLoginServices,
-	setUser
-} from '../actions/login';
-import { initialState } from './login';
-import { createMockedStore, mockedStore } from './mockedStore';
+import { type TUserStatus } from '~/definitions/TUserStatus';
+import { clearUser, loginFailure, loginRequest, loginSuccess, logout, setLoginServices, setUser } from '~/actions/login';
+import { initialState } from '../login';
+import { createMockedStore, mockedStore } from '../mockedStore';
 
 describe('test selectedUsers reducer', () => {
 	it('should return initial state', () => {
@@ -145,12 +136,6 @@ describe('test selectedUsers reducer', () => {
 	// 	console.log(state);
 	// 	expect(state).toEqual('error');
 	// });
-
-	it('should return modified store after setLocalAuthenticated', () => {
-		mockedStore.dispatch(setLocalAuthenticated(true));
-		const state = mockedStore.getState().login.isLocalAuthenticated;
-		expect(state).toEqual(true);
-	});
 
 	it('should return modified store after setLoginServices', () => {
 		mockedStore.dispatch(setLoginServices({ facebook: { clientId: 'xxx' } }));

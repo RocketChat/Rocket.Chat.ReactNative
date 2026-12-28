@@ -36,18 +36,7 @@ interface ISetPreference extends Action {
 	preference: Record<string, any>;
 }
 
-interface ISetLocalAuthenticated extends Action {
-	isLocalAuthenticated: boolean;
-}
-
-export type TActionsLogin = ILoginRequest &
-	ILoginSuccess &
-	ILoginFailure &
-	ILogout &
-	ISetUser &
-	ISetServices &
-	ISetPreference &
-	ISetLocalAuthenticated;
+export type TActionsLogin = ILoginRequest & ILoginSuccess & ILoginFailure & ILogout & ISetUser & ISetServices & ISetPreference;
 
 export function loginRequest(
 	credentials: TLoginCredentials,
@@ -108,13 +97,6 @@ export function setPreference(preference: Record<string, any>): ISetPreference {
 	return {
 		type: types.LOGIN.SET_PREFERENCE,
 		preference
-	};
-}
-
-export function setLocalAuthenticated(isLocalAuthenticated: boolean): ISetLocalAuthenticated {
-	return {
-		type: types.LOGIN.SET_LOCAL_AUTHENTICATED,
-		isLocalAuthenticated
 	};
 }
 

@@ -5,8 +5,8 @@ import { sha256 } from 'js-sha256';
 
 import dayjs from '~/lib/dayjs';
 import UserPreferences from '../userPreferences';
-import { store } from '~/lib/store/auxStore';
 import database from '~/lib/database';
+import { getServerById } from '~/lib/database/services/Server';
 import { getServerTimeSync } from '~/lib/services/getServerTimeSync';
 import { biometricTrustStore } from '~/lib/biometricTrustStore';
 import {
@@ -18,7 +18,6 @@ import {
 	PASSCODE_KEY
 } from '~/lib/constants/localAuthentication';
 import I18n from '~/i18n';
-import { setLocalAuthenticated } from '~/actions/login';
 import {
 	type BiometricInvalidationReason,
 	type BiometricPromptCopy,
@@ -29,6 +28,7 @@ import { type TServerModel } from '~/definitions/IServer';
 import log from './log';
 import EventEmitter from './events';
 import { isIOS } from './deviceInfo';
+import { canSaveSession, finishLockCheck, markUnlockPromptOpen, startLockCheck } from './screenLockStore';
 
 export const saveLastLocalAuthenticationSession = async (
 	server: string,
@@ -73,10 +73,20 @@ export const logUnlessUserCanceled = (e: unknown): void => {
 	}
 };
 
-const openModal = (hasBiometry: boolean, canClose?: boolean, reason?: BiometricInvalidationReason) =>
+interface IUnlockPrompt {
+	hasBiometry: boolean;
+	canClose?: boolean;
+	reason?: BiometricInvalidationReason;
+	onPromptOpen?: () => void;
+	onPasscodeAccepted?: (enteredAt: number) => void;
+}
+
+const openModal = ({ hasBiometry, canClose, reason, onPromptOpen, onPasscodeAccepted }: IUnlockPrompt) =>
 	new Promise<void>((resolve, reject) => {
+		onPromptOpen?.();
 		EventEmitter.emit(LOCAL_AUTHENTICATE_EMITTER, {
 			submit: () => resolve(),
+			onPasscodeAccepted,
 			hasBiometry,
 			canClose,
 			reason,
@@ -84,9 +94,15 @@ const openModal = (hasBiometry: boolean, canClose?: boolean, reason?: BiometricI
 		});
 	});
 
-const authenticate = async (hasBiometry: boolean, canClose?: boolean, reason?: BiometricInvalidationReason) => {
-	await openModal(hasBiometry, canClose, reason);
-	await resetAttempts();
+const authenticate = async (unlockPrompt: IUnlockPrompt) => {
+	let clearingAttempts: Promise<void> | undefined;
+	const onPasscodeAccepted = (enteredAt: number) => {
+		clearingAttempts = resetAttempts();
+		unlockPrompt.onPasscodeAccepted?.(enteredAt);
+	};
+
+	await openModal({ ...unlockPrompt, onPasscodeAccepted });
+	await clearingAttempts;
 };
 
 const openChangePasscodeModal = ({ force }: { force: boolean }) =>
@@ -277,9 +293,16 @@ interface IHandleLocalAuthentication {
 	canCloseModal?: boolean;
 	// Result of a check the caller already ran; omit it to compute here. `'none'` skips the recheck.
 	relockReason?: TRelockReason;
+	onPromptOpen?: () => void;
+	onPasscodeAccepted?: (enteredAt: number) => void;
 }
 
-export const handleLocalAuthentication = async ({ canCloseModal = false, relockReason }: IHandleLocalAuthentication = {}) => {
+export const handleLocalAuthentication = async ({
+	canCloseModal: canClose = false,
+	relockReason,
+	onPromptOpen,
+	onPasscodeAccepted
+}: IHandleLocalAuthentication = {}) => {
 	const biometryEnabled = biometricTrustStore.isEnabled();
 
 	const reason = relockReason ?? (await getRelockReason());
@@ -287,7 +310,7 @@ export const handleLocalAuthentication = async ({ canCloseModal = false, relockR
 		if (biometryEnabled) {
 			await biometricTrustStore.invalidate();
 		}
-		await authenticate(false, canCloseModal, reason);
+		await authenticate({ hasBiometry: false, canClose, reason, onPromptOpen, onPasscodeAccepted });
 		biometricTrustStore.setRelockPending(false);
 		return;
 	}
@@ -299,68 +322,93 @@ export const handleLocalAuthentication = async ({ canCloseModal = false, relockR
 	 * marker is deliberately left as it is, so a persistent failure keeps forcing the passcode.
 	 */
 	if (reason === 'checkFailed') {
-		await authenticate(false, canCloseModal);
+		await authenticate({ hasBiometry: false, canClose, onPromptOpen, onPasscodeAccepted });
 		return;
 	}
 
 	const hasBiometry = biometryEnabled && (await hasSupportedBiometry());
 
 	// Modal first so it covers the app; PasscodeEnter prompts biometry from behind it.
-	await authenticate(hasBiometry, canCloseModal);
+	await authenticate({ hasBiometry, canClose, onPromptOpen, onPasscodeAccepted });
 	biometricTrustStore.setRelockPending(false);
 };
 
-export const localAuthenticate = async (server: string): Promise<void> => {
-	const serversDB = database.servers;
-	const serversCollection = serversDB.get('servers');
+const needsUnlock = (
+	{ autoLockTime: configuredAutoLockTime, lastLocalAuthenticatedSession }: TServerModel,
+	timesync: number | null,
+	relockReason: TRelockReason
+): boolean => {
+	const autoLockTime = process.env.RUNNING_E2E_TESTS === 'true' ? E2E_TESTS_AUTO_LOCK_TIME : configuredAutoLockTime;
+	const secondsSinceLastSession = dayjs(timesync).diff(lastLocalAuthenticatedSession, 'seconds');
+	const isSessionExpired = !!autoLockTime && secondsSinceLastSession >= autoLockTime;
 
-	let serverRecord: TServerModel;
-	try {
-		serverRecord = (await serversCollection.find(server)) as TServerModel;
-	} catch (error) {
-		return Promise.reject();
+	return !timesync || relockReason !== 'none' || isSessionExpired;
+};
+
+const MAX_SESSION_CORRECTION_DELAY = 3000;
+
+const correctSessionToServerTime = async (serverRecord: TServerModel, enteredAt: number): Promise<void> => {
+	const timesync = await getServerTimeSync(serverRecord.id);
+	const elapsedSinceEntered = Date.now() - enteredAt;
+	const isAnsweredInTime = elapsedSinceEntered >= 0 && elapsedSinceEntered <= MAX_SESSION_CORRECTION_DELAY;
+	if (timesync && isAnsweredInTime) {
+		await saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, timesync - elapsedSinceEntered);
+	}
+};
+
+interface IAskForPasscode {
+	serverRecord: TServerModel;
+	lockCheck: symbol;
+	relockReason: TRelockReason;
+	serverClockOffset: number;
+}
+
+const askForPasscode = async ({ serverRecord, lockCheck, relockReason, serverClockOffset }: IAskForPasscode): Promise<void> => {
+	let savingSession: Promise<void> | undefined;
+	const onPromptOpen = () => markUnlockPromptOpen(lockCheck);
+	const onPasscodeAccepted = (enteredAt: number) => {
+		finishLockCheck(lockCheck);
+		savingSession = saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, enteredAt + serverClockOffset);
+		correctSessionToServerTime(serverRecord, enteredAt).catch(log);
+	};
+
+	await handleLocalAuthentication({ relockReason, onPromptOpen, onPasscodeAccepted });
+	await savingSession;
+};
+
+const unlockIfNeeded = async (serverRecord: TServerModel, lockCheck: symbol): Promise<void> => {
+	const timesync = await getServerTimeSync(serverRecord.id);
+	const serverClockOffset = timesync ? timesync - Date.now() : 0;
+	const passcodeCheck = await checkHasPasscode({});
+
+	if (passcodeCheck?.newPasscode) {
+		await resetAttempts();
+	} else {
+		const relockReason = await getRelockReason();
+		if (needsUnlock(serverRecord, timesync, relockReason)) {
+			await hideSplashScreen();
+			await askForPasscode({ serverRecord, lockCheck, relockReason, serverClockOffset });
+			return;
+		}
 	}
 
-	// if screen lock is enabled
-	if (serverRecord?.autoLock) {
-		// Get time from server
-		const timesync = await getServerTimeSync(server);
+	if (canSaveSession(lockCheck)) {
+		await saveLastLocalAuthenticationSession(serverRecord.id, serverRecord, timesync);
+	}
+};
 
-		// Check if the app has passcode
-		const result = await checkHasPasscode({});
-
-		// Refreshed after the modal: the stale pre-modal timesync would immediately re-lock the session.
-		let authenticatedTimesync = timesync;
-
-		// `checkHasPasscode` results newPasscode = true if a passcode has been set
-		if (!result?.newPasscode) {
-			// diff to last authenticated session
-			const diffToLastSession = dayjs(timesync).diff(serverRecord?.lastLocalAuthenticatedSession, 'seconds');
-
-			// During E2E runs we use a shorter threshold so tests don't have to wait past the smallest user-facing option (60s)
-			const autoLockTime = process.env.RUNNING_E2E_TESTS === 'true' ? E2E_TESTS_AUTO_LOCK_TIME : serverRecord?.autoLockTime;
-
-			// Must force the lock screen regardless of how recently the user authenticated.
-			const relockReason = await getRelockReason();
-
-			// if it was not possible to get `timesync` from server, the biometric enrollment changed, or the last authenticated session is older than the configured auto lock time, authentication is required
-			if (!timesync || relockReason !== 'none' || (autoLockTime && diffToLastSession >= autoLockTime)) {
-				await hideSplashScreen();
-
-				// set isLocalAuthenticated to false
-				store.dispatch(setLocalAuthenticated(false));
-
-				await handleLocalAuthentication({ relockReason });
-
-				// set isLocalAuthenticated to true
-				store.dispatch(setLocalAuthenticated(true));
-
-				authenticatedTimesync = await getServerTimeSync(server);
-			}
+export const localAuthenticate = async (server: string): Promise<void> => {
+	const lockCheck = startLockCheck();
+	try {
+		const serverRecord = await getServerById(server);
+		if (!serverRecord) {
+			throw new Error('Server record not found');
 		}
-
-		await resetAttempts();
-		await saveLastLocalAuthenticationSession(server, serverRecord, authenticatedTimesync);
+		if (serverRecord.autoLock) {
+			await unlockIfNeeded(serverRecord, lockCheck);
+		}
+	} finally {
+		finishLockCheck(lockCheck);
 	}
 };
 
