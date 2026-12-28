@@ -155,6 +155,7 @@
   "Convert_ASCII_to_emoji": "تحويل ASCII إلى رموز تعبيرية",
   "Copied_to_clipboard": "تم النسخ للحافظة!",
   "Copy": "نسخ",
+  "Could_not_forward_message_to_rooms": "تعذرت إعادة توجيه الرسالة إلى: {{rooms}}",
   "Crash_report_disclaimer": "نحن لا نتتبع محتوى محادثاتك أبداً. يحتوي تقرير الأعطال فقط على المعلومات ذات الصلة لنا من أجل تحديد المشاكل وإصلاحها",
   "Create": "إنشاء",
   "Create_A_New_Channel": "إنشاء Channel جديدة",

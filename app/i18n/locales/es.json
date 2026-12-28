@@ -142,6 +142,7 @@
   "Convert_ASCII_to_emoji": "Convertir ASCII a Emoji",
   "Copied_to_clipboard": "¡Copiado al portapapeles!",
   "Copy": "Copiar",
+  "Could_not_forward_message_to_rooms": "No se pudo reenviar el mensaje a: {{rooms}}",
   "Crash_report_disclaimer": "Nunca rastreamos el contenido de sus conversaciones. El informe del error sólo contiene información relevante para nosotros con el fin de identificar los problemas y solucionarlos.",
   "Create": "Crear",
   "Create_A_New_Channel": "Crear un nuevo Channel",

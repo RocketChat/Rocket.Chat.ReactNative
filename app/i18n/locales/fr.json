@@ -177,6 +177,7 @@
   "Converting_Team_To_Channel": "Conversion de l’équipe en canal",
   "Copied_to_clipboard": "Copié dans le presse-papier !",
   "Copy": "Copier",
+  "Could_not_forward_message_to_rooms": "Impossible de transférer le message à : {{rooms}}",
   "Crash_report_disclaimer": "Nous ne suivons jamais le contenu de vos chats. Le rapport d'incident et les évènements d'analyse ne contiennent que des informations pertinentes pour nous afin d'identifier et de résoudre les problèmes.",
   "Create": "Créer",
   "Create_A_New_Channel": "Créer un nouveau canal",

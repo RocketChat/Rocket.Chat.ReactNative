@@ -217,6 +217,7 @@
   "Converting_Team_To_Channel": "Csapat átalakítása csatornára",
   "Copied_to_clipboard": "Vágólapra másolva!",
   "Copy": "Másolás",
+  "Could_not_forward_message_to_rooms": "Az üzenetet nem sikerült továbbítani ide: {{rooms}}",
   "Crash_report_disclaimer": "Soha nem követjük nyomon a csevegések tartalmát. Az összeomlási jelentés és az analitikai események csak a számunkra releváns információkat tartalmazzák a problémák azonosítása és javítása érdekében.",
   "Create": "Létrehoz",
   "Create_a_new_workspace": "Új munkaterület létrehozása",

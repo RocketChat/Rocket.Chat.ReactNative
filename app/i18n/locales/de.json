@@ -210,6 +210,7 @@
   "Converting_Team_To_Channel": "Team in Channel umwandeln",
   "Copied_to_clipboard": "In die Zwischenablage kopiert!",
   "Copy": "Kopieren",
+  "Could_not_forward_message_to_rooms": "Die Nachricht konnte nicht weitergeleitet werden an: {{rooms}}",
   "Crash_report_disclaimer": "Wir verfolgen niemals den Inhalt Ihrer Chats. Der Crash-Report enthält nur für uns relevante Informationen um das Problem zu erkennen und zu beheben.",
   "Create": "Erstellen",
   "Create_A_New_Channel": "Neuen Channel erstellen",

@@ -151,6 +151,7 @@
   "Convert_ASCII_to_emoji": "Converter ASCII para Emoji",
   "Copied_to_clipboard": "Copiado para a área de transferência!",
   "Copy": "Copiar",
+  "Could_not_forward_message_to_rooms": "Não foi possível reencaminhar a mensagem para: {{rooms}}",
   "Create": "Criar",
   "Create_A_New_Channel": "Criar um novo canal",
   "Create_a_new_workspace": "Criar um novo espaço de trabalho",

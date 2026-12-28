@@ -226,6 +226,7 @@
   "Converting_Team_To_Channel": "Převod týmu na kanál",
   "Copied_to_clipboard": "Zkopírováno do schránky!",
   "Copy": "Kopírovat",
+  "Could_not_forward_message_to_rooms": "Zprávu se nepodařilo přeposlat do: {{rooms}}",
   "Crash_report_disclaimer": "Nikdy nesledujeme obsah vašich chatů. Zprávy o selhání a analytické události pro nás obsahují pouze relevantní informace, abychom mohli identifikovat a opravit problémy.",
   "Create": "Vytvořit",
   "Create_A_New_Channel": "Vytvořit nový kanál",

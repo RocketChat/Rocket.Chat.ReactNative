@@ -154,6 +154,7 @@
   "Convert_ASCII_to_emoji": "将ASCII转换为Emoji",
   "Copied_to_clipboard": "复制到剪贴板",
   "Copy": "复制",
+  "Could_not_forward_message_to_rooms": "无法将消息转发至：{{rooms}}",
   "Crash_report_disclaimer": "我们从不记录您的聊天内容。 崩溃报告和分析事件仅与 Rocket.Chat 有关，以便识别和修复问题。",
   "Create": "创建",
   "Create_a_new_workspace": "创建一个新的工作区",

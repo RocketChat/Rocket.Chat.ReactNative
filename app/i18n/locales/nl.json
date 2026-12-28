@@ -177,6 +177,7 @@
   "Converting_Team_To_Channel": "Team converteren naar kanaal",
   "Copied_to_clipboard": "Gekopieerd naar klembord!",
   "Copy": "Kopiëren",
+  "Could_not_forward_message_to_rooms": "Het bericht kon niet worden doorgestuurd naar: {{rooms}}",
   "Crash_report_disclaimer": "We volgen nooit nooit de inhoud van je chats. Het crashrapport en de analytische gebeurtenissen bevatten alleen relevante informatie voor ons om problemen te identificeren en op te lossen.",
   "Create": "Aanmaken",
   "Create_A_New_Channel": "Maak een nieuw kanaal",
