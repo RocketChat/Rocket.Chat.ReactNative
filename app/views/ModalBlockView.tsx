@@ -42,9 +42,7 @@ interface IActions {
 }
 
 interface IValues {
-	[key: string]: {
-		[key: string]: string;
-	};
+	[key: string]: IValueBlockId;
 }
 interface IModalBlockViewState {
 	data: any;
@@ -87,6 +85,23 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 };
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
+const seedValues = (blocks: any[]): IValues => blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
+const collectInputBlockIds = (blocks: any[]): [string, string][] =>
+	blocks.flatMap(
+		({ element, accessory, blockId, elements = [] }: { element?: any; accessory?: any; blockId: string; elements?: any[] }) =>
+			[...elements, element, accessory].filter((e: any) => e?.actionId).map((e: any) => [e.actionId, blockId] as [string, string])
+	);
+const reseedValues = (values: IValues, blocks: any[]): IValues => {
+	const seeded = seedValues(blocks);
+	return collectInputBlockIds(blocks).reduce<IValues>((next, [actionId, blockId]) => {
+		if (Object.hasOwn(values, actionId)) {
+			next[actionId] = { value: values[actionId].value, blockId: blockId ?? values[actionId].blockId };
+		} else if (Object.hasOwn(seeded, actionId)) {
+			next[actionId] = seeded[actionId];
+		}
+		return next;
+	}, {});
+};
 
 const InsetScrollView = ({ children }: { children: ReactElement }) => {
 	const bottom = useScrollBottomInset();
@@ -135,7 +150,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		super(props);
 		this.submitting = false;
 		const data = props.route.params?.data;
-		this.values = data.view.blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
+		this.values = seedValues(data.view.blocks);
 		this.state = {
 			data,
 			loading: false
@@ -187,13 +202,17 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		this.props.navigation.goBack();
 	};
 
-	handleUpdate = ({ type, ...data }: { type: TModalAction }) => {
+	handleUpdate = ({ type, ...data }: { type: TModalAction; view?: { blocks?: unknown } }) => {
 		if (type === ModalActions.CLOSE) {
 			this.close();
 		} else if (type === ModalActions.ERRORS) {
 			const { errors }: any = data;
 			this.setState({ errors });
 		} else {
+			const blocks = data.view?.blocks;
+			if (Array.isArray(blocks)) {
+				this.values = reseedValues(this.values, blocks);
+			}
 			this.setState({ data }, this.setHeader);
 		}
 	};
@@ -255,6 +274,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		this.changeState({ actionId, value, blockId });
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -268,9 +288,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		});
 		if (shouldClose) {
 			this.close();
-			return;
 		}
-		this.changeState({ actionId, value, blockId });
 	};
 
 	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {

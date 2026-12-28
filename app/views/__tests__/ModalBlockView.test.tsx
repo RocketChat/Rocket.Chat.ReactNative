@@ -20,9 +20,11 @@ jest.mock(
 );
 
 let mockBlockAction: (action: { actionId: string; value: unknown; blockId: string }) => Promise<void>;
+let mockChangeState: (action: { actionId: string; value: unknown; blockId: string }) => void;
 jest.mock('~/containers/UIKit/MessageBlock', () => ({
-	ModalBlockWithContext: ({ action }: { action: typeof mockBlockAction }) => {
+	ModalBlockWithContext: ({ action, state }: { action: typeof mockBlockAction; state: typeof mockChangeState }) => {
 		mockBlockAction = action;
+		mockChangeState = state;
 		return null;
 	}
 }));
@@ -316,6 +318,172 @@ describe('ModalBlockView', () => {
 			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
 
 			expect(jest.mocked(triggerCancel).mock.calls[0][0].view.title).toEqual({ type: 'plain_text', text: 'Title B' });
+		});
+	});
+
+	describe('values after modal.update', () => {
+		const text = (value: string): PlainText => ({ type: 'plain_text', text: value });
+		const buttonOf = (label: string): ButtonElement => ({
+			type: 'button',
+			text: text(label),
+			appId: 'app-id',
+			blockId: 'header',
+			actionId: label
+		});
+		const field = (blockId: string, actionId: string, initialValue?: string) => ({
+			type: 'input',
+			blockId,
+			label: text(actionId),
+			element: { type: 'plain_text_input', actionId, ...(initialValue === undefined ? {} : { initialValue }) }
+		});
+		const selectBlock = (blockId: string, actionId: string, initial: string) => ({
+			type: 'actions',
+			blockId,
+			elements: [
+				{
+					type: 'static_select',
+					actionId,
+					options: [{ text: text(initial), value: initial }],
+					initialOption: { text: text(initial), value: initial }
+				}
+			]
+		});
+
+		// Without a `blocks` argument the update omits the key entirely.
+		const updateView = (blocks?: object[]) =>
+			({
+				type: ModalActions.UPDATE,
+				appId: 'app-id',
+				viewId: 'view-id',
+				triggerId: 'trigger-1',
+				view: {
+					id: 'view-id',
+					appId: 'app-id',
+					title: text('Title'),
+					close: buttonOf('Cancel'),
+					submit: buttonOf('Submit'),
+					...(blocks === undefined ? {} : { blocks })
+				}
+			}) as IEmitUserInteraction;
+
+		const lastHeader = (navigation: TNavigation) => navigation.setOptions.mock.calls.at(-1)[0];
+
+		const openModal = (blocks: object[]) => {
+			const navigation = mockNavigation();
+			render(renderModal(modalData('trigger-1', blocks), navigation));
+			return navigation;
+		};
+
+		const applyUpdate = (navigation: TNavigation, blocks?: object[]) => {
+			act(() => EventEmitter.emit('view-id', updateView(blocks)));
+			renderHeaderActions(lastHeader(navigation));
+		};
+
+		const edit = (actionId: string, value: string, blockId: string) => act(() => mockChangeState({ actionId, value, blockId }));
+
+		const submitState = async () => {
+			await act(() => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+			return jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state;
+		};
+
+		const cancelState = async () => {
+			await act(() => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+			return (jest.mocked(triggerCancel).mock.calls[0][0].view as { state?: unknown }).state;
+		};
+
+		beforeEach(() => {
+			jest.mocked(triggerSubmitView).mockClear();
+			jest.mocked(triggerCancel).mockClear();
+		});
+
+		it('AC1: submits a field added by modal.update with its initialValue when the user never touched it', async () => {
+			const navigation = openModal([field('name-block', 'name')]);
+
+			applyUpdate(navigation, [field('name-block', 'name'), field('city-block', 'city', 'Rome')]);
+
+			expect(await submitState()).toEqual({ 'city-block': { city: 'Rome' } });
+		});
+
+		it('AC2: keeps the value the user entered in a field that the update keeps', async () => {
+			const navigation = openModal([field('name-block', 'name')]);
+			edit('name', 'Ada', 'name-block');
+
+			applyUpdate(navigation, [field('name-block', 'name', 'Default'), field('city-block', 'city')]);
+
+			expect(await submitState()).toEqual({ 'name-block': { name: 'Ada' } });
+		});
+
+		it('AC3: submits without a field that the update removes', async () => {
+			const navigation = openModal([field('name-block', 'name', 'Default'), field('city-block', 'city', 'Rome')]);
+
+			applyUpdate(navigation, [field('name-block', 'name', 'Default')]);
+
+			expect(await submitState()).toEqual({ 'name-block': { name: 'Default' } });
+		});
+
+		it('AC3: cancels without a field that the update removes', async () => {
+			const navigation = openModal([field('name-block', 'name', 'Default'), field('city-block', 'city', 'Rome')]);
+
+			applyUpdate(navigation, [field('name-block', 'name', 'Default')]);
+
+			expect(await cancelState()).toEqual({ 'name-block': { name: 'Default' } });
+		});
+
+		it('E1: submits a user-edited field under the blockId of the update that moved it', async () => {
+			const navigation = openModal([field('old-block', 'name')]);
+			edit('name', 'Ada', 'old-block');
+
+			applyUpdate(navigation, [field('new-block', 'name')]);
+
+			expect(await submitState()).toEqual({ 'new-block': { name: 'Ada' } });
+		});
+
+		it('E2: keeps the seeded value over a different initialValue sent by the update', async () => {
+			const navigation = openModal([field('name-block', 'name', 'Rome')]);
+
+			applyUpdate(navigation, [field('name-block', 'name', 'Paris')]);
+
+			expect(await submitState()).toEqual({ 'name-block': { name: 'Rome' } });
+		});
+
+		it('E3: does not submit a kept field that has no initial value and was never touched', async () => {
+			const navigation = openModal([field('name-block', 'name')]);
+
+			applyUpdate(navigation, [field('name-block', 'name')]);
+
+			expect(await submitState()).toEqual({});
+		});
+
+		it('E4: submits an element in an actions block added by the update with its initialOption', async () => {
+			const navigation = openModal([]);
+
+			applyUpdate(navigation, [selectBlock('actions-block', 'city-select', 'rome')]);
+
+			expect(await submitState()).toEqual({ 'actions-block': { 'city-select': 'rome' } });
+		});
+
+		it('keeps the value the user picked in a section accessory that the update keeps', async () => {
+			const section = {
+				type: 'section',
+				blockId: 'section-block',
+				text: text('Pick'),
+				accessory: { type: 'static_select', actionId: 'pick', options: [{ text: text('a'), value: 'a' }] }
+			};
+			const navigation = openModal([section]);
+			edit('pick', 'a', 'section-block');
+
+			applyUpdate(navigation, [section]);
+
+			expect(await submitState()).toEqual({ 'section-block': { pick: 'a' } });
+		});
+
+		it('keeps the blockId of a user value when the updated block has none', async () => {
+			const navigation = openModal([field('name-block', 'name')]);
+			edit('name', 'Ada', 'name-block');
+
+			applyUpdate(navigation, [{ type: 'actions', elements: [{ type: 'plain_text_input', actionId: 'name' }] }]);
+
+			expect(await submitState()).toEqual({ 'name-block': { name: 'Ada' } });
 		});
 	});
 
