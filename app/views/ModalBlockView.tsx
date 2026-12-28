@@ -1,4 +1,4 @@
-import { Component, Fragment, type ReactElement } from 'react';
+import { Component, type ReactElement } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -10,7 +10,7 @@ import EventEmitter from '../lib/methods/helpers/events';
 import { headerLeftActions, headerRightActions } from '../lib/methods/helpers/navigation/headerActions';
 import { ModalBlockWithContext } from '../containers/UIKit/MessageBlock';
 import ActivityIndicator from '../containers/ActivityIndicator';
-import { getInitialValue, textParser } from '../containers/UIKit/utils';
+import { countImplicitSubmissionFields, flattenConditionalBlocks, getInitialValue, textParser } from '../containers/UIKit/utils';
 import { type MasterDetailInsideStackParamList } from '../stacks/MasterDetailStack/types';
 import { ContainerTypes, ModalActions, type TModalAction } from '../containers/UIKit/interfaces';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
@@ -121,6 +121,10 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	private values: IValues;
 
+	private writes = 0;
+
+	private lastWrite: Record<string, number> = {};
+
 	static navigationOptions = ({ route }: Pick<IModalBlockViewProps, 'route'>) => {
 		const data = route.params?.data;
 		const { view } = data;
@@ -135,7 +139,10 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		super(props);
 		this.submitting = false;
 		const data = props.route.params?.data;
-		this.values = data.view.blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
+		this.values = flattenConditionalBlocks(data.view.blocks)
+			.filter(filterInputFields)
+			.map(mapElementToState)
+			.reduce(reduceState, {});
 		this.state = {
 			data,
 			loading: false
@@ -222,7 +229,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	submit = async () => {
 		const { data } = this.state;
-		if (this.submitting) {
+		if (this.submitting || this.closed) {
 			return;
 		}
 
@@ -253,6 +260,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	};
 
 	action = async ({ actionId, value, blockId }: IActions) => {
+		const started = ++this.writes;
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
 		const shouldClose = await triggerBlockAction({
@@ -270,10 +278,16 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			this.close();
 			return;
 		}
-		this.changeState({ actionId, value, blockId });
+		if ((this.lastWrite[actionId] ?? 0) > started) {
+			return;
+		}
+		this.writeValue({ actionId, value, blockId }, started);
 	};
 
-	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {
+	changeState = (change: IActions) => this.writeValue(change, ++this.writes);
+
+	writeValue = ({ actionId, value, blockId = 'default' }: IActions, write: number) => {
+		this.lastWrite[actionId] = write;
 		this.values[actionId] = {
 			blockId,
 			value
@@ -287,31 +301,26 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		const { values } = this;
 		const { view } = data;
 		const { blocks } = view;
-		// Key must change when block structure changes so the tree remounts and hook count matches.
-		// Kept stable when only form values change (typing) so the input keeps focus.
-		const modalKey = `${data.viewId}-${blocks.length}-${blocks
-			.map((b: any, index: number) => `${b.blockId || b.type}-${index}`)
-			.join('-')}`;
+		const submitOnEnter = countImplicitSubmissionFields(blocks) === 1 ? this.submit : undefined;
 		return (
 			<KeyboardView>
 				<InsetScrollView>
-					<Fragment key={modalKey}>
-						<A11yGateProvider>
-							<MessageRoomProvider>
-								<MessageProvider item={EMPTY_MESSAGE}>
-									<ModalBlockWithContext
-										action={this.action}
-										state={this.changeState}
-										{...data}
-										blocks={blocks}
-										errors={errors}
-										language={language}
-										values={values}
-									/>
-								</MessageProvider>
-							</MessageRoomProvider>
-						</A11yGateProvider>
-					</Fragment>
+					<A11yGateProvider>
+						<MessageRoomProvider>
+							<MessageProvider item={EMPTY_MESSAGE}>
+								<ModalBlockWithContext
+									action={this.action}
+									state={this.changeState}
+									{...data}
+									blocks={blocks}
+									errors={errors}
+									language={language}
+									values={values}
+									submitOnEnter={submitOnEnter}
+								/>
+							</MessageProvider>
+						</MessageRoomProvider>
+					</A11yGateProvider>
 				</InsetScrollView>
 				<LoadingIndicator loading={loading} />
 			</KeyboardView>

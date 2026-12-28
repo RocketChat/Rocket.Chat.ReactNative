@@ -13,7 +13,6 @@ import {
 
 import Markdown, { MarkdownPreview } from '../markdown';
 import Button from './Button';
-import { FormTextInput } from '../TextInput/FormTextInput';
 import { textParser, useBlockContext } from './utils';
 import { themes } from '~/lib/constants/colors';
 import sharedStyles from '~/views/Styles';
@@ -26,6 +25,7 @@ import { RadioButton } from './RadioButton';
 import { Context } from './Context';
 import { MultiSelect } from './MultiSelect';
 import { Input } from './Input';
+import { PlainTextInput } from './PlainTextInput';
 import { DatePicker } from './DatePicker';
 import { Overflow } from './Overflow';
 import { Icon } from './Icon';
@@ -50,12 +50,6 @@ import VideoConferenceBlock from './VideoConferenceBlock';
 import I18n from '~/i18n';
 
 const styles = StyleSheet.create({
-	input: {
-		marginBottom: 0
-	},
-	multiline: {
-		height: 130
-	},
 	button: {
 		marginBottom: 16
 	},
@@ -251,22 +245,7 @@ class ModalParser extends UiKitParserModal<ReactElement> {
 	}
 
 	plainInput(element: IElement, context: BlockContext): ReactElement {
-		const [{ loading, value, error }, action] = useBlockContext({ ...element, actionId: element.actionId || '' }, context);
-		const { multiline, actionId, placeholder } = element;
-		return (
-			<FormTextInput
-				key={actionId}
-				testID={actionId ? `uikit-input-${actionId}` : undefined}
-				{...(placeholder && { placeholder: plainText(placeholder) })}
-				multiline={multiline}
-				loading={loading}
-				onChangeText={text => action({ value: text })}
-				inputStyle={multiline && styles.multiline}
-				containerStyle={styles.input}
-				value={value}
-				error={{ error }}
-			/>
-		);
+		return <PlainTextInput key={element.actionId} element={element} context={context} />;
 	}
 }
 
