@@ -7,6 +7,8 @@ import { useActionSheet } from './ActionSheet/Provider';
 import I18n from '../i18n';
 import log from '../lib/methods/helpers/log';
 import { type TMessageModel } from '../definitions/IMessage';
+import { messagesStatus } from '../lib/constants/messagesStatus';
+import { isSendInFlight } from '../lib/methods/messageDelivery';
 import { resendMessage } from '../lib/methods/sendMessage';
 
 export interface IMessageErrorActions {
@@ -17,7 +19,7 @@ const MessageErrorActions = forwardRef<IMessageErrorActions, { tmid?: string }>(
 	const { showActionSheet } = useActionSheet();
 
 	const handleResend = protectedFunction(async (message: TMessageModel) => {
-		await resendMessage(message, tmid);
+		await resendMessage(message);
 	});
 
 	const handleDelete = async (message: TMessageModel) => {
@@ -27,6 +29,9 @@ const MessageErrorActions = forwardRef<IMessageErrorActions, { tmid?: string }>(
 			const threadCollection = db.get('threads');
 
 			await db.write(async () => {
+				if (message.status === messagesStatus.SENT || isSendInFlight(message.id)) {
+					return;
+				}
 				const deleteBatch: Model[] = [];
 
 				// Delete the object (it can be Message or ThreadMessage instance)

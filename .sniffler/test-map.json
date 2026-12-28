@@ -352,7 +352,10 @@
 			"app/views/RoomView/**",
 			"app/containers/message/components/RightIcons/MessageError.tsx",
 			"app/lib/methods/sendMessage.ts",
-			"app/sagas/messages.ts"
+			"app/lib/methods/messageDelivery.ts",
+			"app/lib/methods/resendStoredMessage.ts",
+			"app/sagas/messages.ts",
+			"app/sagas/resendMessages.ts"
 		]
 	},
 	{

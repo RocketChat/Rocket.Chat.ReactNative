@@ -405,6 +405,15 @@ export default schemaMigrations({
 					columns: [{ name: 'msg', type: 'string', isOptional: true }]
 				})
 			]
+		},
+		{
+			toVersion: 35,
+			steps: [
+				addColumns({
+					table: 'messages',
+					columns: [{ name: 'resend_on_reconnect', type: 'boolean', isOptional: true, isIndexed: true }]
+				})
+			]
 		}
 	]
 });

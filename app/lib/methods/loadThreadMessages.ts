@@ -82,12 +82,8 @@ const pagerFor = (tmid: string): IThreadPager => {
 
 export const areOlderThreadMessagesMissing = (tmid: string): boolean => pagination.get(tmid)?.state?.reachedOldest === false;
 
-async function prepareThreadUpsert(threadParent: TThreadModel | undefined, rid: string): Promise<Model | null> {
-	if (!threadParent) {
-		return null;
-	}
+function prepareThreadUpsert(threadParent: TThreadModel, threadRecord: TThreadModel | null, rid: string): Model | null {
 	const threadsCollection = database.active.get('threads');
-	const threadRecord = await getThreadById(threadParent._id);
 	if (!threadRecord) {
 		return threadsCollection.prepareCreate(
 			protectedFunction((t: TThreadModel) => {
@@ -124,51 +120,52 @@ async function saveThreadMessages({
 	}
 	const [[parent], data] = await Promise.all([buildAndDecrypt(threadParent ? [threadParent] : []), buildAndDecrypt(messages)]);
 	const db = database.active;
-	const threadMessagesCollection = db.get('thread_messages');
-	const allThreadMessagesRecords = await threadMessagesCollection.query(Q.where('id', Q.oneOf(data.map(m => m._id)))).fetch();
-	const writes = planMessageWrites(
-		data,
-		allThreadMessagesRecords,
-		(record, message) => tsToMs(record._updatedAt) < tsToMs(message._updatedAt)
-	);
-
-	const threadMessagesToCreate = writes.create.map(threadMessage =>
-		threadMessagesCollection.prepareCreate(
-			protectedFunction((tm: TThreadMessageModel) => {
-				tm._raw = sanitizedRaw({ id: threadMessage._id }, threadMessagesCollection.schema);
-				Object.assign(tm, threadMessage);
-				if (tm.subscription) {
-					tm.subscription.id = rid;
-				}
-				if (threadMessage.tmid) {
-					tm.rid = threadMessage.tmid;
-				}
-				delete threadMessage.tmid;
-			})
-		)
-	);
-
-	const threadMessagesToUpdate = writes.update.map(({ record: threadMessage, message: newThreadMessage }) => {
-		return threadMessage.prepareUpdate(
-			protectedFunction((tm: TThreadMessageModel) => {
-				const { attachments } = tm;
-				Object.assign(tm, newThreadMessage);
-				tm.attachments = attachments;
-				if (threadMessage.tmid) {
-					tm.rid = threadMessage.tmid;
-				}
-				delete threadMessage.tmid;
-			})
-		);
-	});
-
-	const threadToUpsert = await prepareThreadUpsert(parent, rid);
-	const records = [threadToUpsert, ...threadMessagesToCreate, ...threadMessagesToUpdate].filter(Boolean) as Model[];
-	if (!records.length) {
-		return;
-	}
-
 	await db.write(async () => {
+		const threadMessagesCollection = db.get('thread_messages');
+		const allThreadMessagesRecords = await threadMessagesCollection.query(Q.where('id', Q.oneOf(data.map(m => m._id)))).fetch();
+		const threadRecord = parent ? await getThreadById(parent._id) : null;
+		const writes = planMessageWrites(
+			data,
+			allThreadMessagesRecords,
+			(record, message) => tsToMs(record._updatedAt) < tsToMs(message._updatedAt)
+		);
+
+		const threadToUpsert = parent ? prepareThreadUpsert(parent, threadRecord, rid) : null;
+		const threadMessagesToCreate = writes.create.map(threadMessage =>
+			threadMessagesCollection.prepareCreate(
+				protectedFunction((tm: TThreadMessageModel) => {
+					tm._raw = sanitizedRaw({ id: threadMessage._id }, threadMessagesCollection.schema);
+					Object.assign(tm, threadMessage);
+					if (tm.subscription) {
+						tm.subscription.id = rid;
+					}
+					if (threadMessage.tmid) {
+						tm.rid = threadMessage.tmid;
+					}
+					delete threadMessage.tmid;
+				})
+			)
+		);
+
+		const threadMessagesToUpdate = writes.update.map(({ record: threadMessage, message: newThreadMessage }) => {
+			return threadMessage.prepareUpdate(
+				protectedFunction((tm: TThreadMessageModel) => {
+					const { attachments } = tm;
+					Object.assign(tm, newThreadMessage);
+					tm.attachments = attachments;
+					if (threadMessage.tmid) {
+						tm.rid = threadMessage.tmid;
+					}
+					delete threadMessage.tmid;
+				})
+			);
+		});
+
+		const records = [threadToUpsert, ...threadMessagesToCreate, ...threadMessagesToUpdate].filter(Boolean) as Model[];
+		if (!records.length) {
+			return;
+		}
+
 		await db.batch(records);
 	});
 }

@@ -6,6 +6,7 @@ import login from './login';
 import rooms from './rooms';
 import room from './room';
 import messages from './messages';
+import resendMessages from './resendMessages';
 import selectServer from './selectServer';
 import createChannel from './createChannel';
 import init from './init';
@@ -25,6 +26,7 @@ const root = function* root() {
 		room(),
 		login(),
 		messages(),
+		resendMessages(),
 		selectServer(),
 		state(),
 		deepLinking(),

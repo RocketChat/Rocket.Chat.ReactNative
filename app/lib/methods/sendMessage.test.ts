@@ -91,12 +91,18 @@ jest.mock('../encryption', () => ({
 }));
 
 const mockPost = jest.fn<Promise<any>, unknown[]>(() => Promise.resolve({ success: true, message: {} }));
+const mockGetSingleMessage = jest.fn<Promise<any>, [string]>();
+jest.mock('../services/restApi', () => ({ getSingleMessage: (messageId: string) => mockGetSingleMessage(messageId) }));
 jest.mock('../services/sdk', () => ({
 	__esModule: true,
 	default: {
 		post: (...args: unknown[]) => mockPost(...args)
 	}
 }));
+
+jest.mock('../store/auxStore', () => ({ store: { getState: () => ({ login: { user: { id: 'userId' } } }) } }));
+
+jest.mock('../services/waitForLoginReady', () => ({ isLoginReady: () => true }));
 
 jest.mock('./helpers/log', () => ({
 	__esModule: true,
@@ -116,6 +122,7 @@ describe('sendMessage', () => {
 		mockEncryptMessage.mockReset();
 		mockEncryptMessage.mockImplementation(defaultEncryptMessage);
 		mockPost.mockImplementation(() => Promise.resolve({ success: true, message: {} }));
+		mockGetSingleMessage.mockResolvedValue({ success: false });
 	});
 
 	describe('sendMessage', () => {
@@ -395,6 +402,15 @@ describe('sendMessage', () => {
 			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
 		});
 
+		it('marks the message as sent when the server rejects it because it already has it', async () => {
+			mockPost.mockImplementation(() => Promise.reject({ status: 400 }));
+			mockGetSingleMessage.mockResolvedValue({ success: true, message: {} });
+
+			await sendMessage(rid, 'hello', undefined, user);
+
+			expect(createdRecord('messages').status).toBe(messagesStatus.SENT);
+		});
+
 		it('marks the message as errored when the request rejects', async () => {
 			mockPost.mockImplementation(() => Promise.reject(new Error('offline')));
 
@@ -429,7 +445,7 @@ describe('sendMessage', () => {
 
 			await sendMessage(rid, 'hello', undefined, user);
 
-			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
+			expect(createdRecord('messages')).toMatchObject({ status: messagesStatus.ERROR, t: E2E_MESSAGE_TYPE });
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 	});
@@ -610,17 +626,17 @@ describe('sendMessage', () => {
 			expect(record.tshow).toBe(true);
 		});
 
-		it('logs and sends a plain message when the thread header is missing', async () => {
+		it('keeps the reply in its thread when the thread header is missing', async () => {
 			mockGetCollection('messages');
 
 			await sendMessage(rid, 'reply', tmid, user);
 
-			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: `Record messages#${tmid} not found` }));
 			const record = createdRecord('messages');
-			expect(record.tmid).toBeUndefined();
+			expect(record.tmid).toBe(tmid);
 			expect(record.tmsg).toBeUndefined();
+			expect(record.status).toBe(messagesStatus.SENT);
 			expect(batchedFrom('threads')).toHaveLength(0);
-			expect(batchedFrom('thread_messages')).toHaveLength(0);
+			expect(createdRecord('thread_messages')).toMatchObject({ rid: tmid, msg: 'reply', status: messagesStatus.SENT });
 			expect(mockPost).toHaveBeenCalled();
 		});
 
@@ -635,85 +651,137 @@ describe('sendMessage', () => {
 	});
 
 	describe('resendMessage', () => {
-		const makeMessageModel = (fields: FakeRecord = {}): FakeRecord => {
-			const model: FakeRecord = {
-				id: 'messageId',
+		const storeFailedMessage = (fields: FakeRecord = {}): FakeRecord => {
+			const record = makeRecord('messages#messageId', {
 				msg: 'hello',
 				subscription: { id: rid },
 				status: messagesStatus.ERROR,
 				...fields
-			};
-			model.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(model)));
-			return model;
+			});
+			mockGetCollection('messages').records.set('messageId', record);
+			return record;
 		};
 
-		it('marks the message as temp, re-encrypts it and sends it again', async () => {
-			const message = makeMessageModel();
+		const resend = () => resendMessage({ id: 'messageId' });
 
-			await resendMessage(message as any);
-
-			expect(message.update).toHaveBeenCalled();
-			expect(message.status).toBe(messagesStatus.TEMP);
-			expect(mockEncryptMessage).toHaveBeenCalledWith({ _id: 'messageId', rid, msg: 'hello' });
-			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
-				message: { _id: 'messageId', rid, msg: 'hello' }
+		it('shows the message as sending while it waits for the server, then as sent', async () => {
+			const record = storeFailedMessage();
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				return { success: true, message: {} };
 			});
+
+			const resending = resend();
+			await flush();
+
+			expect(record.status).toBe(messagesStatus.TEMP);
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', { message: { _id: 'messageId', rid, msg: 'hello' } });
+
+			post.resolve();
+			await resending;
+			expect(record.status).toBe(messagesStatus.SENT);
 		});
 
 		it('sends an empty rid when the message has no subscription', async () => {
-			await resendMessage(makeMessageModel({ subscription: undefined }) as any);
+			storeFailedMessage({ subscription: undefined });
+
+			await resend();
 
 			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ rid: '' }));
 		});
 
-		it('keeps the thread id when resending a thread reply', async () => {
-			await resendMessage(makeMessageModel() as any, 'threadHeaderId');
+		it('keeps the thread and the also-send-to-channel choice of a reply resent from the Room', async () => {
+			storeFailedMessage({ tmid: 'threadHeaderId', tshow: true });
 
-			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ tmid: 'threadHeaderId' }));
+			await resend();
+
+			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ tmid: 'threadHeaderId', tshow: true }));
 		});
 
 		it('marks both the room and the thread copy as sent when a thread reply is resent', async () => {
-			mockPost.mockImplementation(() => Promise.resolve({ success: true, message: {} }));
-			const roomCopy = makeRecord('messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
-			mockGetCollection('messages').records.set('messageId', roomCopy);
-			const threadCopy = makeRecord('thread_messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			const roomCopy = storeFailedMessage({ tmid: 'threadHeaderId' });
+			const threadCopy = makeRecord('thread_messages#messageId', { status: messagesStatus.ERROR });
 			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
-			threadCopy.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(threadCopy)));
 
-			await resendMessage(threadCopy as any, 'threadHeaderId');
+			await resend();
 
 			expect(roomCopy.status).toBe(messagesStatus.SENT);
 			expect(threadCopy.status).toBe(messagesStatus.SENT);
 		});
 
-		it('logs and does not rethrow when the update fails', async () => {
-			const message = makeMessageModel();
-			message.update = jest.fn(() => Promise.reject(new Error('update failed')));
+		it('sends a reply that is only stored in its thread', async () => {
+			const threadCopy = makeRecord('thread_messages#messageId', {
+				msg: 'reply',
+				rid: 'threadHeaderId',
+				subscription: { id: rid },
+				status: messagesStatus.ERROR
+			});
+			mockGetCollection('messages');
+			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
 
-			await expect(resendMessage(message as any)).resolves.toBeUndefined();
+			await resend();
+
+			expect(mockPost).toHaveBeenCalledWith('chat.sendMessage', {
+				message: { _id: 'messageId', rid, msg: 'reply', tmid: 'threadHeaderId' }
+			});
+			expect(threadCopy.status).toBe(messagesStatus.SENT);
+		});
+
+		it('clears the error of the thread copy when the Room copy was already sent', async () => {
+			storeFailedMessage({ status: messagesStatus.SENT });
+			const threadCopy = makeRecord('thread_messages#messageId', { status: messagesStatus.ERROR });
+			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
+
+			await resend();
+
+			expect(mockPost).not.toHaveBeenCalled();
+			expect(threadCopy.status).toBe(messagesStatus.SENT);
+		});
+
+		it('sends nothing when the message was sent while the options were open', async () => {
+			storeFailedMessage({ status: messagesStatus.SENT });
+
+			await resend();
+
+			expect(mockPost).not.toHaveBeenCalled();
+		});
+
+		it('sends once when Resend is tapped twice', async () => {
+			storeFailedMessage();
+
+			await Promise.all([resend(), resend()]);
+
+			expect(mockPost).toHaveBeenCalledTimes(1);
+		});
+
+		it('logs and does not rethrow when the update fails', async () => {
+			storeFailedMessage();
+			mockDbBatch.mockImplementationOnce(() => Promise.reject(new Error('update failed')));
+
+			await expect(resend()).resolves.toBeUndefined();
 
 			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'update failed' }));
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 
 		it('logs and does not rethrow when encryption fails', async () => {
+			storeFailedMessage();
 			mockEncryptMessage.mockImplementation(() => Promise.reject(new Error('encryption failed')));
 
-			await expect(resendMessage(makeMessageModel() as any)).resolves.toBeUndefined();
+			await expect(resend()).resolves.toBeUndefined();
 
 			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'encryption failed' }));
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 
-		it('marks the message as errored again and posts nothing when the encrypted room has no session key', async () => {
+		it('keeps the message as errored and posts nothing when the encrypted room has no session key', async () => {
 			mockEncryptMessage.mockResolvedValue(undefined);
-			const message = makeRecord('messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
-			mockGetCollection('messages').records.set('messageId', message);
-			message.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(message)));
+			const record = storeFailedMessage();
 
-			await resendMessage(message as any);
+			await resend();
 
-			expect(message.status).toBe(messagesStatus.ERROR);
+			expect(record.status).toBe(messagesStatus.ERROR);
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 	});
