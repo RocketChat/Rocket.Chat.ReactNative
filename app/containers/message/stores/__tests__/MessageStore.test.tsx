@@ -1,5 +1,6 @@
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
 import { type ReactNode } from 'react';
+import { type Root } from '@rocket.chat/message-parser';
 import { Keyboard, Text } from 'react-native';
 import { Provider } from 'react-redux';
 
@@ -37,6 +38,9 @@ import {
 	useRevealIgnored,
 	useThreadData,
 	useThreadPosition,
+	useAttachmentDescription,
+	type IAttachmentDescription,
+	useMarkdownData,
 	useTranslateLanguage,
 	useUrls
 } from '../MessageStore';
@@ -1152,6 +1156,81 @@ describe('MessageStore', () => {
 			});
 			const { latest } = renderDerived(model, useMessageText, { config: translationConfig });
 			expect(latest()).toEqual({ messageText: model.msg, isTranslated: false });
+		});
+	});
+
+	describe('useAttachmentDescription', () => {
+		const descriptionRoot: Root = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'caption' }] }];
+		const captionedFile = (): IAttachment => ({
+			audio_url: '/audio.m4a',
+			description: 'caption',
+			descriptionMd: descriptionRoot
+		});
+
+		const describeAttachment = (
+			item: TAnyMessageModel,
+			attachment: IAttachment,
+			config?: Partial<MessageRoomState>
+		): IAttachmentDescription => {
+			const { result } = renderMessageHook(useAttachmentDescription, item, { config });
+			return result.current(attachment);
+		};
+
+		it("uses a later attachment's tree too, as the web client does", () => {
+			const file = captionedFile();
+			const model = buildFakeModel({ attachments: [captionedFile(), file] });
+
+			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: descriptionRoot });
+		});
+
+		it('gives no tree for an encrypted message', () => {
+			const file = captionedFile();
+			const model = buildFakeModel({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE, attachments: [file] });
+
+			expect(describeAttachment(model, file)).toEqual({ msg: 'caption', md: undefined });
+		});
+
+		it('gives the translation and no tree when the caption is translated', () => {
+			const file: IAttachment = { ...captionedFile(), translations: { 'pt-BR': 'legenda' } };
+			const model = buildFakeModel({ autoTranslate: true, u: { _id: 'u2', username: 'bob' }, attachments: [file] });
+
+			expect(describeAttachment(model, file, { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' })).toEqual({
+				msg: 'legenda',
+				md: undefined
+			});
+		});
+	});
+
+	describe('useMarkdownData', () => {
+		const messageRoot: Root = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'hello' }] }];
+
+		it('gives the server tree with the message text', () => {
+			const model = buildFakeModel({ msg: 'hello', md: messageRoot });
+			const { result } = renderMessageHook(useMarkdownData, model);
+
+			expect(result.current).toMatchObject({ msg: 'hello', md: messageRoot });
+		});
+
+		it('gives no tree for an encrypted message', () => {
+			const model = buildFakeModel({ msg: 'hello', md: messageRoot, t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE });
+			const { result } = renderMessageHook(useMarkdownData, model);
+
+			expect(result.current.md).toBeUndefined();
+		});
+
+		it('gives the translation and no tree when the message is translated', () => {
+			const model = buildFakeModel({
+				msg: 'hello',
+				md: messageRoot,
+				autoTranslate: true,
+				translations: [{ _id: 't1', language: 'pt-BR', value: 'Olá mundo' }],
+				u: { _id: 'u2', username: 'bob' }
+			});
+			const { result } = renderMessageHook(useMarkdownData, model, {
+				config: { autoTranslateRoom: true, autoTranslateLanguage: 'pt-BR' }
+			});
+
+			expect(result.current).toMatchObject({ msg: 'Olá mundo', md: undefined });
 		});
 	});
 

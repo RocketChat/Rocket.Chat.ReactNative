@@ -29,6 +29,8 @@ export default class Upload extends Model {
 
 	@field('store') declare store: string | null;
 
+	@field('msg') declare msg: string | null;
+
 	@field('progress') declare progress: number;
 
 	@field('error') declare error: boolean;
@@ -43,7 +45,8 @@ export default class Upload extends Model {
 			description: this.description,
 			size: this.size,
 			type: this.type,
-			store: this.store
+			store: this.store,
+			msg: this.msg
 		};
 	}
 }

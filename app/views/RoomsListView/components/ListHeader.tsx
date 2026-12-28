@@ -7,7 +7,8 @@ import { E2E_BANNER_TYPE } from '~/lib/constants/keys';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { events, logEvent } from '~/lib/methods/helpers/log';
-import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
+import { GlassSurface } from '~/containers/GlassSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useTheme } from '~/theme';
 import { RoomsSearchContext } from '../contexts/RoomsSearchProvider';
 

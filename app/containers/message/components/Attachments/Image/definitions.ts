@@ -1,3 +1,5 @@
+import { type Root } from '@rocket.chat/message-parser';
+
 import { type IAttachment } from '~/definitions/IAttachment';
 import { type IUserMessage } from '~/definitions/IMessage';
 import { type TDownloadState } from '~/lib/methods/handleMediaDownload';
@@ -7,6 +9,7 @@ export interface IImageContainer {
 	showAttachment?: (file: IAttachment) => void;
 	author?: IUserMessage;
 	msg?: string;
+	md?: Root;
 	imagePreview?: string;
 	imageType?: string;
 }

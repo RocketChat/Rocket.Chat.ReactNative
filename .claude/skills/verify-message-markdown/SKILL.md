@@ -12,6 +12,7 @@ metadata:
     - app/containers/markdown/hooks/useMessageRoot.ts
     - app/containers/markdown/index.tsx
     - app/containers/message/components/Content/MarkdownContent.tsx
+    - app/containers/message/stores/MessageStore.tsx
     - app/lib/hooks/useShortnameToUnicode
     - app/lib/constants/emojis
     - package.json
@@ -23,7 +24,7 @@ metadata:
 
 ## The property
 
-Messages render in two steps. `Markdown` (`index.tsx:40`) turns its `msg` prop into `String(msg || '')`. A message-parser AST then comes from one of three places (`hooks/useMessageRoot.ts`): the server's stored `md` (used unless the message is E2E or translated, `message/components/Content/MarkdownContent.tsx`), `toPlainTextRoot(msg)` when `msg` is empty, over 10,000 characters (`getParsedRoot` in `parseMessage.ts`) or the parse fails (`subscribeToParsedRoot`, `parseOffThread.ts`), or `@rocket.chat/message-parser` run on `msg`. When `buildRenderSegments` throws, `hooks/useMarkdownSegments.ts` renders `toPlainTextRoot(msg)` instead. Then `buildRenderSegments` in `app/containers/markdown/serialize.ts` writes that AST back out as markdown, and `EnrichedMarkdownText` parses that markdown again natively (an md4c fork) to draw it.
+Messages render in two steps. `Markdown` (`index.tsx:40`) turns its `msg` prop into `String(msg || '')`. A message-parser AST then comes from one of three places (`hooks/useMessageRoot.ts`): the server's stored `md` (used unless the message is E2E or translated, `useMarkdownData` in `message/stores/MessageStore.tsx`, passed on by `message/components/Content/MarkdownContent.tsx`), `toPlainTextRoot(msg)` when `msg` is empty, over 10,000 characters (`getParsedRoot` in `parseMessage.ts`) or the parse fails (`subscribeToParsedRoot`, `parseOffThread.ts`), or `@rocket.chat/message-parser` run on `msg`. When `buildRenderSegments` throws, `hooks/useMarkdownSegments.ts` renders `toPlainTextRoot(msg)` instead. Then `buildRenderSegments` in `app/containers/markdown/serialize.ts` writes that AST back out as markdown, and `EnrichedMarkdownText` parses that markdown again natively (an md4c fork) to draw it.
 
 - **Property:**
   1. Every link and image in the native parse is one the message-parser found (a `LINK`, `IMAGE`, resolved mention, channel, timestamp, or custom emoji), and none it found is lost. A custom emoji image's alt text is the emoji name, so VoiceOver reads the name; an `IMAGE` has empty alt text. Source for the alt: commit 405e765271, "name custom emoji for VoiceOver", and its `serialize.test.ts` case `names the emoji in the image alt text so VoiceOver reads it`.
@@ -95,7 +96,7 @@ Anything else is a real bug. Report the message string and the two lists; don't 
 
 ## Coverage and sync
 
-Last confirmed to describe the code at commit `3498e081eb`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
+Last confirmed to describe the code at commit `f82ec6799e`. The parser records the original number of each ordered list entry. This metadata does not change the link, image or visible text checks.
 
 A deterministic dense Message exercises both Mention indexes. The native targets must preserve the first username, display name, team, or Channel match and leave a Channel with a missing ID unresolved.
 
@@ -104,7 +105,7 @@ A deterministic dense Message exercises both Mention indexes. The native targets
 - `app/containers/markdown/hooks/useMessageRoot.ts`, `parseMessage.ts` (`MESSAGE_MAX_PARSE_LENGTH`, `getParsedRoot`, `subscribeToParsedRoot`): the choice between server `md`, the empty and 10,000-character plain-text roots, the failed-parse fallback and the local parse, transcribed in `appMessageRoot`.
 - `app/containers/markdown/serialize.ts` `isBigEmojiOnly` (and `resolveEmoji`, which it shares with the serializer).
 - `app/lib/hooks/useShortnameToUnicode/index.tsx:37-43` (`replaceShortnameWithUnicode`, transcribed) and the real emoji maps in `app/lib/constants/emojis/data.ts` and `legacyShortnamesMap.ts`.
-- `app/containers/message/components/Content/MarkdownContent.tsx`: server `md` reaches the serializer (E2E/translated messages take the local-parse path, which is generated too).
+- `app/containers/message/stores/MessageStore.tsx` `useMarkdownData` and `app/containers/message/components/Content/MarkdownContent.tsx`: server `md` reaches the serializer (E2E/translated messages take the local-parse path, which is generated too).
 - `app/containers/markdown/linkSchemes.ts`: `isInternalLink` and the link builders the serializer uses.
 - `app/containers/markdown/hooks/useParseOptions.ts`: the harness parses with the same options (`colors`, `emoticons: true`, `customDomains`, optional `katex`).
 - `app/containers/markdown/hooks/useMarkdownSegments.ts`: the serializer context it builds (`convertAsciiEmoji` and the mention preferences) and its `toPlainTextRoot(msg)` catch path.
@@ -115,7 +116,7 @@ A deterministic dense Message exercises both Mention indexes. The native targets
 To see whether the check needs another look:
 
 ```bash
-git diff f88b337072 -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
+git diff f82ec6799e -- app/containers/markdown/serialize.ts app/containers/markdown/linkSchemes.ts app/containers/markdown/toPlainTextRoot.ts app/containers/markdown/parseMessage.ts app/containers/markdown/hooks/useParseOptions.ts app/containers/markdown/hooks/useMarkdownSegments.ts app/containers/markdown/hooks/useMessageRoot.ts app/containers/markdown/index.tsx app/containers/message/components/Content/MarkdownContent.tsx app/containers/message/stores/MessageStore.tsx app/lib/hooks/useShortnameToUnicode app/lib/constants/emojis package.json patches/react-native-enriched-markdown+1.2.0.patch
 ```
 
 Move the sync commit forward only after reading that diff, updating `expectedTargets` / `expectedVisibleText` / `parseOptions` / `md4c_cli.cpp` / `KNOWN_FINDINGS` to match, and seeing `SKIP_KNOWN=1 RUNS=200000 run.sh` pass at the new commit.

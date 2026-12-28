@@ -2,7 +2,8 @@ import { memo, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
-import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
+import { GlassSurface } from '~/containers/GlassSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { DateSeparatorLabel } from './DateSeparator';
 
 const TOP_MARGIN = 8;

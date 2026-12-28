@@ -153,6 +153,11 @@ jest.mock('expo-video', () => ({
 	VideoView: jest.fn(() => null)
 }));
 
+jest.mock('expo-glass-effect', () => ({
+	...jest.requireActual('expo-glass-effect'),
+	isLiquidGlassAvailable: () => false
+}));
+
 jest.mock('./app/lib/methods/search', () => ({
 	search: () => []
 }));
@@ -195,17 +200,6 @@ jest.mock('./app/lib/hooks/useResponsiveLayout/useResponsiveLayout', () => {
 			rowHeightCondensed: actual.BASE_ROW_HEIGHT_CONDENSED
 		})),
 		FONT_SCALE_LIMIT: actual.FONT_SCALE_LIMIT
-	};
-});
-
-jest.mock('./app/containers/CustomIcon', () => {
-	const actualNav = jest.requireActual('./app/containers/CustomIcon');
-
-	return {
-		...actualNav,
-		IconSet: {
-			hasIcon: () => true
-		}
 	};
 });
 

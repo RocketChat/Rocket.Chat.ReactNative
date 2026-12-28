@@ -11,7 +11,15 @@ import { useMessageUser } from '~/containers/message/stores/MessageRoomStore';
 import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
 import I18n from '~/i18n';
 
-const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, imageType }: IImageContainer): ReactElement | null => {
+const ImageContainer = ({
+	file,
+	showAttachment,
+	author,
+	msg,
+	md,
+	imagePreview,
+	imageType
+}: IImageContainer): ReactElement | null => {
 	const user = useMessageUser();
 	const { status, onPress, fileUri, isEncrypted } = useMediaAutoDownload({ file, author, showAttachment });
 	const isAltTextSupported = useAltTextSupported();
@@ -46,7 +54,7 @@ const ImageContainer = ({ file, showAttachment, author, msg, imagePreview, image
 	if (msg) {
 		return (
 			<View style={{ gap: 4 }}>
-				<Markdown msg={msg} username={user?.username} />
+				<Markdown msg={msg} md={md} username={user?.username} />
 				{image}
 			</View>
 		);

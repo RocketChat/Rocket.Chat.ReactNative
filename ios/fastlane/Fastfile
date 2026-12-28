@@ -57,7 +57,7 @@ platform :ios do
         changelog: release_changelog,
     }
 
-    if ENV["TRIGGER"] == "develop"
+    if ENV["DISTRIBUTE_EXTERNAL"] == "true"
         pilot_options[:distribute_external] = true
         pilot_options[:notify_external_testers] = true
         pilot_options[:groups] = ["External Testers"]

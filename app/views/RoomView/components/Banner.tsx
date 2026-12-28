@@ -7,7 +7,8 @@ import { BorderlessButton } from '~/containers/GestureButtons';
 import Markdown, { MarkdownPreview } from '~/containers/markdown';
 import { CustomIcon } from '~/containers/CustomIcon';
 import styles from '../styles';
-import { GlassSurface, hasLiquidGlass } from '~/containers/GlassSurface';
+import { GlassSurface } from '~/containers/GlassSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { useTheme } from '~/theme';
 
 interface IBannerProps {

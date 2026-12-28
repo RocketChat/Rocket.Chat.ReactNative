@@ -10,6 +10,7 @@ const latest = { id: 'latest' };
 let mockRows: (typeof latest)[];
 let mockHasObservedWindow = true;
 
+jest.mock('~/containers/MessageComposer/hooks/useComposerCoveredHeight', () => ({ useComposerCoveredHeight: () => 0 }));
 jest.mock('../hooks/useMessages', () => ({
 	useMessages: () => [
 		mockRows,

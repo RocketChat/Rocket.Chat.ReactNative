@@ -17,7 +17,7 @@ import { type IShareAttachment } from '~/definitions/IAttachment';
 import { colors } from '~/lib/constants/colors';
 import { type ComposerState } from './ComposerStore';
 import { ComposerProvider } from './ComposerStore';
-import { MessageActionProvider } from '../message/stores/MessageActionStore';
+import { createMessageActionStore, MessageActionProvider, type TMessageActionStore } from '../message/stores/MessageActionStore';
 import * as EmojiKeyboardHook from './hooks/useEmojiKeyboard';
 import { initStore } from '~/lib/store/auxStore';
 import { searchRemote } from '~/lib/methods/search';
@@ -25,6 +25,7 @@ import database from '~/lib/database';
 import { useMessageComposerApi } from './context';
 import { type IMessageComposerRef } from './interfaces';
 import { sendFileMessage } from '~/lib/methods/sendFileMessage';
+import { UploadNotSavedError } from '~/lib/methods/sendFileMessage/utils';
 import { runSlashCommand } from '~/lib/services/restApi';
 import log from '~/lib/methods/helpers/log';
 import { RECORDING_SETTINGS } from '~/lib/constants/audio';
@@ -128,16 +129,18 @@ const initialContext = {
 const Render = ({
 	context,
 	action,
+	actionStore,
 	children,
 	forwardedRef
 }: {
 	context?: Partial<ComposerState>;
 	action?: TMessageActionState;
+	actionStore?: TMessageActionStore;
 	children?: ReactElement;
 	forwardedRef?: RefObject<IMessageComposerRef | null>;
 }) => (
 	<Provider store={mockedStore}>
-		<MessageActionProvider initialAction={action}>
+		<MessageActionProvider store={actionStore} initialAction={action}>
 			<ComposerProvider {...initialContext} {...context}>
 				<MessageComposerContainer ref={forwardedRef}>
 					<>
@@ -206,6 +209,7 @@ const mockEmojiKeyboard = (overrides: Partial<ReturnType<typeof EmojiKeyboardHoo
 		resetKeyboard: jest.fn(),
 		keyboardHeight: keyboardHeightSharedValue,
 		keyboardProgress: makeMutable(0),
+		toolbarHeight: makeMutable(0),
 		...overrides
 	});
 
@@ -924,7 +928,7 @@ describe('MessageComposer', () => {
 			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
 		});
 
-		test('clears input after a delayed successful upload, including text typed while uploading', async () => {
+		test('clears attachments and quotes when sending starts and keeps text typed while uploading', async () => {
 			let resolveUpload!: () => void;
 			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
 			(sendFileMessage as jest.Mock).mockImplementationOnce(() => new Promise<void>(resolve => (resolveUpload = resolve)));
@@ -938,15 +942,15 @@ describe('MessageComposer', () => {
 			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
 			await user.press(screen.getByTestId('message-composer-send'));
 			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
 			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'typed while uploading');
 			await act(() => {
 				resolveUpload();
 				return Promise.resolve();
 			});
 
-			await waitFor(() => expect(composerRef.current?.getText()).toBe(''));
-			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
-			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+			expect(composerRef.current?.getText()).toBe('typed while uploading');
 		});
 
 		describe('paste', () => {
@@ -992,7 +996,7 @@ describe('MessageComposer', () => {
 			});
 		});
 
-		test('restores input and keeps attachments after a failed upload', async () => {
+		test('leaves a failed upload to the upload banner instead of refilling the composer', async () => {
 			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new Error('upload failed'));
 			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
 			render(
@@ -1004,9 +1008,89 @@ describe('MessageComposer', () => {
 			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
 			await user.press(screen.getByTestId('message-composer-send'));
 
+			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+			expect(composerRef.current?.getText()).toBe('');
+			expect(screen.queryByTestId('message-composer-attachments')).not.toBeOnTheScreen();
+			expect(screen.queryByTestId('composer-quote-abc')).not.toBeOnTheScreen();
+		});
+
+		test('puts the text, attachment and quote back when the upload failed before it was saved', async () => {
+			(sendFileMessage as jest.Mock).mockRejectedValueOnce(new UploadNotSavedError(new Error('database write failed')));
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			render(
+				<Render forwardedRef={composerRef} action={{ kind: 'quote', messageIds: ['abc'] }}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+
 			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
-			expect(screen.getByTestId('message-composer-attachments')).toBeOnTheScreen();
+			expect(screen.getByTestId('message-composer-attachment-0')).toBeOnTheScreen();
 			expect(screen.getByTestId('composer-quote-abc')).toBeOnTheScreen();
+		});
+
+		test('adds the caption of a returned file to the text typed after sending it', async () => {
+			let failSave: (error: unknown) => void = () => {};
+			(sendFileMessage as jest.Mock).mockImplementationOnce(
+				() =>
+					new Promise((_resolve, reject) => {
+						failSave = reject;
+					})
+			);
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			render(
+				<Render forwardedRef={composerRef}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'newer text');
+
+			act(() => failSave(new UploadNotSavedError(new Error('database write failed'))));
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('newer text\ncaption'));
+		});
+
+		test.each<[string, TMessageActionState]>([
+			['without a quote', null],
+			['with a quote', { kind: 'quote', messageIds: ['abc'] }]
+		])('returns a file sent %s with its text and quote once an edit started during the send ends', async (_name, action) => {
+			let failSave: (error: unknown) => void = () => {};
+			(sendFileMessage as jest.Mock).mockImplementationOnce(
+				() =>
+					new Promise((_resolve, reject) => {
+						failSave = reject;
+					})
+			);
+			const composerRef = { current: null } as RefObject<IMessageComposerRef | null>;
+			const messageActionStore = createMessageActionStore(action);
+			render(
+				<Render forwardedRef={composerRef} actionStore={messageActionStore}>
+					<AttachmentSeeder attachments={[attachment]} />
+				</Render>
+			);
+			await screen.findByTestId('message-composer-attachment-0');
+			await fireEvent.changeText(screen.getByTestId('message-composer-input'), 'caption');
+			await user.press(screen.getByTestId('message-composer-send'));
+			await waitFor(() => expect(sendFileMessage).toHaveBeenCalled());
+
+			act(() => messageActionStore.getState().actions.requestEditing('messageId'));
+			act(() => failSave(new UploadNotSavedError(new Error('database write failed'))));
+
+			await act(async () => {});
+			expect(screen.queryByTestId('message-composer-attachment-0')).not.toBeOnTheScreen();
+			expect(messageActionStore.getState().action).toEqual({ kind: 'edit', messageId: 'messageId' });
+
+			act(() => messageActionStore.getState().actions.clear());
+
+			await waitFor(() => expect(composerRef.current?.getText()).toBe('caption'));
+			expect(screen.getByTestId('message-composer-attachment-0')).toBeOnTheScreen();
+			expect(messageActionStore.getState().action).toEqual(action);
 		});
 	});
 });

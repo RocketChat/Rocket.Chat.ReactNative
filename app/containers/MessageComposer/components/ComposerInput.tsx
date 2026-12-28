@@ -57,10 +57,11 @@ export const ComposerInput = memo(
 		const t = useComposerType();
 		const action = useMessageAction();
 		const focused = useFocused();
-		const { setFocused, setMicOrSend, setAutocompleteParams } = useMessageComposerApi();
+		const { setFocused, setMicOrSend, setAutocompleteParams, setDraftLoaded } = useMessageComposerApi();
 		const autocompleteType = useAutocompleteParams()?.type;
 		const textRef = useRef('');
 		const firstRender = useRef(true);
+		const isMountedRef = useRef(false);
 		const selectionRef = useRef<IInputSelection>(defaultSelection);
 		const dispatch = useDispatch();
 		const isMasterDetail = useMasterDetail();
@@ -291,6 +292,14 @@ export const ComposerInput = memo(
 
 		useEffect(() => allowGrowingFromEmptyText(inputRef.current), [inputRef]);
 
+		useEffect(() => {
+			isMountedRef.current = true;
+			return () => {
+				isMountedRef.current = false;
+				setDraftLoaded(false);
+			};
+		}, [setDraftLoaded]);
+
 		// Draft/Canned Responses
 		useEffect(() => {
 			const setDraftMessage = async () => {
@@ -309,7 +318,11 @@ export const ComposerInput = memo(
 
 			if (action?.kind !== 'edit' && firstRender.current) {
 				firstRender.current = false;
-				setDraftMessage();
+				setDraftMessage().finally(() => {
+					if (isMountedRef.current) {
+						setDraftLoaded(true);
+					}
+				});
 			}
 			if (sharing) return;
 			if (usedCannedResponse) setInput(usedCannedResponse);

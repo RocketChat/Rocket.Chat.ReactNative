@@ -11,12 +11,24 @@ import { EmptySpace } from './EmptySpace';
 import { CancelEdit } from '../CancelEdit';
 import { useToolbarExpansion } from '~/containers/MessageComposer/hooks/useToolbarExpansion';
 import { useEmojiKeyboard } from '~/containers/MessageComposer/hooks/useEmojiKeyboard';
+import { useToolbarHeight } from '~/containers/MessageComposer/hooks/useToolbarHeight';
 
 export const Toolbar = (): ReactElement | null => {
 	const focused = useFocused();
-	const { showEmojiKeyboard, showEmojiSearchbar, keyboardProgress } = useEmojiKeyboard();
+	const { showEmojiKeyboard, showEmojiSearchbar, keyboardProgress, toolbarHeight } = useEmojiKeyboard();
 	const showMarkdownToolbar = useShowMarkdownToolbar();
-	const expansion = useToolbarExpansion(focused, showEmojiKeyboard || showEmojiSearchbar, keyboardProgress);
+	const {
+		style: expansionStyle,
+		rowHeight,
+		expandedHeight
+	} = useToolbarExpansion(focused, showEmojiKeyboard || showEmojiSearchbar, keyboardProgress);
+	useToolbarHeight({
+		toolbarHeight,
+		rowHeight,
+		expandedHeight,
+		showEmojiKeyboard,
+		showEmojiSearchbar
+	});
 
 	if (showEmojiSearchbar) {
 		return null;
@@ -31,7 +43,7 @@ export const Toolbar = (): ReactElement | null => {
 	}
 
 	return (
-		<Container expansion={expansion} hidden={!focused}>
+		<Container expansion={expansionStyle} hidden={!focused}>
 			{showMarkdownToolbar ? <Markdown /> : <Default />}
 			<EmptySpace />
 			<CancelEdit />

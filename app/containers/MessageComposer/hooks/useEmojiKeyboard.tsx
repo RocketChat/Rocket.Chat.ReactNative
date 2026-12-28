@@ -37,6 +37,19 @@ const useEmojiKeyboardState = () => {
 	const keyboardHeight = useSharedValue(bottom);
 	const previousHeight = useSharedValue(bottom);
 	const keyboardProgress = useSharedValue(!isIOS && KeyboardController.isVisible() ? 1 : 0);
+	const toolbarHeight = useSharedValue(0);
+
+	useEffect(
+		function restOnCurrentSafeArea() {
+			const pickerOpen = showEmojiPickerSharedValue.get() || showEmojiSearchbarSharedValue.get();
+			if (pickerOpen || height.get() > 0) {
+				return;
+			}
+			keyboardHeight.set(bottom);
+			previousHeight.set(bottom);
+		},
+		[bottom, height, keyboardHeight, previousHeight, showEmojiPickerSharedValue, showEmojiSearchbarSharedValue]
+	);
 
 	const updateHeight = (force: boolean = false) => {
 		'worklet';
@@ -164,6 +177,7 @@ const useEmojiKeyboardState = () => {
 		showEmojiSearchbar,
 		keyboardHeight,
 		keyboardProgress,
+		toolbarHeight,
 		openEmojiKeyboard,
 		closeEmojiKeyboard,
 		openEmojiSearchbar,

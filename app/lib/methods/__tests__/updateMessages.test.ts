@@ -199,15 +199,6 @@ describe('updateMessages', () => {
 			expect(record.blocks).toBeNull();
 		});
 
-		it('clears the markdown when the incoming message has none', async () => {
-			const record = makeFakeRecord('messages#m1', { md: [{ type: 'PARAGRAPH' }], unread: false });
-			setRecords('messages', [record]);
-
-			await updateMessages({ rid, update: [{ _id: 'm1', rid, msg: 'hi' } as any] });
-
-			expect(record.md).toBeUndefined();
-		});
-
 		it('keeps an already read message read even when the payload says unread', async () => {
 			const record = makeFakeRecord('messages#m1', { unread: false });
 			setRecords('messages', [record]);

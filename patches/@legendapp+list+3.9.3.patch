@@ -1,5 +1,5 @@
 diff --git a/node_modules/@legendapp/list/react-native.js b/node_modules/@legendapp/list/react-native.js
-index 0108dc2..8217200 100644
+index 0108dc2..62a699b 100644
 --- a/node_modules/@legendapp/list/react-native.js
 +++ b/node_modules/@legendapp/list/react-native.js
 @@ -1124,7 +1124,7 @@ function requestAdjust(ctx, positionDiff, source) {
@@ -11,7 +11,7 @@ index 0108dc2..8217200 100644
          const threshold = state.scroll - positionDiff / 2;
          if (!state.ignoreScrollFromMVCP) {
            state.ignoreScrollFromMVCP = {};
-@@ -1927,7 +1927,7 @@
+@@ -1927,7 +1927,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
      }
    } = props;
    const isWeb = Platform.OS === "web";
@@ -29,7 +29,20 @@ index 0108dc2..8217200 100644
      const { lt, gt } = ignoreScrollFromMVCP;
      if (lt && newScroll < lt || gt && newScroll > gt) {
        state.ignoreScrollFromMVCPIgnored = true;
-@@ -7249,7 +7249,7 @@ var ListComponent = typedMemo(function ListComponent2({
+@@ -7179,7 +7179,11 @@ var ListComponent = typedMemo(function ListComponent2({
+       var _a5;
+       const didFooterSizeChange = setFooterSize(ctx, size);
+       afterSizeUpdate == null ? void 0 : afterSizeUpdate();
+-      if (didFooterSizeChange && ((_a5 = ctx.state.props.maintainScrollAtEnd) == null ? void 0 : _a5.onFooterLayout)) {
++      const { state } = ctx;
++      const isScrollingToEnd = !!state.maintainingScrollAtEnd || !!state.scrollingTo?.isScrollToEnd;
++      const isScrollUnconfirmed = state.lastNativeScroll !== void 0 && Math.abs(state.scroll - state.lastNativeScroll) > 1;
++      const isEndScrollPending = isScrollingToEnd || peek$(ctx, "isFollowingEnd") && isScrollUnconfirmed;
++      if (didFooterSizeChange && (isEndScrollPending || ((_a5 = ctx.state.props.maintainScrollAtEnd) == null ? void 0 : _a5.onFooterLayout))) {
+         doMaintainScrollAtEnd(ctx);
+       }
+     },
+@@ -7249,7 +7253,7 @@ var ListComponent = typedMemo(function ListComponent2({
          anchoredEndSpaceStyle,
          Platform.OS === "web" ? { boxSizing: "border-box" } : void 0
        ],
@@ -39,7 +52,7 @@ index 0108dc2..8217200 100644
        maintainVisibleContentPosition: maintainVisibleContentPosition.size || maintainVisibleContentPosition.data ? Platform.OS !== "web" && autoscrollToTopThreshold !== void 0 ? { autoscrollToTopThreshold, minIndexForVisible: 0 } : { minIndexForVisible: 0 } : void 0,
        onLayout,
 diff --git a/node_modules/@legendapp/list/react-native.mjs b/node_modules/@legendapp/list/react-native.mjs
-index d7b200a..d28dbb2 100644
+index d7b200a..bc63b29 100644
 --- a/node_modules/@legendapp/list/react-native.mjs
 +++ b/node_modules/@legendapp/list/react-native.mjs
 @@ -1103,7 +1103,7 @@ function requestAdjust(ctx, positionDiff, source) {
@@ -51,7 +64,7 @@ index d7b200a..d28dbb2 100644
          const threshold = state.scroll - positionDiff / 2;
          if (!state.ignoreScrollFromMVCP) {
            state.ignoreScrollFromMVCP = {};
-@@ -1906,7 +1906,7 @@
+@@ -1906,7 +1906,7 @@ function prepareMVCP(ctx, dataChanged, adjustmentSource) {
      }
    } = props;
    const isWeb = Platform.OS === "web";
@@ -69,7 +82,20 @@ index d7b200a..d28dbb2 100644
      const { lt, gt } = ignoreScrollFromMVCP;
      if (lt && newScroll < lt || gt && newScroll > gt) {
        state.ignoreScrollFromMVCPIgnored = true;
-@@ -7228,7 +7228,7 @@ var ListComponent = typedMemo(function ListComponent2({
+@@ -7158,7 +7158,11 @@ var ListComponent = typedMemo(function ListComponent2({
+       var _a5;
+       const didFooterSizeChange = setFooterSize(ctx, size);
+       afterSizeUpdate == null ? void 0 : afterSizeUpdate();
+-      if (didFooterSizeChange && ((_a5 = ctx.state.props.maintainScrollAtEnd) == null ? void 0 : _a5.onFooterLayout)) {
++      const { state } = ctx;
++      const isScrollingToEnd = !!state.maintainingScrollAtEnd || !!state.scrollingTo?.isScrollToEnd;
++      const isScrollUnconfirmed = state.lastNativeScroll !== void 0 && Math.abs(state.scroll - state.lastNativeScroll) > 1;
++      const isEndScrollPending = isScrollingToEnd || peek$(ctx, "isFollowingEnd") && isScrollUnconfirmed;
++      if (didFooterSizeChange && (isEndScrollPending || ((_a5 = ctx.state.props.maintainScrollAtEnd) == null ? void 0 : _a5.onFooterLayout))) {
+         doMaintainScrollAtEnd(ctx);
+       }
+     },
+@@ -7228,7 +7232,7 @@ var ListComponent = typedMemo(function ListComponent2({
          anchoredEndSpaceStyle,
          Platform.OS === "web" ? { boxSizing: "border-box" } : void 0
        ],

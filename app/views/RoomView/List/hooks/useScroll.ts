@@ -2,6 +2,7 @@ import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, us
 
 import { type IListContainerRef, type TListRef } from '~/views/RoomView/definitions';
 import { type TAnyMessageModel } from '~/definitions/IMessage';
+import { useComposerCoveredHeight } from '~/containers/MessageComposer/hooks/useComposerCoveredHeight';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { RoomTopInsetContext } from '~/views/RoomView/stores/RoomTopInsetContext';
 import { getJumpPosition } from '../getJumpPosition';
@@ -37,6 +38,7 @@ export const useScroll = ({
 	tmid?: string;
 }) => {
 	const topInset = useContext(RoomTopInsetContext);
+	const composerCoveredHeight = useComposerCoveredHeight();
 	const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
 	const highlightTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const pendingJump = useRef<IPendingJump | null>(null);
@@ -116,7 +118,11 @@ export const useScroll = ({
 		if (!listRef.current) {
 			return;
 		}
-		const scroll = listRef.current.scrollToKey({ key: jump.messageId, ...getJumpPosition(topInset), animated: false });
+		const scroll = listRef.current.scrollToKey({
+			key: jump.messageId,
+			...getJumpPosition(topInset, composerCoveredHeight),
+			animated: false
+		});
 		jumpScroll.current = scroll;
 		const clearIfLatest = () => {
 			if (jumpScroll.current === scroll) {
