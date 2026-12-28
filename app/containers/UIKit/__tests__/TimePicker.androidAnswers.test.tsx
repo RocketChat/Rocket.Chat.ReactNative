@@ -501,7 +501,7 @@ describe('TimePicker: Android dialog of a picker removed in the background', () 
 		expect(emit.live()).toBe(0);
 	});
 
-	test('keeps at most one AppState listener across repeated removals in the background', () => {
+	test('keeps at most one AppState listener across repeated removals in the background', async () => {
 		nativeDialog();
 		const emit = appStateListeners();
 		const view = renderWithActionSheet(<></>);
@@ -513,5 +513,8 @@ describe('TimePicker: Android dialog of a picker removed in the background', () 
 		});
 
 		expect(emit.live()).toBe(1);
+
+		await emit('active');
+		expect(emit.live()).toBe(0);
 	});
 });
