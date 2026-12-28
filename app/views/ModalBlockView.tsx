@@ -94,9 +94,9 @@ const collectInputBlockIds = (blocks: any[]): [string, string][] =>
 const reseedValues = (values: IValues, blocks: any[]): IValues => {
 	const seeded = seedValues(blocks);
 	return collectInputBlockIds(blocks).reduce<IValues>((next, [actionId, blockId]) => {
-		if (values[actionId]) {
+		if (Object.hasOwn(values, actionId)) {
 			next[actionId] = { value: values[actionId].value, blockId: blockId ?? values[actionId].blockId };
-		} else if (seeded[actionId]) {
+		} else if (Object.hasOwn(seeded, actionId)) {
 			next[actionId] = seeded[actionId];
 		}
 		return next;
@@ -274,6 +274,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		this.changeState({ actionId, value, blockId });
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -287,9 +288,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		});
 		if (shouldClose) {
 			this.close();
-			return;
 		}
-		this.changeState({ actionId, value, blockId });
 	};
 
 	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {
