@@ -521,6 +521,7 @@
   "Take_a_video": "Enviar un vídeo",
   "Terms_of_Service": "Términos de servicio",
   "The_autocomplete_options_are_available_above_the_input_composer": "Las opciones de autocompletado están disponibles arriba del compositor de entrada.",
+  "The_message_is_a_discussion_you_will_not_be_able_to_recover": "El mensaje es una discusión, así que no podrás recuperar los mensajes",
   "Theme": "Tema",
   "There_was_an_error_while_action": "¡Ha habido un error mientras {{action}}!",
   "There_was_an_error_while_playing_video": "Se produjo un error al reproducir el vídeo.",
