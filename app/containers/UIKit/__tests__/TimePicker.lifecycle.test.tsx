@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Provider } from 'react-redux';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
@@ -98,6 +99,44 @@ describe('TimePicker: picks settling out of order', () => {
 		await pick(at(10, 0));
 
 		expect(label()).toBe('9:30 AM');
+	});
+});
+
+describe('TimePicker: picks whose value the parent stores', () => {
+	const renderEchoing = (answers: Promise<boolean>[]) => {
+		const Host = () => {
+			const [value, setValue] = useState('09:30');
+			const action = async ({ value: next }: { value: unknown }) => {
+				const ok = await answers.shift();
+				if (ok) {
+					setValue(next as string);
+				}
+				return undefined as unknown as boolean;
+			};
+			return <TimePicker element={element} value={value} action={action} loading={false} error='' />;
+		};
+		renderWithActionSheet(<Host />);
+	};
+	const settle = (answer: { resolve: (ok: boolean) => void }, ok: boolean) =>
+		act(async () => {
+			answer.resolve(ok);
+			for (let i = 0; i < 20; i += 1) {
+				await Promise.resolve();
+			}
+		});
+
+	test('an older pick stored while a newer one is pending keeps showing the newer pick', async () => {
+		const older = deferred();
+		const newer = deferred();
+		renderEchoing([older.promise, newer.promise]);
+
+		await pick(at(10, 0));
+		await pick(at(11, 0));
+		await settle(older, true);
+		expect(label()).toBe('11:00 AM');
+
+		await settle(newer, true);
+		expect(label()).toBe('11:00 AM');
 	});
 });
 

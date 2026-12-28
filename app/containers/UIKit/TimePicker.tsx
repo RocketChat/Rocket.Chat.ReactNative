@@ -145,13 +145,20 @@ const getTextColor = (hasTime: boolean, hasError: boolean, colors: (typeof theme
 	return hasTime ? colors.fontTitlesLabels : colors.fontAnnotation;
 };
 
+interface ISentPick {
+	pick: number;
+	date: Date;
+	value: string;
+	settled: boolean;
+}
+
 interface IPickState {
 	value: string;
 	confirmed?: Date;
 	confirmedPick: number;
 	latestPick: number;
 	pending?: { pick: number; date: Date };
-	inFlight: { pick: number; value: string }[];
+	inFlight: ISentPick[];
 }
 
 type TPickEvent =
@@ -159,37 +166,43 @@ type TPickEvent =
 	| { type: 'pick'; pick: number; date: Date }
 	| { type: 'settle'; pick: number; date: Date; ok: boolean };
 
-const findOlderInFlightPick = ({ pending, inFlight }: IPickState, value: string) =>
+const findEchoedPick = ({ pending, inFlight }: IPickState, value: string) =>
 	pending ? inFlight.find(sent => sent.pick < pending.pick && sent.value === value) : undefined;
+
+const dropSettledWhenIdle = (state: IPickState): IPickState =>
+	state.pending ? state : { ...state, inFlight: state.inFlight.filter(sent => !sent.settled) };
 
 const pickReducer = (state: IPickState, event: TPickEvent): IPickState => {
 	switch (event.type) {
 		case 'value': {
-			const olderPick = findOlderInFlightPick(state, event.value);
-			return {
+			const echoed = findEchoedPick(state, event.value);
+			return dropSettledWhenIdle({
 				...state,
 				value: event.value,
 				confirmed: parseTime(event.value),
-				confirmedPick: olderPick ? olderPick.pick : state.latestPick,
-				pending: olderPick ? state.pending : undefined
-			};
+				confirmedPick: echoed ? Math.max(state.confirmedPick, echoed.pick) : state.latestPick,
+				pending: echoed ? state.pending : undefined,
+				inFlight: echoed ? state.inFlight.filter(sent => sent.pick > echoed.pick) : []
+			});
 		}
 		case 'pick':
 			return {
 				...state,
 				latestPick: event.pick,
 				pending: { pick: event.pick, date: event.date },
-				inFlight: [...state.inFlight, { pick: event.pick, value: toTimeValue(event.date) }]
+				inFlight: [...state.inFlight, { pick: event.pick, date: event.date, value: toTimeValue(event.date), settled: false }]
 			};
 		case 'settle': {
 			const accepted = event.ok && event.pick > state.confirmedPick;
-			return {
+			return dropSettledWhenIdle({
 				...state,
 				confirmed: accepted ? event.date : state.confirmed,
 				confirmedPick: accepted ? event.pick : state.confirmedPick,
 				pending: state.pending?.pick === event.pick ? undefined : state.pending,
-				inFlight: state.inFlight.filter(sent => sent.pick !== event.pick)
-			};
+				inFlight: event.ok
+					? state.inFlight.map(sent => (sent.pick === event.pick ? { ...sent, settled: true } : sent))
+					: state.inFlight.filter(sent => sent.pick !== event.pick)
+			});
 		}
 	}
 };
