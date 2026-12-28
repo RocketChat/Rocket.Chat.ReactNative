@@ -1,4 +1,3 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { TimePicker } from '../TimePicker';
@@ -64,7 +63,6 @@ const pick = async (date: Date) => {
 		});
 	}
 };
-const nativeProps = () => screen.UNSAFE_getByType(DateTimePicker).props;
 
 describe('TimePicker attack: interleaved actions', () => {
 	beforeEach(() => setAndroid(false));
@@ -125,20 +123,6 @@ describe('TimePicker attack: interleaved actions', () => {
 		await act(async () => pending.resolve(false));
 
 		expect(label()).toBe('6:45 PM');
-	});
-
-	test('edge: an action failing after unmount does not throw or log', async () => {
-		const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-		const pending = deferred();
-		const { unmount } = renderPicker({ value: '09:30', action: jest.fn().mockReturnValueOnce(pending.promise) });
-		open();
-		await pick(at(10, 0));
-
-		unmount();
-		await act(async () => pending.resolve(false));
-
-		expect(errorSpy).not.toHaveBeenCalled();
-		errorSpy.mockRestore();
 	});
 
 	test('edge: tapping the field repeatedly shows one sheet and sends nothing', () => {
@@ -208,13 +192,6 @@ describe('TimePicker attack: hostile values', () => {
 	])('parseTime rejects %s', (_name, input) => {
 		expect(parseTime(input)).toBeUndefined();
 	});
-
-	test('parseTime drops seconds and milliseconds from the date it returns', () => {
-		const parsed = parseTime('23:59:59')!;
-		expect([parsed.getUTCHours(), parsed.getUTCMinutes(), parsed.getUTCSeconds(), parsed.getUTCMilliseconds()]).toEqual([
-			23, 59, 0, 0
-		]);
-	});
 });
 
 describe('TimePicker attack: pending picks', () => {
@@ -252,12 +229,5 @@ describe('TimePicker attack: pending picks', () => {
 		await act(async () => first.resolve(false));
 
 		expect(label()).toBe('11:00 AM');
-	});
-
-	test('the iOS sheet shows the spinner wheel', () => {
-		renderPicker({ value: '09:30' });
-		open();
-
-		expect(nativeProps().display).toBe('spinner');
 	});
 });

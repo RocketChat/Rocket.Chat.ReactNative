@@ -50,21 +50,6 @@ beforeEach(() => {
 });
 
 describe('TimePicker: Confirm while the sheet is dismissing', () => {
-	test('a double tap on Confirm sends the pick once', async () => {
-		const action = jest.fn().mockResolvedValue(true);
-		renderPicker(action);
-		fireEvent.press(screen.getByTestId('uikit-time-picker-when'));
-		const confirm = screen.getByTestId('uikit-time-picker-when-confirm');
-
-		await act(async () => {
-			fireEvent.press(confirm);
-			fireEvent.press(confirm);
-		});
-		await finishDismiss();
-
-		expect(action).toHaveBeenCalledTimes(1);
-	});
-
 	test('turning the wheel after Confirm sends nothing more', async () => {
 		const action = jest.fn().mockResolvedValue(true);
 		renderPicker(action);

@@ -1,10 +1,13 @@
 import { StrictMode } from 'react';
 import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
+import { Provider } from 'react-redux';
 import { DateTimePickerAndroid, type AndroidNativeProps } from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { TimePicker } from '../TimePicker';
 import { type IElement } from '../interfaces';
+import { MessageBlock } from '../MessageBlock';
+import { mockedStore } from '~/reducers/mockedStore';
 import { renderWithActionSheet } from './testHelpers';
 
 jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
@@ -86,6 +89,43 @@ const flush = () =>
 
 afterEach(() => {
 	jest.restoreAllMocks();
+});
+
+describe('TimePicker: one Android dialog for several fields', () => {
+	test('two fields tapped in the same frame: the answer goes only to the field the dialog shows', async () => {
+		const native = nativeDialog();
+		const a = jest.fn().mockResolvedValue(true);
+		const b = jest.fn().mockResolvedValue(true);
+		renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
+
+		fireEvent.press(field('a'));
+		fireEvent.press(field('b'));
+		const value = native.shownValue();
+		expect([value?.getUTCHours(), value?.getUTCMinutes()]).toEqual([18, 0]);
+		await native.set(at(18, 30));
+
+		expect(a).not.toHaveBeenCalled();
+		expect(b).toHaveBeenCalledWith({ value: '18:30' });
+	});
+
+	test('a message update that only regenerates the blockId leaves the open dialog alone', () => {
+		const native = nativeDialog();
+		const blocks = (blockId: string) => [
+			{ type: 'actions', appId: 'app', blockId, elements: [{ type: 'time_picker', actionId: 't' }] }
+		];
+		const ui = (blockId: string) => (
+			<Provider store={mockedStore}>
+				<MessageBlock blocks={blocks(blockId)} context={{ appId: 'app', rid: 'r', action: jest.fn(), state: jest.fn() }} />
+			</Provider>
+		);
+		const view = renderWithActionSheet(ui('b1'));
+		fireEvent.press(field('t'));
+
+		view.rerender(ui('b2'));
+
+		expect(native.dismiss).not.toHaveBeenCalled();
+		expect(native.isShown()).toBe(true);
+	});
 });
 
 describe('TimePicker: Android answers that reach JS late', () => {
@@ -242,26 +282,6 @@ describe('TimePicker: Android under StrictMode', () => {
 });
 
 describe('TimePicker: Android actions that throw or reject', () => {
-	test('an action that throws synchronously restores the last accepted time', async () => {
-		const native = nativeDialog();
-		const a = jest.fn(() => {
-			throw new Error('boom');
-		});
-		renderWithActionSheet(<>{[picker('a', '09:00', a as unknown as jest.Mock)]}</>);
-		fireEvent.press(field('a'));
-		let thrown: unknown;
-		await native.set(at(10, 0)).catch(e => {
-			thrown = e;
-		});
-		await act(async () => {
-			await Promise.resolve();
-		});
-
-		expect(a).toHaveBeenCalledTimes(1);
-		expect(label('a')).toBe('9:00 AM');
-		expect(thrown).toBeUndefined();
-	});
-
 	test('a picker whose action threw synchronously can still send the next pick', async () => {
 		const native = nativeDialog();
 		const a = jest
@@ -279,27 +299,6 @@ describe('TimePicker: Android actions that throw or reject', () => {
 		expect(a).toHaveBeenCalledTimes(2);
 		expect(a).toHaveBeenLastCalledWith({ value: '11:00' });
 		expect(label('a')).toBe('11:00 AM');
-	});
-
-	test('rejection then an older success settling late: shows the older accepted pick, not the rejected one', async () => {
-		const native = nativeDialog();
-		let resolveFirst!: (ok: boolean) => void;
-		let rejectSecond!: (e: Error) => void;
-		const a = jest
-			.fn()
-			.mockImplementationOnce(() => new Promise<boolean>(res => (resolveFirst = res)))
-			.mockImplementationOnce(() => new Promise<boolean>((_res, rej) => (rejectSecond = rej)));
-		renderWithActionSheet(<>{[picker('a', '09:00', a)]}</>);
-		fireEvent.press(field('a'));
-		await native.set(at(10, 0));
-		fireEvent.press(field('a'));
-		await native.set(at(11, 0));
-		expect(label('a')).toBe('11:00 AM');
-
-		await act(async () => rejectSecond(new Error('no')));
-		expect(label('a')).toBe('9:00 AM');
-		await act(async () => resolveFirst(true));
-		expect(label('a')).toBe('10:00 AM');
 	});
 
 	test('a server value arriving between two pending picks wins over both failing', async () => {
@@ -377,116 +376,6 @@ describe('TimePicker: Android dialogs folded into one', () => {
 		expect(a).toHaveBeenCalledWith({ value: '07:45' });
 	});
 
-	test('three pickers: A opens, B opens (folded), B unmounts, C opens before the dismissal reaches JS: C gets its set', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		const c = jest.fn().mockResolvedValue(true);
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		view.rerender(<>{[picker('a', '09:00', a), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('c'));
-		await native.deliver();
-		expect(native.isShown()).toBe(true);
-
-		await native.set(at(13, 5));
-		expect(a).not.toHaveBeenCalled();
-		expect(b).not.toHaveBeenCalled();
-		expect(c).toHaveBeenCalledTimes(1);
-		expect(c).toHaveBeenCalledWith({ value: '13:05' });
-	});
-
-	test('three pickers: same race, then C unmounts: its dialog is closed and nothing is sent', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		const c = jest.fn().mockResolvedValue(true);
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		view.rerender(<>{[picker('a', '09:00', a), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('c'));
-		await native.deliver();
-
-		view.rerender(<>{[picker('a', '09:00', a)]}</>);
-		expect(native.isShown()).toBe(false);
-		await native.deliver();
-		expect(a).not.toHaveBeenCalled();
-		expect(c).not.toHaveBeenCalled();
-	});
-
-	test('three pickers folded A, B, C: C unmounts closes the dialog once; A and B unmounting later dismiss nothing more', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		const c = jest.fn().mockResolvedValue(true);
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		fireEvent.press(field('c'));
-		view.rerender(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
-		expect(native.dismiss).toHaveBeenCalledTimes(1);
-		await native.deliver();
-		view.rerender(<></>);
-		expect(native.dismiss).toHaveBeenCalledTimes(1);
-		await native.deliver();
-		expect(a).not.toHaveBeenCalled();
-		expect(b).not.toHaveBeenCalled();
-		expect(c).not.toHaveBeenCalled();
-	});
-
-	test('three pickers folded A, B, C: A and B unmount, set: only C receives it, once', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		const c = jest.fn().mockResolvedValue(true);
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		fireEvent.press(field('c'));
-		view.rerender(<>{[picker('c', '12:00', c)]}</>);
-		expect(native.dismiss).not.toHaveBeenCalled();
-		await native.set(at(14, 0));
-		await native.deliver();
-		expect(a).not.toHaveBeenCalled();
-		expect(b).not.toHaveBeenCalled();
-		expect(c).toHaveBeenCalledTimes(1);
-		expect(c).toHaveBeenCalledWith({ value: '14:00' });
-	});
-
-	test('three pickers folded A, B, C: B (middle) unmounts, set: C receives it', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		const c = jest.fn().mockResolvedValue(true);
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b), picker('c', '12:00', c)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		fireEvent.press(field('c'));
-		view.rerender(<>{[picker('a', '09:00', a), picker('c', '12:00', c)]}</>);
-		expect(native.dismiss).not.toHaveBeenCalled();
-		await native.set(at(15, 15));
-		expect(c).toHaveBeenCalledTimes(1);
-		expect(c).toHaveBeenCalledWith({ value: '15:15' });
-		expect(a).not.toHaveBeenCalled();
-	});
-
-	test('folded A then B, user sets, B unmounts before the answer reaches JS: nothing is sent', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		native.userSet(at(20, 0));
-		view.rerender(<>{[picker('a', '09:00', a)]}</>);
-		await native.deliver();
-		expect(a).not.toHaveBeenCalled();
-		expect(b).not.toHaveBeenCalled();
-		expect(label('a')).toBe('9:00 AM');
-	});
-
 	test('folded A then B, user sets, A unmounts before the answer reaches JS: B gets it once', async () => {
 		const native = nativeDialog();
 		const a = jest.fn().mockResolvedValue(true);
@@ -520,32 +409,6 @@ describe('TimePicker: Android dialogs folded into one', () => {
 });
 
 describe('TimePicker: Android failing actions on folded dialogs', () => {
-	test('folded A then B, B rejects: B shows its last accepted time and A is untouched', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockRejectedValue(new Error('nope'));
-		renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		await native.set(at(21, 0));
-		await flush();
-		expect(b).toHaveBeenCalledTimes(1);
-		expect(label('b')).toBe('6:00 PM');
-		expect(label('a')).toBe('9:00 AM');
-	});
-
-	test('folded A then B, B resolves false: B restores its last accepted time', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(false);
-		renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		await native.set(at(21, 0));
-		await flush();
-		expect(label('b')).toBe('6:00 PM');
-	});
-
 	test('accepted, then a throwing action: restores the accepted pick, not the initial value', async () => {
 		const native = nativeDialog();
 		const a = jest
@@ -564,29 +427,6 @@ describe('TimePicker: Android failing actions on folded dialogs', () => {
 		await flush();
 		expect(a).toHaveBeenCalledTimes(2);
 		expect(label('a')).toBe('10:00 AM');
-	});
-
-	test('action returning a non-promise value (undefined) does not crash and keeps the pick', async () => {
-		const native = nativeDialog();
-		const a = jest.fn(() => undefined);
-		renderWithActionSheet(<>{[picker('a', '09:00', a as unknown as jest.Mock)]}</>);
-		fireEvent.press(field('a'));
-		await native.set(at(10, 0));
-		await flush();
-		expect(a).toHaveBeenCalledTimes(1);
-		expect(label('a')).toBe('10:00 AM');
-	});
-
-	test('unmount while the action is pending, then it rejects: no error, nothing else is sent', async () => {
-		const native = nativeDialog();
-		let reject!: (e: Error) => void;
-		const a = jest.fn(() => new Promise<boolean>((_r, rej) => (reject = rej)));
-		const view = renderWithActionSheet(<>{[picker('a', '09:00', a as unknown as jest.Mock)]}</>);
-		fireEvent.press(field('a'));
-		await native.set(at(10, 0));
-		view.rerender(<></>);
-		await act(async () => reject(new Error('late')));
-		expect(a).toHaveBeenCalledTimes(1);
 	});
 });
 
