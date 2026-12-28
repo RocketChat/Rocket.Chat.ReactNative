@@ -7,8 +7,24 @@ import { type IElement, type IText } from './interfaces';
 
 export const textParser = ([{ text }]: IText[]) => text;
 
-export const getInitialValue = ({ initialValue, initialOption }: Pick<IElement, 'initialValue' | 'initialOption'>) =>
-	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
+const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
+
+export const parseTime = (time?: unknown): Date | undefined => {
+	const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null;
+	if (!match) {
+		return undefined;
+	}
+	return new Date(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2])));
+};
+
+export const getInitialValue = ({
+	initialValue,
+	initialOption,
+	initialTime
+}: Pick<IElement, 'initialValue' | 'initialOption' | 'initialTime'>) => {
+	const seeded = initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
+	return seeded ?? (parseTime(initialTime) ? initialTime : undefined) ?? seeded;
+};
 
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),
@@ -37,15 +53,16 @@ interface IUseBlockContext {
 	appId?: string;
 	initialValue?: string;
 	initialOption?: IElement['initialOption'];
+	initialTime?: string;
 	url?: string;
 }
 
 export const useBlockContext = (
-	{ blockId, actionId, appId, initialValue, initialOption }: IUseBlockContext,
+	{ blockId, actionId, appId, initialValue, initialOption, initialTime }: IUseBlockContext,
 	context: BlockContext
 ): TReturn => {
 	const { action, appId: appIdFromContext, viewId, state, language, errors, values = {} } = useContext(KitContext);
-	const { value = getInitialValue({ initialValue, initialOption }) } = values[actionId] || {};
+	const { value = getInitialValue({ initialValue, initialOption, initialTime }) } = values[actionId] || {};
 	const [loading, setLoading] = useState(false);
 
 	const error = errors && actionId && errors[actionId];

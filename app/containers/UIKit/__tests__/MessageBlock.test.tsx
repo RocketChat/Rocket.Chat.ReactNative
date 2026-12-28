@@ -10,6 +10,9 @@ import { mockedStore } from '~/reducers/mockedStore';
 import openLink from '~/lib/methods/helpers/openLink';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { LISTENER } from '~/containers/Toast';
+import { renderWithActionSheet } from './testHelpers';
+
+jest.mock('~/containers/ActionSheet/Provider', () => jest.requireActual('./testHelpers').mockActionSheetProvider);
 
 jest.mock('~/lib/methods/helpers/openLink', () => ({ __esModule: true, default: jest.fn() }));
 
@@ -278,5 +281,113 @@ describe('MessageBlock', () => {
 		rerender(modal('second'));
 
 		expect(screen.getByTestId('uikit-radio-second-yes')).not.toBeChecked();
+	});
+
+	describe('time_picker', () => {
+		const pickTime = async (testId: string, date: Date) => {
+			await act(async () => {
+				fireEvent(
+					screen.getByTestId(testId),
+					'onChange',
+					{
+						type: 'set',
+						nativeEvent: { timestamp: date.getTime(), utcOffset: 0 }
+					},
+					date
+				);
+			});
+			const confirm = screen.queryByTestId(`${testId.replace(/-native$/, '')}-confirm`);
+			if (confirm) {
+				await act(async () => {
+					fireEvent.press(confirm);
+				});
+			}
+		};
+
+		it('renders a modal time_picker input and routes a confirmed pick to state as HH:mm', async () => {
+			const state = jest.fn();
+			const blocks = [
+				{
+					type: 'input',
+					appId: 'app',
+					blockId: 'when',
+					label: { type: 'plain_text', text: 'Meeting time' },
+					hint: { type: 'plain_text', text: 'Local time' },
+					element: { type: 'time_picker', actionId: 't', initialTime: '08:15' }
+				}
+			];
+			renderWithActionSheet(
+				<Provider store={mockedStore}>
+					<ModalBlockWithContext blocks={blocks} state={state} values={{}} />
+				</Provider>
+			);
+
+			expect(screen.getByText('Meeting time')).toBeOnTheScreen();
+			expect(screen.getByText('Local time')).toBeOnTheScreen();
+			expect(screen.getByText('8:15 AM')).toBeOnTheScreen();
+
+			fireEvent.press(screen.getByTestId('uikit-time-picker-t'));
+			await pickTime('uikit-time-picker-t-native', new Date(2024, 2, 10, 14, 5));
+
+			expect(state).toHaveBeenCalledTimes(1);
+			expect(state).toHaveBeenCalledWith(
+				expect.objectContaining({
+					blockId: 'when',
+					appId: 'app',
+					actionId: 't',
+					value: '14:05'
+				})
+			);
+		});
+
+		it('shows the stored modal value over initialTime', () => {
+			const blocks = [
+				{
+					type: 'input',
+					appId: 'app',
+					blockId: 'when',
+					label: { type: 'plain_text', text: 'Meeting time' },
+					element: { type: 'time_picker', actionId: 't', initialTime: '08:15' }
+				}
+			];
+			renderWithActionSheet(
+				<Provider store={mockedStore}>
+					<ModalBlockWithContext blocks={blocks} state={jest.fn()} values={{ t: { value: '18:45', blockId: 'when' } }} />
+				</Provider>
+			);
+
+			expect(screen.getByText('6:45 PM')).toBeOnTheScreen();
+			expect(screen.queryByText('8:15 AM')).toBeNull();
+		});
+
+		it('routes a confirmed pick in a message actions block to the block action as HH:mm', async () => {
+			const action = jest.fn().mockResolvedValue(undefined);
+			const blocks = [
+				{
+					type: 'actions',
+					appId: 'app',
+					blockId: 'when',
+					elements: [{ type: 'time_picker', actionId: 't' }]
+				}
+			];
+			renderWithActionSheet(
+				<Provider store={mockedStore}>
+					<MessageBlock blocks={blocks} context={{ appId: 'app', rid: 'room-1', action }} />
+				</Provider>
+			);
+
+			fireEvent.press(screen.getByTestId('uikit-time-picker-t'));
+			await pickTime('uikit-time-picker-t-native', new Date(2024, 2, 10, 0, 0));
+
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(action).toHaveBeenCalledWith(
+				expect.objectContaining({
+					blockId: 'when',
+					appId: 'app',
+					actionId: 't',
+					value: '00:00'
+				})
+			);
+		});
 	});
 });
