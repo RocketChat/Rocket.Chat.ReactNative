@@ -1,5 +1,5 @@
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
-import { AppState, StyleSheet, Text, View } from 'react-native';
+import { AppState, type NativeEventSubscription, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
 import dayjs from '~/lib/dayjs';
@@ -93,16 +93,22 @@ const dismissAndroidDialog = () => {
 	Promise.resolve(DateTimePickerAndroid.dismiss('time')).catch(() => undefined);
 };
 
+let deferredDismiss: NativeEventSubscription | undefined;
+
 const dismissAndroidDialogWhenActive = () => {
 	if (AppState.currentState === 'active') {
 		dismissAndroidDialog();
 		return;
 	}
-	const subscription = AppState.addEventListener('change', state => {
+	if (deferredDismiss) {
+		return;
+	}
+	deferredDismiss = AppState.addEventListener('change', state => {
 		if (state !== 'active') {
 			return;
 		}
-		subscription.remove();
+		deferredDismiss?.remove();
+		deferredDismiss = undefined;
 		if (!activeDialog) {
 			dismissAndroidDialog();
 		}

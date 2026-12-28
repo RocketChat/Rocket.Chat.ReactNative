@@ -431,13 +431,19 @@ describe('TimePicker: Android failing actions on folded dialogs', () => {
 });
 
 describe('TimePicker: Android dialog of a picker removed in the background', () => {
+	afterEach(() => {
+		AppState.currentState = 'active';
+	});
+
 	const appStateListeners = () => {
 		const listeners = new Set<(state: AppStateStatus) => void>();
 		jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
 			listeners.add(listener);
 			return { remove: () => listeners.delete(listener) } as unknown as NativeEventSubscription;
 		});
-		return (state: AppStateStatus) => act(() => [...listeners].forEach(listener => listener(state)));
+		return Object.assign((state: AppStateStatus) => act(() => [...listeners].forEach(listener => listener(state))), {
+			live: () => listeners.size
+		});
 	};
 
 	test('is closed once the app is active again, and only once', async () => {
@@ -475,5 +481,37 @@ describe('TimePicker: Android dialog of a picker removed in the background', () 
 
 		expect(native.dismiss).not.toHaveBeenCalled();
 		expect(native.isShown()).toBe(true);
+	});
+
+	test('two pickers removed with their dialogs open are closed with one dismiss', async () => {
+		const native = nativeDialog();
+		const emit = appStateListeners();
+		const a = jest.fn().mockResolvedValue(true);
+		const b = jest.fn().mockResolvedValue(true);
+		const view = renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
+		fireEvent.press(field('a'));
+		AppState.currentState = 'background';
+		view.rerender(<>{[picker('b', '18:00', b)]}</>);
+		fireEvent.press(field('b'));
+		view.rerender(<></>);
+
+		await emit('active');
+
+		expect(native.dismiss).toHaveBeenCalledTimes(1);
+		expect(emit.live()).toBe(0);
+	});
+
+	test('keeps at most one AppState listener across repeated removals in the background', () => {
+		nativeDialog();
+		const emit = appStateListeners();
+		const view = renderWithActionSheet(<></>);
+		AppState.currentState = 'background';
+		['a', 'b', 'c', 'd'].forEach(id => {
+			view.rerender(<>{[picker(id, '09:00', jest.fn().mockResolvedValue(true))]}</>);
+			fireEvent.press(field(id));
+			view.rerender(<></>);
+		});
+
+		expect(emit.live()).toBe(1);
 	});
 });
