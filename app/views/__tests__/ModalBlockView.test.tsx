@@ -124,6 +124,63 @@ describe('ModalBlockView', () => {
 		});
 	});
 
+	it('submits the initialDate of a datepicker untouched by the user', async () => {
+		jest.mocked(triggerSubmitView).mockClear();
+		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+		renderHeader(
+			mockNavigation(),
+			modalData('trigger-1', [
+				{
+					type: 'input',
+					blockId: 'date-block',
+					label: { type: 'plain_text', text: 'Date' },
+					element: { type: 'datepicker', actionId: 'date', initialDate: '2026-12-28' }
+				},
+				{
+					type: 'actions',
+					blockId: 'actions-block',
+					elements: [{ type: 'datepicker', actionId: 'actions-date', initialDate: '2026-01-31' }]
+				},
+				{
+					type: 'input',
+					blockId: 'no-date-block',
+					label: { type: 'plain_text', text: 'No date' },
+					element: { type: 'datepicker', actionId: 'no-date' }
+				}
+			])
+		);
+
+		await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+		expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({
+			'date-block': { date: '2026-12-28' },
+			'actions-block': { 'actions-date': '2026-01-31' }
+		});
+	});
+
+	it('submits the date the user picked instead of the initialDate', async () => {
+		jest.mocked(triggerSubmitView).mockClear();
+		jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+		jest.mocked(triggerBlockAction).mockResolvedValueOnce(false);
+		renderHeader(
+			mockNavigation(),
+			modalData('trigger-1', [
+				{
+					type: 'actions',
+					blockId: 'date-block',
+					elements: [{ type: 'datepicker', actionId: 'date', initialDate: '2026-12-28' }]
+				}
+			])
+		);
+
+		await act(() => mockBlockAction({ actionId: 'date', value: '2027-01-05', blockId: 'date-block' }));
+		await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+		expect(jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state).toEqual({
+			'date-block': { date: '2027-01-05' }
+		});
+	});
+
 	describe('closing', () => {
 		it('closes once the app accepts the submit', async () => {
 			jest.mocked(triggerSubmitView).mockResolvedValueOnce(true);

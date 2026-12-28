@@ -7,8 +7,12 @@ import { type IElement, type IText } from './interfaces';
 
 export const textParser = ([{ text }]: IText[]) => text;
 
-export const getInitialValue = ({ initialValue, initialOption }: Pick<IElement, 'initialValue' | 'initialOption'>) =>
-	initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
+export const getInitialValue = ({
+	initialValue,
+	initialDate,
+	initialOption
+}: Pick<IElement, 'initialValue' | 'initialDate' | 'initialOption'>) =>
+	initialValue ?? initialDate ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
 
 export const defaultContext: any = {
 	action: (...args: any) => console.log(args),
