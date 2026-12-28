@@ -9,6 +9,7 @@ import database from '../database';
 import { Encryption } from '../encryption';
 import buildMessage from './helpers/buildMessage';
 import { generateLoadMoreId } from './helpers/generateLoadMoreId';
+import { keepDownloadedMedia } from './helpers/keepDownloadedMedia';
 import planMessageWrites from './helpers/planMessageWrites';
 import protectedFunction from './helpers/protectedFunction';
 
@@ -147,11 +148,7 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 							m.unread = false;
 						}
 						Object.assign(m, newMessage);
-
-						// If image_url didn't change, keep the same attachments, trying to stick to already downloaded media inside att.title_link (starting with file://)
-						if (attachments?.[0]?.image_url === newMessage.attachments?.[0]?.image_url) {
-							m.attachments = attachments;
-						}
+						m.attachments = keepDownloadedMedia(newMessage.attachments, attachments);
 
 						if (!newMessage.urls?.length && urls?.length) {
 							m.urls = urls;
@@ -166,8 +163,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 			try {
 				return thread.prepareUpdate(
 					protectedFunction((t: TThreadModel) => {
-						const { urls } = t;
+						const { attachments, urls } = t;
 						Object.assign(t, newThread);
+						t.attachments = keepDownloadedMedia(newThread.attachments, attachments);
 
 						if (!newThread.urls?.length && urls?.length) {
 							t.urls = urls;
@@ -182,11 +180,12 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 			try {
 				return threadMessage.prepareUpdate(
 					protectedFunction((tm: TThreadMessageModel) => {
-						const { urls } = tm;
+						const { attachments, urls } = tm;
 						if (!newThreadMessage.blocks) {
 							newThreadMessage.blocks = null;
 						}
 						Object.assign(tm, newThreadMessage);
+						tm.attachments = keepDownloadedMedia(newThreadMessage.attachments, attachments);
 
 						if (!newThreadMessage.urls?.length && urls?.length) {
 							tm.urls = urls;
