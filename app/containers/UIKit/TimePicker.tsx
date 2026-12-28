@@ -155,6 +155,7 @@ interface IPickState {
 	confirmedPick: number;
 	latestPick: number;
 	pending?: { pick: number; date: Date };
+	inFlight: { pick: number; value: string }[];
 }
 
 type TPickEvent =
@@ -162,25 +163,36 @@ type TPickEvent =
 	| { type: 'pick'; pick: number; date: Date }
 	| { type: 'settle'; pick: number; date: Date; ok: boolean };
 
+const findOlderInFlightPick = ({ pending, inFlight }: IPickState, value: string) =>
+	pending ? inFlight.find(sent => sent.pick < pending.pick && sent.value === value) : undefined;
+
 const pickReducer = (state: IPickState, event: TPickEvent): IPickState => {
 	switch (event.type) {
-		case 'value':
+		case 'value': {
+			const olderPick = findOlderInFlightPick(state, event.value);
 			return {
 				...state,
 				value: event.value,
 				confirmed: parseTime(event.value),
-				confirmedPick: state.latestPick,
-				pending: undefined
+				confirmedPick: olderPick ? olderPick.pick : state.latestPick,
+				pending: olderPick ? state.pending : undefined
 			};
+		}
 		case 'pick':
-			return { ...state, latestPick: event.pick, pending: { pick: event.pick, date: event.date } };
+			return {
+				...state,
+				latestPick: event.pick,
+				pending: { pick: event.pick, date: event.date },
+				inFlight: [...state.inFlight, { pick: event.pick, value: toTimeValue(event.date) }]
+			};
 		case 'settle': {
 			const accepted = event.ok && event.pick > state.confirmedPick;
 			return {
 				...state,
 				confirmed: accepted ? event.date : state.confirmed,
 				confirmedPick: accepted ? event.pick : state.confirmedPick,
-				pending: state.pending?.pick === event.pick ? undefined : state.pending
+				pending: state.pending?.pick === event.pick ? undefined : state.pending,
+				inFlight: state.inFlight.filter(sent => sent.pick !== event.pick)
 			};
 		}
 	}
@@ -191,7 +203,8 @@ const useTimePick = (value: string, action: ITimePicker['action']) => {
 		value: initial,
 		confirmed: parseTime(initial),
 		confirmedPick: 0,
-		latestPick: 0
+		latestPick: 0,
+		inFlight: []
 	}));
 	const nextPick = useRef(0);
 	const mounted = useRef(true);
