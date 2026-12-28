@@ -35,9 +35,13 @@ jest.mock('~/lib/methods/helpers/ImagePicker/ImagePicker', () => ({
 	}
 }));
 
-jest.mock('~/lib/database/services/Subscription', () => ({
-	getSubscriptionByRoomId: jest.fn()
-}));
+jest.mock('~/lib/database/services/Subscription', () => {
+	const getSubscriptionByRoomId = jest.fn();
+	return {
+		getSubscriptionByRoomId,
+		observeSubscriptionByRoomId: (rid: string) => require('rxjs').defer(() => Promise.resolve(getSubscriptionByRoomId(rid)))
+	};
+});
 
 jest.mock('~/lib/database/services/Thread', () => ({
 	getThreadById: jest.fn()

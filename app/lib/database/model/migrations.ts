@@ -405,6 +405,23 @@ export default schemaMigrations({
 					columns: [{ name: 'msg', type: 'string', isOptional: true }]
 				})
 			]
+		},
+		{
+			toVersion: 35,
+			steps: [
+				addColumns({
+					table: 'messages',
+					columns: [{ name: 'location', type: 'string', isOptional: true }]
+				}),
+				addColumns({
+					table: 'threads',
+					columns: [{ name: 'location', type: 'string', isOptional: true }]
+				}),
+				addColumns({
+					table: 'thread_messages',
+					columns: [{ name: 'location', type: 'string', isOptional: true }]
+				})
+			]
 		}
 	]
 });

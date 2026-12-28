@@ -174,6 +174,12 @@ export const defaultSettings = {
 	Livechat_request_comment_when_closing_conversation: {
 		type: 'valueAsBoolean'
 	},
+	MapView_Enabled: {
+		type: 'valueAsBoolean'
+	},
+	MapView_GMapsAPIKey: {
+		type: 'valueAsString'
+	},
 	Message_AllowDeleting: {
 		type: 'valueAsBoolean'
 	},

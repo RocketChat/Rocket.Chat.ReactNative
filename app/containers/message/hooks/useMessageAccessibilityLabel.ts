@@ -2,13 +2,16 @@ import i18n from '~/i18n';
 import translationLanguages from '~/lib/constants/translationLanguages';
 import { useImageDescriptionLabel } from './useImageDescriptionLabel';
 import { getInfoMessage } from '../utils';
-import { type IUserChannel, type IUserMention } from '~/definitions/IMessage';
+import { type IMessageLocation, type IUserChannel, type IUserMention } from '~/definitions/IMessage';
+import { getLocationCoordinates } from '~/lib/methods/helpers/location';
 import {
 	useContentData,
 	useIsEncrypted,
 	useIsInfoMessage,
+	useLocation,
 	useMessageAuthor,
 	useMessageHeaderMeta,
+	useMessageIgnored,
 	useMessageText,
 	useThreadData,
 	useThreadPosition
@@ -33,6 +36,9 @@ const stripMentions = (label: string, mentions: IUserMention[] = [], channels: I
 	return result;
 };
 
+const getLocationLabel = (location: IMessageLocation | undefined, isIgnored: boolean) =>
+	!isIgnored && getLocationCoordinates(location) ? i18n.t('Shared_location') : '';
+
 export const useMessageAccessibilityLabel = (): string => {
 	const useRealName = useSetting('UI_Use_Real_Name') as boolean;
 	const roomTranslateLanguage = useRoomTranslateLanguage();
@@ -45,6 +51,8 @@ export const useMessageAccessibilityLabel = (): string => {
 	const isEncrypted = useIsEncrypted();
 	const { ts, unread } = useMessageHeaderMeta();
 	const isReadReceiptEnabled = useIsReadReceiptEnabled();
+	const location = useLocation();
+	const isIgnored = useMessageIgnored();
 
 	const imageDescriptionLabel = useImageDescriptionLabel(attachments, messageText);
 	const msg = messageText || '';
@@ -76,6 +84,7 @@ export const useMessageAccessibilityLabel = (): string => {
 	const prefix = isTranslated
 		? [user, hour, translated].filter(Boolean).join(' ')
 		: [user, hour, translated, label].filter(Boolean).join(' ');
-	const suffix = [imageDescriptionLabel, encryptedMessageLabel, readReceipt].filter(Boolean).join(' ');
+	const locationLabel = getLocationLabel(location, isIgnored);
+	const suffix = [imageDescriptionLabel, locationLabel, encryptedMessageLabel, readReceipt].filter(Boolean).join(' ');
 	return suffix ? `${prefix}. ${suffix}` : `${prefix}.`;
 };

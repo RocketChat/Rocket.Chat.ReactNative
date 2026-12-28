@@ -5,7 +5,9 @@ import { useTheme } from '~/theme';
 import markdownStyles from '~/containers/markdown/styles';
 
 const hasRichContent = (message: TAnyMessageModel) =>
-	Boolean(message.attachments?.length || message.urls?.length || message.reactions?.length || message.blocks?.length);
+	Boolean(
+		message.attachments?.length || message.urls?.length || message.reactions?.length || message.blocks?.length || message.location
+	);
 
 export const getPlainMessageText = (message: TAnyMessageModel): string | undefined => {
 	if (

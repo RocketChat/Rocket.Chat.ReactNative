@@ -142,6 +142,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 						if (!newMessage.blocks) {
 							newMessage.blocks = null;
 						}
+						if (!newMessage.location) {
+							newMessage.location = undefined;
+						}
 						if (!m.unread && newMessage.unread) {
 							newMessage.unread = false;
 							m.unread = false;
@@ -167,6 +170,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 				return thread.prepareUpdate(
 					protectedFunction((t: TThreadModel) => {
 						const { urls } = t;
+						if (!newThread.location) {
+							newThread.location = undefined;
+						}
 						Object.assign(t, newThread);
 
 						if (!newThread.urls?.length && urls?.length) {
@@ -185,6 +191,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 						const { urls } = tm;
 						if (!newThreadMessage.blocks) {
 							newThreadMessage.blocks = null;
+						}
+						if (!newThreadMessage.location) {
+							newThreadMessage.location = undefined;
 						}
 						Object.assign(tm, newThreadMessage);
 

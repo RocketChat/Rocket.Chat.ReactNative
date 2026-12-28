@@ -1,26 +1,22 @@
 import { useEffect, useState } from 'react';
 
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
+import { observeSubscriptionByRoomId } from '../database/services/Subscription';
+
+type TObservedSubscription = { rid?: string; subscription?: TSubscriptionModel };
 
 export const useSubscription = (rid?: string): TSubscriptionModel | undefined => {
-	const [subscription, setSubscription] = useState<TSubscriptionModel>();
+	const [observed, setObserved] = useState<TObservedSubscription>({});
+
 	useEffect(() => {
-		let isActive = true;
-
-		const load = async () => {
-			if (!rid) return;
-			const result = await getSubscriptionByRoomId(rid);
-			if (isActive) {
-				setSubscription(result ?? undefined);
-			}
-		};
-		load();
-
-		return () => {
-			isActive = false;
-		};
+		if (!rid) {
+			return;
+		}
+		const observer = observeSubscriptionByRoomId(rid).subscribe(subscription => {
+			setObserved({ rid, subscription: subscription ?? undefined });
+		});
+		return () => observer.unsubscribe();
 	}, [rid]);
 
-	return subscription;
+	return observed.rid === rid ? observed.subscription : undefined;
 };
