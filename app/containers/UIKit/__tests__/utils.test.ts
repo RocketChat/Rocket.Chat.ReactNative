@@ -13,8 +13,10 @@ const rows: [string, TSeed, string | null | undefined][] = [
 	['an empty initialValue still wins', { initialValue: '', initialOption: option('y') }, ''],
 	['initialOption wins over initialTime', { initialOption: option('y'), initialTime: '08:15' }, 'y'],
 	['an array initialOption falls through to initialTime', { initialOption: [option('z')], initialTime: '08:15' }, '08:15'],
-	['initialTime alone is seeded as-is, even when invalid', { initialTime: '25:00' }, '25:00'],
-	['an empty initialTime is seeded', { initialTime: '' }, ''],
+	['a valid initialTime alone is seeded as-is', { initialTime: '9:05:30' }, '9:05:30'],
+	['an out-of-range initialTime is not seeded', { initialTime: '25:00' }, undefined],
+	['a malformed initialTime is not seeded', { initialTime: '9h30' }, undefined],
+	['an empty initialTime is not seeded', { initialTime: '' }, undefined],
 	['nothing set gives undefined', {}, undefined],
 	[
 		'a null initialOption value is still seeded as null',

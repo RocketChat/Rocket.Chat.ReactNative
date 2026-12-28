@@ -7,13 +7,23 @@ import { type IElement, type IText } from './interfaces';
 
 export const textParser = ([{ text }]: IText[]) => text;
 
+const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
+
+export const parseTime = (time?: unknown): Date | undefined => {
+	const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null;
+	if (!match) {
+		return undefined;
+	}
+	return new Date(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2])));
+};
+
 export const getInitialValue = ({
 	initialValue,
 	initialOption,
 	initialTime
 }: Pick<IElement, 'initialValue' | 'initialOption' | 'initialTime'>) => {
 	const seeded = initialValue ?? (Array.isArray(initialOption) ? undefined : initialOption?.value);
-	return seeded ?? initialTime ?? seeded;
+	return seeded ?? (parseTime(initialTime) ? initialTime : undefined) ?? seeded;
 };
 
 export const defaultContext: any = {

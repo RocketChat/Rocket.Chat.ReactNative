@@ -91,12 +91,13 @@ describe('ModalBlockView time_picker seeding attacks', () => {
 		expect(state).toEqual({ k: { k: '07:00' } });
 	});
 
-	test('an invalid initialTime is seeded as the raw string', async () => {
+	test('an invalid initialTime is not submitted', async () => {
 		const state = await submitState([
-			{ type: 'input', blockId: 'x', label, element: { type: 'time_picker', actionId: 't', initialTime: '25:00' } }
+			{ type: 'input', blockId: 'x', label, element: { type: 'time_picker', actionId: 't', initialTime: '25:00' } },
+			{ type: 'input', blockId: 'y', label, element: { type: 'time_picker', actionId: 'u', initialTime: '9h30' } }
 		]);
 
-		expect(state).toEqual({ x: { t: '25:00' } });
+		expect(state).toEqual({});
 	});
 
 	test('a pick on one time_picker replaces only its own seed', async () => {

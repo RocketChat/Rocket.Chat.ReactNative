@@ -3,7 +3,7 @@ import { AppState, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
 import dayjs from '~/lib/dayjs';
-import { textParser } from './utils';
+import { parseTime, textParser } from './utils';
 import { themes } from '~/lib/constants/colors';
 import sharedStyles from '~/views/Styles';
 import { CustomIcon } from '../CustomIcon';
@@ -15,8 +15,6 @@ import Touch from '../Touch';
 import Button from '../Button';
 import { useActionSheet } from '../ActionSheet/Provider';
 import I18n from '~/i18n';
-
-const TIME_PATTERN = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
 
 const styles = StyleSheet.create({
 	touch: {
@@ -116,14 +114,6 @@ const closeAndroidDialog = (owner: string) => {
 		activeDialog = undefined;
 		dismissAndroidDialogWhenActive();
 	}
-};
-
-export const parseTime = (time?: unknown): Date | undefined => {
-	const match = typeof time === 'string' ? TIME_PATTERN.exec(time) : null;
-	if (!match) {
-		return undefined;
-	}
-	return new Date(Date.UTC(2000, 0, 1, Number(match[1]), Number(match[2])));
 };
 
 export const toTimeValue = (date: Date): string => dayjs.utc(date).format('HH:mm');

@@ -1,7 +1,8 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { TimePicker, parseTime } from '../TimePicker';
+import { TimePicker } from '../TimePicker';
+import { parseTime } from '../utils';
 import { type IElement } from '../interfaces';
 import { mockAndroidDialog, renderWithActionSheet } from './testHelpers';
 

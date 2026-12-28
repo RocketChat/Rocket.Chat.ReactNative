@@ -4,7 +4,8 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import dayjs from '~/lib/dayjs';
 import { themes } from '~/lib/constants/colors';
-import { TimePicker, parseTime, toTimeValue } from '../TimePicker';
+import { TimePicker, toTimeValue } from '../TimePicker';
+import { parseTime } from '../utils';
 import { type IElement } from '../interfaces';
 import { mockAndroidDialog, renderWithActionSheet } from './testHelpers';
 
