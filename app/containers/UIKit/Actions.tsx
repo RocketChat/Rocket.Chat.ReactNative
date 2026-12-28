@@ -4,7 +4,7 @@ import { BlockContext } from '@rocket.chat/ui-kit';
 
 import Button from '../Button';
 import I18n from '~/i18n';
-import { type IActions } from './interfaces';
+import { type IActions, type IElement, type IParser } from './interfaces';
 
 const styles = StyleSheet.create({
 	hidden: {
@@ -12,6 +12,22 @@ const styles = StyleSheet.create({
 		height: 0
 	}
 });
+
+const ActionElement = ({
+	element,
+	blockId,
+	appId,
+	parser
+}: {
+	element: IElement;
+	blockId?: string;
+	appId?: string;
+	parser: IParser;
+}) => {
+	'use no memo';
+
+	return parser.renderActions({ blockId, appId, ...element }, BlockContext.ACTION);
+};
 
 export const Actions = ({ blockId, appId, elements, parser }: IActions) => {
 	'use no memo';
@@ -25,18 +41,13 @@ export const Actions = ({ blockId, appId, elements, parser }: IActions) => {
 		return null;
 	}
 
-	// Always render all elements to maintain consistent hook calls
-	// This ensures hooks are always called in the same order
-	// Use View wrapper to conditionally hide elements instead of conditionally rendering
 	return (
 		<>
 			{elements.map((element, index) => {
 				const isVisible = !showMoreVisible || index < maxVisible;
-				const component = parser?.renderActions({ blockId, appId, ...element }, BlockContext.ACTION);
-				// Always render the component, but hide it with styles if needed
 				return (
-					<View key={element.actionId || `action-${index}`} style={!isVisible ? styles.hidden : undefined}>
-						{component}
+					<View key={`${element.type}-${element.actionId || index}`} style={!isVisible ? styles.hidden : undefined}>
+						<ActionElement element={element} blockId={blockId} appId={appId} parser={parser} />
 					</View>
 				);
 			})}
