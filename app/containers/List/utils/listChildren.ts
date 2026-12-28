@@ -12,3 +12,9 @@ export const flattenListChildren = (children: ReactNode, keyPrefix = ''): ReactE
 	});
 
 export const isListSeparator = (element: ReactElement) => element.type === ListSeparator;
+
+export const withoutTrailingSeparator = (children: ReactNode): ReactElement[] => {
+	const elements = flattenListChildren(children);
+	const lastElement = elements[elements.length - 1];
+	return lastElement && isListSeparator(lastElement) ? elements.slice(0, -1) : elements;
+};

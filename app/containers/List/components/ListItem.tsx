@@ -222,7 +222,7 @@ const Button = memo(
 		return (
 			<Touch
 				onPress={() => pressNativeListItem({ title, disabled, disabledReason, onPress })}
-				style={[{ backgroundColor: backgroundColor || colors.surfaceLight }, style]}
+				style={[{ backgroundColor: backgroundColor || colors.surfaceListItem }, style]}
 				underlayColor={underlayColor}
 				disabled={disabled && !disabledReason}>
 				{children}
@@ -241,7 +241,7 @@ export interface IListItem extends Omit<IListItemContent, 'theme'>, Omit<IListIt
 const ListItem = memo((props: IListItem) => {
 	const { colors } = useTheme();
 	const isNativeList = useIsNativeList();
-	const backgroundColor = props.backgroundColor || colors.surfaceLight;
+	const backgroundColor = props.backgroundColor || colors.surfaceListItem;
 
 	if (isNativeList) {
 		return <NativeListItem item={props} />;

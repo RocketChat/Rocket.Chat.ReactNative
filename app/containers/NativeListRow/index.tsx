@@ -235,7 +235,7 @@ const NativeListRow = ({
 			disabledReason={disabledReason}
 			style={[
 				styles.card,
-				{ height, backgroundColor: colors.surfaceLight },
+				{ height, backgroundColor: colors.surfaceListItem },
 				isFirst && styles.firstCard,
 				isLast && styles.lastCard
 			]}
