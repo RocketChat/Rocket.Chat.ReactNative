@@ -27,7 +27,7 @@ RETURN_RULES="RecordingKeepsCaptionAndQuote EditKeepsCaptionAndQuote ReactionPic
 RULES="ReturnedFileIsNowhereElse FileNeverLost TypedTextNeverLost SentAtMostOnce"
 KNOWN_RULES="CancelledFileIsNotSent"
 TRACES="sent failed-then-retry not-saved-then-sent double-tap returned-while-editing cancelled"
-RETURN_TRACES="returned-while-recording returned-while-editing-with-quote returned-while-reacting returned-before-the-draft-loads two-files-returned"
+RETURN_TRACES="returned-while-recording returned-while-editing-with-quote returned-while-reacting returned-before-the-draft-loads two-files-returned two-files-returned-after-an-edit"
 
 echo "Tool output: $WORK"
 
@@ -38,6 +38,7 @@ ANCHORS=(
 	"app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts|const isComposerBusy = recordingAudio || !draftLoaded || actionKind === 'edit' || actionKind === 'react';"
 	"app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts|if (isComposerBusy || !unsavedSends.length) {"
 	"app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts|setInput([getText(), text].filter(Boolean).join('\\n'));"
+	"app/containers/MessageComposer/hooks/useReturnUnsavedAttachments.ts|setUnsavedSends(sends => sends.filter(send => send !== returningSend));"
 	"app/containers/MessageComposer/components/MessageComposerContent.tsx|return <RecordAudio />;"
 	"app/containers/MessageComposer/components/Buttons/MicOrSendButton.tsx|if (micOrSend === 'send' || sharing || attachments.length > 0) {"
 	"app/containers/MessageComposer/components/ComposerInput.tsx|if (previousAction?.kind === 'edit' && action?.kind !== 'edit') {"

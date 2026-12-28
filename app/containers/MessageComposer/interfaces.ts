@@ -27,6 +27,7 @@ export type TMicOrSend = 'mic' | 'send';
 export interface IComposerInput {
 	getTextAndClear: () => string;
 	getText: () => string;
+	getTimeSinceClear: () => number;
 	getSelection: () => IInputSelection;
 	setInput: TSetInput;
 	onAutocompleteItemSelected: (item: TAutocompleteItem) => void;
