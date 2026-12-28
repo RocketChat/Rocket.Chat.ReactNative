@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 
@@ -61,46 +61,38 @@ const styles = StyleSheet.create({
 const TIME_ZONE = 'UTC';
 
 interface IAndroidDialog {
-	owner: object;
+	owner: string;
 	commit: (date: Date) => void;
-	closed: boolean;
 }
 
 let activeDialog: IAndroidDialog | undefined;
-let sheetOpens = 0;
-
-const nextSheetKey = () => {
-	sheetOpens += 1;
-	return sheetOpens;
-};
 
 const isValidDate = (date?: Date): date is Date => date instanceof Date && !Number.isNaN(date.getTime());
 
-const openAndroidDialog = (owner: object, commit: (date: Date) => void, value: Date, testID: string) => {
-	const dialog: IAndroidDialog = activeDialog ? Object.assign(activeDialog, { owner, commit }) : { owner, commit, closed: false };
+const openAndroidDialog = (owner: string, commit: (date: Date) => void, value: Date) => {
+	const dialog: IAndroidDialog = activeDialog ? Object.assign(activeDialog, { owner, commit }) : { owner, commit };
 	activeDialog = dialog;
+	const release = () => {
+		if (activeDialog === dialog) {
+			activeDialog = undefined;
+		}
+	};
 	DateTimePickerAndroid.open({
-		testID,
 		mode: 'time',
 		value,
 		timeZoneName: TIME_ZONE,
-		onChange: (event, date) => {
-			if (dialog.closed) {
-				return;
-			}
-			if (activeDialog === dialog) {
-				activeDialog = undefined;
-			}
-			if (event.type === 'set' && isValidDate(date)) {
+		onValueChange: (_event, date) => {
+			release();
+			if (isValidDate(date)) {
 				dialog.commit(date);
 			}
-		}
+		},
+		onDismiss: release
 	});
 };
 
-const closeAndroidDialog = (owner: object) => {
+const closeAndroidDialog = (owner: string) => {
 	if (activeDialog?.owner === owner) {
-		activeDialog.closed = true;
 		activeDialog = undefined;
 		Promise.resolve(DateTimePickerAndroid.dismiss('time')).catch(() => undefined);
 	}
@@ -261,13 +253,10 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 	const { theme } = useTheme();
 	const { showActionSheet } = useActionSheet();
 	const { selected, commit } = useTimePick(value, action);
-	const dialogOwner = useRef({});
+	const pickerId = useId();
 	const placeholder = element?.placeholder;
 
-	useEffect(() => {
-		const owner = dialogOwner.current;
-		return () => closeAndroidDialog(owner);
-	}, []);
+	useEffect(() => () => closeAndroidDialog(pickerId), [pickerId]);
 
 	const colors = themes[theme];
 	const text = getDisplayText(selected, placeholder);
@@ -279,11 +268,11 @@ export const TimePicker = ({ element, action, loading, value, error }: ITimePick
 		const initialTime = selected ?? currentTime();
 		if (!isAndroid) {
 			showActionSheet({
-				children: <TimePickerSheet key={nextSheetKey()} initialTime={initialTime} onConfirm={commit} testID={testID} />
+				children: <TimePickerSheet key={pickerId} initialTime={initialTime} onConfirm={commit} testID={testID} />
 			});
 			return;
 		}
-		openAndroidDialog(dialogOwner.current, commit, initialTime, `${testID}-native`);
+		openAndroidDialog(pickerId, commit, initialTime);
 	};
 
 	return (

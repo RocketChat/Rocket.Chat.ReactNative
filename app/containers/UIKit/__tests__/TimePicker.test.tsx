@@ -437,18 +437,6 @@ describe('UIKit TimePicker', () => {
 			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('Choose a time');
 		});
 
-		test('the Android neutral button is ignored like a dismissal', async () => {
-			setAndroid(true);
-			const dialog = mockAndroidDialog();
-			const { action } = renderPicker({ value: '09:30' });
-			openPicker();
-
-			await dialog.neutral();
-
-			expect(action).not.toHaveBeenCalled();
-			expect(screen.getByTestId('uikit-time-picker-when').props.accessibilityLabel).toBe('9:30 AM');
-		});
-
 		test('a pick after a cancel still sends exactly once', async () => {
 			setAndroid(true);
 			const dialog = mockAndroidDialog();

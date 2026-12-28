@@ -38,10 +38,7 @@ const nativeDialog = () => {
 	const dismiss = jest.spyOn(DateTimePickerAndroid, 'dismiss').mockImplementation(() => {
 		const current = shown;
 		shown = null;
-		current?.props.onChange?.(
-			{ type: 'dismissed', nativeEvent: { timestamp: current.props.value.getTime(), utcOffset: 0 } },
-			current.props.value
-		);
+		current?.props.onDismiss?.();
 		return Promise.resolve(Boolean(current));
 	});
 	return {
@@ -53,7 +50,7 @@ const nativeDialog = () => {
 			act(async () => {
 				const current = shown;
 				shown = null;
-				current?.props.onChange?.({ type: 'set', nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, date);
+				current?.props.onValueChange?.({ nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, date);
 			})
 	};
 };

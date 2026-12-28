@@ -60,18 +60,19 @@ export const mockAndroidDialog = () => {
 		}
 		return last[0];
 	};
-	const answer = (type: 'set' | 'dismissed' | 'neutralButtonPressed', date?: Date) =>
+	const set = (date: Date) =>
 		act(async () => {
-			const { onChange, value } = props();
-			const timestamp = (date ?? value).getTime();
-			onChange?.({ type, nativeEvent: { timestamp, utcOffset: 0 } }, type === 'set' ? date : value);
+			props().onValueChange?.({ nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, date);
+		});
+	const cancel = () =>
+		act(async () => {
+			props().onDismiss?.();
 		});
 	return {
 		open,
 		dismiss,
 		props,
-		set: (date?: Date) => answer('set', date),
-		cancel: () => answer('dismissed'),
-		neutral: () => answer('neutralButtonPressed')
+		set,
+		cancel
 	};
 };

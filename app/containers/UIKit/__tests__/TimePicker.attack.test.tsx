@@ -178,17 +178,6 @@ describe('TimePicker attack: Android dialog answers', () => {
 		expect(dialog.open).toHaveBeenCalledTimes(2);
 		expect([shown.getUTCHours(), shown.getUTCMinutes()]).toEqual([9, 30]);
 	});
-
-	test('a set answer without a date sends nothing and keeps the time', async () => {
-		const dialog = mockAndroidDialog();
-		const { action } = renderPicker({ value: '09:30' });
-		open();
-
-		await dialog.set();
-
-		expect(action).not.toHaveBeenCalled();
-		expect(label()).toBe('9:30 AM');
-	});
 });
 
 describe('TimePicker attack: hostile values', () => {

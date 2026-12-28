@@ -23,16 +23,14 @@ const picker = (id: string, value: string, action: jest.Mock, key: string = id) 
 	<TimePicker key={key} element={el(id)} action={action} loading={false} value={value} error='' />
 );
 
-type TEvent = 'set' | 'dismissed' | 'neutralButtonPressed';
-
 // One dialog at a time; a second open only updates the shown dialog and is never answered.
 // Answers, including the one dismiss() causes, are queued until deliver().
 const nativeDialog = () => {
 	let shown: { props: AndroidNativeProps; args: AndroidNativeProps } | null = null;
 	const inFlight: (() => void)[] = [];
-	const answer = (props: AndroidNativeProps, type: TEvent, date: Date) => {
+	const answer = (props: AndroidNativeProps, date?: Date) => {
 		inFlight.push(() =>
-			props.onChange?.({ type, nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, type === 'set' ? date : props.value)
+			date ? props.onValueChange?.({ nativeEvent: { timestamp: date.getTime(), utcOffset: 0 } }, date) : props.onDismiss?.()
 		);
 	};
 	const open = jest.spyOn(DateTimePickerAndroid, 'open').mockImplementation(props => {
@@ -46,15 +44,15 @@ const nativeDialog = () => {
 		const current = shown;
 		shown = null;
 		if (current) {
-			answer(current.props, 'dismissed', current.props.value);
+			answer(current.props);
 		}
 		return Promise.resolve(Boolean(current));
 	});
-	const user = (type: TEvent, date?: Date) => {
+	const user = (date?: Date) => {
 		const current = shown;
 		shown = null;
 		if (current) {
-			answer(current.props, type, date ?? current.args.value);
+			answer(current.props, date);
 		}
 	};
 	const deliver = () =>
@@ -69,12 +67,10 @@ const nativeDialog = () => {
 		dismiss,
 		isShown: () => shown !== null,
 		shownValue: () => shown?.args.value,
-		userSet: (date: Date) => user('set', date),
-		userCancel: () => user('dismissed'),
-		userNeutral: () => user('neutralButtonPressed'),
+		userSet: (date: Date) => user(date),
 		deliver,
 		set: async (date: Date) => {
-			user('set', date);
+			user(date);
 			await deliver();
 		}
 	};
@@ -206,25 +202,6 @@ describe('TimePicker: Android answers that reach JS late', () => {
 
 		expect(a).not.toHaveBeenCalled();
 		expect(native.isShown()).toBe(true);
-	});
-
-	test('neutral button on a folded dialog sends nothing to either picker', async () => {
-		const native = nativeDialog();
-		const a = jest.fn().mockResolvedValue(true);
-		const b = jest.fn().mockResolvedValue(true);
-		renderWithActionSheet(<>{[picker('a', '09:00', a), picker('b', '18:00', b)]}</>);
-		fireEvent.press(field('a'));
-		fireEvent.press(field('b'));
-		native.userNeutral();
-		await native.deliver();
-
-		expect(a).not.toHaveBeenCalled();
-		expect(b).not.toHaveBeenCalled();
-
-		fireEvent.press(field('a'));
-		await native.set(at(8, 8));
-		expect(a).toHaveBeenCalledWith({ value: '08:08' });
-		expect(b).not.toHaveBeenCalled();
 	});
 
 	test('double tap on the same field then set sends once', async () => {
