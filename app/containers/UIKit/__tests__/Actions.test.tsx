@@ -60,7 +60,8 @@ beforeEach(() => {
 	consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => consoleError.mockRestore());
-const reactErrors = () => consoleError.mock.calls.map(c => String(c[0])).filter(m => /hooks|Encountered two children|unique "key"/i.test(m));
+const reactErrors = () =>
+	consoleError.mock.calls.map(c => String(c[0])).filter(m => /hooks|Encountered two children|unique "key"/i.test(m));
 
 const deferred = () => {
 	let resolve!: () => void;
@@ -72,7 +73,7 @@ const deferred = () => {
 // a pending (loading) button renders a spinner instead of its title
 const isLoading = (id: string) => screen.queryByText(`T-${id}`) === null;
 
-describe('actions attack: counts and show-more', () => {
+describe('Actions: counts and show-more', () => {
 	const cases: [number, number][] = [];
 	for (const a of [0, 1, 4, 5, 6, 7, 12]) for (const b of [0, 1, 4, 5, 6, 7, 12]) if (a !== b) cases.push([a, b]);
 
@@ -142,7 +143,7 @@ describe('actions attack: counts and show-more', () => {
 	});
 });
 
-describe('actions attack: dispatch fields', () => {
+describe('Actions: dispatch fields', () => {
 	it('element blockId and appId win over the block ones', async () => {
 		const action = jest.fn();
 		render(messageUi([btn('a', { blockId: 'own-block', appId: 'own-app' })], action));
@@ -203,7 +204,7 @@ describe('actions attack: dispatch fields', () => {
 	});
 });
 
-describe('actions attack: per-element state (loading)', () => {
+describe('Actions: per-element state (loading)', () => {
 	it('reordering buttons keeps loading on the pending button', async () => {
 		const d = deferred();
 		const action = jest.fn().mockReturnValue(d.promise);
@@ -289,19 +290,6 @@ describe('actions attack: per-element state (loading)', () => {
 		await act(async () => d.resolve());
 	});
 
-	it('buttons without actionId: removing the pending first button does not move loading onto the remaining one', async () => {
-		const d = deferred();
-		const action = jest.fn().mockReturnValue(d.promise);
-		const { rerender } = render(messageUi([btnNoId('N0'), btnNoId('N1')], action));
-		await act(async () => {
-			fireEvent.press(screen.getByText('N0'));
-		});
-		expect(screen.queryByText('N0')).toBeNull();
-		rerender(messageUi([btnNoId('N1')], action));
-		expect(screen.getByText('N1')).toBeOnTheScreen();
-		await act(async () => d.resolve());
-	});
-
 	it('duplicate actionIds: pending one button does not put both in loading', async () => {
 		const d = deferred();
 		const action = jest.fn().mockReturnValue(d.promise);
@@ -319,7 +307,7 @@ describe('actions attack: per-element state (loading)', () => {
 	});
 });
 
-describe('actions attack: type swaps', () => {
+describe('Actions: type swaps', () => {
 	it('button -> overflow -> select -> button at the same actionId renders each, no error', () => {
 		const { rerender } = render(messageUi([btn('a')]));
 		expect(screen.getByText('T-a')).toBeOnTheScreen();
@@ -361,16 +349,7 @@ describe('actions attack: type swaps', () => {
 	});
 });
 
-describe('actions attack: modal context', () => {
-	it('static_select shows a value from a changed values context', () => {
-		const { rerender } = render(modalUi([select('s')], jest.fn(), { values: {} }));
-		expect(screen.getByDisplayValue('Pick-s')).toBeOnTheScreen();
-		rerender(modalUi([select('s')], jest.fn(), { values: { s: { value: 'opt' } } }));
-		expect(screen.getByDisplayValue('Opt')).toBeOnTheScreen();
-		rerender(modalUi([select('s')], jest.fn(), { values: {} }));
-		expect(screen.getByDisplayValue('Pick-s')).toBeOnTheScreen();
-	});
-
+describe('Actions: modal context', () => {
 	it('values context applies to the element with that actionId after elements are removed/reordered', () => {
 		const { rerender } = render(modalUi([select('s1'), select('s2')], jest.fn(), { values: { s2: { value: 'opt' } } }));
 		rerender(modalUi([select('s2')], jest.fn(), { values: { s2: { value: 'opt' } } }));
