@@ -68,6 +68,7 @@ import DefaultBrowserView from '../views/DefaultBrowserView';
 import ScreenLockConfigView from '../views/ScreenLockConfigView';
 import MediaAutoDownloadView from '../views/MediaAutoDownloadView';
 import LegalView from '../views/LegalView';
+import OpenSourceLibrariesView from '../views/OpenSourceLibrariesView';
 import AccessibilityAndAppearanceView from '../views/AccessibilityAndAppearanceView';
 import DisplayPrefsView from '../views/DisplayPrefsView';
 import CategoryOrderView from '../views/CategoryOrderView';
@@ -143,6 +144,7 @@ const DefaultBrowserViewScreen: ComponentType<StaticScreenProps<undefined>> = De
 const MediaAutoDownloadViewScreen: ComponentType<StaticScreenProps<undefined>> = MediaAutoDownloadView as any;
 const GetHelpViewScreen: ComponentType<StaticScreenProps<undefined>> = GetHelpView as any;
 const LegalViewScreen: ComponentType<StaticScreenProps<undefined>> = LegalView as any;
+const OpenSourceLibrariesViewScreen: ComponentType<StaticScreenProps<undefined>> = OpenSourceLibrariesView as any;
 const AccessibilityAndAppearanceViewScreen: ComponentType<StaticScreenProps<undefined>> = AccessibilityAndAppearanceView as any;
 const DisplayPrefsViewScreen: ComponentType<StaticScreenProps<undefined>> = DisplayPrefsView as any;
 const ThemeViewScreen: ComponentType<StaticScreenProps<undefined>> = ThemeView as any;
@@ -253,6 +255,7 @@ const SettingsStack = createNativeStackNavigator({
 		MediaAutoDownloadView: MediaAutoDownloadViewScreen,
 		GetHelpView: GetHelpViewScreen,
 		LegalView: LegalViewScreen,
+		OpenSourceLibrariesView: OpenSourceLibrariesViewScreen,
 		ScreenLockConfigView: createNativeStackScreen({
 			screen: ScreenLockConfigViewScreen,
 			options: (): NativeStackNavigationOptions => (ScreenLockConfigView as any).navigationOptions()
