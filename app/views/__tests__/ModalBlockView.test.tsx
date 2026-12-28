@@ -388,7 +388,7 @@ describe('ModalBlockView', () => {
 
 		const cancelState = async () => {
 			await act(() => fireEvent.press(screen.getByTestId('close-modal-uikit')));
-			return jest.mocked(triggerCancel).mock.calls[0][0].view.state;
+			return (jest.mocked(triggerCancel).mock.calls[0][0].view as { state?: unknown }).state;
 		};
 
 		beforeEach(() => {
