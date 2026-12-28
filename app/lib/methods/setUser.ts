@@ -1,23 +1,14 @@
 import { setActiveUsers } from '~/actions/activeUsers';
 import { setUser } from '~/actions/login';
 import { type IUser } from '~/definitions/IUser';
+import { type IActiveUsers } from '~/reducers/activeUsers';
 import { type TStatusSource } from '~/definitions/TStatusSource';
 import { type TUserStatus } from '~/definitions/TUserStatus';
 import { store as reduxStore } from '../store/auxStore';
 import { compareServerVersion } from './helpers/compareServerVersion';
 import { normalizeStatusExpiresAt } from './helpers/normalizeStatusExpiresAt';
 
-export interface IActiveUsers {
-	[key: string]:
-		| {
-				status: TUserStatus;
-				statusDefault?: TUserStatus;
-				statusText?: string;
-				statusExpiresAt?: string;
-				statusSource?: TStatusSource;
-		  }
-		| string
-		| boolean;
+interface IUserStreamMessage {
 	msg: string;
 	collection: string;
 	id: string;
@@ -38,7 +29,7 @@ export interface IActiveUsers {
 export const _activeUsers = { activeUsers: {} as IActiveUsers };
 export const _setUserTimer: { setUserTimer: null | ReturnType<typeof setTimeout> } = { setUserTimer: null };
 
-export function _setUser(ddpMessage: IActiveUsers): void {
+export function _setUser(ddpMessage: IUserStreamMessage): void {
 	_activeUsers.activeUsers = _activeUsers.activeUsers || {};
 	const { user } = reduxStore.getState().login;
 
@@ -55,7 +46,6 @@ export function _setUser(ddpMessage: IActiveUsers): void {
 		if (!_setUserTimer.setUserTimer) {
 			_setUserTimer.setUserTimer = setTimeout(() => {
 				const activeUsersBatch = _activeUsers.activeUsers;
-				// @ts-ignore
 				reduxStore.dispatch(setActiveUsers(activeUsersBatch));
 				_setUserTimer.setUserTimer = null;
 				_activeUsers.activeUsers = {} as IActiveUsers;

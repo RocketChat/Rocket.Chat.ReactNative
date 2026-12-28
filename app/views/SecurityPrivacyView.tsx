@@ -18,6 +18,7 @@ import {
 	toggleAnalyticsEventsReport,
 	toggleCrashErrorsReport
 } from '../lib/methods/helpers/log';
+import { getEventName } from '../lib/methods/helpers/log/getEventName';
 import Switch from '../containers/Switch';
 
 interface ISecurityPrivacyViewProps {
@@ -52,8 +53,7 @@ const SecurityPrivacyView = ({ navigation }: ISecurityPrivacyViewProps) => {
 	};
 
 	const navigateToScreen = (screen: 'E2EEncryptionSecurityView' | 'ScreenLockConfigView') => {
-		// @ts-ignore
-		logEvent(events[`SP_GO_${screen.replace('View', '').toUpperCase()}`]);
+		logEvent(getEventName(`SP_GO_${screen.replace('View', '').toUpperCase()}`));
 		navigation.navigate(screen);
 	};
 

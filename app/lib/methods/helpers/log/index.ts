@@ -33,7 +33,10 @@ export const logServerVersion = (serverVersion: string): void => {
 	};
 };
 
-export const logEvent = (eventName: string, payload?: { [key: string]: any }): void => {
+export const logEvent = (eventName: string | undefined, payload?: { [key: string]: any }): void => {
+	if (!eventName) {
+		return;
+	}
 	try {
 		analytics().logEvent(eventName, payload);
 		bugsnag.leaveBreadcrumb(eventName, payload);

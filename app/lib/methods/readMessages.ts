@@ -33,7 +33,6 @@ export async function readMessages(rid: string): Promise<void> {
 		}
 
 		// RC 0.61.0
-		// @ts-ignore
 		await sdk.post('subscriptions.read', { rid });
 
 		await db.write(async () => {

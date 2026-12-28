@@ -3,6 +3,11 @@ import { type PaginatedRequest } from '../helpers/PaginatedRequest';
 import { type PaginatedResult } from '../helpers/PaginatedResult';
 
 export type EmojiCustomEndpoints = {
+	'emoji-custom': {
+		GET: () => {
+			emojis: ICustomEmojiDescriptor[];
+		};
+	};
 	'emoji-custom.all': {
 		GET: (params: PaginatedRequest<{ query: string }, 'name'>) => {
 			emojis: ICustomEmojiDescriptor[];
@@ -10,8 +15,9 @@ export type EmojiCustomEndpoints = {
 	};
 	'emoji-custom.list': {
 		GET: (params: { updatedSince: string }) => {
-			emojis?: {
+			emojis: {
 				update: ICustomEmojiDescriptor[];
+				remove: ICustomEmojiDescriptor[];
 			};
 		};
 	};

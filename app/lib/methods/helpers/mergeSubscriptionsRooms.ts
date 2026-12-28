@@ -37,21 +37,16 @@ export const merge = (
 		}
 
 		if (compareServerVersion(serverVersion, 'lowerThan', '3.7.0')) {
-			const updatedAt = room?._updatedAt ? new Date(room._updatedAt) : null;
-			// @ts-ignore
-			const lastMessageTs = mergedSubscription?.lastMessage?.ts ? new Date(mergedSubscription.lastMessage.ts) : null;
-			// @ts-ignore
-			// If all parameters are null it will return zero, if only one is null it will return its timestamp only.
-			// "It works", but it's not the best solution. It does not accept "Date" as a parameter, but it works.
+			const updatedAt = room?._updatedAt ? new Date(room._updatedAt).getTime() : 0;
+			const lastMessageTs = mergedSubscription?.lastMessage?.ts ? new Date(mergedSubscription.lastMessage.ts).getTime() : 0;
 			mergedSubscription.roomUpdatedAt = Math.max(updatedAt, lastMessageTs);
 		} else {
 			// https://github.com/RocketChat/Rocket.Chat/blob/develop/app/ui-sidenav/client/roomList.js#L180
 			const lastRoomUpdate = room?.lm || mergedSubscription.ts || mergedSubscription._updatedAt;
-			// @ts-ignore Same as above scenario
-			mergedSubscription.roomUpdatedAt = mergedSubscription.lr
-				? // @ts-ignore Same as above scenario
-					Math.max(new Date(mergedSubscription.lr), new Date(lastRoomUpdate))
-				: lastRoomUpdate;
+			mergedSubscription.roomUpdatedAt =
+				mergedSubscription.lr && lastRoomUpdate
+					? Math.max(new Date(mergedSubscription.lr).getTime(), new Date(lastRoomUpdate).getTime())
+					: lastRoomUpdate;
 		}
 		mergedSubscription.ro = room?.ro ?? false;
 		if (room && 'broadcast' in room) {

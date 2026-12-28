@@ -61,7 +61,7 @@ export interface ISubscription {
 	tunread: string[];
 	tunreadUser?: string[];
 	tunreadGroup?: string[];
-	roomUpdatedAt: Date | number;
+	roomUpdatedAt?: Date | number | string;
 	ro: boolean;
 	lastOpen?: Date;
 	description?: string;

@@ -11,7 +11,6 @@ const BASE64URI = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345678
 
 export const bufferToHex = hexLite.fromBuffer;
 
-// @ts-ignore
 export const b64ToBuffer = (base64: string): ArrayBuffer => toByteArray(base64).buffer;
 
 export const bufferToB64 = (arrayBuffer: ArrayBuffer): string => fromByteArray(new Uint8Array(arrayBuffer));
@@ -81,8 +80,7 @@ export const toString = (thing: string | ByteBuffer | Buffer | ArrayBuffer | Uin
 	if (typeof thing === 'string') {
 		return thing;
 	}
-	// @ts-ignore
-	return new ByteBuffer.wrap(thing).toString('binary');
+	return ByteBuffer.wrap(thing).toString('binary');
 };
 
 // https://github.com/RocketChat/Rocket.Chat/blob/b94db45cab297a3bcbafca4d135d83c898222380/apps/meteor/app/mentions/lib/MentionsParser.ts#L50

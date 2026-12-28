@@ -2,8 +2,7 @@ import { useDebouncedCallback, type DebouncedState, type Options } from 'use-deb
 
 export function debounce(func: Function, wait?: number, immediate?: boolean) {
 	let timeout: ReturnType<typeof setTimeout> | null;
-	function _debounce(...args: any[]) {
-		// @ts-ignore
+	function _debounce(this: unknown, ...args: any[]) {
 		// eslint-disable-next-line @typescript-eslint/no-this-alias
 		const context = this;
 		const later = function __debounce() {
@@ -14,7 +13,6 @@ export function debounce(func: Function, wait?: number, immediate?: boolean) {
 		};
 		const callNow = immediate && !timeout;
 		clearTimeout(timeout!);
-		// @ts-ignore
 		timeout = setTimeout(later, wait);
 		if (callNow) {
 			func.apply(context, args);

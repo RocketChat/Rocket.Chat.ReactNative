@@ -5,14 +5,16 @@ import { store as reduxStore } from '../store/auxStore';
 import database from '../database';
 import log from './helpers/log';
 import { setCustomEmojis as setCustomEmojisAction } from '~/actions/customEmojis';
-import { type ICustomEmojiModel, type TCustomEmojiModel, type ICustomEmojis } from '~/definitions/IEmoji';
+import { type ICustomEmojiDescriptor } from '~/definitions/ICustomEmojiDescriptor';
+import { type ICustomEmojis } from '~/definitions/IEmoji';
+import { type Serialized } from '~/definitions/rest/helpers';
 import sdk from '../services/sdk';
 import { compareServerVersion } from './helpers/compareServerVersion';
 import { partitionCatalogUpdates } from './helpers/partitionCatalogUpdates';
 import { type TAppDatabase } from '../database/interfaces';
 
 interface IUpdateEmojis {
-	update?: ICustomEmojiModel[];
+	update?: Serialized<ICustomEmojiDescriptor>[];
 	remove?: { _id: string }[];
 }
 
@@ -97,11 +99,13 @@ export function getCustomEmojis() {
 			// if server version is lower than 0.75.0, fetches from old api
 			if (compareServerVersion(serverVersion, 'lowerThan', '0.75.0')) {
 				// RC 0.61.0
-				// @ts-ignore
 				const result = await sdk.get('emoji-custom');
-				// @ts-ignore
-				let { emojis } = result;
-				emojis = emojis.filter((emoji: TCustomEmojiModel) => !updatedSince || emoji._updatedAt.toISOString() > updatedSince);
+				if (!('emojis' in result)) {
+					return resolve();
+				}
+				const emojis = result.emojis.filter(
+					({ _updatedAt }) => !updatedSince || (_updatedAt && new Date(_updatedAt).toISOString() > updatedSince)
+				);
 				const changedEmojis = await updateEmojis(db, { update: emojis });
 
 				// `setCustomEmojis` is fired on selectServer
@@ -124,7 +128,6 @@ export function getCustomEmojis() {
 			}
 
 			const { emojis } = result;
-			// @ts-ignore
 			const { update, remove } = emojis;
 			const changedEmojis = await updateEmojis(db, { update, remove });
 

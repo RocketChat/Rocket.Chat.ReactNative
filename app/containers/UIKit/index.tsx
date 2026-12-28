@@ -215,19 +215,26 @@ class MessageParser extends UiKitParserMessage<ReactElement> {
 	}
 }
 
-// plain_text and mrkdwn functions are created in MessageParser and the ModalParser's constructor use the same functions
-// @ts-ignore
 class ModalParser extends UiKitParserModal<ReactElement> {
 	constructor() {
 		super();
-		Object.getOwnPropertyNames(MessageParser.prototype).forEach(method => {
-			// @ts-ignore
-			ModalParser.prototype[method] = ModalParser.prototype[method] || MessageParser.prototype[method];
+		Object.entries(Object.getOwnPropertyDescriptors(MessageParser.prototype)).forEach(([method, descriptor]) => {
+			if (!(method in ModalParser.prototype)) {
+				Object.defineProperty(ModalParser.prototype, method, descriptor);
+			}
 		});
 	}
 
 	get current() {
 		return this as unknown as IParser;
+	}
+
+	plain_text(element: PlainText, context: BlockContext): ReactElement {
+		return MessageParser.prototype.plain_text(element, context);
+	}
+
+	mrkdwn(element: IMarkdown, context: BlockContext): ReactElement {
+		return MessageParser.prototype.mrkdwn(element, context);
 	}
 
 	input({ element, blockId, appId, label, description, hint }: IInputIndex, context: number): ReactElement {

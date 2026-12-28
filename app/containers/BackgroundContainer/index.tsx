@@ -39,7 +39,6 @@ const BackgroundContainer = ({ text, loading }: IBackgroundContainer): ReactElem
 			<Image source={{ uri: `message_empty_${theme}` }} style={styles.image} accessibilityIgnoresInvertColors />
 			<ScrollView contentContainerStyle={styles.container} contentInsetAdjustmentBehavior='automatic'>
 				{text && !loading ? <Text style={[styles.text, { color: themes[theme].fontHint }]}>{text}</Text> : null}
-				{/* @ts-ignore */}
 				{loading ? <ActivityIndicator style={styles.text} color={themes[theme].fontHint} /> : null}
 			</ScrollView>
 		</View>

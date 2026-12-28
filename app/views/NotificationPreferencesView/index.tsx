@@ -14,7 +14,8 @@ import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { showErrorAlertWithEMessage } from '~/lib/methods/helpers/info';
 import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
-import log, { events, logEvent } from '~/lib/methods/helpers/log';
+import log, { logEvent } from '~/lib/methods/helpers/log';
+import { getEventName } from '~/lib/methods/helpers/log/getEventName';
 import { saveNotificationSettings } from '~/lib/services/restApi';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { useTheme } from '~/theme';
@@ -23,7 +24,7 @@ import { OPTIONS } from './options';
 import Switch from '~/containers/Switch';
 
 type TOptions = keyof typeof OPTIONS;
-type TRoomNotifications = keyof IRoomNotifications;
+type TRoomNotifications = Extract<keyof IRoomNotifications, string>;
 type TUnionOptionsRoomNotifications = TOptions | TRoomNotifications;
 
 interface IBaseParams {
@@ -145,12 +146,10 @@ const NotificationPreferencesView = (): ReactElement => {
 		onError: Function
 	) => {
 		try {
-			// @ts-ignore
-			logEvent(events[`NP_${key.toUpperCase()}`]);
+			logEvent(getEventName(`NP_${key.toUpperCase()}`));
 			await saveNotificationSettings(rid, params);
 		} catch (e) {
-			// @ts-ignore
-			logEvent(events[`NP_${key.toUpperCase()}_F`]);
+			logEvent(getEventName(`NP_${key.toUpperCase()}_F`));
 			log(e);
 			onError();
 			showErrorAlertWithEMessage(e);

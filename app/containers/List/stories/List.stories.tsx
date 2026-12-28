@@ -4,7 +4,12 @@ import * as List from '..';
 import SafeAreaView from '~/containers/SafeAreaView';
 import { longText } from '~/.rnstorybook/utils';
 import { ThemeContext, type TSupportedThemes } from '~/theme';
-import { ResponsiveLayoutContext } from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
+import {
+	BASE_ROW_HEIGHT,
+	BASE_ROW_HEIGHT_CONDENSED,
+	FONT_SCALE_LIMIT,
+	ResponsiveLayoutContext
+} from '~/lib/hooks/useResponsiveLayout/useResponsiveLayout';
 import { themes } from '~/lib/constants/colors';
 
 export default {
@@ -266,8 +271,16 @@ export const WithDarkTheme = () => <ThemeStory theme='dark' />;
 export const WithBlackTheme = () => <ThemeStory theme='black' />;
 
 const FontStory = ({ fontScale }: { fontScale: number }) => (
-	// @ts-ignore - story overrides fontScale only; ListItem reads only that
-	<ResponsiveLayoutContext.Provider value={{ fontScale }}>
+	<ResponsiveLayoutContext.Provider
+		value={{
+			fontScale,
+			width: 350,
+			height: 800,
+			isLargeFontScale: fontScale > FONT_SCALE_LIMIT,
+			fontScaleLimited: Math.min(fontScale, FONT_SCALE_LIMIT),
+			rowHeight: BASE_ROW_HEIGHT * fontScale,
+			rowHeightCondensed: BASE_ROW_HEIGHT_CONDENSED * fontScale
+		}}>
 		<ListFull />
 	</ResponsiveLayoutContext.Provider>
 );

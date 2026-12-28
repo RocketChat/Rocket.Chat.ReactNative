@@ -41,7 +41,6 @@ const RoomTypeIcon = memo(
 		const iconStyle = [styles.icon, style];
 
 		if (type === 'd' && !isGroupChat && userId) {
-			// @ts-ignore
 			return <Status id={userId} style={iconStyle} size={size} status={status} />;
 		}
 

@@ -87,6 +87,24 @@ export type ChatEndpoints = {
 	'chat.getMessageReadReceipts': {
 		GET: (params: { messageId: string }) => { receipts: IReadReceipts[] };
 	};
+	'chat.sendMessage': {
+		POST: (params: { message: Partial<IMessage> }) => {
+			message: IMessage;
+		};
+	};
+	'chat.syncMessages': {
+		GET: (
+			params:
+				| { roomId: IServerRoom['_id']; next: number; count: number; type: 'UPDATED' | 'DELETED' }
+				| { roomId: IServerRoom['_id']; lastUpdate?: string }
+		) => {
+			result: {
+				updated: IMessage[];
+				deleted: IMessage[];
+				cursor: { next: number | null; previous: number | null };
+			};
+		};
+	};
 	'chat.postMessage': {
 		POST: (params: { roomId: string; text: string }) => {
 			message: IMessage;

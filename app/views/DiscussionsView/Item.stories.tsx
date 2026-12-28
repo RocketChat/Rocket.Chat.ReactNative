@@ -68,9 +68,6 @@ export const Content = () => (
 				attachments: [{ title: 'Attachment title' }]
 			}}
 		/>
-		<List.Separator />
-		{/* @ts-ignore: FIXME: useRealName is not working */}
-		<BaseItem useRealName />
 	</>
 );
 

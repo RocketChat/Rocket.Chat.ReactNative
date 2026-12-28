@@ -479,7 +479,6 @@ class Encryption {
 	async getSuggestedE2EEKeys(usersWaitingForE2EKeys: Record<string, { _id: string; public_key: string }[]>) {
 		const roomIds = Object.keys(usersWaitingForE2EKeys);
 		return Object.fromEntries(
-			// @ts-ignore
 			(
 				await Promise.all(
 					roomIds.map(async room => {
@@ -493,10 +492,10 @@ class Encryption {
 							return;
 						}
 
-						return [room, usersWithKeys];
+						return [room, usersWithKeys] as const;
 					})
 				)
-			).filter(Boolean)
+			).filter(entry => entry !== undefined)
 		);
 	}
 
