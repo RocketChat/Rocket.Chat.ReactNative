@@ -213,7 +213,7 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 			...threadsToUpdate,
 			...threadMessagesToCreate,
 			...threadMessagesToUpdate
-		] as Model[];
+		].filter(Boolean) as Model[];
 
 		await db.batch(allRecords);
 		return allRecords.length;
