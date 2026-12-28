@@ -1,14 +1,15 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { Select } from '../Select';
+import { type IText, type Option } from '../interfaces';
 
-const options = [
+const options: Option[] = [
 	{ text: { type: 'plain_text', text: 'Alpha' }, value: 'a' },
 	{ text: { type: 'plain_text', text: 'Beta' }, value: 'b' },
 	{ text: { type: 'plain_text', text: 'Gamma' }, value: 'c' }
 ];
 
-const placeholder = { type: 'plain_text', text: 'Pick one' } as const;
+const placeholder: IText = { type: 'plain_text', text: 'Pick one' };
 
 const pick = async (value: string | null, index: number) => {
 	if (!screen.queryByTestId('ios_picker')) {

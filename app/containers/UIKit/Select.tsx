@@ -46,12 +46,12 @@ interface ISelect {
 	onChange: Function;
 	loading: boolean;
 	disabled?: boolean;
-	value: [];
+	value: string | [];
 }
 
 export const Select = ({ options = [], placeholder, onChange, loading, disabled, value: initialValue }: ISelect) => {
 	const { theme } = useTheme();
-	const [selected, setSelected] = useState(!Array.isArray(initialValue) && initialValue);
+	const [selected, setSelected] = useState<string | false | null>(!Array.isArray(initialValue) && initialValue);
 	const items = options.map(option => ({ label: textParser([option.text]), value: option.value }));
 	const pickerStyle = {
 		...styles.viewContainer,
@@ -68,6 +68,14 @@ export const Select = ({ options = [], placeholder, onChange, loading, disabled,
 		[items, placeholder]
 	);
 
+	const handleValueChange = (value: string | null) => {
+		if (value === selected) {
+			return;
+		}
+		onChange({ value });
+		setSelected(value);
+	};
+
 	const Icon = () =>
 		loading ? (
 			<ActivityIndicator style={styles.loading} />
@@ -82,10 +90,7 @@ export const Select = ({ options = [], placeholder, onChange, loading, disabled,
 			useNativeAndroidPickerStyle={false}
 			value={selected}
 			disabled={disabled}
-			onValueChange={value => {
-				onChange({ value });
-				setSelected(value);
-			}}
+			onValueChange={handleValueChange}
 			style={{
 				viewContainer: pickerStyle,
 				inputAndroidContainer: pickerStyle,
