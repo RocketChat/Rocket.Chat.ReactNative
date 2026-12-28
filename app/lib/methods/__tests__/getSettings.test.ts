@@ -5,6 +5,10 @@ import { headers } from '~/lib/methods/helpers/fetch';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { getBasicAuthKey } from '~/lib/constants/keys';
 import log from '~/lib/methods/helpers/log';
+import database from '~/lib/database';
+import { store } from '~/lib/store/auxStore';
+import { setPresenceCap } from '~/lib/methods/getUsersPresence';
+import { SETTINGS } from '~/actions/actionsTypes';
 import { mockGlobalFetch } from '~/lib/testUtils/mockGlobalFetch';
 
 jest.mock('~/lib/database', () => ({
@@ -22,7 +26,7 @@ jest.mock('~/lib/methods/getUsersPresence', () => ({
 }));
 
 jest.mock('~/lib/store/auxStore', () => ({
-	store: { dispatch: jest.fn(), getState: jest.fn(() => ({ server: { version: '7.0.0' } })) }
+	store: { dispatch: jest.fn(), getState: jest.fn(() => ({ server: { server: 'https://settings.example', version: '7.0.0' } })) }
 }));
 
 jest.mock('~/lib/methods/helpers/log', () => ({
@@ -124,5 +128,57 @@ describe('getSettings — per-page basic auth', () => {
 		sentToNetwork.mock.calls.forEach(([, options]) => {
 			expect(options.headers).not.toHaveProperty('Authorization');
 		});
+	});
+});
+
+describe('getSettings — answers after a workspace switch', () => {
+	const OTHER_SERVER = 'https://other.example';
+	const settingsAnswer = {
+		success: true,
+		settings: [
+			{ _id: 'Site_Name', value: 'Settings Workspace' },
+			{ _id: 'Presence_broadcast_disabled', value: true }
+		],
+		total: 2
+	};
+	const answerWith = (answer: unknown) => ({ json: () => Promise.resolve(answer) }) as Response;
+	const selectWorkspace = (server: string) =>
+		jest.mocked(store.getState).mockReturnValue({ server: { server, version: '7.0.0' } } as ReturnType<typeof store.getState>);
+
+	const sentToNetwork = mockGlobalFetch(() => Promise.resolve(answerWith(settingsAnswer)));
+	const findServer = jest.fn(() => Promise.resolve({ update: jest.fn() }));
+	const writeSettings = jest.fn();
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		selectWorkspace(SERVER);
+		jest.mocked(database.servers.get).mockReturnValue({ find: findServer } as any);
+		jest.mocked(database.servers.write).mockImplementation((work: any) => work());
+		(database.active as any).write = writeSettings;
+	});
+
+	it('applies the answer while its workspace is still selected', async () => {
+		await getSettings(SERVER);
+
+		expect(store.dispatch).toHaveBeenCalledWith({
+			type: SETTINGS.ADD,
+			payload: { Site_Name: 'Settings Workspace', Presence_broadcast_disabled: true }
+		});
+		expect(findServer).toHaveBeenCalledWith(SERVER);
+		expect(writeSettings).toHaveBeenCalledTimes(1);
+	});
+
+	it('drops an answer that arrives after switching to another workspace', async () => {
+		sentToNetwork.mockImplementationOnce(() => {
+			selectWorkspace(OTHER_SERVER);
+			return Promise.resolve(answerWith(settingsAnswer));
+		});
+
+		await getSettings(SERVER);
+
+		expect(store.dispatch).not.toHaveBeenCalled();
+		expect(setPresenceCap).not.toHaveBeenCalled();
+		expect(findServer).not.toHaveBeenCalled();
+		expect(writeSettings).not.toHaveBeenCalled();
 	});
 });
