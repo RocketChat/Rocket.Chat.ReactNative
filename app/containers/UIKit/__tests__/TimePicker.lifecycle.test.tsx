@@ -65,7 +65,7 @@ describe('TimePicker: picks settling out of order', () => {
 		expect(label()).toBe('11:00 AM');
 	});
 
-	test('a newer failure restores the accepted time without waiting for an older pick', async () => {
+	test('a newer failure shows an older pick still being sent, then the accepted time when that fails too', async () => {
 		const first = deferred();
 		const second = deferred();
 		const action = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
@@ -74,7 +74,9 @@ describe('TimePicker: picks settling out of order', () => {
 		await pick(at(10, 0));
 		await pick(at(11, 0));
 		await act(async () => second.resolve(false));
+		expect(label()).toBe('10:00 AM');
 
+		await act(async () => first.resolve(false));
 		expect(label()).toBe('9:30 AM');
 	});
 

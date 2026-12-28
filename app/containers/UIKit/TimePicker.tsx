@@ -169,6 +169,11 @@ type TPickEvent =
 const findEchoedPick = ({ pending, inFlight }: IPickState, value: string) =>
 	pending ? inFlight.find(sent => sent.pick < pending.pick && sent.value === value) : undefined;
 
+const findNewestUnsettledPick = (inFlight: ISentPick[], confirmedPick: number) => {
+	const sent = inFlight.findLast(entry => !entry.settled && entry.pick > confirmedPick);
+	return sent ? { pick: sent.pick, date: sent.date } : undefined;
+};
+
 const dropSettledWhenIdle = (state: IPickState): IPickState =>
 	state.pending ? state : { ...state, inFlight: state.inFlight.filter(sent => !sent.settled) };
 
@@ -194,14 +199,20 @@ const pickReducer = (state: IPickState, event: TPickEvent): IPickState => {
 			};
 		case 'settle': {
 			const accepted = event.ok && event.pick > state.confirmedPick;
+			const confirmedPick = accepted ? event.pick : state.confirmedPick;
+			const inFlight = event.ok
+				? state.inFlight.map(sent => (sent.pick === event.pick ? { ...sent, settled: true } : sent))
+				: state.inFlight.filter(sent => sent.pick !== event.pick);
+			let { pending } = state;
+			if (pending?.pick === event.pick) {
+				pending = event.ok ? undefined : findNewestUnsettledPick(inFlight, confirmedPick);
+			}
 			return dropSettledWhenIdle({
 				...state,
 				confirmed: accepted ? event.date : state.confirmed,
-				confirmedPick: accepted ? event.pick : state.confirmedPick,
-				pending: state.pending?.pick === event.pick ? undefined : state.pending,
-				inFlight: event.ok
-					? state.inFlight.map(sent => (sent.pick === event.pick ? { ...sent, settled: true } : sent))
-					: state.inFlight.filter(sent => sent.pick !== event.pick)
+				confirmedPick,
+				pending,
+				inFlight
 			});
 		}
 	}

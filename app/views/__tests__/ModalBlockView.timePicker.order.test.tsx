@@ -106,4 +106,28 @@ describe('ModalBlockView time_picker: an older pick answered while a newer one i
 
 		expect(label()).toBe('10:00 AM');
 	});
+
+	test('falls back to a middle pick still being sent when the newest fails', async () => {
+		const first = deferred();
+		const middle = deferred();
+		const newest = deferred();
+		jest
+			.mocked(triggerBlockAction)
+			.mockReturnValueOnce(first.promise)
+			.mockReturnValueOnce(middle.promise)
+			.mockReturnValueOnce(newest.promise);
+		renderModal();
+
+		await pick(10, 0);
+		await pick(11, 0);
+		await pick(12, 0);
+		await act(async () => first.resolve(false));
+		expect(label()).toBe('12:00 PM');
+
+		await act(async () => newest.reject(new Error('rejected')));
+		expect(label()).toBe('11:00 AM');
+
+		await act(async () => middle.resolve(false));
+		expect(label()).toBe('11:00 AM');
+	});
 });
