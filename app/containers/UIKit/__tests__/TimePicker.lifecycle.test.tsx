@@ -351,3 +351,81 @@ describe('time_picker replaced in place by a message update', () => {
 		expect(screen.getByTestId('uikit-time-picker-start').props.accessibilityLabel).toBe('2:05 PM');
 	});
 });
+
+describe('TimePicker: the same time picked or stored more than once', () => {
+	const times = { A: at(10, 0), B: at(11, 0) };
+	const values = { A: '10:00', B: '11:00' };
+	type TTime = keyof typeof times;
+
+	const play = async (steps: string[]) => {
+		const answers: ReturnType<typeof deferred>[] = [];
+		const action: TAction = jest.fn(() => {
+			const answer = deferred();
+			answers.push(answer);
+			return answer.promise;
+		});
+		const { rerender } = renderPicker({ value: '09:30', action });
+		for (const step of steps) {
+			const [kind, arg, outcome] = step.split(' ');
+			if (kind === 'pick') {
+				await pick(times[arg as TTime]);
+			} else if (kind === 'settle') {
+				await act(async () => answers[Number(arg) - 1].resolve(outcome === 'ok'));
+			} else {
+				rerender(picker({ value: values[arg as TTime], action }));
+			}
+		}
+	};
+
+	test.each([
+		[
+			'a failed newest pick falls back to the newest pick still being sent',
+			['pick A', 'pick B', 'pick A', 'settle 3 fails'],
+			'11:00 AM'
+		],
+		[
+			'a failed pick does not fall back to a pick older than the accepted one',
+			['pick A', 'pick B', 'pick A', 'settle 2 ok', 'settle 3 fails'],
+			'11:00 AM'
+		],
+		[
+			'a server value equal to picks already accepted replaces a newer pending pick',
+			['pick A', 'pick A', 'settle 1 ok', 'settle 2 ok', 'pick B', 'value A'],
+			'10:00 AM'
+		],
+		[
+			'a server value equal to an older pick still being sent keeps the newer pending pick',
+			['pick A', 'pick A', 'settle 2 ok', 'pick B', 'settle 1 ok', 'value A'],
+			'11:00 AM'
+		],
+		[
+			'picks dropped by a server value matching none of them are not taken as its echo later',
+			['pick A', 'pick A', 'settle 1 ok', 'value A', 'value B', 'pick B', 'settle 2 ok', 'value A'],
+			'10:00 AM'
+		],
+		[
+			'an echoed pick drops older picks, so a later server value is not taken as their echo',
+			['pick A', 'pick B', 'pick A', 'settle 1 ok', 'settle 2 ok', 'value B', 'value A', 'value B'],
+			'11:00 AM'
+		],
+		[
+			'failures after echoes of older picks show the latest server value',
+			['pick A', 'pick B', 'pick A', 'value A', 'value B', 'settle 1 ok', 'settle 2 fails', 'settle 3 fails'],
+			'11:00 AM'
+		],
+		[
+			'an echo of an older pick does not lower the accepted pick',
+			['pick A', 'pick B', 'pick A', 'pick A', 'settle 1 ok', 'settle 3 ok', 'value A', 'settle 2 ok', 'settle 4 fails'],
+			'10:00 AM'
+		],
+		[
+			'a server value echoes the oldest matching pick',
+			['pick A', 'pick B', 'pick A', 'pick A', 'settle 1 ok', 'settle 2 ok', 'settle 3 ok', 'value A', 'value B'],
+			'10:00 AM'
+		]
+	])('%s', async (_name, steps, expected) => {
+		await play(steps);
+
+		expect(label()).toBe(expected);
+	});
+});
