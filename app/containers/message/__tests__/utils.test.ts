@@ -47,4 +47,13 @@ describe('getInfoMessage', () => {
 			'changed the room attributes, and 50 members were removed by ABAC'
 		);
 	});
+
+	test.each([
+		['room_changed_description', 'changed room description to: '],
+		['room_changed_announcement', 'changed room announcement to: '],
+		['room_changed_topic', 'changed room topic to: ']
+	] as const)('%s shows the new value, or (none) when it was removed', (type, sentence) => {
+		expect(getInfoMessage({ type, msg: 'Release at noon', author, role: '' })).toBe(`${sentence}Release at noon`);
+		expect(getInfoMessage({ type, msg: '', author, role: '' })).toBe(`${sentence}(none)`);
+	});
 });

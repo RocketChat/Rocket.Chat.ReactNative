@@ -629,6 +629,7 @@
   "no-active-video-conf-provider-header": "Konferenciahívás nem engedélyezett",
   "no-videoconf-provider-app-body": "A konferenciahívás alkalmazásokat a Rocket.Chat piactéren a munkaterület adminisztrátora telepítheti.",
   "no-videoconf-provider-app-header": "Konferenciahívás nem elérhető",
+  "None": "Nincs",
   "Not_RC_Server": "Lépjen kapcsolatba a munkaterület adminisztrátorával, vagy keressen egy Rocket.Chat munkaterület meghívót az e-mail postafiókjában.",
   "Nothing": "Semmi",
   "Nothing_to_save": "Nincs mit menteni!",

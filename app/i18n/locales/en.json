@@ -683,6 +683,7 @@
   "no-active-video-conf-provider-header": "Conference call not enabled",
   "no-videoconf-provider-app-body": "Conference call apps can be installed in the Rocket.Chat Marketplace by a workspace admin.",
   "no-videoconf-provider-app-header": "Conference call not available",
+  "None": "None",
   "Not_in_channel": "Not in channel",
   "Not_RC_Server": "Contact your workspace admin or search your email inbox for a Rocket.Chat workspace invite.",
   "Nothing": "Nothing",
