@@ -8,7 +8,8 @@ jest.mock('../utils', () => ({
 	uploadQueue: {},
 	createUploadRecord: jest.fn(),
 	persistUploadError: jest.fn(),
-	copyFileToCacheDirectoryIfNeeded: jest.fn()
+	copyFileToCacheDirectoryIfNeeded: jest.fn(),
+	deleteUploadCopy: jest.fn()
 }));
 
 const fileInfo = { rid: 'room-id', path: '/tmp/pic.jpg', name: 'pic.jpg' } as any;

@@ -7,6 +7,7 @@ import { Encryption } from '~/lib/encryption';
 import {
 	copyFileToCacheDirectoryIfNeeded,
 	createUploadRecord,
+	deleteUploadCopy,
 	endUpload,
 	isUploadCancelled,
 	persistUploadError,
@@ -27,6 +28,7 @@ export async function sendFileMessageV2(
 	let uploadPath: string | null = '';
 	let uploadRecord: TUploadModel | null;
 	let upload: FileUpload | undefined;
+	let fileUri: string | undefined;
 	try {
 		const { id, token } = user;
 		const headers = {
@@ -42,7 +44,7 @@ export async function sendFileMessageV2(
 			return;
 		}
 		const { file, getContent, fileContent } = await Encryption.encryptFile(rid, fileInfo);
-		const fileUri = await copyFileToCacheDirectoryIfNeeded(file.path, file.name);
+		fileUri = await copyFileToCacheDirectoryIfNeeded(file.path, file.name);
 
 		const formData: IFormData[] = [];
 		formData.push({
@@ -105,5 +107,6 @@ export async function sendFileMessageV2(
 		if (upload) {
 			endUpload(uploadPath, upload);
 		}
+		await deleteUploadCopy(fileUri);
 	}
 }

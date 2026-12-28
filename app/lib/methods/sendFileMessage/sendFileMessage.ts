@@ -7,6 +7,7 @@ import FileUpload from '../helpers/fileUpload';
 import {
 	copyFileToCacheDirectoryIfNeeded,
 	createUploadRecord,
+	deleteUploadCopy,
 	endUpload,
 	isUploadCancelled,
 	persistUploadError,
@@ -25,6 +26,7 @@ export async function sendFileMessage(
 	let uploadPath: string | null = '';
 	let uploadRecord: TUploadModel | null;
 	let upload: FileUpload | undefined;
+	let fileUri: string | undefined;
 	try {
 		const { id, token } = user;
 		const uploadUrl = `${server}/api/v1/rooms.upload/${rid}`;
@@ -37,7 +39,7 @@ export async function sendFileMessage(
 			return;
 		}
 
-		const fileUri = await copyFileToCacheDirectoryIfNeeded(fileInfo.path, fileInfo.name);
+		fileUri = await copyFileToCacheDirectoryIfNeeded(fileInfo.path, fileInfo.name);
 
 		const formData: IFormData[] = [];
 		formData.push({
@@ -102,5 +104,6 @@ export async function sendFileMessage(
 		if (upload) {
 			endUpload(uploadPath, upload);
 		}
+		await deleteUploadCopy(fileUri);
 	}
 }
