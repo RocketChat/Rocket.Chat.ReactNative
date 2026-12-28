@@ -6,6 +6,8 @@ import Button from '../Button';
 import I18n from '~/i18n';
 import { type IActions, type IElement, type IParser } from './interfaces';
 
+const MAX_VISIBLE = 5;
+
 const styles = StyleSheet.create({
 	hidden: {
 		overflow: 'hidden',
@@ -32,26 +34,25 @@ const ActionElement = ({
 export const Actions = ({ blockId, appId, elements, parser }: IActions) => {
 	'use no memo';
 
-	const [showMoreVisible, setShowMoreVisible] = useState(() => elements && elements.length > 5);
-
-	const shouldShowMore = elements && elements.length > 5;
-	const maxVisible = 5;
+	const [expanded, setExpanded] = useState(false);
 
 	if (!elements || !parser) {
 		return null;
 	}
 
+	const collapsed = !expanded && elements.length > MAX_VISIBLE;
+
 	return (
 		<>
 			{elements.map((element, index) => {
-				const isVisible = !showMoreVisible || index < maxVisible;
+				const isVisible = !collapsed || index < MAX_VISIBLE;
 				return (
 					<View key={`${element.type}-${element.actionId || index}`} style={!isVisible ? styles.hidden : undefined}>
 						<ActionElement element={element} blockId={blockId} appId={appId} parser={parser} />
 					</View>
 				);
 			})}
-			{shouldShowMore && showMoreVisible && <Button title={I18n.t('Show_more')} onPress={() => setShowMoreVisible(false)} />}
+			{collapsed && <Button title={I18n.t('Show_more')} onPress={() => setExpanded(true)} />}
 		</>
 	);
 };
