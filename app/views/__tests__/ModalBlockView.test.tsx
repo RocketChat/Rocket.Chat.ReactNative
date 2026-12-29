@@ -378,7 +378,7 @@ describe('ModalBlockView', () => {
 				renderHeaderActions(lastHeader(navigation));
 				await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
 
-				expect(jest.mocked(triggerCancel).mock.calls[0][0].view.state).toEqual({ 'city-block': { city: 'Paris' } });
+				expect(jest.mocked(triggerCancel).mock.calls[0][0].view).toHaveProperty('state', { 'city-block': { city: 'Paris' } });
 			});
 		});
 
