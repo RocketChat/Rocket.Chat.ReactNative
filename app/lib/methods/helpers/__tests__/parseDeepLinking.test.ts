@@ -32,6 +32,11 @@ describe('parseDeepLinking', () => {
 		expect(parseDeepLinking('https://example.com/some/path')).toBeNull();
 	});
 
+	it('ignores links with malformed percent encoding', () => {
+		expect(parseDeepLinking('rocketchat://room?host=%E0%A4%A')).toBeNull();
+		expect(parseDeepLinking('rocketchat://shareextension?url=%')).toBeNull();
+	});
+
 	it('returns null for an empty string', () => {
 		expect(parseDeepLinking('')).toBeNull();
 	});
