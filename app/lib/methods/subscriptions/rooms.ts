@@ -1,5 +1,6 @@
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import EJSON from 'ejson';
+import chunk from 'lodash/chunk';
 import type { Collection } from '@nozbe/watermelondb';
 import type Model from '@nozbe/watermelondb/Model';
 
@@ -41,6 +42,7 @@ let subscribedHost: string | null = null;
 let queue: { [key: string]: ISubscription | IRoom } = {};
 let subTimer: ReturnType<typeof setTimeout> | null | false = null;
 const WINDOW_TIME = 500;
+const ROOMS_PER_WRITE = 10;
 
 export let roomsSubscription: { stop: () => void } | null = null;
 
@@ -275,25 +277,24 @@ const splitByRecord = async (db: TAppDatabase, updates: IRoomUpdate[]) => {
 	return { writes, postponed };
 };
 
-const writeRoomUpdates = (db: TAppDatabase, updates: IRoomUpdate[]): Promise<string[]> =>
-	db.write(async () => {
-		const updatedRids: string[] = [];
-		let remaining = updates;
-		while (remaining.length) {
-			const { writes, postponed } = await splitByRecord(db, remaining);
-			const records = writes.flatMap(write => write.prepare());
-			if (records.length) {
-				await db.batch(records);
-			}
-			updatedRids.push(...writes.flatMap(({ rid }) => (rid ? [rid] : [])));
-			remaining = postponed;
+const batchRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<string[]> => {
+	const updatedRids: string[] = [];
+	let remaining = updates;
+	while (remaining.length) {
+		const { writes, postponed } = await splitByRecord(db, remaining);
+		const records = writes.flatMap(write => write.prepare());
+		if (records.length) {
+			await db.batch(records);
 		}
-		return updatedRids;
-	});
+		updatedRids.push(...writes.flatMap(({ rid }) => (rid ? [rid] : [])));
+		remaining = postponed;
+	}
+	return updatedRids;
+};
 
-const writeRoomUpdatesOrSplit = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<string[]> => {
+const batchRoomUpdatesOrSplit = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<string[]> => {
 	try {
-		return await writeRoomUpdates(db, updates);
+		return await batchRoomUpdates(db, updates);
 	} catch (e) {
 		if (updates.length === 1) {
 			log(e);
@@ -301,28 +302,32 @@ const writeRoomUpdatesOrSplit = async (db: TAppDatabase, updates: IRoomUpdate[])
 		}
 		const updatedRids: string[] = [];
 		for (const update of updates) {
-			updatedRids.push(...(await writeRoomUpdatesOrSplit(db, [update])));
+			updatedRids.push(...(await batchRoomUpdatesOrSplit(db, [update])));
 		}
 		return updatedRids;
 	}
 };
 
-const updateRooms = async (updates: IRoomUpdate[]): Promise<void> => {
+const saveRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<boolean> => {
 	try {
-		if (!updates.length) {
-			return;
-		}
-		const updatedRids = await writeRoomUpdatesOrSplit(database.active, updates);
-		if (!updatedRids.length) {
-			return;
-		}
-		Encryption.decryptPendingSubscriptions();
-		new Set(updatedRids).forEach(rid => {
+		const updatedRids = new Set(await db.write(() => batchRoomUpdatesOrSplit(db, updates)));
+		updatedRids.forEach(rid => {
 			Encryption.decryptPendingMessages(rid);
 			Encryption.getRoomInstance(rid);
 		});
+		return updatedRids.size > 0;
 	} catch (e) {
 		log(e);
+		return false;
+	}
+};
+
+const updateRooms = async (updates: IRoomUpdate[]): Promise<void> => {
+	const db = database.active;
+	const chunks = chunk(updates, ROOMS_PER_WRITE);
+	const saved = await Promise.all(chunks.map(roomUpdates => saveRoomUpdates(db, roomUpdates)));
+	if (saved.some(Boolean)) {
+		Encryption.decryptPendingSubscriptions();
 	}
 };
 

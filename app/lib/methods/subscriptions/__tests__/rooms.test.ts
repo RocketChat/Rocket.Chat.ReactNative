@@ -194,6 +194,44 @@ describe('one window of room and subscription events', () => {
 	});
 });
 
+describe('a window with more rooms than one write takes', () => {
+	const rids = Array.from({ length: 25 }, (_, index) => `room-${index}`);
+
+	it('lets JavaScript run between writes and still saves every room', async () => {
+		for (const rid of rids) {
+			await storeSubscription(rid);
+		}
+		const roomsPerTurn: number[] = [];
+		let turn = 0;
+		subscriptions().experimentalSubscribe(changes => {
+			roomsPerTurn[turn] = (roomsPerTurn[turn] ?? 0) + changes.length;
+			setImmediate(() => {
+				turn += 1;
+			});
+		});
+
+		rids.forEach(rid => receiveSubscription(subscriptionEvent(rid, { unread: 1 })));
+		await closeWindow();
+
+		expect(roomsPerTurn).toEqual([10, 10, 5]);
+		expect((await subscriptions().query().fetch()).every(({ unread }) => unread === 1)).toBe(true);
+		expect(Encryption.decryptPendingSubscriptions).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the newest event when the next window closes before the first one is written', async () => {
+		for (const rid of rids) {
+			await storeSubscription(rid);
+		}
+
+		rids.forEach(rid => receiveSubscription(subscriptionEvent(rid, { unread: 1 })));
+		closeWindowNow();
+		receiveSubscription(subscriptionEvent('room-24', { unread: 2 }));
+		await closeWindow();
+
+		expect((await subscriptions().find('room-24')).unread).toBe(2);
+	});
+});
+
 describe('a room that cannot be saved', () => {
 	it('logs a room that fails to merge and saves the others', async () => {
 		await storeSubscription('broken');
@@ -251,6 +289,25 @@ describe('a room that cannot be saved', () => {
 		expect(saved.mock.calls).toEqual([['first'], ['last']]);
 		expect(jest.mocked(log).mock.calls).toEqual([[new Error('constraint failed')]]);
 		expect(jest.mocked(Encryption.decryptPendingMessages).mock.calls).toEqual([['first'], ['last']]);
+	});
+
+	it('does not let the retry of a rejected batch undo a later window', async () => {
+		await storeSubscription('one');
+		await storeSubscription('two');
+		jest.spyOn(db, 'batch').mockImplementationOnce((...records) => {
+			(records.flat() as Model[]).forEach(record => {
+				record._preparedState = null;
+			});
+			return Promise.reject(new Error('constraint failed'));
+		});
+
+		['one', 'two'].forEach(rid => receiveSubscription(subscriptionEvent(rid, { unread: 1 })));
+		closeWindowNow();
+		receiveSubscription(subscriptionEvent('two', { unread: 2 }));
+		await closeWindow();
+
+		expect((await subscriptions().find('one')).unread).toBe(1);
+		expect((await subscriptions().find('two')).unread).toBe(2);
 	});
 });
 
@@ -395,6 +452,17 @@ describe('rules for each room', () => {
 		expect((await rooms().query().fetch()).map(({ id, ro }) => ({ id, ro }))).toEqual([{ id: 'not-subscribed', ro: true }]);
 		expect((await subscriptions().query().fetch()).map(({ rid }) => rid)).toEqual(['room']);
 		expect((await messages().query().fetch()).map(({ id }) => id)).toEqual(['message-room']);
+	});
+
+	it('leaves the database writable after a window with only a room the user is not subscribed to', async () => {
+		receiveRoom(roomEvent('not-subscribed'));
+		closeWindowNow();
+
+		await storeSubscription('later');
+		await settle();
+
+		expect((await rooms().query().fetch()).map(({ id }) => id)).toEqual(['not-subscribed']);
+		expect((await subscriptions().query().fetch()).map(({ id }) => id)).toEqual(['later']);
 	});
 
 	it('leaves the last message of the open room to the room itself', async () => {
