@@ -305,7 +305,9 @@ const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 	const toggleRoomType = (value: boolean) => {
 		logEvent(events.RI_EDIT_TOGGLE_ROOM_TYPE);
 		setValue('t', value, dirtyOptions);
-		setValue('encrypted', value && encrypted, dirtyOptions);
+		if (value) {
+			setValue('encrypted', false, dirtyOptions);
+		}
 	};
 
 	const toggleReadOnly = (value: boolean) => {
@@ -484,7 +486,7 @@ const RoomInfoEditView = ({ navigation, route }: IRoomInfoEditViewProps) => {
 						{encryptionEnabled ? (
 							<SwitchContainer
 								value={encrypted as boolean}
-								disabled={!t}
+								disabled={t}
 								leftLabelPrimary={I18n.t('Encrypted')}
 								leftLabelSecondary={I18n.t('End_to_end_encrypted_room')}
 								testID='room-info-edit-switch-encrypted'
