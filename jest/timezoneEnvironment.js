@@ -16,7 +16,11 @@ class TimezoneEnvironment extends NativeEnvironment {
 	}
 
 	async teardown() {
-		process.env.TZ = this.previousTimezone;
+		if (this.previousTimezone === undefined) {
+			delete process.env.TZ;
+		} else {
+			process.env.TZ = this.previousTimezone;
+		}
 		await super.teardown();
 	}
 }
