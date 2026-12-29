@@ -31,7 +31,9 @@ ANCHORS=(
 	"app/lib/methods/updateMessages.ts|return db.write(async () => {"
 	"app/lib/methods/updateMessages.ts|const replacedLoaderIds = new Set(update.map(message => generateLoadMoreId(message._id)));"
 	"app/lib/methods/updateMessages.ts|requestedIds.push(loaderItem.id);"
-	"app/lib/methods/updateMessages.ts|.query(Q.where('rid', rid), Q.where('id', Q.oneOf(requestedIds)))"
+	"app/lib/methods/updateMessages.ts|.query(Q.where('id', Q.oneOf(ids)))"
+	"app/lib/methods/updateMessages.ts|return records.filter(record => record.subscription?.id === rid);"
+	"app/lib/methods/updateMessages.ts|const requestedRecords = await fetchRoomRecords(msgCollection, rid, requestedIds);"
 	"app/lib/methods/updateMessages.ts|const isLoaderGone = loaderItem && !allMessagesRecords.some(record => record.id === loaderItem.id);"
 	"app/lib/methods/updateMessages.ts|if (isLoaderGone) {"
 	"app/lib/methods/updateMessages.ts|allMessagesRecords.filter(record => replacedLoaderIds.has(record.id))"
@@ -65,7 +67,7 @@ for anchor in "${ANCHORS[@]}"; do
 	fi
 done
 
-if ! grep -A7 -F ".query(Q.where('rid', rid), Q.where('id', Q.oneOf(requestedIds)))" "$REPO_ROOT/app/lib/methods/updateMessages.ts" | grep -qF "const isLoaderGone = loaderItem"; then
+if ! grep -A7 -F "const requestedRecords = await fetchRoomRecords(msgCollection, rid, requestedIds);" "$REPO_ROOT/app/lib/methods/updateMessages.ts" | grep -qF "const isLoaderGone = loaderItem"; then
 	echo "DRIFT app/lib/methods/updateMessages.ts: the isLoaderGone check no longer follows the allMessagesRecords query inside db.write"
 	STATUS=1
 fi
