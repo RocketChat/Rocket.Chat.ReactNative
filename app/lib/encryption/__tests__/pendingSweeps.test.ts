@@ -240,6 +240,72 @@ it('keeps a newer last message that arrives during a sweep', async () => {
 	expect(room.lastMessage?._id).toBe('newer');
 });
 
+const replaceLastMessage = async (room: TSubscriptionModel, id: string) => {
+	await room.update(row => {
+		row.lastMessage = encryptedLastMessage(room.rid, id);
+	});
+};
+
+const holdWriter = (work: () => Promise<void>) => {
+	let release!: () => void;
+	const gate = new Promise<void>(resolve => {
+		release = resolve;
+	});
+	const done = db.write(async () => {
+		await gate;
+		await work();
+	});
+	return { release, done };
+};
+
+const settle = () => new Promise(resolve => setTimeout(resolve, 50));
+
+it('does not put back an intermediate last message of a keyless room over a newer one', async () => {
+	await createRoom('keyless', { hasKey: true });
+	const room = await findRoom('keyless');
+	await persistKeys();
+	encryption.readyPromise.resolve();
+	await encryption.readyPromise;
+	let failImport!: () => void;
+	const importStarted = new Promise<void>(started => {
+		jest.mocked(rsaDecrypt).mockImplementationOnce(
+			() =>
+				new Promise((_resolve, reject) => {
+					failImport = () => reject(new Error('no room key'));
+					started();
+				})
+		);
+	});
+	const pending = encryption.decryptPendingSubscriptions();
+	await importStarted;
+	await db.write(() => replaceLastMessage(room, 'second'));
+	const writer = holdWriter(() => replaceLastMessage(room, 'third'));
+
+	failImport();
+	await settle();
+	writer.release();
+	await Promise.all([writer.done, pending]);
+
+	expect(room.lastMessage?._id).toBe('third');
+});
+
+it('does not put a decrypted last message over a newer one', async () => {
+	await createRoom('keyed', { hasKey: true });
+	const room = await findRoom('keyed');
+	await persistKeys();
+	encryption.readyPromise.resolve();
+	await encryption.readyPromise;
+	const delayed = delayDecrypt();
+	const pending = encryption.decryptPendingSubscriptions();
+	await delayed.started;
+	await db.write(() => replaceLastMessage(room, 'newer'));
+
+	delayed.finish();
+	await pending;
+
+	expect(room.lastMessage?._id).toBe('newer');
+});
+
 it('writes nothing when E2E stops during a sweep', async () => {
 	await createRoom('room', { hasKey: true });
 	await persistKeys();

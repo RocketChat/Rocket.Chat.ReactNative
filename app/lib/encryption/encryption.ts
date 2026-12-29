@@ -448,9 +448,12 @@ class Encryption {
 			const decrypted = await Promise.all(
 				subsEncryptedToDecrypt.map(async (sub: TSubscriptionModel) => {
 					const { lastMessage } = sub;
+					const isCurrentLastMessage = () => sub.lastMessage === lastMessage;
 					try {
 						const newSub = await this.decryptSubscription(sub);
-						return newSub?.lastMessage && newSub.lastMessage !== lastMessage ? { sub, lastMessage: newSub.lastMessage } : null;
+						return newSub?.lastMessage && newSub.lastMessage !== lastMessage
+							? { sub, isCurrentLastMessage, lastMessage: newSub.lastMessage }
+							: null;
 					} catch (e) {
 						log(e);
 						return null;
@@ -464,7 +467,10 @@ class Encryption {
 			}
 
 			await db.write(async () => {
-				const prepared = updates.map(({ sub, lastMessage }) => {
+				const prepared = updates.map(({ sub, isCurrentLastMessage, lastMessage }) => {
+					if (!isCurrentLastMessage()) {
+						return null;
+					}
 					try {
 						return sub.prepareUpdate(
 							protectedFunction((m: TSubscriptionModel) => {
