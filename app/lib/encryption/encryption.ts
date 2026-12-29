@@ -336,6 +336,9 @@ class Encryption {
 	// Logic to decrypt all pending messages/threads/threadMessages
 	// after initialize the encryption client
 	decryptPendingMessages = async (roomId?: string) => {
+		if (!this.privateKey) {
+			return;
+		}
 		const db = database.active;
 		const sessionGeneration = this.sessionGeneration;
 		const isCurrentSession = () => this.sessionGeneration === sessionGeneration && database.active === db;
@@ -424,6 +427,9 @@ class Encryption {
 	// Logic to decrypt all pending subscriptions
 	// after initialize the encryption client
 	decryptPendingSubscriptions = async () => {
+		if (!this.privateKey) {
+			return;
+		}
 		const db = database.active;
 		const subCollection = db.get('subscriptions');
 		try {
@@ -441,27 +447,28 @@ class Encryption {
 
 			const decrypted = await Promise.all(
 				subsEncryptedToDecrypt.map(async (sub: TSubscriptionModel) => {
+					const { lastMessage } = sub;
 					try {
-						return { sub, newSub: await this.decryptSubscription(sub) };
+						const newSub = await this.decryptSubscription(sub);
+						return newSub?.lastMessage && newSub.lastMessage !== lastMessage ? { sub, lastMessage: newSub.lastMessage } : null;
 					} catch (e) {
 						log(e);
-						return { sub, newSub: null };
+						return null;
 					}
 				})
 			);
 
-			if (!decrypted.length) {
+			const updates = decrypted.filter(update => update !== null);
+			if (!updates.length) {
 				return;
 			}
 
 			await db.write(async () => {
-				const prepared = decrypted.map(({ sub, newSub }) => {
+				const prepared = updates.map(({ sub, lastMessage }) => {
 					try {
 						return sub.prepareUpdate(
 							protectedFunction((m: TSubscriptionModel) => {
-								if (newSub?.lastMessage) {
-									m.lastMessage = newSub.lastMessage;
-								}
+								m.lastMessage = lastMessage;
 							})
 						);
 					} catch (e) {

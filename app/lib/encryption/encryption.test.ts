@@ -344,6 +344,7 @@ describe('Encryption.decryptPendingMessages', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		encryption.privateKey = 'private-key';
 		mockQueryRows.messages = [];
 		mockQueryRows.threads = [];
 		mockQueryRows.thread_messages = [];
@@ -414,6 +415,7 @@ describe('Encryption.decryptPendingSubscriptions', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
+		encryption.privateKey = 'private-key';
 		mockQueryRows.subscriptions = [];
 	});
 
