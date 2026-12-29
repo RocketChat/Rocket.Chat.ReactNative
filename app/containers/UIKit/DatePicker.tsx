@@ -43,7 +43,9 @@ export const parseCalendarDate = (input: string | undefined): Date => {
 		const [, year, month, day] = match.map(Number);
 		const date = new Date(0, 0, 1);
 		date.setFullYear(year, month - 1, day);
-		return date;
+		if (date.getMonth() === month - 1 && date.getDate() === day) {
+			return date;
+		}
 	}
 	return new Date(input as string);
 };
