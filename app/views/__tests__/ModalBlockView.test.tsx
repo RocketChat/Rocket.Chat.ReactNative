@@ -20,9 +20,11 @@ jest.mock(
 );
 
 let mockBlockAction: (action: { actionId: string; value: unknown; blockId: string }) => Promise<void>;
+let mockChangeState: (change: { actionId: string; value: unknown; blockId: string }) => void;
 jest.mock('~/containers/UIKit/MessageBlock', () => ({
-	ModalBlockWithContext: ({ action }: { action: typeof mockBlockAction }) => {
+	ModalBlockWithContext: ({ action, state }: { action: typeof mockBlockAction; state: typeof mockChangeState }) => {
 		mockBlockAction = action;
+		mockChangeState = state;
 		return null;
 	}
 }));
@@ -304,6 +306,80 @@ describe('ModalBlockView', () => {
 			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
 			expect(jest.mocked(triggerSubmitView).mock.calls[0][0]).toMatchObject({ viewId: 'view-id', appId: 'app-b' });
+		});
+
+		describe('field values', () => {
+			const textInput = (blockId: string, actionId: string, initialValue?: string) => ({
+				type: 'input',
+				blockId,
+				label: plain(actionId),
+				element: { type: 'plain_text_input', actionId, ...(initialValue === undefined ? {} : { initialValue }) }
+			});
+
+			const emitBlocks = (blocks: object[]) => {
+				const event = updateEvent({ title: 'Title', close: 'Cancel', submit: 'Submit' });
+				(event as any).view.blocks = blocks;
+				act(() => EventEmitter.emit('view-id', event));
+			};
+
+			const submittedState = async (navigation: TNavigation) => {
+				jest.mocked(triggerSubmitView).mockClear();
+				jest.mocked(triggerSubmitView).mockResolvedValueOnce(false);
+				renderHeaderActions(lastHeader(navigation));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+				return jest.mocked(triggerSubmitView).mock.calls[0][0].payload.view.state;
+			};
+
+			const renderWith = (blocks: object[]) => {
+				const navigation = mockNavigation();
+				render(renderModal(modalData('trigger-1', blocks), navigation));
+				return navigation;
+			};
+
+			it('does not submit a field the update removed', async () => {
+				const navigation = renderWith([textInput('name-block', 'name', 'Ada'), textInput('city-block', 'city', 'Paris')]);
+
+				emitBlocks([textInput('city-block', 'city', 'Paris')]);
+
+				expect(await submittedState(navigation)).toEqual({ 'city-block': { city: 'Paris' } });
+			});
+
+			it('submits the initial value of a field the update added', async () => {
+				const navigation = renderWith([textInput('city-block', 'city', 'Paris')]);
+
+				emitBlocks([textInput('city-block', 'city', 'Paris'), textInput('zip-block', 'zip', '75001')]);
+
+				expect(await submittedState(navigation)).toEqual({ 'city-block': { city: 'Paris' }, 'zip-block': { zip: '75001' } });
+			});
+
+			it('keeps what the user entered in a field the update kept', async () => {
+				const navigation = renderWith([textInput('name-block', 'name'), textInput('city-block', 'city', 'Paris')]);
+				act(() => mockChangeState({ actionId: 'name', value: 'Grace', blockId: 'name-block' }));
+				act(() => mockChangeState({ actionId: 'city', value: 'Rome', blockId: 'city-block' }));
+
+				emitBlocks([textInput('name-block', 'name'), textInput('city-block', 'city', 'Paris')]);
+
+				expect(await submittedState(navigation)).toEqual({ 'name-block': { name: 'Grace' }, 'city-block': { city: 'Rome' } });
+			});
+
+			it('submits a kept field under the block the update moved it to', async () => {
+				const navigation = renderWith([textInput('old-block', 'city', 'Paris')]);
+
+				emitBlocks([textInput('new-block', 'city', 'Paris')]);
+
+				expect(await submittedState(navigation)).toEqual({ 'new-block': { city: 'Paris' } });
+			});
+
+			it('cancels without a field the update removed', async () => {
+				jest.mocked(triggerCancel).mockClear();
+				const navigation = renderWith([textInput('name-block', 'name', 'Ada'), textInput('city-block', 'city', 'Paris')]);
+
+				emitBlocks([textInput('city-block', 'city', 'Paris')]);
+				renderHeaderActions(lastHeader(navigation));
+				await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+
+				expect(jest.mocked(triggerCancel).mock.calls[0][0].view.state).toEqual({ 'city-block': { city: 'Paris' } });
+			});
 		});
 
 		it('cancels with the updated view', async () => {
