@@ -4,8 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
 import dayjs from '~/lib/dayjs';
-import * as DatePickerModule from '../DatePicker';
-import { DatePicker } from '../DatePicker';
+import { DatePicker, parseCalendarDate } from '../DatePicker';
 import { type IElement } from '../interfaces';
 
 const mockPickerProps: { current: any } = { current: null };
@@ -19,14 +18,6 @@ jest.mock('@react-native-community/datetimepicker', () => {
 	return { __esModule: true, default: MockPicker };
 });
 
-const parseCalendarDate = (input: string | undefined): Date => {
-	const fn = (DatePickerModule as any).parseCalendarDate;
-	if (typeof fn !== 'function') {
-		throw new Error('parseCalendarDate is not exported from DatePicker.tsx');
-	}
-	return fn(input);
-};
-
 const ZONES = [
 	'UTC',
 	'America/Sao_Paulo',
@@ -37,10 +28,8 @@ const ZONES = [
 	'America/Santiago'
 ];
 
-// Kiritimati jumped from UTC-10 to UTC+14, so this local day never existed there.
-const NONEXISTENT_LOCAL_DAYS: Record<string, string[]> = { 'Pacific/Kiritimati': ['1994-12-31'] };
+const DAYS_SKIPPED_BY_ZONE_JUMPS: Record<string, string[]> = { 'Pacific/Kiritimati': ['1994-12-31'] };
 
-// Jest hands the test a copy of process.env, so the zone is set on the real process.
 const realEnv: NodeJS.ProcessEnv = vm.runInThisContext('process.env');
 const originalTZ = realEnv.TZ;
 const setZone = (zone: string | undefined) => {
@@ -86,19 +75,24 @@ const expectLocalDay = (date: Date, s: string) => {
 	expect([date.getFullYear(), date.getMonth() + 1, date.getDate()]).toEqual([y, m, d]);
 };
 
+const expectLocalMidnight = (date: Date, s: string) => {
+	expectLocalDay(date, s);
+	expect([date.getHours(), date.getMinutes(), date.getSeconds(), date.getMilliseconds()]).toEqual([0, 0, 0, 0]);
+};
+
 const openPicker = () => {
 	fireEvent.press(screen.getByText(/\d/));
 };
 
 describe('UIKit DatePicker', () => {
-	test('AC1: shows initialDate as that calendar day in America/Sao_Paulo', () => {
+	test('shows initialDate as that calendar day in America/Sao_Paulo', () => {
 		setZone('America/Sao_Paulo');
 		renderPicker({ initialDate: '2026-01-15' });
 		expect(screen.getByText(expectedText(2026, 0, 15))).toBeTruthy();
 	});
 
 	test.each(['America/Los_Angeles', 'Pacific/Pago_Pago', 'Asia/Tokyo', 'Pacific/Kiritimati', 'UTC'])(
-		'AC2: shows initialDate as that calendar day in %s',
+		'shows initialDate as that calendar day in %s',
 		zone => {
 			setZone(zone);
 			renderPicker({ initialDate: '2026-01-15' });
@@ -106,7 +100,7 @@ describe('UIKit DatePicker', () => {
 		}
 	);
 
-	test('AC3: shows value as that calendar day when there is no initialDate (America/Sao_Paulo)', () => {
+	test('shows value as that calendar day when there is no initialDate (America/Sao_Paulo)', () => {
 		setZone('America/Sao_Paulo');
 		renderPicker({ value: '2026-01-15' });
 		expect(screen.getByText(expectedText(2026, 0, 15))).toBeTruthy();
@@ -124,10 +118,10 @@ describe('UIKit DatePicker', () => {
 		renderPicker({ initialDate: '2026-01-15' });
 		openPicker();
 		expect(mockPickerProps.current).not.toBeNull();
-		expectLocalDay(mockPickerProps.current.value, '2026-01-15');
+		expectLocalMidnight(mockPickerProps.current.value, '2026-01-15');
 	});
 
-	test('AC4: picking a date sends the picked local day as YYYY-MM-DD', async () => {
+	test('picking a date sends the picked local day as YYYY-MM-DD', async () => {
 		setZone('America/Sao_Paulo');
 		const action = jest.fn().mockResolvedValue(true);
 		renderPicker({ initialDate: '2026-01-15', action });
@@ -137,11 +131,11 @@ describe('UIKit DatePicker', () => {
 		expect(action).toHaveBeenCalledWith({ value: '2026-02-20' });
 	});
 
-	describe('parseCalendarDate edges', () => {
-		test.each(['2026-01-01', '2025-12-31', '2024-02-29'])('%s in America/Sao_Paulo is that calendar day', s => {
+	describe('parseCalendarDate', () => {
+		test.each(['2026-01-01', '2025-12-31', '2024-02-29'])('%s in America/Sao_Paulo is local midnight of that day', s => {
 			setZone('America/Sao_Paulo');
 			const result = parseCalendarDate(s);
-			expectLocalDay(result, s);
+			expectLocalMidnight(result, s);
 			expect(dayjs(result).format('YYYY-MM-DD')).toBe(s);
 		});
 
@@ -163,10 +157,34 @@ describe('UIKit DatePicker', () => {
 			expect(result.getDate()).toBe(1);
 		});
 
-		test('a non YYYY-MM-DD input falls back to new Date(input)', () => {
+		test.each(['Asia/Tokyo', 'Pacific/Kiritimati'])('2026-01-15 in %s is local midnight of that day', zone => {
+			setZone(zone);
+			expectLocalMidnight(parseCalendarDate('2026-01-15'), '2026-01-15');
+		});
+
+		test('a leap day in year 0000 keeps its day', () => {
 			setZone('America/Sao_Paulo');
-			const input = '2026-01-15T10:00:00.000Z';
-			expect(parseCalendarDate(input).getTime()).toBe(new Date(input).getTime());
+			expectLocalMidnight(parseCalendarDate('0000-02-29'), '0000-02-29');
+		});
+
+		test.each([
+			'2026-01-15T10:00:00.000Z',
+			'2026-13-01',
+			'2026-00-10',
+			'2026-01-00',
+			'2026-02-30',
+			'2023-02-29',
+			' 2026-01-15',
+			'2026-01-15\n',
+			'x2026-01-15',
+			'12026-01-15',
+			'26-01-15',
+			'5-01-15',
+			'',
+			undefined
+		])('%p is not a YYYY-MM-DD calendar day, so it parses as new Date(input)', input => {
+			setZone('America/Sao_Paulo');
+			expect(parseCalendarDate(input).getTime()).toEqual(new Date(input as string).getTime());
 		});
 
 		test('the component shows an ISO timestamp as new Date(input) would', () => {
@@ -177,7 +195,7 @@ describe('UIKit DatePicker', () => {
 		});
 	});
 
-	test('P1: every day 1900-01-01..2100-12-31 parses to its own local calendar day in every zone', () => {
+	test('every day 1900-01-01..2100-12-31 parses to its own local calendar day in every zone', () => {
 		const pad = (n: number, w: number) => String(n).padStart(w, '0');
 		const days: string[] = [];
 		for (let t = Date.UTC(1900, 0, 1); t <= Date.UTC(2100, 11, 31); t += 86400000) {
@@ -189,7 +207,7 @@ describe('UIKit DatePicker', () => {
 		const failures: string[] = [];
 		for (const zone of ZONES) {
 			setZone(zone);
-			const skip = new Set(NONEXISTENT_LOCAL_DAYS[zone] ?? []);
+			const skip = new Set(DAYS_SKIPPED_BY_ZONE_JUMPS[zone] ?? []);
 			for (const s of days) {
 				if (skip.has(s)) continue;
 				const [y, m, d] = ymd(s);
