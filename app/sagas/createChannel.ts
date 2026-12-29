@@ -19,45 +19,66 @@ import { Encryption } from '../lib/encryption';
 
 type TCreatedRoom = { rid?: string; t?: RoomType; name?: string };
 
+const requestTeamRoom = function* requestTeamRoom(data: ReturnType<typeof createChannelRequest>['data']) {
+	const { type, readOnly, broadcast, encrypted } = data;
+	logEvent(events.CT_CREATE, {
+		type: `${type}`,
+		readOnly: `${readOnly}`,
+		broadcast: `${broadcast}`,
+		encrypted: `${encrypted}`
+	});
+	const result = yield* call(createTeam, data);
+	if (!result?.success || !result.team?.roomId) {
+		return undefined;
+	}
+	const { team } = result;
+	return {
+		...team,
+		rid: team.roomId,
+		t: (team.type ? 'p' : 'c') as RoomType
+	};
+};
+
+const requestGroupRoom = function* requestGroupRoom() {
+	logEvent(events.SELECTED_USERS_CREATE_GROUP);
+	const result = yield* call(createGroupChat);
+	if (!result?.success || !result.room?._id) {
+		return undefined;
+	}
+	return { ...result.room, rid: result.room._id };
+};
+
+const requestChannelRoom = function* requestChannelRoom(data: ReturnType<typeof createChannelRequest>['data']) {
+	const { type, readOnly, broadcast, encrypted } = data;
+	logEvent(events.CR_CREATE, {
+		type: type ? 'private' : 'public',
+		readOnly,
+		broadcast,
+		encrypted
+	});
+	const result = yield* call(createChannel, data);
+	if (result?.success === false) {
+		return undefined;
+	}
+	const { channel, group } = result ?? {};
+	const createdRid = channel?._id || group?._id;
+	if (!createdRid) {
+		return undefined;
+	}
+	return { ...channel, ...group, rid: createdRid };
+};
+
 const requestRoom = function* requestRoom(data: ReturnType<typeof createChannelRequest>['data']) {
 	let sub: TCreatedRoom | undefined;
 	if (data.isTeam) {
-		const { type, readOnly, broadcast, encrypted } = data;
-		logEvent(events.CT_CREATE, {
-			type: `${type}`,
-			readOnly: `${readOnly}`,
-			broadcast: `${broadcast}`,
-			encrypted: `${encrypted}`
-		});
-		const result = yield* call(createTeam, data);
-		if (result.success) {
-			const { team } = result;
-			sub = {
-				rid: team.roomId,
-				...team,
-				t: team.type ? 'p' : 'c'
-			};
-		}
+		sub = yield* requestTeamRoom(data);
 	} else if (data.group) {
-		logEvent(events.SELECTED_USERS_CREATE_GROUP);
-		const result = yield* call(createGroupChat);
-		if (result.success) {
-			sub = Object.assign({ rid: result.room?._id }, result.room);
-		}
+		sub = yield* requestGroupRoom();
 	} else {
-		const { type, readOnly, broadcast, encrypted } = data;
-		logEvent(events.CR_CREATE, {
-			type: type ? 'private' : 'public',
-			readOnly,
-			broadcast,
-			encrypted
-		});
-		const result = yield* call(createChannel, data);
-		const { channel, group } = result;
-		sub = { rid: channel?._id || group?._id, ...channel, ...group };
+		sub = yield* requestChannelRoom(data);
 	}
 	const rid = sub?.rid;
-	if (!rid) {
+	if (typeof rid !== 'string' || !rid.trim()) {
 		throw new Error('The server did not return the created room');
 	}
 	return { ...sub, rid };
