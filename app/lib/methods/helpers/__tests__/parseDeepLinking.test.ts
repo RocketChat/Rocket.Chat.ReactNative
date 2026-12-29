@@ -24,8 +24,8 @@ describe('parseDeepLinking', () => {
 	});
 
 	it('parses a shareextension URL and sets type to shareextension', () => {
-		const result = parseDeepLinking('rocketchat://shareextension?text=hello');
-		expect(result).toMatchObject({ type: 'shareextension' });
+		const result = parseDeepLinking('rocketchat://shareextension?text=a=b=c');
+		expect(result).toMatchObject({ type: 'shareextension', text: 'a=b=c' });
 	});
 
 	it('returns null for a non-matching URL', () => {
