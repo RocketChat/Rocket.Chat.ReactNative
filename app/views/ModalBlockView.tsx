@@ -89,8 +89,8 @@ const reduceState = (obj: any, el: any) =>
 const seedValues = (blocks: any[]): IValues => blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
 
 const blockIdByActionId = (blocks: any[]): { [actionId: string]: string } =>
-	blocks.reduce((ids, { blockId, element, elements = [] }) => {
-		[element, ...elements].forEach(e => {
+	blocks.reduce((ids, { blockId, element, accessory, elements = [] }) => {
+		[element, accessory, ...elements].forEach(e => {
 			if (e?.actionId) {
 				ids[e.actionId] = blockId;
 			}
@@ -283,6 +283,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		this.changeState({ actionId, value, blockId });
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -296,9 +297,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		});
 		if (shouldClose) {
 			this.close();
-			return;
 		}
-		this.changeState({ actionId, value, blockId });
 	};
 
 	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {

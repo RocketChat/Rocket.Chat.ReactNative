@@ -370,6 +370,38 @@ describe('ModalBlockView', () => {
 				expect(await submittedState(navigation)).toEqual({ 'new-block': { city: 'Paris' } });
 			});
 
+			it('keeps the value picked in a section accessory', async () => {
+				const option = { text: plain('High'), value: 'high' };
+				const section = {
+					type: 'section',
+					blockId: 'priority-block',
+					text: plain('Priority'),
+					accessory: { type: 'static_select', actionId: 'priority', options: [option] }
+				};
+				const navigation = renderWith([section, textInput('city-block', 'city', 'Paris')]);
+				jest.mocked(triggerBlockAction).mockResolvedValueOnce(false);
+				await act(() => mockBlockAction({ actionId: 'priority', value: 'high', blockId: 'priority-block' }));
+
+				emitBlocks([section, textInput('city-block', 'city', 'Paris')]);
+
+				expect(await submittedState(navigation)).toEqual({
+					'priority-block': { priority: 'high' },
+					'city-block': { city: 'Paris' }
+				});
+			});
+
+			it('does not submit the field of a block action whose answer removed it', async () => {
+				const navigation = renderWith([textInput('step-block', 'step', 'one'), textInput('city-block', 'city', 'Paris')]);
+				jest.mocked(triggerBlockAction).mockImplementationOnce(async () => {
+					emitBlocks([textInput('city-block', 'city', 'Paris')]);
+					return false;
+				});
+
+				await act(() => mockBlockAction({ actionId: 'step', value: 'two', blockId: 'step-block' }));
+
+				expect(await submittedState(navigation)).toEqual({ 'city-block': { city: 'Paris' } });
+			});
+
 			it('cancels without a field the update removed', async () => {
 				jest.mocked(triggerCancel).mockClear();
 				const navigation = renderWith([textInput('name-block', 'name', 'Ada'), textInput('city-block', 'city', 'Paris')]);
