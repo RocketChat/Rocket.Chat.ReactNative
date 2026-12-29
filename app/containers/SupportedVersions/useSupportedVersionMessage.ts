@@ -16,13 +16,14 @@ const useUser = () => {
 
 export const useSupportedVersionMessage = () => {
 	const { message, i18n, expiration } = useAppSelector(state => state.supportedVersions);
-	const { name, server, version } = useAppSelector(state => state.server);
+	const { server, version } = useAppSelector(state => state.server);
+	const workspaceName = useAppSelector(state => state.settings.Site_Name);
 	const { language = 'en', user, email } = useUser();
 
 	const params = {
 		instance_username: user,
 		instance_email: email,
-		instance_ws_name: name,
+		instance_ws_name: workspaceName,
 		instance_domain: server,
 		remaining_days: dayjs(expiration).diff(new Date(), 'days'),
 		instance_version: version,

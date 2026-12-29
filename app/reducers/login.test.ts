@@ -132,6 +132,22 @@ describe('test selectedUsers reducer', () => {
 		expect(store.getState().login.user.settings).toBeUndefined();
 	});
 
+	it('drops the previous workspace user when the user of another session is set', () => {
+		const store = createMockedStore();
+		store.dispatch(
+			loginSuccess({ id: 'user-id', token: 'token', username: 'carlito', emails: [{ address: 'a@b.c', verified: true }] })
+		);
+		store.dispatch(setUser({ token: 'other-token' }));
+		expect(store.getState().login.user).toEqual({ token: 'other-token' });
+	});
+
+	it('keeps the other user fields when the same session is set again', () => {
+		const store = createMockedStore();
+		store.dispatch(loginSuccess({ id: 'user-id', token: 'token', username: 'carlito' }));
+		store.dispatch(setUser({ token: 'token', status: 'away' }));
+		expect(store.getState().login.user).toMatchObject({ id: 'user-id', username: 'carlito', status: 'away' });
+	});
+
 	it('should clear user after clearUser', () => {
 		mockedStore.dispatch(clearUser());
 		const state = mockedStore.getState().login.user;

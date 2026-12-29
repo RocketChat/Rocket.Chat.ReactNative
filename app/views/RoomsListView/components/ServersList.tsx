@@ -95,7 +95,7 @@ const ServersList = () => {
 					logUnlessUserCanceled(e);
 					return;
 				}
-				dispatch(selectServerRequest(serverParam, version, true, true));
+				dispatch(selectServerRequest(serverParam, version));
 			}
 		}
 	};

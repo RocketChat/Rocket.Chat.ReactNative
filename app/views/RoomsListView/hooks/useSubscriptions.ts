@@ -27,6 +27,8 @@ const SECTION_BADGE_COLUMNS = [
 
 export const useSubscriptions = (collapsedGroups: ReadonlySet<string>) => {
 	const useRealName = useAppSelector(state => state.settings.UI_Use_Real_Name);
+	const server = useAppSelector(state => state.server.server);
+	const activeServer = useSyncExternalStore(database.subscribeToActiveDB, () => database.activeServer);
 	const activeDatabase = useSyncExternalStore(database.subscribeToActiveDB, () => database.active);
 	const [loaded, setLoaded] = useState<{ database: typeof activeDatabase; rows: TSubscriptionModel[] }>();
 	const roles = useAppSelector(state => getUserSelector(state).roles, shallowEqual);
@@ -81,7 +83,7 @@ export const useSubscriptions = (collapsedGroups: ReadonlySet<string>) => {
 	}, [isGrouping, isOmnichannelAgent, hasCollapsedGroup, sortBy, useRealName, activeDatabase]);
 
 	const rows = loaded?.rows ?? NO_ROWS;
-	const loading = loaded?.database !== activeDatabase;
+	const loading = activeServer !== server || loaded?.database !== activeDatabase;
 
 	const subscriptions = useMemo(
 		() =>

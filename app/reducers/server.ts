@@ -11,7 +11,6 @@ export interface IServer {
 	name: string | null;
 	loading: boolean;
 	previousServer: string | null;
-	changingServer: boolean;
 }
 
 export const initialState: IServer = {
@@ -22,8 +21,7 @@ export const initialState: IServer = {
 	version: '',
 	name: null,
 	loading: true,
-	previousServer: null,
-	changingServer: false
+	previousServer: null
 };
 
 export default function server(state = initialState, action: TActionServer): IServer {
@@ -48,8 +46,7 @@ export default function server(state = initialState, action: TActionServer): ISe
 				...state,
 				connecting: false,
 				connected: true,
-				loading: false,
-				changingServer: false
+				loading: false
 			};
 		case SERVER.CLEAR:
 			return {
@@ -60,7 +57,6 @@ export default function server(state = initialState, action: TActionServer): ISe
 				connecting: false,
 				connected: false,
 				loading: false,
-				changingServer: false,
 				failure: false
 			};
 		case SERVER.SELECT_REQUEST:
@@ -70,8 +66,7 @@ export default function server(state = initialState, action: TActionServer): ISe
 				version: action.version,
 				connecting: true,
 				connected: false,
-				loading: true,
-				changingServer: action.changeServer
+				loading: true
 			};
 		case SERVER.SELECT_SUCCESS:
 			return {
@@ -82,7 +77,6 @@ export default function server(state = initialState, action: TActionServer): ISe
 				connecting: false,
 				connected: true,
 				loading: false,
-				changingServer: false,
 				failureMessage: undefined
 			};
 		case SERVER.SELECT_FAILURE:
@@ -90,8 +84,7 @@ export default function server(state = initialState, action: TActionServer): ISe
 				...state,
 				connecting: false,
 				connected: false,
-				loading: false,
-				changingServer: false
+				loading: false
 			};
 		case SERVER.INIT_ADD:
 			return {

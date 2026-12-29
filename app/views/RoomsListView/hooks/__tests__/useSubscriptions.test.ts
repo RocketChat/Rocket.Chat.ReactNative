@@ -33,11 +33,15 @@ const mockOpenDatabase = (name: string) => ({
 	})
 });
 
-let mockActiveDatabase = mockOpenDatabase('https://open.rocket.chat');
+let mockActiveServer = 'https://open.rocket.chat';
+let mockActiveDatabase = mockOpenDatabase(mockActiveServer);
 
 jest.mock('~/lib/database', () => ({
 	get active() {
 		return mockActiveDatabase;
+	},
+	get activeServer() {
+		return mockActiveServer;
 	},
 	subscribeToActiveDB: (listener: () => void) => {
 		mockActiveDatabaseListeners.add(listener);
@@ -46,6 +50,7 @@ jest.mock('~/lib/database', () => ({
 }));
 
 const switchActiveDatabase = (name: string) => {
+	mockActiveServer = name;
 	mockActiveDatabase = mockOpenDatabase(name);
 	mockActiveDatabaseListeners.forEach(listener => listener());
 };
@@ -62,7 +67,8 @@ const renderSubscriptions = () =>
 describe('RoomsListView useSubscriptions', () => {
 	beforeEach(() => {
 		mockQueries.length = 0;
-		mockActiveDatabase = mockOpenDatabase('https://open.rocket.chat');
+		mockActiveServer = 'https://open.rocket.chat';
+		mockActiveDatabase = mockOpenDatabase(mockActiveServer);
 		mockState.server = { server: 'https://open.rocket.chat', connected: false };
 		mockState.login.user.roles = ['livechat-agent'];
 		mockState.sortPreferences.showUnread = false;
@@ -130,6 +136,7 @@ describe('RoomsListView useSubscriptions', () => {
 		await flushQuerySetup();
 		act(() => latestQuery().emissions.next([openRoom]));
 
+		mockState.server = { server: 'https://other.rocket.chat', connected: false };
 		act(() => switchActiveDatabase('https://other.rocket.chat'));
 		await flushQuerySetup();
 
@@ -140,5 +147,29 @@ describe('RoomsListView useSubscriptions', () => {
 		expect(result.current.loading).toBe(false);
 		expect(result.current.subscriptions).toContain(otherRoom);
 		expect(result.current.subscriptions).not.toContain(openRoom);
+	});
+
+	it('hides the rooms of the previous workspace as soon as another workspace is selected', async () => {
+		const { result, rerender } = renderSubscriptions();
+		await flushQuerySetup();
+		act(() => latestQuery().emissions.next([]));
+
+		mockState.server = { server: 'https://other.rocket.chat', connected: false };
+		rerender({ collapsedGroups: new Set<string>() });
+
+		expect(result.current.loading).toBe(true);
+	});
+
+	it('shows the rooms again when the switch is reverted before the other database opens', async () => {
+		const { result, rerender } = renderSubscriptions();
+		await flushQuerySetup();
+		act(() => latestQuery().emissions.next([]));
+		mockState.server = { server: 'https://other.rocket.chat', connected: false };
+		rerender({ collapsedGroups: new Set<string>() });
+
+		mockState.server = { server: 'https://open.rocket.chat', connected: true };
+		rerender({ collapsedGroups: new Set<string>() });
+
+		expect(result.current.loading).toBe(false);
 	});
 });

@@ -5,7 +5,8 @@ import { mockedStore } from '~/reducers/mockedStore';
 import { SupportedVersionsWarning } from './SupportedVersionsWarning';
 import { setUser } from '~/actions/login';
 import { setSupportedVersions } from '~/actions/supportedVersions';
-import { selectServerSuccess } from '~/actions/server';
+import { selectServerRequest } from '~/actions/server';
+import { addSettings } from '~/actions/settings';
 
 const Render = () => (
 	<Provider store={mockedStore}>
@@ -30,7 +31,8 @@ describe('SupportedVersionsWarning', () => {
 		mockedStore.dispatch(
 			setUser({ language: 'en', username: 'rocket.cat', emails: [{ address: 'test@test.com', verified: true }] })
 		);
-		mockedStore.dispatch(selectServerSuccess({ server: 'https://example.com', version: '1.0', name: 'Test Server' }));
+		mockedStore.dispatch(selectServerRequest('https://example.com', '1.0'));
+		mockedStore.dispatch(addSettings({ Site_Name: 'Test Server' }));
 		mockedStore.dispatch(
 			setSupportedVersions({
 				status: 'warn',

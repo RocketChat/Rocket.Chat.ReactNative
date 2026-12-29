@@ -35,6 +35,8 @@ export interface ILogin {
 const isSubsetOf = (fields: Partial<IUser>, user: Partial<IUser>) =>
 	Object.entries(fields).every(([key, value]) => dequal(user[key as keyof IUser], value));
 
+const startsNewSession = (fields: Partial<IUser>, user: Partial<IUser>) => !!fields.token && fields.token !== user.token;
+
 const userAfterLogin = (previous: Partial<IUser>, loggedIn: Partial<IUser>) => (dequal(previous, loggedIn) ? previous : loggedIn);
 
 export const initialState: ILogin = {
@@ -84,10 +86,7 @@ export default function login(state = initialState, action: TActionsLogin): ILog
 			}
 			return {
 				...state,
-				user: {
-					...state.user,
-					...action.user
-				}
+				user: startsNewSession(action.user, state.user) ? action.user : { ...state.user, ...action.user }
 			};
 		case types.USER.CLEAR:
 			return {

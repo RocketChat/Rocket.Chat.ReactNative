@@ -79,6 +79,8 @@ import UserPreferences from '~/lib/methods/userPreferences';
 import { applyBasicAuth } from '~/lib/methods/serverBasicAuth';
 import { CURRENT_SERVER, TOKEN_KEY, getBasicAuthKey, getUserTokenKey } from '~/lib/constants/keys';
 import { getLoggedUserById } from '~/lib/database/services/LoggedUser';
+import { checkSupportedVersions } from '~/lib/methods/checkSupportedVersions';
+import { setSupportedVersions } from '~/actions/supportedVersions';
 import { getServerInfo } from '~/lib/methods/getServerInfo';
 import { getLoginSettings } from '~/lib/methods/getSettings';
 import { connect, getLoginServices } from '~/lib/services/connect';
@@ -271,6 +273,84 @@ describe('selectServer saga — version and name fallback', () => {
 
 		const success = dispatchedActions.find(action => action.type === SERVER.SELECT_SUCCESS);
 		expect(success).toMatchObject({ server: SERVER_URL, version: '6.9.0', name: 'Stored A' });
+	});
+});
+
+describe('selectServer saga — supported versions while the server has not answered', () => {
+	const EXPIRED = { status: 'expired' };
+	const SUPPORTED = { status: 'supported' };
+	const storedServer = { version: '3.0.0', supportedVersions: { versions: [] } };
+
+	beforeEach(() => {
+		UserPreferences.setString(`${TOKEN_KEY}-${SERVER_URL}`, USER_ID);
+		UserPreferences.setString(getUserTokenKey(SERVER_URL, USER_ID), TOKEN);
+		jest.mocked(getLoggedUserById).mockResolvedValue({ id: USER_ID, token: TOKEN } as any);
+		jest.mocked(getServerInfo).mockImplementation(() => new Promise(() => {}));
+		jest.mocked(getServerById).mockResolvedValue(storedServer as any);
+	});
+
+	afterEach(() => {
+		setActiveHost(undefined);
+		jest.mocked(getServerInfo).mockReset();
+		jest.mocked(getServerById).mockReset();
+		jest.mocked(checkSupportedVersions).mockImplementation(() => SUPPORTED as any);
+	});
+
+	const statusAtConnect = async (previous: typeof EXPIRED, stored: typeof EXPIRED) => {
+		jest.mocked(checkSupportedVersions).mockImplementation(() => stored as any);
+		const { store } = setupStore();
+		store.dispatch(setSupportedVersions(previous as any));
+		let status;
+		jest.mocked(connect).mockImplementationOnce(async () => {
+			({ status } = store.getState().supportedVersions);
+		});
+		store.dispatch(selectServerRequest(SERVER_URL, '3.0.0'));
+		await flushSagaMicrotasks();
+		return status;
+	};
+
+	it('blocks a workspace stored as expired before connecting to it', async () => {
+		expect(await statusAtConnect(SUPPORTED, EXPIRED)).toBe('expired');
+		expect(checkSupportedVersions).toHaveBeenCalledWith({
+			supportedVersions: storedServer.supportedVersions,
+			serverVersion: storedServer.version
+		});
+	});
+
+	it('does not carry the expired status of the previous workspace into a supported one', async () => {
+		expect(await statusAtConnect(EXPIRED, SUPPORTED)).toBe('supported');
+	});
+
+	it('does not carry the expired status into a workspace with no stored version', async () => {
+		jest.mocked(getServerById).mockResolvedValue(null);
+		expect(await statusAtConnect(EXPIRED, EXPIRED)).toBe('supported');
+	});
+
+	it('does not report the switch as finished while the server has not answered', async () => {
+		const { store, dispatchedActions } = setupStore();
+		store.dispatch(selectServerRequest(SERVER_URL, '3.0.0'));
+		await flushSagaMicrotasks();
+
+		expect(store.getState().app.root).toBe(RootEnum.ROOT_INSIDE);
+		expect(dispatchedActions.map(action => action.type)).not.toContain(SERVER.SELECT_SUCCESS);
+	});
+
+	it('keeps the status of the connected workspace when a switch away is reverted before it connects', async () => {
+		UserPreferences.setString(`${TOKEN_KEY}-${OLD_SERVER}`, OLD_USER_ID);
+		UserPreferences.setString(getUserTokenKey(OLD_SERVER, OLD_USER_ID), 'token-old');
+		setActiveHost(OLD_SERVER);
+		jest.mocked(checkSupportedVersions).mockImplementation(() => EXPIRED as any);
+		jest.mocked(getLoggedUserById).mockImplementation(() => new Promise(() => {}));
+
+		const { store } = setupStore();
+		store.dispatch(selectServerRequest(SERVER_URL, '3.0.0'));
+		await flushSagaMicrotasks();
+		store.dispatch(selectServerRequest(OLD_SERVER, '7.0.0'));
+		await flushSagaMicrotasks();
+
+		expect(store.getState().supportedVersions.status).toBe('supported');
+		expect(store.getState().server.server).toBe(OLD_SERVER);
+		expect(connect).not.toHaveBeenCalled();
 	});
 });
 
