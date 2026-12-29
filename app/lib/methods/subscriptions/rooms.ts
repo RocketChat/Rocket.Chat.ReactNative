@@ -42,7 +42,7 @@ let subscribedHost: string | null = null;
 let queue: { [key: string]: ISubscription | IRoom } = {};
 let subTimer: ReturnType<typeof setTimeout> | null | false = null;
 const WINDOW_TIME = 500;
-const ROOMS_PER_WRITE = 10;
+const ROOMS_PER_WRITE = 3;
 
 export let roomsSubscription: { stop: () => void } | null = null;
 

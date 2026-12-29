@@ -195,7 +195,7 @@ describe('one window of room and subscription events', () => {
 });
 
 describe('a window with more rooms than one write takes', () => {
-	const rids = Array.from({ length: 25 }, (_, index) => `room-${index}`);
+	const rids = Array.from({ length: 8 }, (_, index) => `room-${index}`);
 
 	it('lets JavaScript run between writes and still saves every room', async () => {
 		for (const rid of rids) {
@@ -213,7 +213,7 @@ describe('a window with more rooms than one write takes', () => {
 		rids.forEach(rid => receiveSubscription(subscriptionEvent(rid, { unread: 1 })));
 		await closeWindow();
 
-		expect(roomsPerTurn).toEqual([10, 10, 5]);
+		expect(roomsPerTurn).toEqual([3, 3, 2]);
 		expect((await subscriptions().query().fetch()).every(({ unread }) => unread === 1)).toBe(true);
 		expect(Encryption.decryptPendingSubscriptions).toHaveBeenCalledTimes(1);
 	});
@@ -225,10 +225,10 @@ describe('a window with more rooms than one write takes', () => {
 
 		rids.forEach(rid => receiveSubscription(subscriptionEvent(rid, { unread: 1 })));
 		closeWindowNow();
-		receiveSubscription(subscriptionEvent('room-24', { unread: 2 }));
+		receiveSubscription(subscriptionEvent('room-7', { unread: 2 }));
 		await closeWindow();
 
-		expect((await subscriptions().find('room-24')).unread).toBe(2);
+		expect((await subscriptions().find('room-7')).unread).toBe(2);
 	});
 });
 
