@@ -39,7 +39,7 @@ class FakeCollection {
 	schema = {};
 
 	constructor(records: any[] = []) {
-		this.records = records;
+		this.records = records.map(record => Object.assign(record, { subscription: { id: 'test-room-id' } }));
 	}
 
 	query() {

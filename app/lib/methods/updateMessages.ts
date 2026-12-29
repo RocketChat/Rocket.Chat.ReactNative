@@ -1,4 +1,4 @@
-import { type Model, Q } from '@nozbe/watermelondb';
+import { type Collection, type Model, Q } from '@nozbe/watermelondb';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 
 import { MESSAGE_TYPE_ANY_LOAD, type MessageTypeLoad } from '../constants/messageTypeLoad';
@@ -12,11 +12,18 @@ import { generateLoadMoreId } from './helpers/generateLoadMoreId';
 import planMessageWrites from './helpers/planMessageWrites';
 import protectedFunction from './helpers/protectedFunction';
 
+type TStoredRecord = TMessageModel | TThreadModel | TThreadMessageModel;
+
 interface IUpdateMessages {
 	rid: string;
 	update: IMessage[];
 	remove?: Partial<IMessage>[];
 	loaderItem?: TMessageModel;
+}
+
+async function fetchRoomRecords<T extends TStoredRecord>(collection: Collection<T>, rid: string, ids: string[]): Promise<T[]> {
+	const records = await collection.query(Q.where('id', Q.oneOf(ids))).fetch();
+	return records.filter(record => record.subscription?.id === rid);
 }
 
 export default function updateMessages({ rid, update = [], remove = [], loaderItem }: IUpdateMessages): Promise<number | void> {
@@ -40,7 +47,7 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 		const msgCollection = db.get('messages');
 		const threadCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
-		const requestedRecords = await msgCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(requestedIds))).fetch();
+		const requestedRecords = await fetchRoomRecords(msgCollection, rid, requestedIds);
 		const allMessagesRecords = requestedRecords.filter(
 			record => messageIdSet.has(record.id) || MESSAGE_TYPE_ANY_LOAD.includes(record.t as MessageTypeLoad)
 		);
@@ -51,14 +58,9 @@ export default function updateMessages({ rid, update = [], remove = [], loaderIt
 		update = update.map(m => buildMessage(m)) as IMessage[];
 		const threads = update.filter(message => message.tlm);
 		const threadMessages = update.filter(message => message.tmid);
-		const allThreadsRecords =
-			threads.length || removedIds.size
-				? await threadCollection.query(Q.where('rid', rid), Q.where('id', Q.oneOf(messageIds))).fetch()
-				: [];
+		const allThreadsRecords = threads.length || removedIds.size ? await fetchRoomRecords(threadCollection, rid, messageIds) : [];
 		const allThreadMessagesRecords =
-			threadMessages.length || removedIds.size
-				? await threadMessagesCollection.query(Q.where('subscription_id', rid), Q.where('id', Q.oneOf(messageIds))).fetch()
-				: [];
+			threadMessages.length || removedIds.size ? await fetchRoomRecords(threadMessagesCollection, rid, messageIds) : [];
 
 		// filter loaders to delete
 		let loadersToDelete = allMessagesRecords.filter(record => replacedLoaderIds.has(record.id));

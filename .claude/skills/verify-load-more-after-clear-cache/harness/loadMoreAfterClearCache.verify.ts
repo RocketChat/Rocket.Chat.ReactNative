@@ -49,6 +49,7 @@ type Stage = 'idle' | 'fetching' | 'queued' | 'wrote' | 'skipped' | 'aborted';
 interface StoredMessage {
 	id: string;
 	t?: string;
+	subscription: { id: string };
 	prepareDestroyPermanently: () => PreparedChange;
 	prepareUpdate: (apply: (message: StoredMessage) => void) => PreparedChange;
 }
@@ -73,6 +74,7 @@ const storeMessage = (id: string, t?: string): StoredMessage => {
 	const message: StoredMessage = {
 		id,
 		t,
+		subscription: { id: rid },
 		prepareDestroyPermanently: () => ({ kind: 'destroy', id }),
 		prepareUpdate: apply => {
 			apply(message);
@@ -117,7 +119,7 @@ const createWorld = () => {
 		query: (...clauses: Parameters<typeof buildQueryDescription>[0]) => {
 			const matches = encodeMatcher(buildQueryDescription(clauses));
 			return {
-				fetch: () => Promise.resolve([...messages.values()].filter(message => matches({ ...message, rid })))
+				fetch: () => Promise.resolve([...messages.values()].filter(message => matches(message)))
 			};
 		},
 		prepareCreate: (build: (draft: Record<string, unknown>) => void): PreparedChange => {
