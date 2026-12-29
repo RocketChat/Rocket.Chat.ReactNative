@@ -2,7 +2,8 @@ export const getFilenameFromUri = (uri?: string): string | undefined => {
 	if (!uri) {
 		return undefined;
 	}
-	const basename = uri.substring(uri.lastIndexOf('/') + 1).split('?')[0];
+	const [path] = uri.split('?', 1);
+	const basename = path.substring(path.lastIndexOf('/') + 1);
 	try {
 		return decodeURIComponent(basename);
 	} catch {
