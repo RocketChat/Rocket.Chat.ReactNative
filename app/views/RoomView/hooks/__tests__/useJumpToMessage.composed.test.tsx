@@ -17,6 +17,7 @@ jest.mock('@react-navigation/native', () => ({
 	useNavigation: () => mockNavigation,
 	useRoute: () => ({ params: mockRouteParams })
 }));
+jest.mock('~/lib/services/sdk', () => ({ __esModule: true, default: { currentLogin: { userId: 'user' } } }));
 jest.mock('~/lib/methods/helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('~/lib/methods/helpers/info', () => ({ showErrorAlert: jest.fn() }));
 jest.mock('~/containers/Loading', () => ({ sendLoadingEvent: jest.fn() }));
@@ -51,6 +52,7 @@ const renderNavigation = (overrides: Partial<IUseJumpToMessageParams> = {}) =>
 				rid: 'rid-1',
 				t: 'c',
 				isMasterDetail: false,
+				isAuthenticated: true,
 				listContainerRef: makeListRef(),
 				roomUserIdRef: { current: 'user-1' },
 				...props

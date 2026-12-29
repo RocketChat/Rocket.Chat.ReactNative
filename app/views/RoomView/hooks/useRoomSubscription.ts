@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import log from '~/lib/methods/helpers/log';
 import RoomClass from '~/lib/methods/subscriptions/room';
 
@@ -12,10 +13,16 @@ const safeSubscribe = (sub: RoomClass) => {
 };
 
 export function useRoomSubscription(rid: string | undefined, tmid: string | undefined): void {
+	const isAuthenticated = useAppSelector(state => state.login.isAuthenticated);
+	const [hasLoggedIn, setHasLoggedIn] = useState(isAuthenticated);
 	const [sub] = useState(() => (rid && !tmid ? new RoomClass(rid) : undefined));
 
+	if (isAuthenticated && !hasLoggedIn) {
+		setHasLoggedIn(true);
+	}
+
 	useEffect(() => {
-		if (!sub) {
+		if (!sub || !hasLoggedIn) {
 			return;
 		}
 		const immediate = setImmediate(() => safeSubscribe(sub));
@@ -23,5 +30,5 @@ export function useRoomSubscription(rid: string | undefined, tmid: string | unde
 			clearImmediate(immediate);
 			sub.unsubscribe?.();
 		};
-	}, [sub]);
+	}, [sub, hasLoggedIn]);
 }

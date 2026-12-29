@@ -4,21 +4,25 @@ import { sendLoadingEvent } from '~/containers/Loading';
 import getRoomInfo from '~/lib/methods/getRoomInfo';
 import { goRoom } from '~/lib/methods/helpers/goRoom';
 import log from '~/lib/methods/helpers/log';
+import { getMessageById } from '~/lib/database/services/Message';
 import { getThreadById } from '~/lib/database/services/Thread';
 import getThreadName from '~/lib/methods/getThreadName';
 import { loadSurroundingMessages } from '~/lib/methods/loadSurroundingMessages';
 import { MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
 import getLocalAnchorTs from '~/views/RoomView/services/getLocalAnchor';
 import getMessageInfo from '~/views/RoomView/services/getMessageInfo';
+import sdk from '~/lib/services/sdk';
 import { type IUseJumpToMessageParams } from '~/views/RoomView/definitions';
 import { useJumpToMessage } from '../useJumpToMessage';
 
-let mockCurrentNavigation: { push: jest.Mock; setParams: jest.Mock };
+let mockCurrentNavigation: { push: jest.Mock; setParams: jest.Mock; isFocused: jest.Mock };
 let mockCurrentParams: { jumpToMessageId?: string; jumpToThreadId?: string };
 jest.mock('@react-navigation/native', () => ({
 	useNavigation: () => mockCurrentNavigation,
 	useRoute: () => ({ params: mockCurrentParams })
 }));
+jest.mock('~/lib/services/sdk', () => ({ __esModule: true, default: { currentLogin: null } }));
+jest.mock('~/lib/database/services/Message', () => ({ getMessageById: jest.fn() }));
 jest.mock('~/containers/Loading', () => ({ sendLoadingEvent: jest.fn() }));
 jest.mock('~/lib/methods/getRoomInfo', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('~/lib/methods/helpers/goRoom', () => ({ goRoom: jest.fn() }));
@@ -48,6 +52,9 @@ const cancelLoading = () => {
 	act(() => event.onCancel!());
 };
 const message = (id: string, extra = {}) => ({ id, rid: 'room', ts: 1000, fromServer: false, ...extra });
+const setSession = (signedIn: boolean) => {
+	(sdk as { currentLogin: unknown }).currentLogin = signedIn ? { userId: 'user' } : null;
+};
 const flush = () => act(async () => {});
 const advance = (ms: number) => act(async () => await jest.advanceTimersByTimeAsync(ms));
 
@@ -57,7 +64,7 @@ function screen(overrides: Partial<IUseJumpToMessageParams> = {}, params: typeof
 		jumpToMessage: jest.fn<Promise<void>, [string, (number | null)?]>().mockResolvedValue(undefined),
 		cancelJumpToMessage: jest.fn()
 	};
-	const navigation = { push: jest.fn(), setParams: jest.fn() };
+	const navigation = { push: jest.fn(), setParams: jest.fn(), isFocused: jest.fn(() => true) };
 	const initialProps = { options: overrides, params };
 	const hook = renderHook(
 		({ options, params }: typeof initialProps) => {
@@ -67,6 +74,7 @@ function screen(overrides: Partial<IUseJumpToMessageParams> = {}, params: typeof
 				rid: 'room',
 				t: 'c',
 				isMasterDetail: false,
+				isAuthenticated: true,
 				listContainerRef: { current: list },
 				roomUserIdRef: { current: 'user' },
 				...options
@@ -85,6 +93,7 @@ function screen(overrides: Partial<IUseJumpToMessageParams> = {}, params: typeof
 beforeEach(() => {
 	jest.resetAllMocks();
 	jest.useFakeTimers();
+	setSession(true);
 	lookup.mockImplementation(async id => message(id) as any);
 	jest.mocked(getLocalAnchorTs).mockResolvedValue(2000);
 	jest.mocked(loadSurroundingMessages).mockResolvedValue([]);
@@ -474,4 +483,120 @@ it('does not hide newer loading when stale Thread navigation rejects', async () 
 	await advance(100);
 	await newJump;
 	expect(visibility()).toEqual([true, true, true, false]);
+});
+
+describe('opened before the login', () => {
+	const openSignedOut = (params: typeof mockCurrentParams) => {
+		setSession(false);
+		const view = screen({ isAuthenticated: false }, params);
+		const logIn = async () => {
+			setSession(true);
+			view.rerender({ options: { isAuthenticated: true }, params: {} });
+			await advance(100);
+		};
+		return { ...view, logIn };
+	};
+
+	it('leaves the Room usable until the login, then jumps in place to a Message that was not stored', async () => {
+		const view = openSignedOut({ jumpToMessageId: 'new' });
+		await advance(60_000);
+		expect(lookup).not.toHaveBeenCalled();
+		expect(loading).not.toHaveBeenCalled();
+
+		await view.logIn();
+
+		expect(view.list.jumpToMessage.mock.calls).toEqual([['new', null]]);
+		expect(goRoom).not.toHaveBeenCalled();
+		expect(view.navigation.push).not.toHaveBeenCalled();
+	});
+
+	it('jumps to a stored Message at once and does not repeat it after the login', async () => {
+		jest.mocked(getMessageById).mockResolvedValue({ id: 'stored' } as any);
+		const view = openSignedOut({ jumpToMessageId: 'stored' });
+		await advance(100);
+		expect(view.list.jumpToMessage.mock.calls).toEqual([['stored', null]]);
+
+		await view.logIn();
+
+		expect(view.list.jumpToMessage).toHaveBeenCalledTimes(1);
+	});
+
+	it('jumps once when the login lands while the stored Message is being looked up', async () => {
+		const stored = deferred<any>();
+		jest.mocked(getMessageById).mockReturnValue(stored.promise);
+		const view = openSignedOut({ jumpToMessageId: 'stored' });
+		await view.logIn();
+		stored.resolve({ id: 'stored' });
+		await advance(100);
+
+		expect(lookup).toHaveBeenCalledTimes(1);
+		expect(view.list.jumpToMessage).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for the login before opening the Thread of a stored reply', async () => {
+		jest.mocked(getMessageById).mockResolvedValue({ id: 'reply', tmid: 'thread' } as any);
+		lookup.mockResolvedValue(message('reply', { tmid: 'thread' }) as any);
+		const view = openSignedOut({ jumpToMessageId: 'reply' });
+		await advance(100);
+		expect(view.navigation.push).not.toHaveBeenCalled();
+
+		await view.logIn();
+
+		expect(view.navigation.push).toHaveBeenCalledWith('RoomView', expect.objectContaining({ tmid: 'thread' }));
+	});
+
+	it('waits for the login before opening a Thread link', async () => {
+		const view = openSignedOut({ jumpToThreadId: 'thread' });
+		await advance(100);
+		expect(loading).not.toHaveBeenCalled();
+
+		await view.logIn();
+
+		expect(view.navigation.push).toHaveBeenCalledWith('RoomView', expect.objectContaining({ tmid: 'thread' }));
+	});
+
+	it('does not jump after the login once the user has touched the Room', async () => {
+		const view = openSignedOut({ jumpToMessageId: 'new' });
+		act(() => view.result.current.cancelWaitingJumps());
+
+		await view.logIn();
+
+		expect(lookup).not.toHaveBeenCalled();
+	});
+
+	it('does not jump after the login when another screen covers the Room', async () => {
+		const view = openSignedOut({ jumpToMessageId: 'new' });
+		view.navigation.isFocused.mockReturnValue(false);
+
+		await view.logIn();
+
+		expect(lookup).not.toHaveBeenCalled();
+	});
+
+	it('does not jump after the login when the user has left the Room', async () => {
+		const view = openSignedOut({ jumpToMessageId: 'new' });
+		view.unmount();
+		setSession(true);
+		await advance(100);
+
+		expect(lookup).not.toHaveBeenCalled();
+	});
+
+	it('jumps to the Message of a second notification for the same Room after the user scrolled', async () => {
+		const view = openSignedOut({ jumpToMessageId: 'first' });
+		act(() => view.result.current.cancelWaitingJumps());
+		view.rerender({ options: { isAuthenticated: false }, params: {} });
+		view.rerender({ options: { isAuthenticated: false }, params: { jumpToMessageId: 'second' } });
+
+		await view.logIn();
+
+		expect(view.list.jumpToMessage.mock.calls).toEqual([['second', null]]);
+	});
+
+	it('jumps at once while a signed-in session only reconnects', async () => {
+		const view = screen({ isAuthenticated: false }, { jumpToMessageId: 'target' });
+		await advance(100);
+
+		expect(view.list.jumpToMessage.mock.calls).toEqual([['target', null]]);
+	});
 });

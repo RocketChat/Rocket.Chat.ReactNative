@@ -20,6 +20,7 @@ jest.mock('~/lib/methods/helpers/room', () => ({ makeThreadName: jest.fn(() => '
 jest.mock('~/lib/methods/helpers/debounce', () => ({
 	useDebounce: (fn: (...args: any[]) => any) => fn
 }));
+jest.mock('~/lib/services/sdk', () => ({ __esModule: true, default: { currentLogin: { userId: 'user' } } }));
 jest.mock('~/lib/methods/helpers/log', () => ({
 	__esModule: true,
 	...jest.requireActual('~/lib/methods/helpers/log'),
@@ -56,6 +57,7 @@ const renderRoomNavigation = (overrides: Partial<IUseJumpToMessageParams> = {}) 
 			tmid: undefined,
 			t: 'c',
 			isMasterDetail: false,
+			isAuthenticated: true,
 			listContainerRef: { current: null },
 			roomUserIdRef: { current: null },
 			...overrides

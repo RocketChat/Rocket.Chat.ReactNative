@@ -47,6 +47,7 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 		onThreadPress,
 		sendMessage,
 		jumpToMessage,
+		cancelWaitingJumps,
 		closeEmojiAndAction,
 		errorActionsShow,
 		onMessageLongPress,
@@ -96,7 +97,7 @@ const RoomScreen = ({ route, rid, t, tmid, roomStore, ready }: IRoomScreenProps)
 					editRequest={onEditRequest}
 					onSendMessage={sendMessage}>
 					<RoomBodyFocusAnchor>
-						<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='room-view'>
+						<SafeAreaView style={{ backgroundColor: colors.surfaceRoom }} testID='room-view' onTouchStart={cancelWaitingJumps}>
 							{showsAnnouncement && !hasNativeHeaderBar ? <RoomAnnouncementBanner /> : null}
 							<RoomTopInsetContext.Provider value={topInset}>
 								<LastSeenContext.Provider value={roomScreen.lastSeen}>

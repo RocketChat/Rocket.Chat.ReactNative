@@ -18,8 +18,11 @@ import { RootEnum } from '../definitions/redux/TRootEnum';
 import { CURRENT_SERVER, getServerUserIdKey } from '../lib/constants/keys';
 import database from '../lib/database';
 import { getServerById } from '../lib/database/services/Server';
+import { getSubscriptionByRoomId } from '../lib/database/services/Subscription';
 import { canOpenRoom } from '../lib/methods/canOpenRoom';
+import { checkSupportedVersions } from '../lib/methods/checkSupportedVersions';
 import { getServerInfo } from '../lib/methods/getServerInfo';
+import { isInviteSubscription } from '../lib/methods/isInviteSubscription';
 import { getUidDirectMessage } from '../lib/methods/helpers/getUidDirectMessage';
 import { normalizeDeepLinkingServerHost } from '../lib/methods/helpers/normalizeDeepLinkingServerHost';
 import EventEmitter from '../lib/methods/helpers/events';
@@ -274,9 +277,7 @@ const handleShareExtension = function* handleOpen({ params }: Pick<TDeepLinkActi
 	}
 };
 
-// Unlocks, then reconnects to `host` and waits for the login to land. Returns false when the unlock
-// was canceled or superseded, so the caller can bail instead of navigating.
-const authenticateAndSelectServer = function* authenticateAndSelectServer(host: string, version: string, changeServer = false) {
+const unlockAndSelectServer = function* unlockAndSelectServer(host: string, version: string, changeServer = false) {
 	try {
 		yield localAuthenticate(host);
 	} catch (e) {
@@ -285,8 +286,46 @@ const authenticateAndSelectServer = function* authenticateAndSelectServer(host: 
 		return false;
 	}
 	yield put(selectServerRequest(host, version, true, changeServer));
+	return true;
+};
+
+const authenticateAndSelectServer = function* authenticateAndSelectServer(host: string, version: string, changeServer = false) {
+	if (!(yield* unlockAndSelectServer(host, version, changeServer))) {
+		return false;
+	}
 	yield takeEffect(types.LOGIN.SUCCESS);
 	return true;
+};
+
+const isInsideStart = (action: Action & { root?: RootEnum }) =>
+	action.type === types.APP.START && action.root === RootEnum.ROOT_INSIDE;
+
+const canShowRoomBeforeLogin = async (
+	{ rid, token, voipAcceptFailed }: TDeepLinkParams,
+	{ supportedVersions, version }: TServerModel
+) => {
+	if (!rid || token || voipAcceptFailed) {
+		return false;
+	}
+	if (checkSupportedVersions({ supportedVersions, serverVersion: version }).status === 'expired') {
+		return false;
+	}
+	const subscription = await getSubscriptionByRoomId(rid);
+	return !!subscription && !subscription.encrypted && !isInviteSubscription(subscription);
+};
+
+const waitForStoredRoom = function* waitForStoredRoom(params: TDeepLinkParams, serverRecord: TServerModel) {
+	yield* take(isInsideStart);
+	if (!(yield* call(canShowRoomBeforeLogin, params, serverRecord))) {
+		yield takeEffect(types.LOGIN.SUCCESS);
+	}
+};
+
+const waitForStoredRoomOrLogin = function* waitForStoredRoomOrLogin(params: TDeepLinkParams, serverRecord: TServerModel) {
+	yield* race({
+		storedRoom: call(waitForStoredRoom, params, serverRecord),
+		loggedIn: take(types.LOGIN.SUCCESS)
+	});
 };
 
 const handleKnownServerDeepLink = function* handleKnownServerDeepLink({
@@ -407,9 +446,7 @@ const handleOpenDifferentServer = function* handleOpenDifferentServer({
 	yield put(appReady());
 	const currentRoot = yield* appSelector(state => state.app.root);
 	if (currentRoot !== RootEnum.ROOT_INSIDE) {
-		yield* take(
-			(action: Action & { root?: RootEnum }) => action.type === types.APP.START && action.root === RootEnum.ROOT_INSIDE
-		);
+		yield* take(isInsideStart);
 	}
 	yield completeDeepLinkNavigation(params);
 };
@@ -454,8 +491,11 @@ const handleOpen = function* handleOpen({ params, skipLoginConsent }: TDeepLinkA
 	// if deep link is from same server
 	if (server === host && user && serverRecord) {
 		const connected = yield* appSelector(state => state.server.connected);
-		if (!connected && !(yield* authenticateAndSelectServer(host, serverRecord.version))) {
-			return;
+		if (!connected) {
+			if (!(yield* unlockAndSelectServer(host, serverRecord.version))) {
+				return;
+			}
+			yield* waitForStoredRoomOrLogin(params, serverRecord);
 		}
 		yield completeDeepLinkNavigation(params);
 	} else {

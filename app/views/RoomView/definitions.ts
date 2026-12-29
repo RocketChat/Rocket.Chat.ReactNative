@@ -250,6 +250,7 @@ export interface IUseJumpToMessageParams {
 	tmid?: string;
 	t?: string;
 	isMasterDetail: boolean;
+	isAuthenticated: boolean;
 	listContainerRef: RefObject<IListContainerRef | null>;
 	roomUserIdRef: RefObject<string | null | undefined>;
 }
@@ -258,6 +259,7 @@ export interface IUseJumpToMessageResult {
 	onThreadMessagesLoaded: () => void;
 	onThreadPress: (item: TAnyMessageModel) => void;
 	jumpToMessageByUrl: (messageUrl?: string, isFromReply?: boolean) => Promise<void>;
+	cancelWaitingJumps: () => void;
 }
 
 export interface IUseOmnichannelPermissionsParams {
