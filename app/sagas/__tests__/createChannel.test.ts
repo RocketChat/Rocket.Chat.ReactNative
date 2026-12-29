@@ -1,3 +1,5 @@
+const mockCreatedRecords: Record<string, any>[] = [];
+
 jest.mock('@nozbe/watermelondb/RawRecord', () => ({
 	sanitizedRaw: jest.fn((raw: Record<string, any>) => raw)
 }));
@@ -6,6 +8,7 @@ jest.mock('~/lib/database', () => {
 	const create = jest.fn(async (cb: (record: Record<string, any>) => void) => {
 		const record: Record<string, any> = {};
 		cb(record);
+		mockCreatedRecords.push(record);
 		return record;
 	});
 	const get = jest.fn(() => ({
@@ -95,8 +98,15 @@ function setupStore() {
 	return { store, actions };
 }
 
+function expectPersistedSubscription(expected: Record<string, any>) {
+	expect(database.active.write).toHaveBeenCalledTimes(1);
+	expect(mockCreatedRecords).toHaveLength(1);
+	expect(mockCreatedRecords[0]).toMatchObject(expected);
+}
+
 function expectMissingRoomFailure(actions: any[], isTeam?: boolean) {
 	expect(database.active.write).not.toHaveBeenCalled();
+	expect(mockCreatedRecords).toHaveLength(0);
 	expect(assignRoomToCategory).not.toHaveBeenCalled();
 	expect(goRoom).not.toHaveBeenCalled();
 	expect(actions.some(a => a.type === CREATE_CHANNEL.SUCCESS)).toBe(false);
@@ -112,6 +122,7 @@ function expectMissingRoomFailure(actions: any[], isTeam?: boolean) {
 describe('createChannel saga', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		mockCreatedRecords.length = 0;
 		jest.useFakeTimers();
 	});
 
@@ -150,7 +161,7 @@ describe('createChannel saga', () => {
 		store.dispatch(createChannelRequest({ group: true, category: 'cat-1' } as any));
 		await flushSagaMicrotasks();
 
-		expect(database.active.write).toHaveBeenCalledTimes(1);
+		expectPersistedSubscription({ _raw: { id: 'group-1' }, _id: 'group-1', rid: 'group-1', t: 'd' });
 		expect(assignRoomToCategory).toHaveBeenCalledWith('group-1', 'cat-1');
 		expect(actions.some(a => a.type === CREATE_CHANNEL.SUCCESS)).toBe(true);
 		expect(goRoom).toHaveBeenCalledTimes(1);
@@ -166,7 +177,7 @@ describe('createChannel saga', () => {
 		store.dispatch(createChannelRequest({ group: true, category: 'cat-1' } as any));
 		await flushSagaMicrotasks();
 
-		expect(database.active.write).toHaveBeenCalledTimes(1);
+		expectPersistedSubscription({ _raw: { id: 'group-1' }, _id: 'group-1', rid: 'group-1', t: 'd' });
 		expect(assignRoomToCategory).toHaveBeenCalledWith('group-1', 'cat-1');
 		const successAction = actions.find(a => a.type === CREATE_CHANNEL.SUCCESS);
 		expect(successAction?.data).toMatchObject({ rid: 'group-1', t: 'd' });
@@ -218,7 +229,7 @@ describe('createChannel saga', () => {
 		store.dispatch(createChannelRequest({ name: 'secret', type: true, encrypted: true, category: 'cat-2' } as any));
 		await flushSagaMicrotasks();
 
-		expect(database.active.write).toHaveBeenCalledTimes(1);
+		expectPersistedSubscription({ _raw: { id: 'chan-1' }, _id: 'chan-1', rid: 'chan-1', name: 'secret', t: 'p' });
 		expect(Encryption.encryptSubscription).toHaveBeenCalledWith('chan-1');
 		expect(assignRoomToCategory).toHaveBeenCalledWith('chan-1', 'cat-2');
 		expect(actions.some(a => a.type === CREATE_CHANNEL.SUCCESS)).toBe(true);
@@ -265,7 +276,7 @@ describe('createChannel saga', () => {
 		store.dispatch(createChannelRequest({ isTeam: true, name: 'eng', type: true } as any));
 		await flushSagaMicrotasks();
 
-		expect(database.active.write).toHaveBeenCalledTimes(1);
+		expectPersistedSubscription({ _raw: { id: 'team-1' }, roomId: 'team-1', rid: 'team-1', name: 'eng', t: 'p' });
 		expect(assignRoomToCategory).toHaveBeenCalledWith('team-1', undefined);
 		const successAction = actions.find(a => a.type === CREATE_CHANNEL.SUCCESS);
 		expect(successAction?.data).toMatchObject({ rid: 'team-1', t: 'p' });
@@ -282,7 +293,7 @@ describe('createChannel saga', () => {
 		store.dispatch(createChannelRequest({ isTeam: true, name: 'pub', type: false } as any));
 		await flushSagaMicrotasks();
 
-		expect(database.active.write).toHaveBeenCalledTimes(1);
+		expectPersistedSubscription({ _raw: { id: 'team-2' }, roomId: 'team-2', rid: 'team-2', name: 'pub', t: 'c' });
 		expect(assignRoomToCategory).toHaveBeenCalledWith('team-2', undefined);
 		const successAction = actions.find(a => a.type === CREATE_CHANNEL.SUCCESS);
 		expect(successAction?.data).toMatchObject({ rid: 'team-2', t: 'c' });
