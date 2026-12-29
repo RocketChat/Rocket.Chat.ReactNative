@@ -37,13 +37,26 @@ const styles = StyleSheet.create({
 	}
 });
 
+export const parseCalendarDate = (input: string | undefined): Date => {
+	const match = input?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+	if (match) {
+		const [, year, month, day] = match.map(Number);
+		const date = new Date(0, 0, 1);
+		date.setFullYear(year, month - 1, day);
+		if (date.getMonth() === month - 1 && date.getDate() === day) {
+			return date;
+		}
+	}
+	return new Date(input as string);
+};
+
 export const DatePicker = ({ element, language, action, context, loading, value, error }: IDatePicker) => {
 	const { theme } = useTheme();
 	const [show, onShow] = useState(false);
 	const initial_date = element?.initialDate;
 	const placeholder = element?.placeholder;
 
-	const [currentDate, onChangeDate] = useState(() => new Date(initial_date || value));
+	const [currentDate, onChangeDate] = useState(() => parseCalendarDate(initial_date || value));
 
 	const onChange: BaseProps['onChange'] = ({ nativeEvent: { timestamp } }, date?) => {
 		if (date || timestamp) {
