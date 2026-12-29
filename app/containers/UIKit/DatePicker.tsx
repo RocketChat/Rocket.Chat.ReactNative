@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import DateTimePicker, { type BaseProps } from '@react-native-community/datetimepicker';
+import DateTimePicker, { type DateTimePickerChangeEvent } from '@react-native-community/datetimepicker';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
 import dayjs from '~/lib/dayjs';
@@ -45,15 +45,16 @@ export const DatePicker = ({ element, language, action, context, loading, value,
 
 	const [currentDate, onChangeDate] = useState(() => new Date(initial_date || value));
 
-	const onChange: BaseProps['onChange'] = ({ nativeEvent: { timestamp } }, date?) => {
-		if (date || timestamp) {
-			const newDate = date || new Date(timestamp);
-			onChangeDate(newDate);
-			if (isAndroid) {
-				onShow(false);
-			}
-			action({ value: dayjs(newDate).format('YYYY-MM-DD') });
+	const onValueChange = (_event: DateTimePickerChangeEvent, date: Date) => {
+		onChangeDate(date);
+		if (isAndroid) {
+			onShow(false);
 		}
+		action({ value: dayjs(date).format('YYYY-MM-DD') });
+	};
+
+	const onDismiss = () => {
+		onShow(false);
 	};
 
 	let button = placeholder ? <Button title={textParser([placeholder])} onPress={() => onShow(!show)} loading={loading} /> : null;
@@ -89,7 +90,8 @@ export const DatePicker = ({ element, language, action, context, loading, value,
 			mode='date'
 			display={isAndroid ? 'default' : 'inline'}
 			value={currentDate}
-			onChange={onChange}
+			onValueChange={onValueChange}
+			onDismiss={onDismiss}
 			textColor={themes[theme].fontTitlesLabels}
 		/>
 	) : null;
