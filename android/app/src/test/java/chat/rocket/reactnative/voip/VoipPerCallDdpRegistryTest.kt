@@ -56,22 +56,85 @@ class VoipPerCallDdpRegistryTest {
     }
 
     @Test
-    fun `loggedIn state is per callId`() {
+    fun `subscribed state is per callId`() {
         val (_, reg) = registry()
         reg.putClient("callA", "a")
         reg.putClient("callB", "b")
-        assertFalse(reg.isLoggedIn("callA"))
-        reg.markLoggedIn("callA")
-        assertTrue(reg.isLoggedIn("callA"))
-        assertFalse(reg.isLoggedIn("callB"))
+        assertFalse(reg.isSubscribed("callA"))
+        reg.markSubscribed("callA", "a")
+        assertTrue(reg.isSubscribed("callA"))
+        assertFalse(reg.isSubscribed("callB"))
     }
 
     @Test
-    fun `stopClient clears loggedIn for that callId`() {
+    fun `stopClientIfCurrent removes the matching client`() {
+        val (released, reg) = registry()
+        reg.putClient("callA", "clientA")
+        reg.markSubscribed("callA", "clientA")
+        reg.stopClientIfCurrent("callA", "clientA")
+        assertEquals(listOf("clientA"), released)
+        assertNull(reg.clientFor("callA"))
+        assertFalse(reg.isSubscribed("callA"))
+    }
+
+    @Test
+    fun `stopClientIfCurrent keeps a replacement client`() {
+        val (released, reg) = registry()
+        reg.putClient("callA", "old")
+        reg.putClient("callA", "new")
+        reg.markSubscribed("callA", "new")
+        released.clear()
+        reg.stopClientIfCurrent("callA", "old")
+        assertTrue(released.isEmpty())
+        assertEquals("new", reg.clientFor("callA"))
+        assertTrue(reg.isSubscribed("callA"))
+    }
+
+    @Test
+    fun `markSubscribed only counts the registered client`() {
         val (_, reg) = registry()
-        reg.putClient("callA", "a")
-        reg.markLoggedIn("callA")
+        reg.putClient("callA", "new")
+        reg.markSubscribed("callA", "old")
+        assertFalse(reg.isSubscribed("callA"))
+        reg.markSubscribed("callA", "new")
+        assertTrue(reg.isSubscribed("callA"))
+    }
+
+    @Test
+    fun `subscription clears on replacement and removal`() {
+        val (_, reg) = registry()
+        reg.putClient("callA", "first")
+        reg.markSubscribed("callA", "first")
+        reg.putClient("callA", "second")
+        assertFalse(reg.isSubscribed("callA"))
+
+        reg.markSubscribed("callA", "second")
+        reg.stopClientIfCurrent("callA", "second")
+        assertFalse(reg.isSubscribed("callA"))
+
+        reg.putClient("callA", "third")
+        reg.markSubscribed("callA", "third")
         reg.stopClient("callA")
-        assertFalse(reg.isLoggedIn("callA"))
+        assertFalse(reg.isSubscribed("callA"))
+
+        reg.putClient("callA", "fourth")
+        reg.markSubscribed("callA", "fourth")
+        reg.stopAllClients()
+        assertFalse(reg.isSubscribed("callA"))
+    }
+
+    @Test
+    fun `stopAllClients tolerates a release that re-enters the registry`() {
+        lateinit var reg: VoipPerCallDdpRegistry<String>
+        val released = mutableListOf<String>()
+        reg = VoipPerCallDdpRegistry { client ->
+            released.add(client)
+            reg.stopClientIfCurrent(client.removePrefix("client"), client)
+        }
+        reg.putClient("A", "clientA")
+        reg.putClient("B", "clientB")
+        reg.stopAllClients()
+        assertEquals(listOf("clientA", "clientB"), released.sorted())
+        assertEquals(0, reg.clientCount())
     }
 }
