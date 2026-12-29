@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { Image } from 'expo-image';
 
 import database from '~/lib/database';
 import { type IRoomViewProps } from './definitions';
@@ -20,6 +22,20 @@ const RoomView = ({ route, navigation }: IRoomViewProps) => {
 	const [roomStore] = useState<RoomStore>(() => createRoomStore({ rid, initialRoom: subscription ?? initialRoom, roomUserId }));
 	const [ready, setReady] = useState(!!subscription);
 	useEffect(() => observeRoom(rid, roomStore, () => setReady(true)), [rid, roomStore]);
+
+	// Release decoded image bitmaps when leaving the room or backgrounding the app,
+	// so they do not pile up across rooms and exhaust the Android heap (#8048).
+	useEffect(() => {
+		const appStateSubscription = AppState.addEventListener('change', state => {
+			if (state === 'background') {
+				Image.clearMemoryCache().catch(() => {});
+			}
+		});
+		return () => {
+			appStateSubscription.remove();
+			Image.clearMemoryCache().catch(() => {});
+		};
+	}, []);
 
 	return (
 		<>
