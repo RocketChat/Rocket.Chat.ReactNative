@@ -42,9 +42,7 @@ interface IActions {
 }
 
 interface IValues {
-	[key: string]: {
-		[key: string]: string;
-	};
+	[actionId: string]: IValueBlockId;
 }
 interface IModalBlockViewState {
 	data: any;
@@ -87,6 +85,32 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 };
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
+
+const seedValues = (blocks: any[]): IValues => blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
+
+const blockIdByActionId = (blocks: any[]): { [actionId: string]: string } =>
+	blocks.reduce((ids, { blockId, element, accessory, elements = [] }) => {
+		[element, accessory, ...elements].forEach(e => {
+			if (e?.actionId) {
+				ids[e.actionId] = blockId;
+			}
+		});
+		return ids;
+	}, {});
+
+// When the app replaces the blocks, a field that stays keeps what the user entered.
+const reseedValues = (values: IValues, blocks: any[]): IValues => {
+	const seeded = seedValues(blocks);
+	return Object.fromEntries(
+		Object.entries(blockIdByActionId(blocks)).flatMap(([actionId, blockId]) => {
+			const current = values[actionId];
+			if (current) {
+				return [[actionId, { value: current.value, blockId: blockId ?? current.blockId }]];
+			}
+			return seeded[actionId] ? [[actionId, seeded[actionId]]] : [];
+		})
+	);
+};
 
 const InsetScrollView = ({ children }: { children: ReactElement }) => {
 	const bottom = useScrollBottomInset();
@@ -135,7 +159,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		super(props);
 		this.submitting = false;
 		const data = props.route.params?.data;
-		this.values = data.view.blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
+		this.values = seedValues(data.view.blocks);
 		this.state = {
 			data,
 			loading: false
@@ -194,6 +218,10 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			const { errors }: any = data;
 			this.setState({ errors });
 		} else {
+			const { view }: any = data;
+			if (view?.blocks) {
+				this.values = reseedValues(this.values, view.blocks);
+			}
 			this.setState({ data }, this.setHeader);
 		}
 	};
@@ -255,6 +283,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		this.changeState({ actionId, value, blockId });
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -268,9 +297,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		});
 		if (shouldClose) {
 			this.close();
-			return;
 		}
-		this.changeState({ actionId, value, blockId });
 	};
 
 	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {
