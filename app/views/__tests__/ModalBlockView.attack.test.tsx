@@ -7,6 +7,7 @@ import { type IEmitUserInteraction, ModalActions } from '~/containers/UIKit/inte
 import EventEmitter from '~/lib/methods/helpers/events';
 import { mockedStore } from '~/reducers/mockedStore';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
+import { selectServerRequest } from '~/actions/server';
 
 jest.mock(
 	'~/containers/KeyboardView',
@@ -351,6 +352,24 @@ describe('ModalBlockView viewClosed (attack)', () => {
 		unmount();
 
 		expect(navigation.replace).toHaveBeenCalledTimes(1);
+		expect(triggerCancel).not.toHaveBeenCalled();
+	});
+
+	it('does not send viewClosed to another workspace after a server switch', () => {
+		const previousServer = mockedStore.getState().server.server;
+		act(() => {
+			mockedStore.dispatch(selectServerRequest('https://a.example.com', '7.0.0'));
+		});
+		const { unmount } = render(renderModal(modalData('trigger-1'), mockNavigation()));
+
+		act(() => {
+			mockedStore.dispatch(selectServerRequest('https://b.example.com', '7.0.0'));
+		});
+		unmount();
+		act(() => {
+			mockedStore.dispatch(selectServerRequest(previousServer, '7.0.0'));
+		});
+
 		expect(triggerCancel).not.toHaveBeenCalled();
 	});
 });
