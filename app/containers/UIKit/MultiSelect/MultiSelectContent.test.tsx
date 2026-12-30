@@ -17,19 +17,20 @@ const deferred = () => {
 	return { promise, resolve };
 };
 
-const renderContent = (onSearch: (keyword: string) => Promise<IItemData[] | undefined>) =>
-	render(
-		<MultiSelectContent
-			onSearch={onSearch}
-			options={[]}
-			multiselect
-			select={jest.fn()}
-			onChange={jest.fn()}
-			setCurrentValue={jest.fn()}
-			onHide={jest.fn()}
-			selectedItems={[]}
-		/>
-	);
+const content = (onSearch: (keyword: string) => Promise<IItemData[] | undefined>) => (
+	<MultiSelectContent
+		onSearch={onSearch}
+		options={[]}
+		multiselect
+		select={jest.fn()}
+		onChange={jest.fn()}
+		setCurrentValue={jest.fn()}
+		onHide={jest.fn()}
+		selectedItems={[]}
+	/>
+);
+
+const renderContent = (onSearch: (keyword: string) => Promise<IItemData[] | undefined>) => render(content(onSearch));
 
 const search = (text: string) => {
 	fireEvent.changeText(screen.getByTestId('multi-select-search'), text);
@@ -56,9 +57,11 @@ describe('MultiSelectContent search', () => {
 
 		await act(async () => {
 			answers.ab.resolve([item('ab-result')]);
+			await answers.ab.promise;
 		});
 		await act(async () => {
 			answers.a.resolve([item('a-result')]);
+			await answers.a.promise;
 		});
 
 		expect(screen.queryByTestId('multi-select-item-ab-result')).toBeTruthy();
@@ -74,9 +77,33 @@ describe('MultiSelectContent search', () => {
 
 		await act(async () => {
 			answers.a.resolve([item('a-result')]);
+			await answers.a.promise;
 		});
 		await act(async () => {
 			answers.ab.resolve([item('ab-result')]);
+			await answers.ab.promise;
+		});
+
+		expect(screen.queryByTestId('multi-select-item-ab-result')).toBeTruthy();
+		expect(screen.queryByTestId('multi-select-item-a-result')).toBeNull();
+	});
+
+	it('keeps the latest search results when the picker re-renders between searches', async () => {
+		const answers: Record<string, ReturnType<typeof deferred>> = { a: deferred(), ab: deferred() };
+		const onSearch = (keyword: string) => answers[keyword].promise;
+		const { rerender } = renderContent(onSearch);
+
+		search('a');
+		rerender(content(onSearch));
+		search('ab');
+
+		await act(async () => {
+			answers.ab.resolve([item('ab-result')]);
+			await answers.ab.promise;
+		});
+		await act(async () => {
+			answers.a.resolve([item('a-result')]);
+			await answers.a.promise;
 		});
 
 		expect(screen.queryByTestId('multi-select-item-ab-result')).toBeTruthy();
