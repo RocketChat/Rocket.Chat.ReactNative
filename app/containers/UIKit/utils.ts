@@ -2,6 +2,9 @@
 import { BlockContext } from '@rocket.chat/ui-kit';
 import { useContext, useState, createContext, type Dispatch, type SetStateAction } from 'react';
 
+import I18n from '~/i18n';
+import { showToast } from '~/lib/methods/helpers/showToast';
+import log from '~/lib/methods/helpers/log';
 import { videoConfJoin } from '~/lib/methods/videoConf';
 import { type IElement, type IText } from './interfaces';
 
@@ -71,7 +74,9 @@ export const useBlockContext = (
 					? action({ blockId, appId: appId || appIdFromContext, actionId, value, viewId })
 					: state({ blockId, appId, actionId, value }));
 				return true;
-			} catch {
+			} catch (e) {
+				log(e);
+				showToast(I18n.t('App_action_error'));
 				return false;
 			} finally {
 				setLoading(false);

@@ -22,6 +22,9 @@ import { A11yGateProvider } from '../containers/message/stores/A11yGate';
 import { MessageProvider } from '../containers/message/stores/MessageStore';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
+import I18n from '~/i18n';
+import { showToast } from '~/lib/methods/helpers/showToast';
+import log from '~/lib/methods/helpers/log';
 
 const styles = StyleSheet.create({
 	content: {
@@ -245,7 +248,8 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 				this.close();
 			}
 		} catch (e) {
-			// do nothing
+			log(e);
+			showToast(I18n.t('App_action_error'));
 		}
 
 		this.submitting = false;
