@@ -1,5 +1,7 @@
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import EJSON from 'ejson';
+import chunk from 'lodash/chunk';
+import type { Collection } from '@nozbe/watermelondb';
 import type Model from '@nozbe/watermelondb/Model';
 
 import database from '~/lib/database';
@@ -17,14 +19,13 @@ import updateMessages from '../updateMessages';
 import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
 import { type IServerRoom, type IRoom, type TRoomModel } from '~/definitions/IRoom';
 import { type ISidebarCategory } from '~/definitions/IUser';
-import { type ISubscription, SubscriptionType } from '~/definitions/ISubscription';
+import { type ISubscription, type TSubscriptionModel, SubscriptionType } from '~/definitions/ISubscription';
 import { type TLoggedUserModel } from '~/definitions/ILoggedUser';
 import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
 import { type TThreadModel } from '~/definitions/IThread';
 import sdk from '~/lib/services/sdk';
 import { type IDDPMessage } from '~/definitions/IDDPMessage';
-import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
-import { getMessageById } from '~/lib/database/services/Message';
+import { type TAppDatabase } from '~/lib/database/interfaces';
 import { E2E_MESSAGE_TYPE } from '~/lib/constants/keys';
 import { getRoom } from '../getRoom';
 import { merge } from '../helpers/mergeSubscriptionsRooms';
@@ -41,189 +42,297 @@ let subscribedHost: string | null = null;
 let queue: { [key: string]: ISubscription | IRoom } = {};
 let subTimer: ReturnType<typeof setTimeout> | null | false = null;
 const WINDOW_TIME = 500;
+const ROOMS_PER_WRITE = 3;
 
 export let roomsSubscription: { stop: () => void } | null = null;
 
-export const createOrUpdateSubscription = async (subscription: ISubscription, room: IServerRoom | IRoom): Promise<void> => {
+interface IRoomUpdate {
+	subscription?: ISubscription;
+	room?: IServerRoom | IRoom;
+}
+
+interface IRoomWrite {
+	recordKeys: string[];
+	rid?: string;
+	prepare: () => Model[];
+}
+
+const findOrNull = async <TRecord extends Model>(collection: Collection<TRecord>, id: string): Promise<TRecord | null> => {
 	try {
-		const db = database.active;
-		const subCollection = db.get('subscriptions');
-		const roomsCollection = db.get('rooms');
-		const messagesCollection = db.get('messages');
-
-		if (!subscription) {
-			try {
-				const s = await subCollection.find(room._id);
-				// We have to create a plain obj so we can manipulate it on `merge`
-				// Can we do it in a better way?
-				subscription = {
-					_id: s._id,
-					f: s.f,
-					t: s.t,
-					ts: s.ts,
-					ls: s.ls,
-					name: s.name,
-					fname: s.fname,
-					rid: s.rid,
-					open: s.open,
-					alert: s.alert,
-					unread: s.unread,
-					userMentions: s.userMentions,
-					roomUpdatedAt: s.roomUpdatedAt,
-					ro: s.ro,
-					lastOpen: s.lastOpen,
-					description: s.description,
-					announcement: s.announcement,
-					bannerClosed: s.bannerClosed,
-					topic: s.topic,
-					blocked: s.blocked,
-					blocker: s.blocker,
-					reactWhenReadOnly: s.reactWhenReadOnly,
-					archived: s.archived,
-					joinCodeRequired: s.joinCodeRequired,
-					muted: s.muted,
-					unmuted: s.unmuted,
-					ignored: s.ignored,
-					broadcast: s.broadcast,
-					prid: s.prid,
-					draftMessage: s.draftMessage,
-					lastThreadSync: s.lastThreadSync,
-					jitsiTimeout: s.jitsiTimeout,
-					autoTranslate: s.autoTranslate,
-					autoTranslateLanguage: s.autoTranslateLanguage,
-					lastMessage: s.lastMessage,
-					roles: s.roles,
-					usernames: s.usernames,
-					uids: s.uids,
-					visitor: s.visitor,
-					departmentId: s.departmentId,
-					servedBy: s.servedBy,
-					livechatData: s.livechatData,
-					tags: s.tags,
-					encrypted: s.encrypted,
-					e2eKeyId: s.e2eKeyId,
-					E2EKey: s.E2EKey,
-					E2ESuggestedKey: s.E2ESuggestedKey,
-					avatarETag: s.avatarETag,
-					onHold: s.onHold,
-					hideMentionStatus: s.hideMentionStatus,
-					category: s.category
-				} as ISubscription;
-			} catch (error) {
-				try {
-					await db.write(async () => {
-						await roomsCollection.create(
-							protectedFunction((r: TRoomModel) => {
-								r._raw = sanitizedRaw({ id: room._id }, roomsCollection.schema);
-								Object.assign(r, room);
-							})
-						);
-					});
-				} catch (e) {
-					// Do nothing
-				}
-				return;
-			}
-		}
-
-		if (!room && subscription) {
-			try {
-				const r = await roomsCollection.find(subscription.rid);
-				// We have to create a plain obj so we can manipulate it on `merge`
-				// Can we do it in a better way?
-				room = {
-					v: r.v,
-					ro: r.ro,
-					tags: r.tags,
-					servedBy: r.servedBy,
-					encrypted: r.encrypted,
-					e2eKeyId: r.e2eKeyId,
-					broadcast: r.broadcast,
-					customFields: r.customFields,
-					departmentId: r.departmentId,
-					livechatData: r.livechatData,
-					avatarETag: r.avatarETag
-				} as IRoom;
-			} catch (error) {
-				// Do nothing
-			}
-		}
-
-		const tmp = merge(subscription, room);
-
-		await db.write(async () => {
-			const sub = await getSubscriptionByRoomId(tmp.rid);
-			const { subscribedRoom } = store.getState().room;
-			const lastMessage = tmp.lastMessage && subscribedRoom !== tmp.rid ? buildMessage(tmp.lastMessage) : null;
-			const messageRecord = lastMessage ? await getMessageById(lastMessage._id) : null;
-			const batch: Model[] = [];
-
-			try {
-				if (sub) {
-					batch.push(
-						sub.prepareUpdate(s => {
-							Object.assign(s, tmp);
-							if (subscription.announcement) {
-								if (subscription.announcement !== sub.announcement) {
-									s.bannerClosed = false;
-								}
-							}
-							if (sub.hideUnreadStatus && subscription.hasOwnProperty('hideUnreadStatus')) {
-								if (sub.hideUnreadStatus !== subscription.hideUnreadStatus) {
-									s.hideUnreadStatus = !!subscription.hideUnreadStatus;
-								}
-							}
-						})
-					);
-				} else {
-					batch.push(
-						subCollection.prepareCreate(s => {
-							s._raw = sanitizedRaw({ id: tmp.rid }, subCollection.schema);
-							Object.assign(s, tmp);
-							if (s.roomUpdatedAt) {
-								s.roomUpdatedAt = new Date();
-							}
-						})
-					);
-				}
-			} catch (e) {
-				log(e);
-			}
-
-			if (lastMessage) {
-				try {
-					if (messageRecord) {
-						batch.push(
-							messageRecord.prepareUpdate(() => {
-								Object.assign(messageRecord, lastMessage);
-							})
-						);
-					} else {
-						batch.push(
-							messagesCollection.prepareCreate(m => {
-								m._raw = sanitizedRaw({ id: lastMessage._id }, messagesCollection.schema);
-								if (m.subscription) {
-									m.subscription.id = lastMessage.rid;
-								}
-								return Object.assign(m, lastMessage);
-							})
-						);
-					}
-				} catch (e) {
-					log(e);
-				}
-			}
-
-			await db.batch(batch);
-		});
-
-		Encryption.decryptPendingSubscriptions();
-		Encryption.decryptPendingMessages(tmp.rid);
-		Encryption.getRoomInstance(tmp.rid);
-	} catch (e) {
-		log(e);
+		return await collection.find(id);
+	} catch {
+		return null;
 	}
 };
+
+const toPlainSubscription = (record: TSubscriptionModel) =>
+	({
+		_id: record._id,
+		f: record.f,
+		t: record.t,
+		ts: record.ts,
+		ls: record.ls,
+		name: record.name,
+		fname: record.fname,
+		rid: record.rid,
+		open: record.open,
+		alert: record.alert,
+		unread: record.unread,
+		userMentions: record.userMentions,
+		roomUpdatedAt: record.roomUpdatedAt,
+		ro: record.ro,
+		lastOpen: record.lastOpen,
+		description: record.description,
+		announcement: record.announcement,
+		bannerClosed: record.bannerClosed,
+		topic: record.topic,
+		blocked: record.blocked,
+		blocker: record.blocker,
+		reactWhenReadOnly: record.reactWhenReadOnly,
+		archived: record.archived,
+		joinCodeRequired: record.joinCodeRequired,
+		muted: record.muted,
+		unmuted: record.unmuted,
+		ignored: record.ignored,
+		broadcast: record.broadcast,
+		prid: record.prid,
+		draftMessage: record.draftMessage,
+		lastThreadSync: record.lastThreadSync,
+		jitsiTimeout: record.jitsiTimeout,
+		autoTranslate: record.autoTranslate,
+		autoTranslateLanguage: record.autoTranslateLanguage,
+		lastMessage: record.lastMessage,
+		roles: record.roles,
+		usernames: record.usernames,
+		uids: record.uids,
+		visitor: record.visitor,
+		departmentId: record.departmentId,
+		servedBy: record.servedBy,
+		livechatData: record.livechatData,
+		tags: record.tags,
+		encrypted: record.encrypted,
+		e2eKeyId: record.e2eKeyId,
+		E2EKey: record.E2EKey,
+		E2ESuggestedKey: record.E2ESuggestedKey,
+		avatarETag: record.avatarETag,
+		onHold: record.onHold,
+		hideMentionStatus: record.hideMentionStatus,
+		category: record.category
+	}) as ISubscription;
+
+const toPlainRoom = (record: TRoomModel) =>
+	({
+		v: record.v,
+		ro: record.ro,
+		tags: record.tags,
+		servedBy: record.servedBy,
+		encrypted: record.encrypted,
+		e2eKeyId: record.e2eKeyId,
+		broadcast: record.broadcast,
+		customFields: record.customFields,
+		departmentId: record.departmentId,
+		livechatData: record.livechatData,
+		avatarETag: record.avatarETag
+	}) as IRoom;
+
+const prepareOrLog = (prepare: () => Model): Model[] => {
+	try {
+		return [prepare()];
+	} catch (e) {
+		log(e);
+		return [];
+	}
+};
+
+const prepareSubscription = (
+	collection: Collection<TSubscriptionModel>,
+	record: TSubscriptionModel | null,
+	{ subscription, merged }: { subscription: ISubscription; merged: ISubscription }
+) => {
+	if (!record) {
+		return collection.prepareCreate(s => {
+			s._raw = sanitizedRaw({ id: merged.rid }, collection.schema);
+			Object.assign(s, merged);
+			if (s.roomUpdatedAt) {
+				s.roomUpdatedAt = new Date();
+			}
+		});
+	}
+	return record.prepareUpdate(s => {
+		Object.assign(s, merged);
+		if (subscription.announcement && subscription.announcement !== record.announcement) {
+			s.bannerClosed = false;
+		}
+		if (
+			record.hideUnreadStatus &&
+			subscription.hasOwnProperty('hideUnreadStatus') &&
+			record.hideUnreadStatus !== subscription.hideUnreadStatus
+		) {
+			s.hideUnreadStatus = !!subscription.hideUnreadStatus;
+		}
+	});
+};
+
+const prepareLastMessage = (
+	collection: Collection<TMessageModel>,
+	record: TMessageModel | null,
+	lastMessage: NonNullable<ReturnType<typeof buildMessage>>
+) => {
+	if (record) {
+		return record.prepareUpdate(() => {
+			Object.assign(record, lastMessage);
+		});
+	}
+	return collection.prepareCreate(m => {
+		m._raw = sanitizedRaw({ id: lastMessage._id }, collection.schema);
+		if (m.subscription) {
+			m.subscription.id = lastMessage.rid;
+		}
+		return Object.assign(m, lastMessage);
+	});
+};
+
+const readUnsubscribedRoom = async (db: TAppDatabase, room: IServerRoom | IRoom): Promise<IRoomWrite | null> => {
+	const roomsCollection = db.get('rooms');
+	if (await findOrNull(roomsCollection, room._id)) {
+		return null;
+	}
+	return {
+		recordKeys: [`rooms-${room._id}`],
+		prepare: () =>
+			prepareOrLog(() =>
+				roomsCollection.prepareCreate(
+					protectedFunction((r: TRoomModel) => {
+						r._raw = sanitizedRaw({ id: room._id }, roomsCollection.schema);
+						Object.assign(r, room);
+					})
+				)
+			)
+	};
+};
+
+const readRoomWrite = async (db: TAppDatabase, update: IRoomUpdate): Promise<IRoomWrite | null> => {
+	const subCollection = db.get('subscriptions');
+	const messagesCollection = db.get('messages');
+	let { subscription, room } = update;
+
+	if (!subscription) {
+		if (!room) {
+			return null;
+		}
+		const storedSubscription = await findOrNull(subCollection, room._id);
+		if (!storedSubscription) {
+			return readUnsubscribedRoom(db, room);
+		}
+		subscription = toPlainSubscription(storedSubscription);
+	}
+
+	if (!room) {
+		const storedRoom = await findOrNull(db.get('rooms'), subscription.rid);
+		room = storedRoom ? toPlainRoom(storedRoom) : undefined;
+	}
+
+	const plainSubscription = subscription;
+	const merged = merge(plainSubscription, room);
+	const { subscribedRoom } = store.getState().room;
+	const lastMessage = merged.lastMessage && subscribedRoom !== merged.rid ? buildMessage(merged.lastMessage) : null;
+	const subscriptionRecord = await findOrNull(subCollection, merged.rid);
+	const messageRecord = lastMessage ? await findOrNull(messagesCollection, lastMessage._id) : null;
+
+	return {
+		recordKeys: [`subscriptions-${merged.rid}`, ...(lastMessage ? [`messages-${lastMessage._id}`] : [])],
+		rid: merged.rid,
+		prepare: () => [
+			...prepareOrLog(() => prepareSubscription(subCollection, subscriptionRecord, { subscription: plainSubscription, merged })),
+			...(lastMessage ? prepareOrLog(() => prepareLastMessage(messagesCollection, messageRecord, lastMessage)) : [])
+		]
+	};
+};
+
+const readRoomWriteOrLog = async (db: TAppDatabase, update: IRoomUpdate) => {
+	try {
+		return await readRoomWrite(db, update);
+	} catch (e) {
+		log(e);
+		return null;
+	}
+};
+
+const splitByRecord = async (db: TAppDatabase, updates: IRoomUpdate[]) => {
+	const claimedRecords = new Set<string>();
+	const writes: IRoomWrite[] = [];
+	const postponed: IRoomUpdate[] = [];
+	for (const update of updates) {
+		const write = await readRoomWriteOrLog(db, update);
+		if (!write) {
+			continue;
+		}
+		if (write.recordKeys.some(key => claimedRecords.has(key))) {
+			postponed.push(update);
+		} else {
+			writes.push(write);
+		}
+		write.recordKeys.forEach(key => claimedRecords.add(key));
+	}
+	return { writes, postponed };
+};
+
+const batchRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<string[]> => {
+	const updatedRids: string[] = [];
+	let remaining = updates;
+	while (remaining.length) {
+		const { writes, postponed } = await splitByRecord(db, remaining);
+		const records = writes.flatMap(write => write.prepare());
+		if (records.length) {
+			await db.batch(records);
+		}
+		updatedRids.push(...writes.flatMap(({ rid }) => (rid ? [rid] : [])));
+		remaining = postponed;
+	}
+	return updatedRids;
+};
+
+const batchRoomUpdatesOrSplit = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<string[]> => {
+	try {
+		return await batchRoomUpdates(db, updates);
+	} catch (e) {
+		if (updates.length === 1) {
+			log(e);
+			return [];
+		}
+		const updatedRids: string[] = [];
+		for (const update of updates) {
+			updatedRids.push(...(await batchRoomUpdatesOrSplit(db, [update])));
+		}
+		return updatedRids;
+	}
+};
+
+const saveRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[], isStopped: () => boolean): Promise<boolean> => {
+	try {
+		const updatedRids = new Set(await db.write(() => (isStopped() ? Promise.resolve([]) : batchRoomUpdatesOrSplit(db, updates))));
+		updatedRids.forEach(rid => {
+			Encryption.decryptPendingMessages(rid);
+			Encryption.getRoomInstance(rid);
+		});
+		return updatedRids.size > 0;
+	} catch (e) {
+		log(e);
+		return false;
+	}
+};
+
+const updateRooms = async (updates: IRoomUpdate[], isStopped = () => false): Promise<void> => {
+	const db = database.active;
+	const chunks = chunk(updates, ROOMS_PER_WRITE);
+	const saved = await Promise.all(chunks.map(roomUpdates => saveRoomUpdates(db, roomUpdates, isStopped)));
+	if (saved.some(Boolean)) {
+		Encryption.decryptPendingSubscriptions();
+	}
+};
+
+export const createOrUpdateSubscription = (subscription?: ISubscription, room?: IServerRoom | IRoom): Promise<void> =>
+	updateRooms([{ subscription, room }]);
 
 const getSubQueueId = (rid: string) => `SUB-${rid}`;
 
@@ -235,6 +344,8 @@ const debouncedUpdate = (subscription: ISubscription) => {
 			const batch = queue;
 			queue = {};
 			subTimer = null;
+			const stream = roomsSubscription;
+			const updates: IRoomUpdate[] = [];
 			Object.keys(batch).forEach(key => {
 				if (batch[key]) {
 					if (/SUB/.test(key)) {
@@ -243,7 +354,7 @@ const debouncedUpdate = (subscription: ISubscription) => {
 						const roomQueueId = getRoomQueueId(sub.rid);
 						const room = batch[roomQueueId] as IRoom;
 						delete batch[roomQueueId];
-						createOrUpdateSubscription(sub, room);
+						updates.push({ subscription: sub, room });
 					} else {
 						const room = batch[key] as IRoom;
 						const isQueuedOmnichannel = room.t === SubscriptionType.OMNICHANNEL && room.onHold && room.waitingResponse;
@@ -253,10 +364,11 @@ const debouncedUpdate = (subscription: ISubscription) => {
 						const subQueueId = getSubQueueId(room._id);
 						const sub = batch[subQueueId] as ISubscription;
 						delete batch[subQueueId];
-						createOrUpdateSubscription(sub, room);
+						updates.push({ subscription: sub, room });
 					}
 				}
 			});
+			updateRooms(updates, () => roomsSubscription !== stream);
 		}, WINDOW_TIME);
 	}
 	queue[subscription.rid ? getSubQueueId(subscription.rid) : getRoomQueueId(subscription._id)] = subscription;
