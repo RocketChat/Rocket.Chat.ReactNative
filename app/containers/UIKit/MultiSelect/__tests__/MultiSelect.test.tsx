@@ -1,7 +1,7 @@
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
-import { MultiSelect } from './index';
+import { MultiSelect } from '../index';
 
 jest.mock('~/theme', () => ({
 	useTheme: () => ({ colors: { fontTitlesLabels: 'black', fontSecondaryInfo: 'gray' } })

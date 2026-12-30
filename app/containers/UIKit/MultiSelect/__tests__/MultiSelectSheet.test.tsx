@@ -108,4 +108,14 @@ describe('MultiSelect sheet on unmount', () => {
 		unmount();
 		expect(mockHideSpy).toHaveBeenCalledTimes(1);
 	});
+
+	it('hides the reopened sheet on unmount when the previous sheet reports closed after the reopen', () => {
+		const { getByText, unmount } = render(<MultiSelect options={options} onChange={jest.fn()} />);
+		fireEvent.press(getByText('Search'));
+		const firstSheet = mockShow.mock.calls[0][0];
+		fireEvent.press(getByText('Search'));
+		act(() => firstSheet.onClose());
+		unmount();
+		expect(mockHideSpy).toHaveBeenCalledTimes(1);
+	});
 });
