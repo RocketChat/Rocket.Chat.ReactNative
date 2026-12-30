@@ -10,6 +10,7 @@ import { mockedStore } from '~/reducers/mockedStore';
 import openLink from '~/lib/methods/helpers/openLink';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { LISTENER } from '~/containers/Toast';
+import I18n from '~/i18n';
 
 jest.mock('~/lib/methods/helpers/openLink', () => ({ __esModule: true, default: jest.fn() }));
 
@@ -278,5 +279,84 @@ describe('MessageBlock', () => {
 		rerender(modal('second'));
 
 		expect(screen.getByTestId('uikit-radio-second-yes')).not.toBeChecked();
+	});
+
+	describe('when a block action fails', () => {
+		const refreshBlocks = [
+			{
+				type: 'actions',
+				blockId: 'actions',
+				elements: [
+					{
+						type: 'button',
+						appId: 'app',
+						blockId: 'actions',
+						actionId: 'refresh',
+						text: { type: 'plain_text', text: 'Refresh' }
+					}
+				]
+			}
+		];
+
+		const toastMessages = (emit: jest.SpyInstance) =>
+			emit.mock.calls.filter(([event]) => event === LISTENER).map(([, payload]) => payload.message);
+
+		let emit: jest.SpyInstance;
+
+		beforeEach(() => {
+			emit = jest.spyOn(EventEmitter, 'emit');
+		});
+
+		afterEach(() => {
+			emit.mockRestore();
+		});
+
+		const renderMessage = (action: jest.Mock) =>
+			render(
+				<Provider store={mockedStore}>
+					<MessageBlock blocks={refreshBlocks} context={{ appId: 'app', rid: 'room-1', action }} />
+				</Provider>
+			);
+
+		const renderModal = (action: jest.Mock) =>
+			render(
+				<Provider store={mockedStore}>
+					<ModalBlockWithContext blocks={refreshBlocks} action={action} state={jest.fn()} values={{}} />
+				</Provider>
+			);
+
+		it.each([
+			['a message', renderMessage],
+			['a modal', renderModal]
+		])('shows one error toast and re-enables the button when the action of %s is rejected', async (_, renderBlock) => {
+			renderBlock(jest.fn().mockRejectedValue(new Error('offline')));
+
+			await act(() => fireEvent.press(screen.getByText('Refresh')));
+
+			expect(toastMessages(emit)).toEqual([I18n.t('App_action_error')]);
+			expect(screen.getByText('Refresh')).toBeOnTheScreen();
+		});
+
+		it.each([
+			['a string', 'boom'],
+			['undefined', undefined]
+		])('shows the error toast when the action is rejected with %s', async (_, reason) => {
+			renderMessage(jest.fn().mockRejectedValue(reason));
+
+			await act(() => fireEvent.press(screen.getByText('Refresh')));
+
+			expect(toastMessages(emit)).toEqual([I18n.t('App_action_error')]);
+		});
+
+		it.each([
+			['a message', renderMessage],
+			['a modal', renderModal]
+		])('shows no toast when the action of %s succeeds', async (_, renderBlock) => {
+			renderBlock(jest.fn().mockResolvedValue(undefined));
+
+			await act(() => fireEvent.press(screen.getByText('Refresh')));
+
+			expect(toastMessages(emit)).toEqual([]);
+		});
 	});
 });
