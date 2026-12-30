@@ -46,10 +46,12 @@ interface IValues {
 		[key: string]: string;
 	};
 }
+type TFieldErrors = { [actionId: string]: string };
+
 interface IModalBlockViewState {
 	data: any;
 	loading: boolean;
-	errors?: any;
+	errors?: TFieldErrors;
 }
 
 interface IModalBlockViewProps {
@@ -87,6 +89,16 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 };
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
+
+// A field's error describes the value the app rejected, so it no longer applies once the user changes that value.
+const withoutFieldError = (errors: TFieldErrors | undefined, actionId: string): TFieldErrors | undefined => {
+	if (!errors || !(actionId in errors)) {
+		return errors;
+	}
+	const rest = { ...errors };
+	delete rest[actionId];
+	return rest;
+};
 
 const InsetScrollView = ({ children }: { children: ReactElement }) => {
 	const bottom = useScrollBottomInset();
@@ -229,7 +241,8 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		this.submitting = true;
 
 		const { appId, viewId } = data;
-		this.setState({ loading: true });
+		// The app judges the values again, so the errors of the previous submit no longer apply.
+		this.setState({ loading: true, errors: undefined });
 		try {
 			const shouldClose = await triggerSubmitView({
 				viewId,
@@ -278,7 +291,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			blockId,
 			value
 		};
-		this.setState({});
+		this.setState(({ errors }) => ({ errors: withoutFieldError(errors, actionId) }));
 	};
 
 	render() {
