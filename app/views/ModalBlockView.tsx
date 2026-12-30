@@ -90,9 +90,8 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
 
-// A field's error describes the value the app rejected, so it no longer applies once the user changes that value.
 const withoutFieldError = (errors: TFieldErrors | undefined, actionId: string): TFieldErrors | undefined => {
-	if (!errors || !(actionId in errors)) {
+	if (!errors || !Object.prototype.hasOwnProperty.call(errors, actionId)) {
 		return errors;
 	}
 	const rest = { ...errors };
@@ -241,7 +240,6 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		this.submitting = true;
 
 		const { appId, viewId } = data;
-		// The app judges the values again, so the errors of the previous submit no longer apply.
 		this.setState({ loading: true, errors: undefined });
 		try {
 			const shouldClose = await triggerSubmitView({
@@ -268,6 +266,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		this.changeState({ actionId, value, blockId });
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -281,9 +280,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		});
 		if (shouldClose) {
 			this.close();
-			return;
 		}
-		this.changeState({ actionId, value, blockId });
 	};
 
 	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {

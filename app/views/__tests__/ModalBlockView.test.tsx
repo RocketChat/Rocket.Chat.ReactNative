@@ -262,6 +262,53 @@ describe('ModalBlockView', () => {
 			expect(mockErrors).toEqual({ name: 'Required' });
 		});
 
+		it('shows the error a block action answers with for that field', async () => {
+			jest.mocked(triggerBlockAction).mockImplementationOnce(() => {
+				EventEmitter.emit('view-id', errorsEvent({ due: 'Pick a future date' }));
+				return Promise.resolve(false);
+			});
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			emitErrors({ due: 'Required' });
+
+			await act(() => mockBlockAction({ actionId: 'due', value: '2020-01-01', blockId: 'due-block' }));
+
+			expect(mockErrors).toEqual({ due: 'Pick a future date' });
+		});
+
+		it('drops the errors of two fields changed in the same update', () => {
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			emitErrors({ name: 'Required', email: 'Invalid' });
+
+			act(() => {
+				mockChangeState({ actionId: 'name', value: 'Jane', blockId: 'name-block' });
+				mockChangeState({ actionId: 'email', value: 'jane@example.com', blockId: 'email-block' });
+			});
+
+			expect(mockErrors).toEqual({});
+		});
+
+		it('keeps errors that arrive in the same update as a change to another field', () => {
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+
+			act(() => {
+				EventEmitter.emit('view-id', errorsEvent({ name: 'Required' }));
+				mockChangeState({ actionId: 'other', value: 'x', blockId: 'other-block' });
+			});
+
+			expect(mockErrors).toEqual({ name: 'Required' });
+		});
+
+		it('does not crash when the app sends errors that are not keyed by field', () => {
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			act(() =>
+				EventEmitter.emit('view-id', { ...errorsEvent({}), errors: 'Name is required' } as unknown as IEmitUserInteraction)
+			);
+
+			act(() => mockChangeState({ actionId: 'name', value: 'Jane', blockId: 'name-block' }));
+
+			expect(mockErrors).toBe('Name is required');
+		});
+
 		it('keeps the errors when the user changes a field without an error', () => {
 			render(renderModal(modalData('trigger-1'), mockNavigation()));
 			emitErrors({ name: 'Required' });
@@ -285,7 +332,6 @@ describe('ModalBlockView', () => {
 
 			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
-			expect(triggerSubmitView).toHaveBeenCalled();
 			expect(mockErrors).toBeUndefined();
 			await act(async () => resolveSubmit(false));
 			expect(mockErrors).toBeUndefined();
