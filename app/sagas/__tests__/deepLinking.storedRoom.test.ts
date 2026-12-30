@@ -2,6 +2,7 @@ jest.mock('~/lib/methods/userPreferences', () => ({ __esModule: true, default: {
 jest.mock('~/lib/database', () => ({ __esModule: true, default: { active: { get: jest.fn() } } }));
 jest.mock('~/lib/database/services/Server', () => ({ getServerById: jest.fn() }));
 jest.mock('~/lib/database/services/Subscription', () => ({ getSubscriptionByRoomId: jest.fn() }));
+jest.mock('~/lib/hooks/useMasterDetail', () => ({ getIsMasterDetail: jest.fn(() => false) }));
 jest.mock('~/lib/methods/canOpenRoom', () => ({ canOpenRoom: jest.fn() }));
 jest.mock('~/lib/methods/getServerInfo', () => ({ getServerInfo: jest.fn() }));
 jest.mock('~/lib/methods/helpers/goRoom', () => ({ goRoom: jest.fn(), navigateToRoom: jest.fn() }));
@@ -34,6 +35,7 @@ import database from '~/lib/database';
 import { CURRENT_SERVER, getServerUserIdKey } from '~/lib/constants/keys';
 import { getServerById } from '~/lib/database/services/Server';
 import { getSubscriptionByRoomId } from '~/lib/database/services/Subscription';
+import { getIsMasterDetail } from '~/lib/hooks/useMasterDetail';
 import { canOpenRoom } from '~/lib/methods/canOpenRoom';
 import { goRoom, navigateToRoom } from '~/lib/methods/helpers/goRoom';
 import { localAuthenticate, UserCanceledError } from '~/lib/methods/helpers/localAuthentication';
@@ -106,6 +108,14 @@ describe('deep link to a stored room of the current workspace', () => {
 		await connectToWorkspace(recording);
 
 		expect(goRoom).toHaveBeenCalledWith(expect.objectContaining({ jumpToThreadId: 'thread-1' }));
+	});
+
+	it('opens the room beside the rooms list on a tablet', async () => {
+		jest.mocked(getIsMasterDetail).mockReturnValueOnce(true);
+		const recording = await openLink(PUSH);
+		await connectToWorkspace(recording);
+
+		expect(goRoom).toHaveBeenCalledWith(expect.objectContaining({ isMasterDetail: true }));
 	});
 
 	it('does not navigate again when the login arrives later', async () => {
