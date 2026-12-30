@@ -1,4 +1,4 @@
-import { useEffect, useState, memo } from 'react';
+import { useEffect, useRef, useState, memo } from 'react';
 import { Text, type TextStyle } from 'react-native';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
@@ -62,6 +62,8 @@ export const MultiSelect = memo(
 		const [currentValue, setCurrentValue] = useState('');
 
 		const { showActionSheet, hideActionSheet } = useActionSheet();
+		const isSheetOpenRef = useRef(false);
+		const isMountedRef = useRef(true);
 
 		useEffect(() => {
 			if (Array.isArray(values)) {
@@ -75,21 +77,44 @@ export const MultiSelect = memo(
 			}
 		}, []);
 
+		useEffect(() => {
+			isMountedRef.current = true;
+			return () => {
+				isMountedRef.current = false;
+				if (isSheetOpenRef.current) {
+					isSheetOpenRef.current = false;
+					hideActionSheet();
+				}
+			};
+		}, []);
+
+		const handleChange = ({ value }: { value: any }) => {
+			if (isMountedRef.current) {
+				onChange({ value });
+			}
+		};
+
+		const handleSheetClose = () => {
+			isSheetOpenRef.current = false;
+			onClose();
+		};
+
 		const onShow = () => {
+			isSheetOpenRef.current = true;
 			showActionSheet({
 				children: (
 					<MultiSelectContent
 						options={options}
 						onSearch={onSearch}
 						select={select}
-						onChange={onChange}
+						onChange={handleChange}
 						setCurrentValue={setCurrentValue}
 						onHide={onHide}
 						multiselect={multiselect}
 						selectedItems={selected}
 					/>
 				),
-				onClose
+				onClose: handleSheetClose
 			});
 		};
 		const onHide = () => {
