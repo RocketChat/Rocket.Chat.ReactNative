@@ -1,7 +1,7 @@
 import { render, fireEvent, waitFor } from '@testing-library/react-native';
 import { BlockContext } from '@rocket.chat/ui-kit';
 
-import { MultiSelect } from './index';
+import { MultiSelect } from '../index';
 
 jest.mock('~/theme', () => ({
 	useTheme: () => ({ colors: { fontTitlesLabels: 'black', fontSecondaryInfo: 'gray' } })
@@ -94,5 +94,69 @@ describe('MultiSelect', () => {
 		instance.onSelect?.(options[0]);
 
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	describe('sheet lifecycle on unmount', () => {
+		const openSheet = (utils: ReturnType<typeof render>, label = 'Search') => {
+			fireEvent.press(utils.getByText(label));
+			const call = mockShowActionSheet.mock.calls[mockShowActionSheet.mock.calls.length - 1][0];
+			return { content: call.children.props as any, sheetOptions: call as any };
+		};
+
+		it('hides the action sheet when unmounted while the sheet is open', () => {
+			const utils = render(<MultiSelect options={options} onChange={jest.fn()} />);
+			openSheet(utils);
+			utils.unmount();
+			expect(mockHideActionSheet).toHaveBeenCalledTimes(1);
+		});
+
+		it('ignores sheet content onChange after unmount in multiselect mode', () => {
+			const onChange = jest.fn();
+			const utils = render(<MultiSelect options={options} onChange={onChange} multiselect />);
+			const { content } = openSheet(utils, '0 selecteds');
+			utils.unmount();
+			content.onChange({ value: ['1'] });
+			expect(onChange).not.toHaveBeenCalled();
+		});
+
+		it('does not hide the action sheet when unmounted without ever opening it', () => {
+			const utils = render(<MultiSelect options={options} onChange={jest.fn()} />);
+			utils.unmount();
+			expect(mockHideActionSheet).not.toHaveBeenCalled();
+		});
+
+		it('does not hide the action sheet when unmounted after the user closed it', () => {
+			const utils = render(<MultiSelect options={options} onChange={jest.fn()} />);
+			const { sheetOptions } = openSheet(utils);
+			sheetOptions.onClose();
+			utils.unmount();
+			expect(mockHideActionSheet).not.toHaveBeenCalled();
+		});
+
+		it('forwards sheet content onChange to the onChange prop while mounted', () => {
+			const onChange = jest.fn();
+			const utils = render(<MultiSelect options={options} onChange={onChange} multiselect />);
+			const { content } = openSheet(utils, '0 selecteds');
+			content.onChange({ value: ['1', '2'] });
+			expect(onChange).toHaveBeenCalledTimes(1);
+			expect(onChange).toHaveBeenCalledWith({ value: ['1', '2'] });
+		});
+
+		it('calls the onClose prop when the sheet options onClose runs', () => {
+			const onClose = jest.fn();
+			const utils = render(<MultiSelect options={options} onChange={jest.fn()} onClose={onClose} />);
+			const { sheetOptions } = openSheet(utils);
+			sheetOptions.onClose();
+			expect(onClose).toHaveBeenCalledTimes(1);
+		});
+
+		it('hides the action sheet once when unmounted after a close and reopen', () => {
+			const utils = render(<MultiSelect options={options} onChange={jest.fn()} />);
+			const first = openSheet(utils);
+			first.sheetOptions.onClose();
+			openSheet(utils);
+			utils.unmount();
+			expect(mockHideActionSheet).toHaveBeenCalledTimes(1);
+		});
 	});
 });
