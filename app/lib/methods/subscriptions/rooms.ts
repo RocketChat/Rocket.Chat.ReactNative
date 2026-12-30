@@ -308,9 +308,9 @@ const batchRoomUpdatesOrSplit = async (db: TAppDatabase, updates: IRoomUpdate[])
 	}
 };
 
-const saveRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[]): Promise<boolean> => {
+const saveRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[], isStopped: () => boolean): Promise<boolean> => {
 	try {
-		const updatedRids = new Set(await db.write(() => batchRoomUpdatesOrSplit(db, updates)));
+		const updatedRids = new Set(await db.write(() => (isStopped() ? Promise.resolve([]) : batchRoomUpdatesOrSplit(db, updates))));
 		updatedRids.forEach(rid => {
 			Encryption.decryptPendingMessages(rid);
 			Encryption.getRoomInstance(rid);
@@ -322,10 +322,10 @@ const saveRoomUpdates = async (db: TAppDatabase, updates: IRoomUpdate[]): Promis
 	}
 };
 
-const updateRooms = async (updates: IRoomUpdate[]): Promise<void> => {
+const updateRooms = async (updates: IRoomUpdate[], isStopped = () => false): Promise<void> => {
 	const db = database.active;
 	const chunks = chunk(updates, ROOMS_PER_WRITE);
-	const saved = await Promise.all(chunks.map(roomUpdates => saveRoomUpdates(db, roomUpdates)));
+	const saved = await Promise.all(chunks.map(roomUpdates => saveRoomUpdates(db, roomUpdates, isStopped)));
 	if (saved.some(Boolean)) {
 		Encryption.decryptPendingSubscriptions();
 	}
@@ -344,6 +344,7 @@ const debouncedUpdate = (subscription: ISubscription) => {
 			const batch = queue;
 			queue = {};
 			subTimer = null;
+			const stream = roomsSubscription;
 			const updates: IRoomUpdate[] = [];
 			Object.keys(batch).forEach(key => {
 				if (batch[key]) {
@@ -367,7 +368,7 @@ const debouncedUpdate = (subscription: ISubscription) => {
 					}
 				}
 			});
-			updateRooms(updates);
+			updateRooms(updates, () => roomsSubscription !== stream);
 		}, WINDOW_TIME);
 	}
 	queue[subscription.rid ? getSubQueueId(subscription.rid) : getRoomQueueId(subscription._id)] = subscription;

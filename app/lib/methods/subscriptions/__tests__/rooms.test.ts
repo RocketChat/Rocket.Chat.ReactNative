@@ -173,6 +173,20 @@ describe('one window of room and subscription events', () => {
 		}
 	});
 
+	it('saves the last of several events for one room', async () => {
+		await storeSubscription('room');
+
+		receiveSubscription(subscriptionEvent('room', { unread: 1 }));
+		receiveRoom(roomEvent('room', { topic: 'first' }));
+		receiveSubscription(subscriptionEvent('room', { unread: 2 }));
+		receiveRoom(roomEvent('room', { topic: 'second', lastMessage: messagePayload('room', { _id: 'newest', msg: 'newest' }) }));
+		receiveSubscription(subscriptionEvent('room', { unread: 3 }));
+		await closeWindow();
+
+		expect(await subscriptions().find('room')).toMatchObject({ unread: 3, topic: 'second', lastMessage: { msg: 'newest' } });
+		expect((await messages().query().fetch()).map(({ id }) => id)).toEqual(['newest']);
+	});
+
 	it('sweeps pending subscriptions once and pending messages once per room, after the rows are saved', async () => {
 		await storeSubscription('one');
 		await storeSubscription('two');
@@ -397,6 +411,24 @@ describe('changes made while the write waits', () => {
 		expect(await messages().query().fetchCount()).toBe(1);
 		expect(await subscriptions(nextWorkspace).query().fetchCount()).toBe(0);
 		expect(await messages(nextWorkspace).query().fetchCount()).toBe(0);
+	});
+
+	it('writes nothing after a logout stops the stream between two writes of one window', async () => {
+		const rids = ['room-1', 'room-2', 'room-3', 'room-4'];
+		for (const rid of rids) {
+			await storeSubscription(rid);
+		}
+		const unsubscribe = subscriptions().experimentalSubscribe(() => {
+			unsubscribe();
+			roomsSubscription?.stop();
+		});
+
+		rids.forEach(rid => receiveRoom(roomEvent(rid)));
+		await closeWindow();
+
+		expect((await messages().query().fetch()).map(({ rid }) => rid)).toEqual(['room-1', 'room-2', 'room-3']);
+		expect((await subscriptions().find('room-4')).lastMessage).toBeFalsy();
+		expect(jest.mocked(Encryption.decryptPendingMessages).mock.calls).toEqual([['room-1'], ['room-2'], ['room-3']]);
 	});
 
 	it('drops the window when the stream stops before it closes', async () => {
