@@ -62,7 +62,7 @@ export const MultiSelect = memo(
 		const [currentValue, setCurrentValue] = useState('');
 
 		const { showActionSheet, hideActionSheet } = useActionSheet();
-		const isSheetOpenRef = useRef(false);
+		const openSheetRef = useRef<object | null>(null);
 		const isMountedRef = useRef(true);
 
 		useEffect(() => {
@@ -81,8 +81,8 @@ export const MultiSelect = memo(
 			isMountedRef.current = true;
 			return () => {
 				isMountedRef.current = false;
-				if (isSheetOpenRef.current) {
-					isSheetOpenRef.current = false;
+				if (openSheetRef.current) {
+					openSheetRef.current = null;
 					hideActionSheet();
 				}
 			};
@@ -94,13 +94,15 @@ export const MultiSelect = memo(
 			}
 		};
 
-		const handleSheetClose = () => {
-			isSheetOpenRef.current = false;
-			onClose();
-		};
-
 		const onShow = () => {
-			isSheetOpenRef.current = true;
+			const sheet = {};
+			openSheetRef.current = sheet;
+			const handleSheetClose = () => {
+				if (openSheetRef.current === sheet) {
+					openSheetRef.current = null;
+				}
+				onClose();
+			};
 			showActionSheet({
 				children: (
 					<MultiSelectContent
