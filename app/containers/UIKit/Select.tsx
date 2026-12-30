@@ -68,8 +68,12 @@ export const Select = ({ options = [], placeholder, onChange, loading, disabled,
 		[items, placeholder]
 	);
 
+	const pickerItems = 'label' in placeholderObject ? [placeholderObject, ...items] : items;
+	const shownValue = (pickerItems.find(item => item.value === selected) ?? pickerItems[0])?.value;
+
 	const handleValueChange = (value: string | null) => {
-		if (value === selected) {
+		// The picker reports the value it already shows when its items change; that is not a pick
+		if (value === shownValue) {
 			return;
 		}
 		onChange({ value });
