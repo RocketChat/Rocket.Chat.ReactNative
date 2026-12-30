@@ -64,8 +64,8 @@ describe('MultiSelectContent search', () => {
 			await answers.a.promise;
 		});
 
-		expect(screen.queryByTestId('multi-select-item-ab-result')).toBeTruthy();
-		expect(screen.queryByTestId('multi-select-item-a-result')).toBeNull();
+		expect(screen.getByTestId('multi-select-item-ab-result')).toBeOnTheScreen();
+		expect(screen.queryByTestId('multi-select-item-a-result')).not.toBeOnTheScreen();
 	});
 
 	it('shows the latest search results when answers arrive in order', async () => {
@@ -84,8 +84,8 @@ describe('MultiSelectContent search', () => {
 			await answers.ab.promise;
 		});
 
-		expect(screen.queryByTestId('multi-select-item-ab-result')).toBeTruthy();
-		expect(screen.queryByTestId('multi-select-item-a-result')).toBeNull();
+		expect(screen.getByTestId('multi-select-item-ab-result')).toBeOnTheScreen();
+		expect(screen.queryByTestId('multi-select-item-a-result')).not.toBeOnTheScreen();
 	});
 
 	it('keeps the latest search results when the picker re-renders between searches', async () => {
@@ -106,7 +106,7 @@ describe('MultiSelectContent search', () => {
 			await answers.a.promise;
 		});
 
-		expect(screen.queryByTestId('multi-select-item-ab-result')).toBeTruthy();
-		expect(screen.queryByTestId('multi-select-item-a-result')).toBeNull();
+		expect(screen.getByTestId('multi-select-item-ab-result')).toBeOnTheScreen();
+		expect(screen.queryByTestId('multi-select-item-a-result')).not.toBeOnTheScreen();
 	});
 });
