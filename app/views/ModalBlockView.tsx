@@ -203,6 +203,9 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	};
 
 	cancel = () => {
+		if (this.closed) {
+			return;
+		}
 		this.close();
 		this.notifyClosed();
 	};
