@@ -36,11 +36,12 @@ export function useRoomMessaging({ rid, t, tmid, roomStore, ready, roomUserId, q
 	const userRef = useLiveRef(user);
 	const roomUserIdRef = useLiveRef(roomUserId);
 
-	const { onThreadMessagesLoaded, onThreadPress, jumpToMessageByUrl } = useJumpToMessage({
+	const { onThreadMessagesLoaded, onThreadPress, jumpToMessageByUrl, cancelWaitingJumps } = useJumpToMessage({
 		rid,
 		tmid,
 		t,
 		isMasterDetail,
+		isAuthenticated,
 		listContainerRef,
 		roomUserIdRef
 	});
@@ -97,6 +98,7 @@ export function useRoomMessaging({ rid, t, tmid, roomStore, ready, roomUserId, q
 		onThreadPress,
 		sendMessage,
 		jumpToMessage: jumpToMessageByUrl,
+		cancelWaitingJumps,
 		closeEmojiAndAction: handleCloseEmoji,
 		errorActionsShow,
 		onMessageLongPress,

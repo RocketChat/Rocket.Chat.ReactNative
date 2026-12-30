@@ -22,6 +22,7 @@ import getMessageInfo from '../services/getMessageInfo';
 import { openRoom } from '../services/openRoom';
 import { openThread, type TOpenThreadTarget } from '../services/openThread';
 import { resolveJumpAnchor } from '../services/resolveJumpAnchor';
+import { useJumpsAfterLogin } from './useJumpsAfterLogin';
 
 const FABRIC_COMMIT_DELAY = 100;
 let jumpOverlayOwner: symbol | null = null;
@@ -53,18 +54,27 @@ interface IUseJumpRouteParams {
 	navigation: IRoomViewProps['navigation'];
 	route: IRoomViewProps['route'];
 	tmid?: string;
+	isAuthenticated: boolean;
 	jumpToMessage: (messageId: string) => void;
 	openThreadById: (tmid: string) => void;
 }
 
-function useJumpRouteParams({ navigation, route, tmid, jumpToMessage, openThreadById }: IUseJumpRouteParams): () => void {
+function useJumpRouteParams({
+	navigation,
+	route,
+	tmid,
+	isAuthenticated,
+	jumpToMessage,
+	openThreadById
+}: IUseJumpRouteParams): Pick<IUseJumpToMessageResult, 'onThreadMessagesLoaded' | 'cancelWaitingJumps'> {
+	const { jumpAfterLogin, cancelWaitingJumps } = useJumpsAfterLogin(navigation, isAuthenticated);
 	const pendingJumpRef = useRef<string | undefined>(route.params?.jumpToMessageId);
 	const jumpToThreadIdRef = useRef<string | undefined>(route.params?.jumpToThreadId);
 	const loadedThreadRef = useRef<string | undefined>(undefined);
 
 	const consumeJumpParam = (messageId: string) => {
 		pendingJumpRef.current = undefined;
-		jumpToMessage(messageId);
+		jumpAfterLogin(() => jumpToMessage(messageId), messageId);
 		navigation.setParams({ jumpToMessageId: undefined });
 	};
 
@@ -83,8 +93,10 @@ function useJumpRouteParams({ navigation, route, tmid, jumpToMessage, openThread
 		}
 	};
 
+	const onThreadParamChanged = (threadId: string) => jumpAfterLogin(() => openThreadById(threadId));
+
 	const consumeJumpParamRef = useLiveRef(consumeJumpParam);
-	const openThreadByIdRef = useLiveRef(openThreadById);
+	const onThreadParamChangedRef = useLiveRef(onThreadParamChanged);
 
 	useEffect(() => {
 		if (pendingJumpRef.current && !tmid) {
@@ -93,14 +105,14 @@ function useJumpRouteParams({ navigation, route, tmid, jumpToMessage, openThread
 		if (jumpToThreadIdRef.current && !pendingJumpRef.current) {
 			const threadId = jumpToThreadIdRef.current;
 			jumpToThreadIdRef.current = undefined;
-			openThreadByIdRef.current(threadId);
+			onThreadParamChangedRef.current(threadId);
 		}
 	}, []);
 
 	useChangedParam(route.params?.jumpToMessageId, onJumpParamChanged);
-	useChangedParam(route.params?.jumpToThreadId, openThreadById);
+	useChangedParam(route.params?.jumpToThreadId, onThreadParamChanged);
 
-	return onThreadMessagesLoaded;
+	return { onThreadMessagesLoaded, cancelWaitingJumps };
 }
 
 export function useJumpToMessage({
@@ -108,6 +120,7 @@ export function useJumpToMessage({
 	tmid,
 	t,
 	isMasterDetail,
+	isAuthenticated,
 	listContainerRef,
 	roomUserIdRef
 }: IUseJumpToMessageParams): IUseJumpToMessageResult {
@@ -209,10 +222,11 @@ export function useJumpToMessage({
 		}
 	};
 
-	const onThreadMessagesLoaded = useJumpRouteParams({
+	const { onThreadMessagesLoaded, cancelWaitingJumps } = useJumpRouteParams({
 		navigation,
 		route,
 		tmid,
+		isAuthenticated,
 		jumpToMessage,
 		openThreadById: id => openThreadFromHere({ tmid: id })
 	});
@@ -237,5 +251,5 @@ export function useJumpToMessage({
 		}
 	};
 
-	return { onThreadMessagesLoaded, onThreadPress, jumpToMessageByUrl };
+	return { onThreadMessagesLoaded, onThreadPress, jumpToMessageByUrl, cancelWaitingJumps };
 }

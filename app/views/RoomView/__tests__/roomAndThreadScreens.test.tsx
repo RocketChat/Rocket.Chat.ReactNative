@@ -4,7 +4,8 @@ import { Provider } from 'react-redux';
 import { createStore } from 'redux';
 
 import RoomView from '../index';
-import { type IRoomViewProps } from '../definitions';
+import { type IRoomViewProps, type IUseJumpToMessageResult } from '../definitions';
+import { useJumpToMessage } from '../hooks/useJumpToMessage';
 import { loadThreadMessages } from '~/lib/methods/loadThreadMessages';
 import {
 	createObservableQuery as mockCreateObservableQuery,
@@ -258,4 +259,15 @@ describe('RoomView room and thread screens on the same rid', () => {
 		await waitFor(() => expect(screen.getByTestId('agent-message-room').props.accessibilityLabel).toBe('true'));
 		expect(screen.getByTestId('agent-message-thread').props.accessibilityLabel).toBe('true');
 	});
+});
+
+it('drops the jumps that wait for the login when the user touches the room', async () => {
+	const cancelWaitingJumps = jest.fn();
+	jest.mocked(useJumpToMessage).mockReturnValue({ cancelWaitingJumps } as unknown as IUseJumpToMessageResult);
+	renderRoomAndThread({ startWithThread: false });
+	await act(async () => {});
+
+	fireEvent(screen.getByTestId('room-view'), 'touchStart');
+
+	expect(cancelWaitingJumps).toHaveBeenCalledTimes(1);
 });
