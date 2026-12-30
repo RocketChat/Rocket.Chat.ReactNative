@@ -46,10 +46,12 @@ interface IValues {
 		[key: string]: string;
 	};
 }
+type TFieldErrors = { [actionId: string]: string };
+
 interface IModalBlockViewState {
 	data: any;
 	loading: boolean;
-	errors?: any;
+	errors?: TFieldErrors;
 }
 
 interface IModalBlockViewProps {
@@ -87,6 +89,15 @@ const mapElementToState = ({ element, blockId, elements = [] }: { element: any; 
 };
 const reduceState = (obj: any, el: any) =>
 	Array.isArray(el[0]) ? { ...obj, ...Object.fromEntries(el) } : { ...obj, [el[0]]: el[1] };
+
+const withoutFieldError = (errors: TFieldErrors | undefined, actionId: string): TFieldErrors | undefined => {
+	if (!errors || !Object.prototype.hasOwnProperty.call(errors, actionId)) {
+		return errors;
+	}
+	const rest = { ...errors };
+	delete rest[actionId];
+	return rest;
+};
 
 const InsetScrollView = ({ children }: { children: ReactElement }) => {
 	const bottom = useScrollBottomInset();
@@ -229,7 +240,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		this.submitting = true;
 
 		const { appId, viewId } = data;
-		this.setState({ loading: true });
+		this.setState({ loading: true, errors: undefined });
 		try {
 			const shouldClose = await triggerSubmitView({
 				viewId,
@@ -255,6 +266,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	action = async ({ actionId, value, blockId }: IActions) => {
 		const { data } = this.state;
 		const { mid, appId, viewId } = data;
+		this.changeState({ actionId, value, blockId });
 		const shouldClose = await triggerBlockAction({
 			container: {
 				type: ContainerTypes.VIEW,
@@ -268,9 +280,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		});
 		if (shouldClose) {
 			this.close();
-			return;
 		}
-		this.changeState({ actionId, value, blockId });
 	};
 
 	changeState = ({ actionId, value, blockId = 'default' }: IActions) => {
@@ -278,7 +288,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 			blockId,
 			value
 		};
-		this.setState({});
+		this.setState(({ errors }) => ({ errors: withoutFieldError(errors, actionId) }));
 	};
 
 	render() {
