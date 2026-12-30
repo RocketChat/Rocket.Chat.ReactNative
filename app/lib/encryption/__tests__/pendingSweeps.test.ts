@@ -124,7 +124,12 @@ beforeEach(() => {
 	jest.mocked(rsaImportKey).mockResolvedValue('private-key');
 	jest.mocked(rsaDecrypt).mockResolvedValue(exportedKey);
 	jest.mocked(aesGcmDecrypt).mockImplementation(async ciphertext => plaintext(ciphertext));
-	const adapter = new LokiJSAdapter({ schema: appSchema, useWebWorker: false, useIncrementalIndexedDB: false });
+	const adapter = new LokiJSAdapter({
+		schema: appSchema,
+		useWebWorker: false,
+		useIncrementalIndexedDB: false,
+		extraLokiOptions: { autosave: false }
+	});
 	db = new Database({ adapter, modelClasses: [Subscription, Message, Thread, ThreadMessage] });
 	Object.assign(database, { active: db });
 });
