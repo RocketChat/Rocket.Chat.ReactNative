@@ -224,16 +224,16 @@ describe('ModalBlockView', () => {
 	});
 
 	describe('field errors', () => {
-		const emitErrors = (errors: { [actionId: string]: string }) =>
-			act(() =>
-				EventEmitter.emit('view-id', {
-					type: ModalActions.ERRORS,
-					appId: 'app-id',
-					triggerId: 'trigger-1',
-					viewId: 'view-id',
-					errors
-				})
-			);
+		const errorsEvent = (errors: { [actionId: string]: string }) =>
+			({
+				type: ModalActions.ERRORS,
+				appId: 'app-id',
+				triggerId: 'trigger-1',
+				viewId: 'view-id',
+				errors
+			}) as unknown as IEmitUserInteraction;
+
+		const emitErrors = (errors: { [actionId: string]: string }) => act(() => EventEmitter.emit('view-id', errorsEvent(errors)));
 
 		it('shows the errors the app sends', () => {
 			render(renderModal(modalData('trigger-1'), mockNavigation()));
@@ -271,31 +271,29 @@ describe('ModalBlockView', () => {
 			expect(mockErrors).toEqual({ name: 'Required' });
 		});
 
-		it('clears every error when a new submit starts', async () => {
-			let errorsWhenSubmitted: typeof mockErrors = { stale: 'not checked' };
-			jest.mocked(triggerSubmitView).mockImplementationOnce(() => {
-				errorsWhenSubmitted = mockErrors;
-				return Promise.resolve(false);
-			});
+		it('clears every error while a new submit is pending', async () => {
+			let resolveSubmit: (shouldClose: boolean) => void = () => {};
+			jest.mocked(triggerSubmitView).mockImplementationOnce(
+				() =>
+					new Promise<boolean>(resolve => {
+						resolveSubmit = resolve;
+					})
+			);
 			const navigation = mockNavigation();
 			renderHeader(navigation);
 			emitErrors({ name: 'Required', email: 'Invalid' });
 
 			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
 
-			expect(errorsWhenSubmitted).toBeUndefined();
+			expect(triggerSubmitView).toHaveBeenCalled();
+			expect(mockErrors).toBeUndefined();
+			await act(async () => resolveSubmit(false));
 			expect(mockErrors).toBeUndefined();
 		});
 
 		it('shows the errors the app sends for the new submit', async () => {
 			jest.mocked(triggerSubmitView).mockImplementationOnce(() => {
-				EventEmitter.emit('view-id', {
-					type: ModalActions.ERRORS,
-					appId: 'app-id',
-					triggerId: 'trigger-1',
-					viewId: 'view-id',
-					errors: { email: 'Invalid' }
-				});
+				EventEmitter.emit('view-id', errorsEvent({ email: 'Invalid' }));
 				return Promise.resolve(false);
 			});
 			const navigation = mockNavigation();
