@@ -280,3 +280,166 @@ describe('MessageBlock', () => {
 		expect(screen.getByTestId('uikit-radio-second-yes')).not.toBeChecked();
 	});
 });
+
+describe('actions block updates (NATIVE-2208)', () => {
+	let consoleError: jest.SpyInstance;
+
+	beforeEach(() => {
+		consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+	});
+
+	afterEach(() => {
+		consoleError.mockRestore();
+	});
+
+	const BLOCK_ID = 'b';
+	const button = (n: number) => ({
+		type: 'button',
+		actionId: `a${n}`,
+		value: `v${n}`,
+		text: { type: 'plain_text', text: ['Zero', 'One', 'Two', 'Three'][n] }
+	});
+	const buttonsNoActionId = (count: number) =>
+		Array.from({ length: count }, (_, i) => ({ type: 'button', text: { type: 'plain_text', text: `NoId${i}` } }));
+	const select = (n: number) => ({
+		type: 'static_select',
+		actionId: `a${n}`,
+		placeholder: { type: 'plain_text', text: `Pick${n}` },
+		options: [{ text: { type: 'plain_text', text: 'Opt' }, value: 'opt' }]
+	});
+	const actionsBlocks = (elements: object[]) => [{ type: 'actions', blockId: BLOCK_ID, elements }];
+
+	const messageUi = (elements: object[], action = jest.fn()) => (
+		<Provider store={mockedStore}>
+			<MessageBlock blocks={actionsBlocks(elements)} context={{ appId: 'app', rid: 'room-1', action }} />
+		</Provider>
+	);
+	const modalUi = (elements: object[], action = jest.fn()) => (
+		<Provider store={mockedStore}>
+			<ModalBlockWithContext blocks={actionsBlocks(elements)} appId='app' rid='room-1' action={action} />
+		</Provider>
+	);
+	const hooksErrors = () => consoleError.mock.calls.flat().filter(arg => /hooks/i.test(String(arg)));
+
+	it('AC1: message actions block going from 2 buttons to 1 shows only the remaining button', () => {
+		const { rerender } = render(messageUi([button(1), button(2)]));
+		expect(screen.getByText('One')).toBeOnTheScreen();
+		expect(screen.getByText('Two')).toBeOnTheScreen();
+
+		rerender(messageUi([button(1)]));
+
+		expect(screen.getByText('One')).toBeOnTheScreen();
+		expect(screen.queryByText('Two')).toBeNull();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('AC2: message actions block going from 2 buttons to 3 shows all 3', () => {
+		const { rerender } = render(messageUi([button(1), button(2)]));
+
+		rerender(messageUi([button(1), button(2), button(3)]));
+
+		expect(screen.getByText('One')).toBeOnTheScreen();
+		expect(screen.getByText('Two')).toBeOnTheScreen();
+		expect(screen.getByText('Three')).toBeOnTheScreen();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('AC3: modal actions block going from 2 buttons to 1 re-renders without error', () => {
+		const { rerender } = render(modalUi([button(1), button(2)]));
+		expect(screen.getByText('Two')).toBeOnTheScreen();
+
+		rerender(modalUi([button(1)]));
+
+		expect(screen.getByText('One')).toBeOnTheScreen();
+		expect(screen.queryByText('Two')).toBeNull();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('AC3: modal actions block going from 2 buttons to 3 re-renders without error', () => {
+		const { rerender } = render(modalUi([button(1), button(2)]));
+
+		rerender(modalUi([button(1), button(2), button(3)]));
+
+		expect(screen.getByText('Three')).toBeOnTheScreen();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('AC4: pressing a button after removing one calls action with its actionId, value and blockId', async () => {
+		const action = jest.fn();
+		const { rerender } = render(messageUi([button(1), button(2)], action));
+		rerender(messageUi([button(2)], action));
+
+		await act(() => fireEvent.press(screen.getByText('Two')));
+
+		expect(action).toHaveBeenCalledTimes(1);
+		expect(action).toHaveBeenCalledWith(expect.objectContaining({ actionId: 'a2', value: 'v2', blockId: BLOCK_ID }));
+	});
+
+	it('AC4: pressing a button after adding one calls action with its actionId, value and blockId', async () => {
+		const action = jest.fn();
+		const { rerender } = render(messageUi([button(1), button(2)], action));
+		rerender(messageUi([button(1), button(2), button(3)], action));
+
+		await act(() => fireEvent.press(screen.getByText('Three')));
+
+		expect(action).toHaveBeenCalledTimes(1);
+		expect(action).toHaveBeenCalledWith(expect.objectContaining({ actionId: 'a3', value: 'v3', blockId: BLOCK_ID }));
+	});
+
+	it('AC4: pressing a button in a modal after the count changes calls action with its actionId, value and blockId', async () => {
+		const action = jest.fn();
+		const { rerender } = render(modalUi([button(1), button(2)], action));
+		rerender(modalUi([button(2)], action));
+
+		await act(() => fireEvent.press(screen.getByText('Two')));
+
+		expect(action).toHaveBeenCalledWith(expect.objectContaining({ actionId: 'a2', value: 'v2', blockId: BLOCK_ID }));
+	});
+
+	it('edge: 2 elements to 0 elements re-renders without error', () => {
+		const { rerender } = render(messageUi([button(1), button(2)]));
+
+		rerender(messageUi([]));
+
+		expect(screen.queryByText('One')).toBeNull();
+		expect(screen.queryByText('Two')).toBeNull();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('edge: 0 elements to 2 elements re-renders without error and shows them', () => {
+		const { rerender } = render(messageUi([]));
+
+		rerender(messageUi([button(1), button(2)]));
+
+		expect(screen.getByText('One')).toBeOnTheScreen();
+		expect(screen.getByText('Two')).toBeOnTheScreen();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('edge: an element changing type at the same actionId (button to static_select and back) re-renders without error', () => {
+		const { rerender } = render(messageUi([button(1)]));
+		expect(screen.getByText('One')).toBeOnTheScreen();
+
+		rerender(messageUi([select(1)]));
+		expect(screen.queryByText('One')).toBeNull();
+		expect(screen.getByDisplayValue('Pick1')).toBeOnTheScreen();
+
+		rerender(messageUi([button(1)]));
+		expect(screen.getByText('One')).toBeOnTheScreen();
+		expect(screen.queryByDisplayValue('Pick1')).toBeNull();
+		expect(hooksErrors()).toEqual([]);
+	});
+
+	it('edge: buttons without actionId changing count re-render without error', () => {
+		const { rerender } = render(messageUi(buttonsNoActionId(2)));
+		expect(screen.getByText('NoId1')).toBeOnTheScreen();
+
+		rerender(messageUi(buttonsNoActionId(1)));
+		expect(screen.getByText('NoId0')).toBeOnTheScreen();
+		expect(screen.queryByText('NoId1')).toBeNull();
+
+		rerender(messageUi(buttonsNoActionId(3)));
+		expect(screen.getByText('NoId2')).toBeOnTheScreen();
+		expect(hooksErrors()).toEqual([]);
+	});
+});
