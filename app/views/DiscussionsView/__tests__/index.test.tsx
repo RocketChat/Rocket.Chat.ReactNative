@@ -127,6 +127,7 @@ const createDeferred = <T,>() => {
 const flushPromises = async () => {
 	await act(async () => {
 		await Promise.resolve();
+		await Promise.resolve();
 	});
 };
 
@@ -215,6 +216,41 @@ describe('DiscussionsView pagination and search', () => {
 		await flushPromises();
 
 		expect(itemIds(view)).toEqual(['d-1', 'd-2', 'd-3']);
+	});
+
+	it('queues and fetches the next browse page when onEndReached fires during an in-flight browse fetch', async () => {
+		const page1 = Array.from({ length: 50 }, (_, i) => makeDiscussion(`d-${i}`));
+		const page2 = Array.from({ length: 50 }, (_, i) => makeDiscussion(`d-${i + 50}`));
+		const page3 = [makeDiscussion('d-100'), makeDiscussion('d-101')];
+		const secondFetch = createDeferred<ReturnType<typeof pageResponse>>();
+
+		mockGetDiscussions
+			.mockResolvedValueOnce(pageResponse(page1, 102))
+			.mockReturnValueOnce(secondFetch.promise)
+			.mockResolvedValueOnce(pageResponse(page3, 102));
+
+		const view = render(<DiscussionsView />);
+		await flushPromises();
+
+		await act(async () => {
+			view.UNSAFE_getByType(FlatList).props.onEndReached();
+		});
+		expect(mockGetDiscussions).toHaveBeenCalledTimes(2);
+
+		await act(async () => {
+			view.UNSAFE_getByType(FlatList).props.onEndReached();
+		});
+		expect(mockGetDiscussions).toHaveBeenCalledTimes(2);
+
+		await act(async () => {
+			secondFetch.resolve(pageResponse(page2, 102));
+			await secondFetch.promise;
+		});
+		await flushPromises();
+
+		expect(mockGetDiscussions).toHaveBeenNthCalledWith(3, { roomId: 'rid-1', offset: 100, count: 50, text: '' });
+		expect(itemIds(view)).toHaveLength(102);
+		expect(itemIds(view)[101]).toBe('d-101');
 	});
 
 	it('maintains separate search pagination state without breaking normal browsing pagination', async () => {

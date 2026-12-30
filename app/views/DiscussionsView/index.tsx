@@ -35,6 +35,7 @@ interface IPaginationState {
 	total: number;
 	loading: boolean;
 	hasMore: boolean;
+	pendingLoadMore: boolean;
 	requestId: number;
 }
 
@@ -53,6 +54,7 @@ const createPaginationState = (loading = false): IPaginationState => ({
 	total: 0,
 	loading,
 	hasMore: false,
+	pendingLoadMore: false,
 	requestId: 0
 });
 
@@ -61,6 +63,7 @@ const resetPaginationState = (state: IPaginationState, loading: boolean) => {
 	state.total = 0;
 	state.loading = loading;
 	state.hasMore = false;
+	state.pendingLoadMore = false;
 	state.requestId += 1;
 };
 
@@ -111,7 +114,13 @@ const loadDiscussionsPage = async ({
 			modeState.total = result.total;
 			modeState.hasMore = result.count > 0 && nextOffset < result.total;
 			setItems(prevState => (offset === 0 ? result.messages : mergeDiscussions(prevState, result.messages)));
+			if (modeState.pendingLoadMore && modeState.hasMore) {
+				modeState.pendingLoadMore = false;
+				await loadDiscussionsPage({ roomId, offset: modeState.offset, text, modeState, setItems, setLoading, isActive });
+				return;
+			}
 		}
+		modeState.pendingLoadMore = false;
 		modeState.loading = false;
 		setLoading(false);
 	} catch (e) {
@@ -119,6 +128,7 @@ const loadDiscussionsPage = async ({
 		if (isStale()) {
 			return;
 		}
+		modeState.pendingLoadMore = false;
 		modeState.loading = false;
 		setLoading(false);
 	}
@@ -216,15 +226,20 @@ const DiscussionsView = () => {
 	};
 
 	const handleEndReached = () => {
-		if (isSearchingRef.current) {
-			if (!searchState.current.loading && searchState.current.hasMore) {
-				fetchSearchPage(searchState.current.offset, searchText.current);
-			}
+		const isSearch = isSearchingRef.current;
+		const modeState = isSearch ? searchState.current : browseState.current;
+		if (modeState.loading) {
+			modeState.pendingLoadMore = true;
 			return;
 		}
-		if (!browseState.current.loading && browseState.current.hasMore) {
-			fetchBrowsePage(browseState.current.offset);
+		if (!modeState.hasMore) {
+			return;
 		}
+		if (isSearch) {
+			fetchSearchPage(modeState.offset, searchText.current);
+			return;
+		}
+		fetchBrowsePage(modeState.offset);
 	};
 
 	const setHeader = (): NativeStackNavigationOptions =>
