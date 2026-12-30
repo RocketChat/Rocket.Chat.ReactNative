@@ -227,9 +227,7 @@ describe('DiscussionsView pagination and search', () => {
 		const view = render(<DiscussionsView />);
 		await flushPromises();
 
-		act(() => {
-			openSearch();
-		});
+		openSearch();
 		await typeSearch('match');
 		expect(mockGetDiscussions).toHaveBeenNthCalledWith(2, { roomId: 'rid-1', offset: 0, count: 50, text: 'match' });
 		expect(itemIds(view)).toEqual(['s-1', 's-2']);
@@ -247,9 +245,7 @@ describe('DiscussionsView pagination and search', () => {
 		});
 		expect(mockGetDiscussions).toHaveBeenCalledTimes(3);
 
-		act(() => {
-			cancelSearch();
-		});
+		cancelSearch();
 		expect(itemIds(view)).toEqual(['d-1', 'd-2']);
 
 		await act(async () => {
@@ -267,15 +263,9 @@ describe('DiscussionsView pagination and search', () => {
 		const view = render(<DiscussionsView />);
 		await flushPromises();
 
-		act(() => {
-			openSearch();
-		});
-		act(() => {
-			typeSearchWithoutWaiting('pending');
-		});
-		act(() => {
-			cancelSearch();
-		});
+		openSearch();
+		typeSearchWithoutWaiting('pending');
+		cancelSearch();
 
 		await act(async () => {
 			jest.advanceTimersByTime(textInputDebounceTime);
@@ -298,9 +288,7 @@ describe('DiscussionsView pagination and search', () => {
 		const view = render(<DiscussionsView />);
 		await flushPromises();
 
-		act(() => {
-			openSearch();
-		});
+		openSearch();
 		await typeSearch('a');
 		expect(mockGetDiscussions).toHaveBeenNthCalledWith(2, { roomId: 'rid-1', offset: 0, count: 50, text: 'a' });
 
@@ -330,14 +318,10 @@ describe('DiscussionsView pagination and search', () => {
 		const view = render(<DiscussionsView />);
 		await flushPromises();
 
-		act(() => {
-			openSearch();
-		});
+		openSearch();
 		await typeSearch('a');
 
-		act(() => {
-			cancelSearch();
-		});
+		cancelSearch();
 
 		await act(async () => {
 			pendingSearch.resolve(pageResponse([makeDiscussion('a-1')], 1));
@@ -345,5 +329,28 @@ describe('DiscussionsView pagination and search', () => {
 		});
 
 		expect(itemIds(view)).toEqual(['d-1']);
+	});
+
+	it('ignores an in-flight search response after cancelling and reopening search', async () => {
+		const staleSearch = createDeferred<ReturnType<typeof pageResponse>>();
+
+		mockGetDiscussions
+			.mockResolvedValueOnce(pageResponse([makeDiscussion('d-1')], 1))
+			.mockReturnValueOnce(staleSearch.promise);
+
+		const view = render(<DiscussionsView />);
+		await flushPromises();
+
+		openSearch();
+		await typeSearch('a');
+		cancelSearch();
+		openSearch();
+
+		await act(async () => {
+			staleSearch.resolve(pageResponse([makeDiscussion('a-1')], 1));
+			await staleSearch.promise;
+		});
+
+		expect(itemIds(view)).toEqual([]);
 	});
 });

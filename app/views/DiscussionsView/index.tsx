@@ -56,6 +56,14 @@ const createPaginationState = (loading = false): IPaginationState => ({
 	requestId: 0
 });
 
+const resetPaginationState = (state: IPaginationState, loading: boolean) => {
+	state.offset = 0;
+	state.total = 0;
+	state.loading = loading;
+	state.hasMore = false;
+	state.requestId += 1;
+};
+
 const mergeDiscussions = (existing: IMessageFromServer[], incoming: IMessageFromServer[]): IMessageFromServer[] => {
 	if (!existing.length) {
 		return incoming;
@@ -186,10 +194,7 @@ const DiscussionsView = () => {
 			setIsSearching(true);
 		}
 		searchText.current = text;
-		searchState.current = {
-			...createPaginationState(true),
-			requestId: searchState.current.requestId + 1
-		};
+		resetPaginationState(searchState.current, true);
 		setSearch([]);
 		setSearchLoading(true);
 		debouncedSearch(text);
@@ -199,10 +204,7 @@ const DiscussionsView = () => {
 		debouncedSearch.cancel();
 		isSearchingRef.current = false;
 		searchText.current = '';
-		searchState.current = {
-			...createPaginationState(false),
-			requestId: searchState.current.requestId + 1
-		};
+		resetPaginationState(searchState.current, false);
 		setIsSearching(false);
 		setSearch([]);
 		setSearchLoading(false);
