@@ -199,6 +199,9 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	};
 
 	cancel = async () => {
+		if (this.closed) {
+			return;
+		}
 		const { data } = this.state;
 		const { appId, viewId, view } = data;
 
