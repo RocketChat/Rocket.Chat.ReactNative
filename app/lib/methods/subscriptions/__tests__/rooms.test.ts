@@ -219,9 +219,9 @@ describe('a window with more rooms than one write takes', () => {
 		let turn = 0;
 		subscriptions().experimentalSubscribe(changes => {
 			roomsPerTurn[turn] = (roomsPerTurn[turn] ?? 0) + changes.length;
-			setImmediate(() => {
+			setTimeout(() => {
 				turn += 1;
-			});
+			}, 0);
 		});
 
 		rids.forEach(rid => receiveSubscription(subscriptionEvent(rid, { unread: 1 })));
