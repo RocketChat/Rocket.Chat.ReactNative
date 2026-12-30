@@ -23,12 +23,24 @@ interface IMultiSelectContentProps {
 	selectedItems: IItemData[];
 }
 
+const createSearchOrder = () => {
+	let latest = 0;
+	return {
+		start: () => {
+			latest += 1;
+			return latest;
+		},
+		isLatest: (searchId: number) => searchId === latest
+	};
+};
+
 export const MultiSelectContent = memo(
 	({ onSearch, options, multiselect, select, onChange, setCurrentValue, onHide, selectedItems }: IMultiSelectContentProps) => {
 		const { colors } = useTheme();
 		const [selected, setSelected] = useState<IItemData[]>(Array.isArray(selectedItems) ? selectedItems : []);
 		const [items, setItems] = useState<IItemData[] | undefined>(options);
 		const { hideActionSheet } = useActionSheet();
+		const [searchOrder] = useState(createSearchOrder);
 
 		const onSelect = (item: IItemData) => {
 			const {
@@ -54,9 +66,12 @@ export const MultiSelectContent = memo(
 
 		const handleSearch = debounce(
 			async (text: string) => {
+				const searchId = searchOrder.start();
 				if (onSearch) {
 					const res = await onSearch(text);
-					setItems(res);
+					if (searchOrder.isLatest(searchId)) {
+						setItems(res);
+					}
 				} else {
 					setItems(options?.filter((option: any) => textParser([option.text]).toLowerCase().includes(text.toLowerCase())));
 				}
