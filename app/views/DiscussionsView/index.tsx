@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type Dispatch, type SetStateAction, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet } from 'react-native';
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -30,6 +30,92 @@ import { goRoom } from '~/lib/methods/helpers/goRoom';
 
 const API_FETCH_COUNT = 50;
 
+interface IPaginationState {
+	offset: number;
+	total: number;
+	loading: boolean;
+	hasMore: boolean;
+	requestId: number;
+}
+
+interface ILoadDiscussionsPageParams {
+	roomId: string;
+	offset: number;
+	text: string;
+	modeState: IPaginationState;
+	setItems: Dispatch<SetStateAction<IMessageFromServer[]>>;
+	setLoading: Dispatch<SetStateAction<boolean>>;
+	isActive: () => boolean;
+}
+
+const createPaginationState = (loading = false): IPaginationState => ({
+	offset: 0,
+	total: 0,
+	loading,
+	hasMore: false,
+	requestId: 0
+});
+
+const mergeDiscussions = (existing: IMessageFromServer[], incoming: IMessageFromServer[]): IMessageFromServer[] => {
+	if (!existing.length) {
+		return incoming;
+	}
+	const seenIds = new Set(existing.map(item => item._id));
+	const uniqueIncoming = incoming.filter(item => {
+		if (seenIds.has(item._id)) {
+			return false;
+		}
+		seenIds.add(item._id);
+		return true;
+	});
+	return [...existing, ...uniqueIncoming];
+};
+
+const loadDiscussionsPage = async ({
+	roomId,
+	offset,
+	text,
+	modeState,
+	setItems,
+	setLoading,
+	isActive
+}: ILoadDiscussionsPageParams) => {
+	modeState.requestId += 1;
+	const { requestId } = modeState;
+	modeState.loading = true;
+	setLoading(true);
+
+	const isStale = () => !isActive() || requestId !== modeState.requestId;
+
+	try {
+		const result = await getDiscussions({
+			roomId,
+			offset,
+			count: API_FETCH_COUNT,
+			text
+		});
+		if (isStale()) {
+			return;
+		}
+		if (result.success) {
+			const nextOffset = offset + result.count;
+			modeState.offset = nextOffset;
+			modeState.total = result.total;
+			modeState.hasMore = result.count > 0 && nextOffset < result.total;
+			setItems(prevState => (offset === 0 ? result.messages : mergeDiscussions(prevState, result.messages)));
+		}
+		modeState.loading = false;
+		setLoading(false);
+	} catch (e) {
+		log(e);
+		if (isStale()) {
+			return;
+		}
+		modeState.loading = false;
+		setLoading(false);
+	}
+};
+
 const styles = StyleSheet.create({
 	contentContainer: {
 		marginBottom: 30
@@ -47,66 +133,96 @@ const DiscussionsView = () => {
 	const baseUrl = useAppSelector(state => state.server?.server);
 	const isMasterDetail = useMasterDetail();
 
-	const [loading, setLoading] = useState(true);
+	const [browseLoading, setBrowseLoading] = useState(true);
+	const [searchLoading, setSearchLoading] = useState(false);
 	const [discussions, setDiscussions] = useState<IMessageFromServer[]>([]);
 	const [search, setSearch] = useState<IMessageFromServer[]>([]);
 	const [isSearching, setIsSearching] = useState(false);
-	const total = useRef(0);
+
+	const isSearchingRef = useRef(false);
+	const isMountedRef = useRef(true);
 	const searchText = useRef('');
-	const offset = useRef(0);
+	const browseState = useRef<IPaginationState>(createPaginationState(true));
+	const searchState = useRef<IPaginationState>(createPaginationState(false));
 	const searchBarRef = useRef<SearchBarCommands>(null);
 
 	const { colors } = useTheme();
 
-	const fetchDiscussions = async () => {
-		try {
-			const result = await getDiscussions({
-				roomId: rid,
-				offset: offset.current,
-				count: API_FETCH_COUNT,
-				text: searchText.current
-			});
+	const fetchBrowsePage = (offset: number) =>
+		loadDiscussionsPage({
+			roomId: rid,
+			offset,
+			text: '',
+			modeState: browseState.current,
+			setItems: setDiscussions,
+			setLoading: setBrowseLoading,
+			isActive: () => isMountedRef.current
+		});
 
-			if (result.success) {
-				offset.current += result.count;
-				total.current = result.total;
-				if (isSearching) {
-					setSearch(prevState => (offset.current ? [...prevState, ...result.messages] : result.messages));
-				} else {
-					setDiscussions(result.messages);
-				}
-			}
-			setLoading(false);
-		} catch (e) {
-			log(e);
-			setLoading(false);
-		}
-	};
+	const fetchSearchPage = (offset: number, query: string) =>
+		loadDiscussionsPage({
+			roomId: rid,
+			offset,
+			text: query,
+			modeState: searchState.current,
+			setItems: setSearch,
+			setLoading: setSearchLoading,
+			isActive: () => isMountedRef.current && isSearchingRef.current
+		});
 
-	const load = () => {
-		if (loading) {
+	const debouncedSearch = useDebounce((text: string) => {
+		if (!isSearchingRef.current) {
 			return;
 		}
-		setLoading(true);
-		fetchDiscussions();
-	};
-
-	const onSearchChangeText = useDebounce((text: string) => {
-		setSearch([]);
-		searchText.current = text;
-		offset.current = 0;
-		load();
+		fetchSearchPage(0, text);
 	}, textInputDebounceTime);
 
+	const onSearchChangeText = (text: string) => {
+		if (!isSearchingRef.current) {
+			if (!text) {
+				return;
+			}
+			isSearchingRef.current = true;
+			setIsSearching(true);
+		}
+		searchText.current = text;
+		searchState.current = {
+			...createPaginationState(true),
+			requestId: searchState.current.requestId + 1
+		};
+		setSearch([]);
+		setSearchLoading(true);
+		debouncedSearch(text);
+	};
+
 	const onCancelSearchPress = () => {
+		debouncedSearch.cancel();
+		isSearchingRef.current = false;
+		searchText.current = '';
+		searchState.current = {
+			...createPaginationState(false),
+			requestId: searchState.current.requestId + 1
+		};
 		setIsSearching(false);
 		setSearch([]);
-		searchText.current = '';
-		offset.current = 0;
+		setSearchLoading(false);
 	};
 
 	const onSearchPress = () => {
+		isSearchingRef.current = true;
 		setIsSearching(true);
+	};
+
+	const handleEndReached = () => {
+		if (isSearchingRef.current) {
+			if (!searchState.current.loading && searchState.current.hasMore) {
+				fetchSearchPage(searchState.current.offset, searchText.current);
+			}
+			return;
+		}
+		if (!browseState.current.loading && browseState.current.hasMore) {
+			fetchBrowsePage(browseState.current.offset);
+		}
 	};
 
 	const setHeader = (): NativeStackNavigationOptions =>
@@ -124,7 +240,12 @@ const DiscussionsView = () => {
 		});
 
 	useEffect(() => {
-		fetchDiscussions();
+		isMountedRef.current = true;
+		fetchBrowsePage(0);
+		return () => {
+			isMountedRef.current = false;
+			debouncedSearch.cancel();
+		};
 	}, []);
 
 	useLayoutEffect(() => {
@@ -156,9 +277,11 @@ const DiscussionsView = () => {
 		/>
 	);
 
-	if (!discussions?.length) {
-		return <BackgroundContainer loading={loading} text={I18n.t('No_discussions')} />;
+	if (!isSearching && !discussions?.length) {
+		return <BackgroundContainer loading={browseLoading} text={I18n.t('No_discussions')} />;
 	}
+
+	const activeLoading = isSearching ? searchLoading : browseLoading;
 
 	return (
 		<SafeAreaView testID='discussions-view'>
@@ -171,9 +294,9 @@ const DiscussionsView = () => {
 				onEndReachedThreshold={0.5}
 				removeClippedSubviews={isIOS}
 				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
-				onEndReached={() => isSearching && offset.current < total.current && load()}
+				onEndReached={handleEndReached}
 				ItemSeparatorComponent={List.Separator}
-				ListFooterComponent={loading ? <ActivityIndicator /> : undefined}
+				ListFooterComponent={activeLoading ? <ActivityIndicator /> : undefined}
 				scrollIndicatorInsets={{ right: 1 }}
 			/>
 		</SafeAreaView>
