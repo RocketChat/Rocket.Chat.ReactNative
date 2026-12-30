@@ -57,6 +57,7 @@ interface IModalBlockViewProps {
 	route: RouteProp<MasterDetailInsideStackParamList, 'ModalBlockView'>;
 	theme: TSupportedThemes;
 	language: string;
+	server: string;
 }
 
 // eslint-disable-next-line no-sequences
@@ -119,6 +120,8 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	private closed = false;
 
+	private readonly server: string;
+
 	private values: IValues;
 
 	static navigationOptions = ({ route }: Pick<IModalBlockViewProps, 'route'>) => {
@@ -134,6 +137,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 	constructor(props: IModalBlockViewProps) {
 		super(props);
 		this.submitting = false;
+		this.server = props.server;
 		const data = props.route.params?.data;
 		this.values = data.view.blocks.filter(filterInputFields).map(mapElementToState).reduce(reduceState, {});
 		this.state = {
@@ -154,12 +158,18 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		const oldData = prevProps.route.params?.data ?? {};
 		const newData = route.params?.data ?? {};
 		if (oldData.triggerId !== newData.triggerId) {
+			this.closed = true;
 			navigation.replace('ModalBlockView', { data: newData });
 		}
 	}
 
 	componentWillUnmount() {
-		this.closed = true;
+		if (!this.closed) {
+			this.closed = true;
+			if (this.props.server === this.server) {
+				this.notifyClosed();
+			}
+		}
 		const { data } = this.state;
 		const { viewId } = data;
 		EventEmitter.removeListener(viewId, this.handleUpdate);
@@ -198,11 +208,17 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 		}
 	};
 
-	cancel = async () => {
+	cancel = () => {
+		if (this.closed) {
+			return;
+		}
+		this.close();
+		this.notifyClosed();
+	};
+
+	notifyClosed = async () => {
 		const { data } = this.state;
 		const { appId, viewId, view } = data;
-
-		this.close();
 
 		try {
 			await triggerCancel({
@@ -320,7 +336,8 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 }
 
 const mapStateToProps = (state: IApplicationState) => ({
-	language: state.login.user.language as string
+	language: state.login.user.language as string,
+	server: state.server.server
 });
 
 export default connect(mapStateToProps)(ModalBlockView);
