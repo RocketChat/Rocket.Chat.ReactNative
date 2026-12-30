@@ -20,9 +20,21 @@ jest.mock(
 );
 
 let mockBlockAction: (action: { actionId: string; value: unknown; blockId: string }) => Promise<void>;
+let mockChangeState: (change: { actionId: string; value: unknown; blockId?: string }) => void;
+let mockErrors: { [actionId: string]: string } | undefined;
 jest.mock('~/containers/UIKit/MessageBlock', () => ({
-	ModalBlockWithContext: ({ action }: { action: typeof mockBlockAction }) => {
+	ModalBlockWithContext: ({
+		action,
+		state,
+		errors
+	}: {
+		action: typeof mockBlockAction;
+		state: typeof mockChangeState;
+		errors?: typeof mockErrors;
+	}) => {
 		mockBlockAction = action;
+		mockChangeState = state;
+		mockErrors = errors;
 		return null;
 	}
 }));
@@ -208,6 +220,91 @@ describe('ModalBlockView', () => {
 			await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('field errors', () => {
+		const emitErrors = (errors: { [actionId: string]: string }) =>
+			act(() =>
+				EventEmitter.emit('view-id', {
+					type: ModalActions.ERRORS,
+					appId: 'app-id',
+					triggerId: 'trigger-1',
+					viewId: 'view-id',
+					errors
+				})
+			);
+
+		it('shows the errors the app sends', () => {
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+
+			emitErrors({ name: 'Required', email: 'Invalid' });
+
+			expect(mockErrors).toEqual({ name: 'Required', email: 'Invalid' });
+		});
+
+		it("drops a field's error when the user changes that field and keeps the others", () => {
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			emitErrors({ name: 'Required', email: 'Invalid' });
+
+			act(() => mockChangeState({ actionId: 'name', value: 'Jane', blockId: 'name-block' }));
+
+			expect(mockErrors).toEqual({ email: 'Invalid' });
+		});
+
+		it("drops a field's error when a block action on that field keeps the modal open", async () => {
+			jest.mocked(triggerBlockAction).mockResolvedValueOnce(false);
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			emitErrors({ name: 'Required', email: 'Invalid' });
+
+			await act(() => mockBlockAction({ actionId: 'email', value: 'jane@example.com', blockId: 'email-block' }));
+
+			expect(mockErrors).toEqual({ name: 'Required' });
+		});
+
+		it('keeps the errors when the user changes a field without an error', () => {
+			render(renderModal(modalData('trigger-1'), mockNavigation()));
+			emitErrors({ name: 'Required' });
+
+			act(() => mockChangeState({ actionId: 'other', value: 'x', blockId: 'other-block' }));
+
+			expect(mockErrors).toEqual({ name: 'Required' });
+		});
+
+		it('clears every error when a new submit starts', async () => {
+			let errorsWhenSubmitted: typeof mockErrors = { stale: 'not checked' };
+			jest.mocked(triggerSubmitView).mockImplementationOnce(() => {
+				errorsWhenSubmitted = mockErrors;
+				return Promise.resolve(false);
+			});
+			const navigation = mockNavigation();
+			renderHeader(navigation);
+			emitErrors({ name: 'Required', email: 'Invalid' });
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(errorsWhenSubmitted).toBeUndefined();
+			expect(mockErrors).toBeUndefined();
+		});
+
+		it('shows the errors the app sends for the new submit', async () => {
+			jest.mocked(triggerSubmitView).mockImplementationOnce(() => {
+				EventEmitter.emit('view-id', {
+					type: ModalActions.ERRORS,
+					appId: 'app-id',
+					triggerId: 'trigger-1',
+					viewId: 'view-id',
+					errors: { email: 'Invalid' }
+				});
+				return Promise.resolve(false);
+			});
+			const navigation = mockNavigation();
+			renderHeader(navigation);
+			emitErrors({ name: 'Required' });
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(mockErrors).toEqual({ email: 'Invalid' });
 		});
 	});
 
