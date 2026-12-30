@@ -11,6 +11,8 @@ import { type IEmitUserInteraction, ModalActions } from '~/containers/UIKit/inte
 import EventEmitter from '~/lib/methods/helpers/events';
 import { mockedStore } from '~/reducers/mockedStore';
 import { triggerBlockAction, triggerCancel, triggerSubmitView } from '~/lib/apps/actions';
+import { LISTENER } from '~/containers/Toast';
+import I18n from '~/i18n';
 
 jest.mock(
 	'~/containers/KeyboardView',
@@ -208,6 +210,67 @@ describe('ModalBlockView', () => {
 			await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
 
 			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+	});
+
+	describe('when the app interaction fails', () => {
+		const toastMessages = (emit: jest.SpyInstance) =>
+			emit.mock.calls.filter(([event]) => event === LISTENER).map(([, payload]) => payload.message);
+
+		let emit: jest.SpyInstance;
+
+		beforeEach(() => {
+			jest.mocked(triggerSubmitView).mockReset();
+			emit = jest.spyOn(EventEmitter, 'emit');
+		});
+
+		afterEach(() => {
+			emit.mockRestore();
+		});
+
+		it('shows one error toast and keeps the modal open when the submit is rejected', async () => {
+			jest.mocked(triggerSubmitView).mockRejectedValueOnce(new Error('offline'));
+			const navigation = mockNavigation();
+			renderHeader(navigation);
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(toastMessages(emit)).toEqual([I18n.t('App_action_error')]);
+			expect(navigation.goBack).not.toHaveBeenCalled();
+		});
+
+		it('sends the submit again when Submit is tapped after a rejected submit', async () => {
+			jest.mocked(triggerSubmitView).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(true);
+			const navigation = mockNavigation();
+			renderHeader(navigation);
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(triggerSubmitView).toHaveBeenCalledTimes(2);
+			expect(toastMessages(emit)).toEqual([I18n.t('App_action_error')]);
+			expect(navigation.goBack).toHaveBeenCalledTimes(1);
+		});
+
+		it.each([
+			['a string', 'boom'],
+			['undefined', undefined]
+		])('shows the error toast when the submit is rejected with %s', async (_, reason) => {
+			jest.mocked(triggerSubmitView).mockRejectedValueOnce(reason);
+			renderHeader(mockNavigation());
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(toastMessages(emit)).toEqual([I18n.t('App_action_error')]);
+		});
+
+		it('shows no toast when the submit succeeds', async () => {
+			jest.mocked(triggerSubmitView).mockResolvedValueOnce(true);
+			renderHeader(mockNavigation());
+
+			await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+			expect(toastMessages(emit)).toEqual([]);
 		});
 	});
 
