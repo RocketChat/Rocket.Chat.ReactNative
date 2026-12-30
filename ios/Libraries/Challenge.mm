@@ -89,7 +89,7 @@
   return [[NSString stringWithFormat:@"%@", hex] lowercaseString];
 }
 
-+ (NSArray *)intermediateCertificates:(SecIdentityRef)identity chain:(nullable NSArray *)chain
++ (nullable NSArray *)intermediateCertificates:(SecIdentityRef)identity chain:(nullable NSArray *)chain
 {
   SecCertificateRef leaf = NULL;
   SecIdentityCopyCertificate(identity, &leaf);
@@ -100,7 +100,8 @@
     }
   }
   if (leaf) { CFRelease(leaf); }
-  return certificates;
+  // NSURLCredential throws on an empty array: it takes one or more certificates, or nil
+  return certificates.count > 0 ? certificates : nil;
 }
 
 + (nullable NSURLCredential *)clientCertificateCredential:(NSURLAuthenticationChallenge *)challenge
