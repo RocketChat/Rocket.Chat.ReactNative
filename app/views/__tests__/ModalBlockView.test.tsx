@@ -162,6 +162,31 @@ describe('ModalBlockView', () => {
 			expect(navigation.goBack).toHaveBeenCalledTimes(1);
 		});
 
+		it('tells the app once that the modal closed when Cancel is tapped twice', async () => {
+			jest.mocked(triggerCancel).mockClear();
+			const navigation = mockNavigation();
+			renderHeader(navigation);
+
+			await act(async () => {
+				fireEvent.press(screen.getByTestId('close-modal-uikit'));
+				fireEvent.press(screen.getByTestId('close-modal-uikit'));
+			});
+
+			expect(triggerCancel).toHaveBeenCalledTimes(1);
+			expect(navigation.goBack).toHaveBeenCalledTimes(1);
+		});
+
+		it('does not tell the app the modal closed when Cancel is tapped after the app closed it', async () => {
+			jest.mocked(triggerCancel).mockClear();
+			const navigation = mockNavigation();
+			renderHeader(navigation);
+
+			act(() => EventEmitter.emit('view-id', { type: ModalActions.CLOSE, triggerId: 'trigger-2', appId: 'app-id' }));
+			await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+
+			expect(triggerCancel).not.toHaveBeenCalled();
+		});
+
 		it('closes when a block action answers with modal.close', async () => {
 			jest.mocked(triggerBlockAction).mockResolvedValueOnce(true);
 			const navigation = mockNavigation();
