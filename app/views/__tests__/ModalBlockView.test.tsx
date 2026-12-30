@@ -200,6 +200,68 @@ describe('ModalBlockView', () => {
 			expect(navigation.goBack).toHaveBeenCalledTimes(1);
 		});
 
+		describe('submit after the modal closed', () => {
+			beforeEach(() => jest.mocked(triggerSubmitView).mockReset());
+
+			it('sends once when Submit is tapped again after the app accepted the submit', async () => {
+				jest.mocked(triggerSubmitView).mockResolvedValue(true);
+				renderHeader(mockNavigation());
+
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+				expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+			});
+
+			it('does not send when Submit is tapped after Cancel', async () => {
+				renderHeader(mockNavigation());
+
+				await act(async () => fireEvent.press(screen.getByTestId('close-modal-uikit')));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+				expect(triggerSubmitView).not.toHaveBeenCalled();
+			});
+
+			it('does not send when Submit is tapped after a block action closed the modal', async () => {
+				jest.mocked(triggerBlockAction).mockResolvedValueOnce(true);
+				renderHeader(mockNavigation());
+
+				await act(() => mockBlockAction({ actionId: 'action-id', value: 'value', blockId: 'block-id' }));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+				expect(triggerSubmitView).not.toHaveBeenCalled();
+			});
+
+			it('does not send when Submit is tapped after the app closed the modal over the stream', async () => {
+				renderHeader(mockNavigation());
+
+				act(() => EventEmitter.emit('view-id', { type: ModalActions.CLOSE, triggerId: 'trigger-2', appId: 'app-id' }));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+				expect(triggerSubmitView).not.toHaveBeenCalled();
+			});
+
+			it('sends once when Submit is tapped twice before the app answers', async () => {
+				jest.mocked(triggerSubmitView).mockReturnValue(new Promise(() => {}));
+				renderHeader(mockNavigation());
+
+				fireEvent.press(screen.getByTestId('submit-modal-uikit'));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+				expect(triggerSubmitView).toHaveBeenCalledTimes(1);
+			});
+
+			it('sends again when the app kept the modal open after the first submit', async () => {
+				jest.mocked(triggerSubmitView).mockResolvedValue(false);
+				renderHeader(mockNavigation());
+
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+				await act(async () => fireEvent.press(screen.getByTestId('submit-modal-uikit')));
+
+				expect(triggerSubmitView).toHaveBeenCalledTimes(2);
+			});
+		});
+
 		it('stays open when a block action does not close the modal', async () => {
 			jest.mocked(triggerBlockAction).mockResolvedValueOnce(false);
 			const navigation = mockNavigation();

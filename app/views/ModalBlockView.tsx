@@ -222,7 +222,7 @@ class ModalBlockView extends Component<IModalBlockViewProps, IModalBlockViewStat
 
 	submit = async () => {
 		const { data } = this.state;
-		if (this.submitting) {
+		if (this.submitting || this.closed) {
 			return;
 		}
 
