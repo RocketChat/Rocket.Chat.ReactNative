@@ -16,16 +16,13 @@ import {
 } from '@rocket.chat/mobile-crypto';
 
 import getSingleMessage from '../methods/getSingleMessage';
-import type {
-	IAttachment,
-	IMessage,
-	TSendFileMessageFileInfo,
-	IServerAttachment,
-	TSubscriptionModel,
-	ISubscription
-} from '~/definitions';
+import type { IAttachment, IServerAttachment } from '~/definitions/IAttachment';
+import type { IMessage } from '~/definitions/IMessage';
+import type { TSendFileMessageFileInfo } from '~/definitions/IUpload';
+import type { TSubscriptionModel, ISubscription } from '~/definitions/ISubscription';
 import Deferred from './helpers/deferred';
-import { compareServerVersion, debounce } from '../methods/helpers';
+import { compareServerVersion } from '../methods/helpers/compareServerVersion';
+import { debounce } from '../methods/helpers/debounce';
 import log from '../methods/helpers/log';
 import {
 	b64ToBuffer,
@@ -66,6 +63,13 @@ import { store } from '../store/auxStore';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
 
+interface IHistoricalKeyImport {
+	wrappedKey: string;
+	privateKey: string;
+	currentKeyId: string;
+	promise: ReturnType<EncryptionRoom['importRoomKey']>;
+}
+
 export default class EncryptionRoom {
 	ready: boolean;
 	roomId: string;
@@ -78,26 +82,43 @@ export default class EncryptionRoom {
 	roomKey: ArrayBuffer;
 	subscription: TSubscriptionModel | null;
 	encryption: IEncryption;
+	private historicalKeyImports?: Map<string, IHistoricalKeyImport>;
+	private readonly sessionGeneration: number;
+	private readonly roomLifetime: ReturnType<IEncryption['getRoomLifetime']>;
 
 	constructor(roomId: string, userId: string, encryption: IEncryption) {
 		this.ready = false;
 		this.roomId = roomId;
 		this.userId = userId;
 		this.encryption = encryption;
+		this.sessionGeneration = encryption.sessionGeneration;
+		this.roomLifetime = encryption.getRoomLifetime(roomId);
 		this.establishing = false;
 		this.keyID = '';
 		this.algorithm = '';
 		this.sessionKeyExportedString = '';
 		this.roomKey = new ArrayBuffer(0);
-		this.readyPromise = new Deferred();
-		this.readyPromise.then(() => {
-			// Mark as ready
-			this.ready = true;
-			// Mark as established
-			this.establishing = false;
-		});
+		this.readyPromise = this.createReadyPromise();
 		this.subscription = null;
 	}
+
+	createReadyPromise = () => {
+		const readyPromise = new Deferred();
+		readyPromise.then(
+			() => {
+				this.ready = true;
+				this.establishing = false;
+			},
+			() => {}
+		);
+		return readyPromise;
+	};
+
+	failHandshake = () => {
+		this.establishing = false;
+		this.readyPromise.reject();
+		this.readyPromise = this.createReadyPromise();
+	};
 
 	// Initialize the E2E room
 	handshake = async () => {
@@ -132,9 +153,9 @@ export default class EncryptionRoom {
 		}
 
 		const { E2EKey, e2eKeyId, E2ESuggestedKey } = this.subscription;
+		this.establishing = true;
 		if (E2ESuggestedKey) {
 			try {
-				this.establishing = true;
 				const { keyID, roomKey, sessionKeyExportedString, algorithm } = await this.importRoomKey(
 					E2ESuggestedKey,
 					this.encryption.privateKey
@@ -145,6 +166,7 @@ export default class EncryptionRoom {
 				this.algorithm = algorithm;
 				try {
 					await e2eAcceptSuggestedGroupKey(this.roomId);
+					this.readyPromise.resolve();
 					this.encryption.deleteRoomInstance(this.roomId);
 					return;
 				} catch (error) {
@@ -158,7 +180,6 @@ export default class EncryptionRoom {
 		// If this room has a E2EKey, we import it
 		if (E2EKey) {
 			try {
-				this.establishing = true;
 				const { keyID, roomKey, sessionKeyExportedString, algorithm } = await this.importRoomKey(
 					E2EKey,
 					this.encryption.privateKey
@@ -170,7 +191,6 @@ export default class EncryptionRoom {
 				this.readyPromise.resolve();
 				return;
 			} catch (error) {
-				this.establishing = false;
 				log(error);
 				// Fall through to try other options
 			}
@@ -179,12 +199,11 @@ export default class EncryptionRoom {
 		// If it doesn't have a e2eKeyId, we need to create keys to the room
 		if (!e2eKeyId) {
 			try {
-				this.establishing = true;
 				await this.createRoomKey();
+				this.readyPromise.resolve();
 				this.encryption.deleteRoomInstance(this.roomId);
 				return;
 			} catch (error) {
-				this.establishing = false;
 				log(error);
 				// Cannot create room key, room will remain not ready
 			}
@@ -194,6 +213,7 @@ export default class EncryptionRoom {
 		// Room will remain not ready until the key is received via subscription update
 		// When E2EKey arrives, next handshake() call will succeed
 		this.requestRoomKey(e2eKeyId);
+		this.failHandshake();
 	};
 
 	// Import roomKey as an AES Decrypt key
@@ -316,8 +336,10 @@ export default class EncryptionRoom {
 	// Create an encrypted key for this room based on users
 	encryptKeyForOtherParticipants = async () => {
 		try {
-			const decryptedOldGroupKeys = await this.exportOldRoomKeys(this.subscription?.oldRoomKeys);
-			const result = await e2eGetUsersOfRoomWithoutKey(this.roomId);
+			const [decryptedOldGroupKeys, result] = await Promise.all([
+				this.exportOldRoomKeys(this.subscription?.oldRoomKeys),
+				e2eGetUsersOfRoomWithoutKey(this.roomId)
+			]);
 			if (result.success) {
 				const { users } = result;
 				if (!users.length) {
@@ -325,14 +347,16 @@ export default class EncryptionRoom {
 				}
 				const { version } = store.getState().server;
 				if (compareServerVersion(version, 'greaterThanOrEqualTo', '7.0.0')) {
-					const usersSuggestedGroupKeys = { [this.roomId]: [] as any[] };
-					for await (const user of users) {
-						const key = await this.encryptRoomKeyForUser(user.e2e!.public_key);
-						const oldKeys = await this.encryptOldKeysForParticipant(user.e2e?.public_key, decryptedOldGroupKeys);
-
-						usersSuggestedGroupKeys[this.roomId].push({ _id: user._id, key, ...(oldKeys && { oldKeys }) });
-					}
-					await provideUsersSuggestedGroupKeys(usersSuggestedGroupKeys);
+					const suggestedKeys = await Promise.all(
+						users.map(async user => {
+							const [key, oldKeys] = await Promise.all([
+								this.encryptRoomKeyForUser(user.e2e!.public_key),
+								this.encryptOldKeysForParticipant(user.e2e?.public_key, decryptedOldGroupKeys)
+							]);
+							return { _id: user._id, key, ...(oldKeys && { oldKeys }) };
+						})
+					);
+					await provideUsersSuggestedGroupKeys({ [this.roomId]: suggestedKeys });
 				} else {
 					await Promise.all(
 						users.map(async user => {
@@ -477,9 +501,9 @@ export default class EncryptionRoom {
 	};
 
 	// Encrypt messages
-	encrypt = async (message: IMessage): Promise<IMessage> => {
+	encrypt = async (message: IMessage): Promise<IMessage | undefined> => {
 		if (!this.ready) {
-			return message;
+			return;
 		}
 
 		try {
@@ -500,8 +524,6 @@ export default class EncryptionRoom {
 			// Do nothing
 			console.error(e);
 		}
-
-		return message;
 	};
 
 	encryptFile = async (_rid: string, file: TSendFileMessageFileInfo): TEncryptFileResult => {
@@ -655,100 +677,154 @@ export default class EncryptionRoom {
 		return EJSON.parse(bufferToUtf8(b64ToBuffer(decrypted)));
 	};
 
-	decryptContent = async (content: IMessage['content'] | string) => {
+	private isSessionActive() {
+		return this.roomLifetime.active && this.sessionGeneration === this.encryption.sessionGeneration;
+	}
+
+	private getHistoricalKeyImport(kid: string, wrappedKey: string, privateKey: string) {
+		const imports = (this.historicalKeyImports ??= new Map<string, IHistoricalKeyImport>());
+		const pending = imports.get(kid);
+		const currentKeyId = this.keyID;
+		if (pending?.wrappedKey === wrappedKey && pending.privateKey === privateKey && pending.currentKeyId === currentKeyId) {
+			return pending.promise;
+		}
+
+		const promise = this.importRoomKey(wrappedKey, privateKey).finally(() => {
+			if (imports.get(kid)?.promise === promise) {
+				imports.delete(kid);
+			}
+		});
+		imports.set(kid, { wrappedKey, privateKey, currentKeyId, promise });
+		return promise;
+	}
+
+	private decryptWithHistoricalKey({ kid, iv, ciphertext }: ReturnType<EncryptionRoom['parse']>) {
+		const { privateKey } = this.encryption;
+		if (!privateKey || !this.isSessionActive()) {
+			return Promise.resolve(null);
+		}
+
+		const historicalKeys = this.subscription?.oldRoomKeys;
+		const wrappedKey = historicalKeys?.find(key => key.e2eKeyId === kid)?.E2EKey;
+		if (!wrappedKey) {
+			return Promise.resolve(null);
+		}
+
+		const currentKeyId = this.keyID;
+		const canUseKey = () => {
+			const latestHistoricalKeys = this.subscription?.oldRoomKeys;
+			return (
+				this.isSessionActive() &&
+				this.encryption.privateKey === privateKey &&
+				this.keyID === currentKeyId &&
+				(latestHistoricalKeys === historicalKeys ||
+					latestHistoricalKeys?.find(key => key.e2eKeyId === kid)?.E2EKey === wrappedKey)
+			);
+		};
+
+		return this.getHistoricalKeyImport(kid, wrappedKey, privateKey)
+			.catch(error => {
+				console.error(error);
+				return null;
+			})
+			.then(async importedKey => {
+				if (!importedKey || !canUseKey()) {
+					return null;
+				}
+
+				const plaintext = await this.doDecrypt(ciphertext, importedKey.roomKey, iv, importedKey.algorithm);
+				return canUseKey() ? plaintext : null;
+			});
+	}
+
+	decryptContent = (content: IMessage['content'] | string) => {
 		try {
 			if (!content) {
-				return null;
+				return Promise.resolve(null);
 			}
 
-			const { kid, iv, ciphertext } = this.parse(content);
+			const payload = this.parse(content);
 
-			if (kid !== this.keyID) {
-				const oldRoomKey = this.subscription?.oldRoomKeys?.find((key: any) => key.e2eKeyId === kid);
-				if (oldRoomKey?.E2EKey && this.encryption.privateKey) {
-					const { roomKey, algorithm } = await this.importRoomKey(oldRoomKey.E2EKey, this.encryption.privateKey);
-					return this.doDecrypt(ciphertext, roomKey, iv, algorithm);
-				}
-				return null;
+			if (payload.kid !== this.keyID) {
+				return this.decryptWithHistoricalKey(payload);
 			}
 
-			return this.doDecrypt(ciphertext, this.roomKey, iv, this.algorithm);
+			return this.doDecrypt(payload.ciphertext, this.roomKey, payload.iv, this.algorithm);
 		} catch (error) {
 			console.error(error);
-			return null;
+			return Promise.resolve(null);
 		}
 	};
 
 	// Decrypt messages
 	decrypt = async (message: IMessage) => {
-		if (!this.ready) {
+		if (!this.ready || !this.isSessionActive() || message.t !== E2E_MESSAGE_TYPE || message.e2e === E2E_STATUS.DONE) {
 			return message;
 		}
 
+		let decryptedMessage = message;
 		try {
-			const { t, e2e } = message;
-
-			// If message type is e2e and it's encrypted still
-			if (t === E2E_MESSAGE_TYPE && e2e !== E2E_STATUS.DONE) {
-				const content = await this.decryptContent(message.content || message.msg);
-				message = {
-					...message,
-					...content,
-					attachments: content.attachments?.map((att: IAttachment) => ({
-						...att,
-						e2e: 'pending'
-					}))
-				};
-				if (content.text) {
-					message.msg = content.text;
-				}
-
-				const decryptedMessage = {
-					...message,
-					e2e: 'done'
-				};
-
-				const decryptedMessageWithQuote = await this.decryptQuoteAttachment(decryptedMessage as IMessage);
-				return decryptedMessageWithQuote;
+			const content = await this.decryptContent(message.content || message.msg);
+			if (!content || !this.isSessionActive()) {
+				return message;
 			}
-		} catch {
-			// Do nothing
-		}
+			decryptedMessage = {
+				...message,
+				...content,
+				e2e: message.e2e,
+				attachments: content.attachments?.map((att: IAttachment) => ({
+					...att,
+					e2e: 'pending'
+				}))
+			};
+			if (content.text) {
+				decryptedMessage.msg = content.text;
+			}
 
-		return message;
+			const messageWithQuote = await this.decryptQuoteAttachment(decryptedMessage);
+			if (messageWithQuote.e2e !== E2E_STATUS.DONE && !message.content && message.msg) {
+				messageWithQuote.content = { algorithm: 'rc.v1.aes-sha2', ciphertext: message.msg };
+			}
+			return this.isSessionActive() ? messageWithQuote : message;
+		} catch {
+			return this.isSessionActive() ? decryptedMessage : message;
+		}
 	};
 
 	async decryptQuoteAttachment(message: IMessage) {
 		const urls = message?.msg?.match(getMessageUrlRegex()) || [];
-		const quoteAttachments = await Promise.all(
-			urls.map(async (url: string): Promise<IAttachment | null> => {
-				const parsedUrl = parse(url, true);
-				const messageId = parsedUrl.query?.msg;
-				if (!messageId) {
-					return null;
-				}
-
-				// From local db
-				const messageFromDB = await getMessageById(messageId);
-				if (messageFromDB && messageFromDB.e2e === 'done') {
-					const decryptedQuoteMessage = mapMessageFromDB(messageFromDB);
-					return createQuoteAttachment(decryptedQuoteMessage, url);
-				}
-
-				// From API
-				const quotedMessageObject = await getSingleMessage(messageId);
-				if (!quotedMessageObject) {
-					return null;
-				}
-				const decryptedQuoteMessage = await this.decrypt(mapMessageFromAPI(quotedMessageObject));
-				return createQuoteAttachment(decryptedQuoteMessage as IMessage, url);
-			})
-		);
+		const quoteAttachments = await Promise.all(urls.map(url => this.getQuoteAttachment(url).catch(() => null)));
 		message.attachments = [
 			...(message.attachments || []),
-			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment !== null)
+			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment != null)
 		];
+		if (message.t === E2E_MESSAGE_TYPE && !quoteAttachments.includes(null)) {
+			message.e2e = E2E_STATUS.DONE;
+		}
 		return message;
+	}
+
+	private async getQuoteAttachment(url: string): Promise<IAttachment | null | undefined> {
+		const messageId = parse(url, true).query?.msg;
+		if (!messageId) {
+			return undefined;
+		}
+
+		const messageFromDB = await getMessageById(messageId);
+		if (messageFromDB && messageFromDB.e2e === E2E_STATUS.DONE) {
+			return createQuoteAttachment(mapMessageFromDB(messageFromDB), url);
+		}
+
+		const quotedMessage = await getSingleMessage(messageId);
+		if (!quotedMessage) {
+			return null;
+		}
+		const quote = mapMessageFromAPI(quotedMessage);
+		const decryptedQuote = await this.decrypt(quote);
+		if (decryptedQuote === quote && quote.t === E2E_MESSAGE_TYPE && quote.e2e !== E2E_STATUS.DONE) {
+			return null;
+		}
+		return createQuoteAttachment(decryptedQuote, url);
 	}
 
 	decryptSubscription = async (subscription: Partial<ISubscription>) => {

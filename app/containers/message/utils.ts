@@ -1,5 +1,6 @@
 /* eslint-disable complexity */
-import { type IAttachment, type IMessageTranslations } from '~/definitions';
+import { type IAttachment } from '~/definitions/IAttachment';
+import { type IMessageTranslations } from '~/definitions/IMessage';
 import { type MessageTypesValues, type TAnyMessageModel, type TMessageModel } from '~/definitions/IMessage';
 import I18n from '~/i18n';
 import dayjs from '~/lib/dayjs';
@@ -31,8 +32,6 @@ export const getMessageSeparators = (
 
 	return { dateSeparator, showUnreadSeparator };
 };
-
-export const DEFAULT_MESSAGE_HEIGHT = 150;
 
 export const formatMessageCount = (count?: number, type?: string): string | null => {
 	const discussion = type === DISCUSSION;
@@ -104,7 +103,8 @@ const messagesWithAuthorName: MessageTypesValues[] = [
 	'room-unarchived',
 	'subscription-role-added',
 	'subscription-role-removed',
-	'abac-removed-user-from-room'
+	'abac-removed-user-from-room',
+	'abac-removed-users-from-room'
 ];
 
 export const messageHaveAuthorName = (type: MessageTypesValues): boolean => messagesWithAuthorName.includes(type);
@@ -190,6 +190,12 @@ export const getInfoMessage = ({ type, role, msg, author, comment }: TInfoMessag
 			return I18n.t('Pinned_a_message');
 		case 'abac-removed-user-from-room':
 			return I18n.t('abac_removed_user_from_the_room');
+		case 'abac-removed-users-from-room': {
+			const count = Number(msg);
+			return count === 1
+				? I18n.t('abac_removed__count__member_from_the_room', { count })
+				: I18n.t('abac_removed__count__members_from_the_room', { count });
+		}
 
 		// without author name
 		case 'ul':
@@ -232,23 +238,8 @@ export const getMessageTranslation = (
 	return null;
 };
 
-export const getMessageFromAttachment = (attachment: IAttachment, translateLanguage?: string): string | undefined => {
-	let msg = attachment.description;
-	if (translateLanguage) {
-		const translatedMessage = attachment.translations?.[translateLanguage];
-		if (translatedMessage) {
-			msg = translatedMessage;
-		}
-	}
-	return msg;
-};
+export const getAttachmentTranslation = (attachment: IAttachment, translateLanguage?: string): string | undefined =>
+	translateLanguage ? attachment.translations?.[translateLanguage] || undefined : undefined;
 
-export const getPreviewMessageFromAttachment = (attachment: IAttachment, translateLanguage?: string): string | undefined => {
-	if (translateLanguage) {
-		const translated = attachment.translations?.[translateLanguage];
-		if (translated) {
-			return translated;
-		}
-	}
-	return attachment.description ?? attachment.title;
-};
+export const getPreviewMessageFromAttachment = (attachment: IAttachment, translateLanguage?: string): string | undefined =>
+	getAttachmentTranslation(attachment, translateLanguage) ?? attachment.description ?? attachment.title;

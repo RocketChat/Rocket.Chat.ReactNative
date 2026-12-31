@@ -19,9 +19,6 @@ jest.mock('@react-navigation/native', () => ({
 	useNavigation: () => mockCurrentNavigation,
 	useRoute: () => ({ params: mockCurrentParams })
 }));
-jest.mock('~/lib/methods/helpers', () => ({
-	useDebounce: jest.requireActual('~/lib/methods/helpers/debounce').useDebounce
-}));
 jest.mock('~/containers/Loading', () => ({ sendLoadingEvent: jest.fn() }));
 jest.mock('~/lib/methods/getRoomInfo', () => ({ __esModule: true, default: jest.fn() }));
 jest.mock('~/lib/methods/helpers/goRoom', () => ({ goRoom: jest.fn() }));
@@ -165,7 +162,58 @@ it('resolves the server Chunk anchor through the real resolver before requesting
 	expect(getLocalAnchorTs).not.toHaveBeenCalled();
 });
 
-it('lets an older successful List completion dismiss loading while a newer lookup remains pending', async () => {
+it('cancels the jump and logs when the server Chunk fails to load', async () => {
+	const failure = new Error('Unable to load room history');
+	lookup.mockResolvedValue(message('target', { fromServer: true }) as any);
+	jest.mocked(loadSurroundingMessages).mockRejectedValue(failure);
+	const view = screen();
+	view.list.isMessageInWindow.mockReturnValue(false);
+	const jump = view.jump('target');
+	await advance(100);
+	await jump;
+	expect(log).toHaveBeenCalledWith(failure);
+	expect(view.list.cancelJumpToMessage).toHaveBeenCalledTimes(1);
+	expect(view.list.jumpToMessage).not.toHaveBeenCalled();
+	expect(visibility()).toEqual([true, false]);
+});
+
+it('dismisses loading when the Room closes without a replacement jump', async () => {
+	const completion = deferred<void>();
+	const view = screen();
+	view.list.jumpToMessage.mockReturnValueOnce(completion.promise);
+	const jump = view.jump('target');
+	await advance(100);
+	view.unmount();
+	completion.resolve();
+	await jump;
+	expect(visibility()).toEqual([true, false]);
+});
+
+it('keeps the replacement Room jump cancellable when the old list settles on unmount', async () => {
+	const completion = deferred<void>();
+	const previous = screen();
+	previous.list.jumpToMessage.mockReturnValueOnce(completion.promise);
+	const oldJump = previous.jump('old');
+	await advance(100);
+	expect(previous.list.jumpToMessage).toHaveBeenCalledWith('old', null);
+
+	previous.unmount();
+	completion.resolve();
+	lookup.mockResolvedValueOnce({ id: 'new', rid: 'other-room', msg: 'target', ts: 1000 });
+	const replacement = screen({ rid: 'other-room' });
+	const newJump = replacement.jump('new');
+	await oldJump;
+	expect(visibility()).toEqual([true, true]);
+
+	cancelLoading();
+	await advance(100);
+	await newJump;
+	expect(replacement.list.cancelJumpToMessage).toHaveBeenCalledTimes(1);
+	expect(replacement.list.jumpToMessage).not.toHaveBeenCalled();
+	expect(visibility()).toEqual([true, true, false]);
+});
+
+it('keeps loading visible while a newer lookup remains pending', async () => {
 	const completion = deferred<void>();
 	const newerLookup = deferred<any>();
 	const view = screen();
@@ -176,11 +224,12 @@ it('lets an older successful List completion dismiss loading while a newer looku
 	const newJump = view.jump('new');
 	completion.resolve();
 	await oldJump;
-	expect(visibility()).toEqual([true, true, false]);
+	expect(visibility()).toEqual([true, true]);
 	expect(view.list.jumpToMessage.mock.calls).toEqual([['old', null]]);
 	newerLookup.resolve(message('new'));
 	await advance(100);
 	await newJump;
+	expect(visibility()).toEqual([true, true, false]);
 	expect(view.list.jumpToMessage.mock.calls).toEqual([
 		['old', null],
 		['new', null]
@@ -203,7 +252,7 @@ it('suppresses an older List rejection once a newer jump owns the generation', a
 	await newJump;
 });
 
-it('retains List completion settlement even when loading is cancelled after List execution begins', async () => {
+it('dismisses loading only once when cancelled after List execution begins', async () => {
 	const completion = deferred<void>();
 	const view = screen();
 	view.list.jumpToMessage.mockReturnValueOnce(completion.promise);
@@ -213,7 +262,7 @@ it('retains List completion settlement even when loading is cancelled after List
 	completion.resolve();
 	await jump;
 	expect(view.list.cancelJumpToMessage).toHaveBeenCalledTimes(1);
-	expect(visibility()).toEqual([true, false, false]);
+	expect(visibility()).toEqual([true, false]);
 });
 
 it('still opens a Room if loading is cancelled after Room lookup begins', async () => {

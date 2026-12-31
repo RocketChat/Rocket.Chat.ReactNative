@@ -42,14 +42,14 @@ jest.mock('../components/JoinCode', () => {
 // The List mock is the screen's probe: it reads this RoomView's `lastSeen` and sends through this
 // RoomView's composer, so a per-screen value can be asserted per screen.
 jest.mock('../List', () => {
-	const { createElement } = require('react');
+	const { createElement, useContext } = require('react');
 	const { Pressable, View } = require('react-native');
-	const { useRoomScreen } = require('../stores/RoomScreenContext');
+	const { LastSeenContext } = require('../stores/RoomScreenContext');
 	const { useComposerTmid, useOnSendMessage } = require('~/containers/MessageComposer/ComposerStore');
 	return {
 		__esModule: true,
 		default: () => {
-			const { lastSeen } = useRoomScreen();
+			const lastSeen = useContext(LastSeenContext);
 			const lastMessageFromAgent = require('../stores/RoomStoreContext').useRoomStore(
 				(s: { room: { lastMessage?: { u?: unknown; token?: string } } }) =>
 					!!(s.room.lastMessage && !s.room.lastMessage.token && s.room.lastMessage.u)
@@ -70,11 +70,13 @@ jest.mock('../List', () => {
 	};
 });
 // The composer itself is out of scope here; the List probe is what sends through the screen's store.
-jest.mock('~/containers/MessageComposer', () => ({ MessageComposerContainer: 'MessageComposerContainer' }));
+jest.mock('~/containers/MessageComposer/MessageComposerContainer', () => ({
+	MessageComposerContainer: 'MessageComposerContainer'
+}));
 jest.mock('../components/RoomMessageActions', () => ({ RoomMessageActions: 'RoomMessageActions' }));
 jest.mock('../components/UploadProgress', () => ({ __esModule: true, default: 'UploadProgress' }));
 jest.mock('../hooks/useRoomMessageHandlers', () => ({ useRoomMessageHandlers: () => ({}) }));
-jest.mock('../hooks/useHeader', () => ({ useHeader: jest.fn() }));
+jest.mock('../components/RoomViewHeader/RoomViewHeader', () => ({ RoomViewHeader: () => null }));
 jest.mock('../hooks/useRoomSubscription', () => ({ useRoomSubscription: jest.fn() }));
 jest.mock('../hooks/useRoomAudioLifecycle', () => ({ useRoomAudioLifecycle: jest.fn() }));
 jest.mock('../hooks/useRoomRemoved', () => ({ useRoomRemoved: jest.fn() }));
@@ -83,14 +85,20 @@ jest.mock('../hooks/useOmnichannelPermissions', () => ({ useOmnichannelPermissio
 jest.mock('../hooks/useE2EEStatus', () => ({ useE2EEStatus: jest.fn(() => ({})) }));
 jest.mock('../hooks/useMessageActions', () => ({ useMessageActions: jest.fn(() => ({ resetAction: jest.fn() })) }));
 jest.mock('../hooks/useJumpToMessage', () => ({ useJumpToMessage: jest.fn(() => ({})) }));
-jest.mock('~/containers/ActionSheet', () => ({
+jest.mock('~/containers/ActionSheet/Provider', () => ({
 	useActionSheet: () => ({ showActionSheet: jest.fn(), hideActionSheet: jest.fn() })
 }));
 jest.mock('~/lib/methods/subscriptions/room', () => ({ __esModule: true, default: class RoomClass {} }));
-jest.mock('~/lib/methods/helpers', () => ({
-	getUidDirectMessage: jest.fn(),
-	getRoomTitle: jest.fn(() => 'Room Title'),
-	isGroupChat: jest.fn(() => false),
+jest.mock('~/lib/methods/helpers/getUidDirectMessage', () => ({
+	getUidDirectMessage: jest.fn()
+}));
+jest.mock('~/lib/methods/helpers/getRoomTitle', () => ({
+	getRoomTitle: jest.fn(() => 'Room Title')
+}));
+jest.mock('~/lib/methods/helpers/isGroupChat', () => ({
+	isGroupChat: jest.fn(() => false)
+}));
+jest.mock('~/lib/methods/helpers/canAutoTranslate', () => ({
 	canAutoTranslate: jest.fn(() => false)
 }));
 jest.mock('~/lib/methods/helpers/log', () => ({
@@ -129,6 +137,7 @@ jest.mock('~/lib/database', () => ({
 	default: {
 		active: {
 			get: () => ({
+				_cache: { get: (rid: string) => (mockCachedRecord?.record.rid === rid ? mockCachedRecord.record : undefined) },
 				find: () => {
 					const row = mockSubscriptionRows.current[0] as Record<string, unknown> | undefined;
 					if (!row) {
@@ -214,7 +223,7 @@ describe('RoomView room and thread screens on the same rid', () => {
 
 		openThread();
 
-		await waitFor(() => expect(screen.getAllByTestId('room-view-join-button')).toHaveLength(2));
+		await waitFor(() => expect(screen.getAllByTestId('room-view-join-button').length).toBe(2));
 		await waitFor(() => {
 			const [, roomButton] = screen.getAllByTestId('room-view-join-button');
 			expect(roomButton).toBeEnabled();

@@ -1,14 +1,24 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Q } from '@nozbe/watermelondb';
 import { type Subscription } from 'rxjs';
 import { useDispatch, useStore } from 'react-redux';
 
-import { type IApplicationState, type RoomType, type TAnyMessageModel } from '~/definitions';
+import { type IApplicationState } from '~/definitions/redux';
+import { type RoomType } from '~/definitions/IRoom';
+import { type TAnyMessageModel } from '~/definitions/IMessage';
+import { fetchQuerySync } from '~/lib/database/readSync';
 import database from '~/lib/database';
 import { getMessageById } from '~/lib/database/services/Message';
 import { getThreadById } from '~/lib/database/services/Thread';
 import { tsToMs } from '~/lib/dayjs';
-import { compareServerVersion, useDebounce } from '~/lib/methods/helpers';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { useDebounce } from '~/lib/methods/helpers/debounce';
+import {
+	subscribeThreadLoaded,
+	areOlderThreadMessagesMissing,
+	loadOlderThreadMessages,
+	retainThreadPagination
+} from '~/lib/methods/loadThreadMessages';
 import { readThreads } from '~/lib/services/restApi';
 import { MAX_AUTO_LOADS, QUERY_SIZE } from '../constants';
 import { buildVisibleSystemTypesClause, isHiddenSystemMessage, isLoaderMessage } from '../visibleSystemMessages';
@@ -17,6 +27,43 @@ import { isNewerLoader, raiseOrRelease } from '~/views/RoomView/services/anchorR
 import { findNewerLoaderAbove } from '~/views/RoomView/services/getLocalAnchor';
 
 const findFirstLoaderId = (messages: TAnyMessageModel[]): string | null => messages.find(isLoaderMessage)?.id ?? null;
+
+interface IObservedWindow {
+	rid: string;
+	rows: TAnyMessageModel[];
+	threadParent: TAnyMessageModel | null;
+	windowKey: number;
+	initialMessageId?: string;
+}
+
+const INITIAL_WINDOW: IObservedWindow = { rid: '', rows: [], threadParent: null, windowKey: 0 };
+
+interface IWindowQuery {
+	rid: string;
+	tmid?: string;
+	hideSystemMessages: string[];
+	showMessageInMainThread: boolean;
+	highTs?: number | null;
+	windowSize?: number;
+}
+const getWindowClauses = ({
+	rid,
+	tmid,
+	hideSystemMessages,
+	showMessageInMainThread,
+	highTs,
+	windowSize = QUERY_SIZE
+}: IWindowQuery): Q.Clause[] => {
+	const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
+	return [
+		Q.where('rid', tmid ?? rid),
+		...(visibleSystemClause ? [visibleSystemClause] : []),
+		...(highTs != null ? [Q.where('ts', Q.lte(highTs))] : []),
+		...(!tmid && !showMessageInMainThread ? [Q.or(Q.where('tmid', null), Q.where('tshow', Q.eq(true)))] : []),
+		Q.sortBy('ts', Q.desc),
+		Q.take(tmid ? windowSize + 1 : windowSize)
+	];
+};
 
 export const useMessages = ({
 	rid,
@@ -33,14 +80,36 @@ export const useMessages = ({
 	hideSystemMessages: string[];
 	t: RoomType;
 }) => {
-	const [messages, setMessages] = useState<TAnyMessageModel[]>([]);
+	const [observedWindow, setObservedWindow] = useState<IObservedWindow>(() => {
+		if (tmid || !rid) return INITIAL_WINDOW;
+		const clauses = getWindowClauses({ rid, hideSystemMessages, showMessageInMainThread });
+		const rows = fetchQuerySync(database.active.get('messages').query(...clauses));
+		return rows.length ? { ...INITIAL_WINDOW, rid, rows } : INITIAL_WINDOW;
+	});
+	const olderThreadMessagesMissing = useSyncExternalStore(
+		subscribeThreadLoaded,
+		() => !!tmid && areOlderThreadMessagesMissing(tmid)
+	);
+	const messages = useMemo(() => {
+		const { rows, threadParent } = observedWindow;
+		return threadParent && !olderThreadMessagesMissing ? [...rows, threadParent] : rows;
+	}, [observedWindow, olderThreadMessagesMissing]);
+	const count = useRef(QUERY_SIZE);
 	// Optional UPPER ts bound for the Message Window. null => Live Window (newest-first, follows the
 	// Live Tail). A finite number (ms since epoch) => Anchored Window pinned below the Live Tail.
-	const [highTs, setHighTsState] = useState<number | null>(null);
+	const [bound, setBound] = useState<{ highTs: number | null; windowKey: number; initialMessageId?: string }>({
+		highTs: null,
+		windowKey: 0
+	});
+	const { highTs, windowKey, initialMessageId } = bound;
+	const latestHighTs = useRef<number | null>(null);
+	const growWindowToBound = useCallback((next: number | null) => {
+		latestHighTs.current = next;
+		count.current += QUERY_SIZE;
+		setBound(current => ({ ...current, highTs: next }));
+	}, []);
 	const thread = useRef<TAnyMessageModel | null>(null);
-	const count = useRef(0);
 	const subscription = useRef<Subscription | null>(null);
-	const messagesIds = useRef<string[]>([]);
 	const lastDispatchedLoaderId = useRef<string | null>(null);
 	const autoLoadCount = useRef(0);
 	// Tracks whether the boundary Newer Loader of the current Anchored Window (t === NEXT_CHUNK,
@@ -115,29 +184,21 @@ export const useMessages = ({
 					return;
 				}
 				count.current += aboveCount;
-				setHighTsState(null);
+				growWindowToBound(null);
 				return;
 			}
-			// RAISE: climb the bound toward the Live Tail. We deliberately do NOT re-seed count here (the
-			// public setHighTs would): leaving count intact lets fetchMessages' own `count += QUERY_SIZE`
-			// GROW the window by one page on re-subscribe, so the original Chunk stays visible alongside
-			// the newly-revealed batch and the user's reading position is preserved. The re-subscription's
-			// first emit re-derives boundaryLoaderPresent from the new bound.
-			setHighTsState(next);
+			growWindowToBound(next);
 		},
-		[rid]
+		[rid, growWindowToBound]
 	);
 
-	const fetchMessages = useCallback(async () => {
+	const observeWindow = useCallback(async () => {
 		unsubscribe();
 		if (!rid) {
 			return;
 		}
-		count.current += QUERY_SIZE;
 
 		const db = database.active;
-		// hideSystemMessages applied here so Q.take() counts only visible rows
-		const visibleSystemClause = buildVisibleSystemTypesClause(hideSystemMessages);
 
 		if (tmid) {
 			// Prefer threads table; fall back to messages while thread record isn't available yet
@@ -149,15 +210,8 @@ export const useMessages = ({
 			}
 		}
 
-		const clauses: Q.Clause[] = [
-			Q.where('rid', tmid ?? rid),
-			...(visibleSystemClause ? [visibleSystemClause] : []),
-			// Anchored Window upper bound (ts-only ordering: equal-ts rows can straddle the bound).
-			...(highTs != null ? [Q.where('ts', Q.lte(highTs))] : []),
-			...(!tmid && !showMessageInMainThread ? [Q.or(Q.where('tmid', null), Q.where('tshow', Q.eq(true)))] : []),
-			Q.sortBy('ts', Q.desc),
-			Q.take(count.current)
-		];
+		const windowSize = count.current;
+		const clauses = getWindowClauses({ rid, tmid, hideSystemMessages, showMessageInMainThread, highTs, windowSize });
 
 		const observable = db
 			.get(tmid ? 'thread_messages' : 'messages')
@@ -165,9 +219,11 @@ export const useMessages = ({
 			.observe();
 
 		subscription.current = observable.subscribe(result => {
-			const visibleThreadParent =
-				tmid && thread.current && !isHiddenSystemMessage(thread.current, hideSystemMessages) ? thread.current : null;
-			const newMessages: TAnyMessageModel[] = visibleThreadParent ? [...result, visibleThreadParent] : result;
+			const hasOlderRows = result.length > windowSize;
+			const threadParent =
+				tmid && thread.current && !hasOlderRows && !isHiddenSystemMessage(thread.current, hideSystemMessages)
+					? thread.current
+					: null;
 
 			// Thread / local windows are never anchored, so rejoin only applies to the bounded main room.
 			if (!tmid && highTs != null) {
@@ -177,40 +233,74 @@ export const useMessages = ({
 			if (tmid) {
 				readThread();
 			}
-			setMessages(newMessages);
+			setObservedWindow(previous => {
+				if (
+					previous.rid === rid &&
+					previous.windowKey === windowKey &&
+					previous.initialMessageId === initialMessageId &&
+					!previous.threadParent &&
+					!tmid &&
+					previous.rows.length === result.length &&
+					result.every((row, index) => previous.rows[index] === row)
+				)
+					return previous;
+				return { rid, rows: hasOlderRows ? result.slice(0, windowSize) : result, threadParent, windowKey, initialMessageId };
+			});
 		});
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating fetchMessages; hideSystemMessages must stay so the DB re-queries for proper pagination
-	}, [rid, tmid, showMessageInMainThread, hideSystemMessages, highTs, unsubscribe, raiseOrReleaseAnchor]);
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- readThread is omitted intentionally: useDebouncedCallback stores func in a ref so changes propagate without recreating observeWindow; hideSystemMessages must stay so the DB re-queries for proper pagination
+	}, [
+		rid,
+		tmid,
+		showMessageInMainThread,
+		hideSystemMessages,
+		highTs,
+		windowKey,
+		initialMessageId,
+		unsubscribe,
+		raiseOrReleaseAnchor
+	]);
 
-	// Setting an anchor re-seeds the window to a single standard page (QUERY_SIZE) instead of
-	// continuing to grow: reset count, then change the bound. highTs is a fetchMessages dependency,
-	// so the observation re-subscribes and fetchMessages' `count.current += QUERY_SIZE` lands it at
-	// exactly QUERY_SIZE. Passing null releases the Anchored Window back to a Live Window.
-	const setHighTs = useCallback((next: number | null) => {
-		count.current = 0;
+	const fetchMessages = useCallback(() => {
+		count.current += QUERY_SIZE;
+		return observeWindow();
+	}, [observeWindow]);
+
+	const reseedWindowAt = useCallback((next: number | null, messageId?: string) => {
+		if (latestHighTs.current === next) {
+			return false;
+		}
+		latestHighTs.current = next;
+		count.current = QUERY_SIZE;
 		// Fresh anchor (jump / jump-to-bottom): clear the boundary-loader tracking so the first emit of
 		// the new bound cannot be mistaken for a consume (its wasPresent baseline starts false).
 		boundaryLoaderPresent.current = false;
-		setHighTsState(next);
+		setBound(current => ({ highTs: next, windowKey: current.windowKey + 1, initialMessageId: messageId }));
+		return true;
 	}, []);
 
 	useLayoutEffect(() => {
-		fetchMessages();
+		observeWindow();
 		return unsubscribe;
-	}, [fetchMessages, unsubscribe]);
+	}, [observeWindow, unsubscribe]);
 
-	useLayoutEffect(() => {
-		messagesIds.current = messages.map(m => m.id);
-	}, [messages]);
+	useEffect(() => {
+		if (!tmid) {
+			return;
+		}
+		return retainThreadPagination(tmid);
+	}, [tmid]);
 
-	useEffect(
-		() => {
-			lastDispatchedLoaderId.current = findFirstLoaderId(messages);
-			autoLoadCount.current = 0;
-		},
-		// eslint-disable-next-line react-hooks/exhaustive-deps -- messages intentionally omitted: stale read at rid-change is the desired behaviour
-		[rid]
-	);
+	const loadOlderMessages = useCallback(() => {
+		fetchMessages();
+		if (tmid) {
+			loadOlderThreadMessages({ tmid, rid });
+		}
+	}, [fetchMessages, tmid, rid]);
+
+	useEffect(() => {
+		lastDispatchedLoaderId.current = null;
+		autoLoadCount.current = 0;
+	}, [rid]);
 
 	/**
 	 * Since 3.16.0, the server omits system messages when hideSystemMessages is set.
@@ -218,7 +308,7 @@ export const useMessages = ({
 	 */
 	useEffect(() => {
 		// Anchored Window deliberately does not auto-follow; only a Live Window auto-dispatches.
-		if (highTs != null) {
+		if (highTs != null || observedWindow.rid !== rid) {
 			return;
 		}
 
@@ -241,7 +331,18 @@ export const useMessages = ({
 			autoLoadCount.current += 1;
 			dispatch(roomHistoryRequest({ rid, t, loaderId }));
 		}
-	}, [highTs, serverVersion, rid, t, hideSystemMessages, messages, dispatch, store]);
+	}, [highTs, serverVersion, rid, observedWindow.rid, t, hideSystemMessages, messages, dispatch, store]);
 
-	return [messages, messagesIds, fetchMessages, { highTs, setHighTs }] as const;
+	return [
+		messages,
+		fetchMessages,
+		{
+			highTs,
+			reseedWindowAt,
+			loadOlderMessages,
+			windowKey: observedWindow.windowKey,
+			initialMessageId: observedWindow.initialMessageId,
+			hasObservedWindow: observedWindow !== INITIAL_WINDOW
+		}
+	] as const;
 };

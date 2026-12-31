@@ -1,23 +1,17 @@
-import { KJUR } from 'jsrsasign';
+import { rsaVerifyJwt } from '@rocket.chat/mobile-crypto';
 
 import dayjs from '../dayjs';
 import { getSupportedVersionsCloud } from '../services/restApi';
-import {
-	type TCloudInfo,
-	type IServerInfo,
-	type ISupportedVersions,
-	type ISupportedVersionsData,
-	type IApiServerInfo
-} from '~/definitions';
+import { type TCloudInfo, type IServerInfo, type ISupportedVersionsData, type IApiServerInfo } from '~/definitions/IServer';
 import { selectServerFailure } from '~/actions/server';
 import { store } from '../store/auxStore';
 import I18n from '~/i18n';
 import { SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY } from '../constants/supportedVersions';
 import { getServerById } from '../database/services/Server';
-import { compareServerVersion } from './helpers';
+import { compareServerVersion } from './helpers/compareServerVersion';
 import log from './helpers/log';
-import { getUserSelector } from '~/selectors/login';
-import fetch from './helpers/fetch';
+import { fetchForWorkspace } from './serverBasicAuth';
+import { getStoredSession } from './loggedInServer';
 
 interface IServerInfoFailure {
 	success: false;
@@ -32,36 +26,29 @@ export type TServerInfoResult = IServerInfoSuccess | IServerInfoFailure;
 
 const SV_CLOUD_UPDATE_INTERVAL = 12; // hours
 
-// Verifies if JWT is valid and returns the payload
-const verifyJWT = (jwt?: string): ISupportedVersionsData | null => {
+const verifyJWT = async (jwt?: string): Promise<ISupportedVersionsData | null> => {
+	if (!jwt) {
+		return null;
+	}
 	try {
-		if (!jwt) {
-			return null;
-		}
-		const isValid = KJUR.jws.JWS.verify(jwt, SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY, ['RS256']);
-		if (!isValid) {
-			return null;
-		}
-
-		const { payloadObj } = KJUR.jws.JWS.parse(jwt);
-		return payloadObj as ISupportedVersions;
+		const payload = await rsaVerifyJwt(SIGNED_SUPPORTED_VERSIONS_PUBLIC_KEY, jwt);
+		return JSON.parse(payload) as ISupportedVersionsData;
 	} catch {
 		return null;
 	}
 };
 
-export async function getServerInfo(server: string): Promise<TServerInfoResult> {
-	try {
-		const storeState = store.getState();
-		const user = getUserSelector(storeState);
+const getSessionHeaders = (server: string) => {
+	const { userId, token } = getStoredSession(server);
+	return userId && token ? { 'X-Auth-Token': token, 'X-User-Id': userId } : {};
+};
 
-		const response = await fetch(`${server}/api/info`, {
+export async function getServerInfo(server: string, signal?: AbortSignal): Promise<TServerInfoResult> {
+	try {
+		const response = await fetchForWorkspace(server, `${server}/api/info`, {
 			method: 'GET',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-Auth-Token': user?.token,
-				'X-User-Id': user?.id
-			}
+			headers: { 'Content-Type': 'application/json', ...getSessionHeaders(server) },
+			signal
 		});
 		try {
 			const serverInfo: IApiServerInfo = await response.json();
@@ -72,42 +59,9 @@ export async function getServerInfo(server: string): Promise<TServerInfoResult> 
 				};
 			}
 
-			// Makes use of signed JWT to get supported versions
-			const supportedVersions = verifyJWT(serverInfo.supportedVersions?.signed);
-
-			// if backend doesn't have supported versions or JWT is invalid, request from cloud
-			if (!supportedVersions) {
-				// fetches from cloud only every 12h
-				const serverRecord = await getServerById(server);
-				if (
-					serverRecord?.supportedVersionsUpdatedAt &&
-					dayjs(new Date()).diff(serverRecord?.supportedVersionsUpdatedAt, 'hours') <= SV_CLOUD_UPDATE_INTERVAL
-				) {
-					return {
-						...serverInfo,
-						success: true
-					};
-				}
-
-				const cloudInfo = await getCloudInfo(server);
-
-				// Allows airgapped servers to use the app until enforcementStartDate
-				if (!cloudInfo) {
-					return {
-						...serverInfo,
-						success: true
-					};
-				}
-
-				// Makes use of signed JWT to get supported versions
-				const supportedVersionsCloud = verifyJWT(cloudInfo?.signed);
-
-				return {
-					...serverInfo,
-					success: true,
-					supportedVersions: supportedVersionsCloud
-				};
-			}
+			const supportedVersions =
+				(await verifyJWT(serverInfo.supportedVersions?.signed)) ??
+				(await getCloudSupportedVersions(server, serverInfo.version, signal));
 
 			return {
 				...serverInfo,
@@ -118,7 +72,7 @@ export async function getServerInfo(server: string): Promise<TServerInfoResult> 
 			// Request is successful, but response isn't a json
 		}
 	} catch (e: any) {
-		if (e?.message) {
+		if (e?.message && !signal?.aborted) {
 			if (e.message === 'Aborted') {
 				store.dispatch(selectServerFailure());
 				throw e;
@@ -136,23 +90,40 @@ export async function getServerInfo(server: string): Promise<TServerInfoResult> 
 	};
 }
 
-const getUniqueId = async (server: string): Promise<string> => {
-	const serverVersion = store.getState().server.version;
+const getUniqueId = async (server: string, serverVersion: string, signal?: AbortSignal): Promise<string> => {
 	const url = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.0.0')
 		? `${server}/api/v1/settings.public?_id=uniqueID`
 		: `${server}/api/v1/settings.public?query={"_id": "uniqueID"}`;
-	const response = await fetch(url);
+	const response = await fetchForWorkspace(server, url, { signal });
 	const result = await response.json();
 	return result?.settings?.[0]?.value;
 };
 
-export const getCloudInfo = async (domain: string): Promise<TCloudInfo | null> => {
+export const getCloudInfo = async (domain: string, serverVersion: string, signal?: AbortSignal): Promise<TCloudInfo | null> => {
 	try {
-		const uniqueId = await getUniqueId(domain);
-		const response = await getSupportedVersionsCloud(uniqueId, domain);
-		return response.json() as unknown as TCloudInfo;
+		const uniqueId = await getUniqueId(domain, serverVersion, signal);
+		const response = await getSupportedVersionsCloud(uniqueId, domain, signal);
+		return await response.json();
 	} catch (e) {
-		log(e);
+		if (!signal?.aborted) {
+			log(e);
+		}
 		return null;
 	}
+};
+
+const getCloudSupportedVersions = async (
+	server: string,
+	serverVersion: string,
+	signal?: AbortSignal
+): Promise<ISupportedVersionsData | null> => {
+	const serverRecord = await getServerById(server);
+	if (
+		serverRecord?.supportedVersionsUpdatedAt &&
+		dayjs(new Date()).diff(serverRecord.supportedVersionsUpdatedAt, 'hours') <= SV_CLOUD_UPDATE_INTERVAL
+	) {
+		return null;
+	}
+	const cloudInfo = await getCloudInfo(server, serverVersion, signal);
+	return cloudInfo ? verifyJWT(cloudInfo.signed) : null;
 };

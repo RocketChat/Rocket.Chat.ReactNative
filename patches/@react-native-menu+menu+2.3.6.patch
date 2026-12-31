@@ -1,0 +1,47 @@
+diff --git a/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift b/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift
+index d36c8e4..727a0c8 100644
+--- a/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift
++++ b/node_modules/@react-native-menu/menu/ios/Shared/MenuViewImplementation.swift
+@@ -88,6 +88,42 @@ public class MenuViewImplementation: UIButton {
+         sendMenuClose()
+     }
+ 
++    public override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, previewForHighlightingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
++        return visibleContentPreview()
++    }
++
++    public override func contextMenuInteraction(_ interaction: UIContextMenuInteraction, previewForDismissingMenuWithConfiguration configuration: UIContextMenuConfiguration) -> UITargetedPreview? {
++        return visibleContentPreview()
++    }
++
++    public override func menuAttachmentPoint(for configuration: UIContextMenuConfiguration) -> CGPoint {
++        let trailingHalf = trailingHalfRect()
++        return CGPoint(x: isRightToLeft ? trailingHalf.minX : trailingHalf.maxX, y: trailingHalf.maxY)
++    }
++
++    private var isRightToLeft: Bool {
++        effectiveUserInterfaceLayoutDirection == .rightToLeft
++    }
++
++    private func trailingHalfRect() -> CGRect {
++        let halfWidth = bounds.width / 2
++        return CGRect(x: isRightToLeft ? bounds.minX : bounds.midX, y: bounds.minY, width: halfWidth, height: bounds.height)
++    }
++
++    private func visibleContentPreview() -> UITargetedPreview? {
++        guard let contentHost = superview, contentHost.window != nil else {
++            return nil
++        }
++        let sourceRect = convert(trailingHalfRect(), to: contentHost)
++        guard let snapshot = contentHost.resizableSnapshotView(from: sourceRect, afterScreenUpdates: false, withCapInsets: .zero) else {
++            return nil
++        }
++        let parameters = UIPreviewParameters()
++        parameters.backgroundColor = .clear
++        let target = UIPreviewTarget(container: contentHost, center: CGPoint(x: sourceRect.midX, y: sourceRect.midY))
++        return UITargetedPreview(view: snapshot, parameters: parameters, target: target)
++    }
++
+     func setup () {
+         let menu = UIMenu(title: _title,
+             identifier: nil,

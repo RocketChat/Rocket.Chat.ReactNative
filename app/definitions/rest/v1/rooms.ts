@@ -1,8 +1,11 @@
-import type { IMessage } from '~/definitions/IMessage';
-import type { IRoomNotifications, IServerRoom } from '~/definitions/IRoom';
+import type { IMessage, IMessageFromServer } from '~/definitions/IMessage';
+import type { IRoomNotifications, IRoomSettings, IServerRoom } from '~/definitions/IRoom';
 import type { IUser } from '~/definitions/IUser';
 
 export type RoomsEndpoints = {
+	'rooms.get': {
+		GET: (params: { updatedSince?: string }) => { update: IServerRoom[]; remove: IServerRoom[] };
+	};
 	'rooms.autocomplete.channelAndPrivate': {
 		GET: (params: { selector: string }) => {
 			items: IServerRoom[];
@@ -35,7 +38,7 @@ export type RoomsEndpoints = {
 			encrypted?: boolean;
 			reply?: string;
 		}) => {
-			discussion: IServerRoom;
+			discussion: IServerRoom & { rid: string };
 		};
 	};
 	'rooms.favorite': {
@@ -56,6 +59,28 @@ export type RoomsEndpoints = {
 	};
 	'rooms.invite': {
 		POST: (params: { roomId: string; action: 'accept' | 'reject' }) => void;
+	};
+	'rooms.history': {
+		GET: (params: {
+			roomId: IServerRoom['_id'];
+			next?: string;
+			aroundId?: IMessage['_id'];
+			count?: number;
+			showThreadMessages?: boolean;
+		}) => {
+			messages: IMessageFromServer[];
+			cursor: { next: string | null; previous: string | null };
+		};
+	};
+	'rooms.join': {
+		POST: (params: { roomId: string; joinCode: string | null }) => {
+			room: IServerRoom;
+		};
+	};
+	'rooms.saveRoomSettings': {
+		POST: (params: IRoomSettings & { rid: string }) => {
+			rid: string;
+		};
 	};
 };
 

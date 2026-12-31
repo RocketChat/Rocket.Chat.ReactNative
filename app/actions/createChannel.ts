@@ -1,6 +1,7 @@
 import { type Action } from 'redux';
 
 import { type TCreateChannelResult } from '../reducers/createChannel';
+import { type TGoRoomItem } from '../lib/methods/helpers/goRoom';
 import { CREATE_CHANNEL } from './actionsTypes';
 
 interface ICreateChannelRequest extends Action {
@@ -8,12 +9,12 @@ interface ICreateChannelRequest extends Action {
 }
 
 interface ICreateChannelSuccess extends Action {
-	data: TCreateChannelResult;
+	data: TGoRoomItem;
 }
 
 interface ICreateChannelFailure extends Action {
-	err: any;
-	isTeam: boolean;
+	err: unknown;
+	isTeam?: boolean;
 }
 
 export type TActionCreateChannel = ICreateChannelRequest & ICreateChannelSuccess & ICreateChannelFailure;
@@ -25,14 +26,14 @@ export function createChannelRequest(data: TCreateChannelResult): ICreateChannel
 	};
 }
 
-export function createChannelSuccess(data: TCreateChannelResult): ICreateChannelSuccess {
+export function createChannelSuccess(data: TGoRoomItem): ICreateChannelSuccess {
 	return {
 		type: CREATE_CHANNEL.SUCCESS,
 		data
 	};
 }
 
-export function createChannelFailure(err: any, isTeam: boolean): ICreateChannelFailure {
+export function createChannelFailure(err: unknown, isTeam?: boolean): ICreateChannelFailure {
 	return {
 		type: CREATE_CHANNEL.FAILURE,
 		err,

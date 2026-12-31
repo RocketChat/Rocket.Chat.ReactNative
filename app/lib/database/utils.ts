@@ -34,6 +34,6 @@ export const getSubscriptionSearchClause = (searchText: string): Q.Or => {
 	);
 };
 
-export const sanitizer = (r: object): object => r;
+export const sanitizer = <Value>(value: Value): Value => value;
 
 export const FULL_ROOMS_SYNC_KEY = 'fullRoomsSync';

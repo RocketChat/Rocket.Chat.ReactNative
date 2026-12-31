@@ -9,7 +9,7 @@ import { type ChatsStackParamList } from '../stacks/types';
 import { useTheme } from '../theme';
 import KeyboardView from '../containers/KeyboardView';
 import SafeAreaView from '../containers/SafeAreaView';
-import { FormTextInput } from '../containers/TextInput';
+import { FormTextInput } from '../containers/TextInput/FormTextInput';
 import Button from '../containers/Button';
 import { useAppSelector } from '../lib/hooks/useAppSelector';
 import { useMasterDetail } from '../lib/hooks/useMasterDetail';
@@ -17,6 +17,8 @@ import sharedStyles from './Styles';
 import scrollPersistTaps from '../lib/methods/helpers/scrollPersistTaps';
 import { MultiSelect } from '../containers/UIKit/MultiSelect';
 import { closeLivechat } from '../lib/methods/helpers/closeLivechat';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const styles = StyleSheet.create({
 	container: {
@@ -77,8 +79,8 @@ const CloseLivechatView = () => {
 	};
 
 	return (
-		<KeyboardView backgroundColor={colors.surfaceHover}>
-			<ScrollView {...scrollPersistTaps} style={styles.container}>
+		<KeyboardView backgroundColor={screenBackgroundColor(colors, 'surfaceHover')}>
+			<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps} style={styles.container}>
 				<SafeAreaView>
 					<FormTextInput
 						label={I18n.t('Please_add_a_comment')}

@@ -163,6 +163,20 @@ describe('sendMessage', () => {
 		});
 	});
 
+	describe('unclosed code blocks', () => {
+		it('closes an unclosed code block before encrypting and storing the message', async () => {
+			mockGetCollection('subscriptions');
+
+			await sendMessage(rid, '```js\nconst a = 1;', undefined, user);
+
+			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ msg: '```js\nconst a = 1;\n```' }));
+			const created = mockDbBatch.mock.calls
+				.flat(2)
+				.find((item: FakeRecord) => item?.status === messagesStatus.TEMP || item?.status === messagesStatus.SENT);
+			expect(created.msg).toBe('```js\nconst a = 1;\n```');
+		});
+	});
+
 	describe('changeMessageStatus', () => {
 		it('does not throw "pending changes" when a concurrent writer touches the message mid-status-update', async () => {
 			const tmid = 'threadHeaderId';
@@ -305,6 +319,74 @@ describe('sendMessage', () => {
 			expect(record.channels).toBe(message.channels);
 		});
 
+		it('applies the quote attachments, urls and markdown the server returns', async () => {
+			const quote = { text: 'original', message_link: 'https://open.rocket.chat/group/room?msg=original-id' };
+			const md = [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'quoted' }] }];
+			const message = { mentions: [], channels: [], attachments: [quote], urls: [{ url: quote.message_link, meta: {} }], md };
+			mockPost.mockImplementation(() => Promise.resolve({ success: true, message }));
+
+			await sendMessage(rid, 'quoted', undefined, user);
+
+			const record = createdRecord('messages');
+			expect(record.attachments).toEqual([expect.objectContaining(quote)]);
+			expect(record.urls).toEqual([expect.objectContaining({ url: quote.message_link })]);
+			expect(record.md).toBe(md);
+		});
+
+		it('keeps the local attachments and markdown of an encrypted message', async () => {
+			const message = { t: E2E_MESSAGE_TYPE, mentions: [], channels: [], attachments: [{ text: 'cipher' }], md: [] };
+			mockPost.mockImplementation(() => Promise.resolve({ success: true, message }));
+
+			await sendMessage(rid, 'hello', undefined, user);
+
+			const record = createdRecord('messages');
+			expect(record.attachments).toBeUndefined();
+			expect(record.md).toBeUndefined();
+		});
+
+		it('keeps the urls, attachments and markdown of a stream update that lands before the reply', async () => {
+			const link = 'https://rocket.chat';
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				return { success: true, message: { mentions: [], channels: [], attachments: [], urls: [{ url: link }], md: [] } };
+			});
+
+			const send = sendMessage(rid, link, undefined, user);
+			await flush();
+			const record = createdRecord('messages');
+			const streamUrls = [{ url: link, meta: { pageTitle: 'Rocket.Chat' } }];
+			const streamAttachments = [{ title: 'Rocket.Chat' }];
+			const streamMd = [{ type: 'PARAGRAPH', value: [{ type: 'LINK', value: link }] }];
+			Object.assign(record, { status: messagesStatus.SENT, urls: streamUrls, attachments: streamAttachments, md: streamMd });
+
+			post.resolve();
+			await send;
+
+			expect(record.status).toBe(messagesStatus.SENT);
+			expect(record.urls).toBe(streamUrls);
+			expect(record.attachments).toBe(streamAttachments);
+			expect(record.md).toBe(streamMd);
+		});
+
+		it('keeps a message the stream delivered as SENT when the send request fails', async () => {
+			const post = deferred();
+			mockPost.mockImplementation(async () => {
+				await post.promise;
+				throw new Error('timeout');
+			});
+
+			const send = sendMessage(rid, 'hello', undefined, user);
+			await flush();
+			const record = createdRecord('messages');
+			record.status = messagesStatus.SENT;
+
+			post.resolve();
+			await send;
+
+			expect(record.status).toBe(messagesStatus.SENT);
+		});
+
 		it('marks the message as errored when the server answers success: false', async () => {
 			mockPost.mockImplementation(() => Promise.resolve({ success: false }));
 
@@ -339,6 +421,15 @@ describe('sendMessage', () => {
 
 			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'encryption failed' }));
 			expect(mockDbBatch).not.toHaveBeenCalled();
+			expect(mockPost).not.toHaveBeenCalled();
+		});
+
+		it('stores the message as errored and posts nothing when the encrypted room has no session key', async () => {
+			mockEncryptMessage.mockResolvedValue(undefined);
+
+			await sendMessage(rid, 'hello', undefined, user);
+
+			expect(createdRecord('messages').status).toBe(messagesStatus.ERROR);
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 	});
@@ -384,7 +475,8 @@ describe('sendMessage', () => {
 			ts: new Date(0),
 			tcount: 2,
 			u: { _id: 'other', username: 'other' },
-			attachments: [{ title: 'file' }]
+			attachments: [{ title: 'file' }],
+			md: [{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'thread header' }] }]
 		};
 
 		const seedHeader = (fields: FakeRecord = {}) => {
@@ -424,6 +516,7 @@ describe('sendMessage', () => {
 			expect(thread.id).toBe(tmid);
 			expect(thread.tmid).toBe(tmid);
 			expect(thread.msg).toBe(header.msg);
+			expect(thread.md).toBe(header.md);
 			expect(thread.ts).toBe(header.ts);
 			expect(thread.u).toBe(header.u);
 			expect(thread.attachments).toBe(header.attachments);
@@ -464,14 +557,46 @@ describe('sendMessage', () => {
 			await send;
 		});
 
-		it('flags the thread and the reply as e2e done for an e2e message', async () => {
+		it('flags the reply as e2e done for an e2e message', async () => {
 			seedHeader();
 			encrypted({ t: E2E_MESSAGE_TYPE });
 
 			await sendMessage(rid, 'reply', tmid, user);
 
-			expect(createdRecord('threads').e2e).toBe(E2E_STATUS.DONE);
 			expect(createdRecord('thread_messages').e2e).toBe(E2E_STATUS.DONE);
+		});
+
+		it('keeps the encryption of an e2e header when the reply is plain', async () => {
+			seedHeader({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.DONE });
+
+			await sendMessage(rid, 'reply', tmid, user);
+
+			const thread = createdRecord('threads');
+			expect(thread.t).toBe(E2E_MESSAGE_TYPE);
+			expect(thread.e2e).toBe(E2E_STATUS.DONE);
+		});
+
+		it('keeps the ciphertext of a header that is not decrypted yet', async () => {
+			const content = { algorithm: 'rc.v1.aes-sha2', ciphertext: 'encrypted' };
+			seedHeader({ t: E2E_MESSAGE_TYPE, e2e: E2E_STATUS.PENDING, msg: '', content });
+
+			await sendMessage(rid, 'reply', tmid, user);
+
+			const thread = createdRecord('threads');
+			expect(thread.e2e).toBe(E2E_STATUS.PENDING);
+			expect(thread.content).toBe(content);
+		});
+
+		it('keeps a plain header plain when the reply is e2e', async () => {
+			const header = seedHeader();
+			encrypted({ t: E2E_MESSAGE_TYPE });
+
+			await sendMessage(rid, 'reply', tmid, user);
+
+			const thread = createdRecord('threads');
+			expect(thread.t).toBeUndefined();
+			expect(thread.e2e).toBeUndefined();
+			expect(thread.md).toBe(header.md);
 		});
 
 		it('copies the thread header onto the message when tshow is set', async () => {
@@ -547,6 +672,20 @@ describe('sendMessage', () => {
 			expect(mockEncryptMessage).toHaveBeenCalledWith(expect.objectContaining({ tmid: 'threadHeaderId' }));
 		});
 
+		it('marks both the room and the thread copy as sent when a thread reply is resent', async () => {
+			mockPost.mockImplementation(() => Promise.resolve({ success: true, message: {} }));
+			const roomCopy = makeRecord('messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			mockGetCollection('messages').records.set('messageId', roomCopy);
+			const threadCopy = makeRecord('thread_messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			mockGetCollection('thread_messages').records.set('messageId', threadCopy);
+			threadCopy.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(threadCopy)));
+
+			await resendMessage(threadCopy as any, 'threadHeaderId');
+
+			expect(roomCopy.status).toBe(messagesStatus.SENT);
+			expect(threadCopy.status).toBe(messagesStatus.SENT);
+		});
+
 		it('logs and does not rethrow when the update fails', async () => {
 			const message = makeMessageModel();
 			message.update = jest.fn(() => Promise.reject(new Error('update failed')));
@@ -563,6 +702,18 @@ describe('sendMessage', () => {
 			await expect(resendMessage(makeMessageModel() as any)).resolves.toBeUndefined();
 
 			expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'encryption failed' }));
+			expect(mockPost).not.toHaveBeenCalled();
+		});
+
+		it('marks the message as errored again and posts nothing when the encrypted room has no session key', async () => {
+			mockEncryptMessage.mockResolvedValue(undefined);
+			const message = makeRecord('messages#messageId', { id: 'messageId', status: messagesStatus.ERROR });
+			mockGetCollection('messages').records.set('messageId', message);
+			message.update = jest.fn((updater: (m: FakeRecord) => void) => Promise.resolve(updater(message)));
+
+			await resendMessage(message as any);
+
+			expect(message.status).toBe(messagesStatus.ERROR);
 			expect(mockPost).not.toHaveBeenCalled();
 		});
 	});

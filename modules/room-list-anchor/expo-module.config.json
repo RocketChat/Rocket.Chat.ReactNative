@@ -1,0 +1,9 @@
+{
+	"platforms": ["apple", "android"],
+	"apple": {
+		"modules": ["RoomListAnchorModule"]
+	},
+	"android": {
+		"modules": ["chat.rocket.roomlistanchor.RoomListAnchorModule"]
+	}
+}

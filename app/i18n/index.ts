@@ -156,7 +156,7 @@ const translations = LANGUAGES.reduce((ret, item) => {
 	return ret;
 }, {} as ITranslations);
 
-export const setLanguage = (l: string) => {
+export const setLanguage = (l?: string) => {
 	if (!l) {
 		return;
 	}
@@ -182,12 +182,16 @@ export const setLanguage = (l: string) => {
 i18n.translations = { en: translations.en?.() };
 const defaultLanguage = { languageTag: 'en', isRTL: false };
 const availableLanguages = Object.keys(translations);
-const { languageTag } = RNLocalize.findBestLanguageTag(availableLanguages) || defaultLanguage;
+
+export const setDeviceLanguage = () => {
+	const { languageTag } = RNLocalize.findBestLanguageTag(availableLanguages) || defaultLanguage;
+	setLanguage(languageTag);
+};
 
 // @ts-ignore
 i18n.isTranslated = (text?: string) => text in englishJson;
 
-setLanguage(languageTag);
+setDeviceLanguage();
 i18n.fallbacks = true;
 
 type Ti18n = {

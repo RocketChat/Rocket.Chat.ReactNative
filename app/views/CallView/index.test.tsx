@@ -7,8 +7,6 @@ import CallView from '.';
 import { navigateToCallRoom } from '~/lib/services/voip/navigateToCallRoom';
 import { useCallStore } from '~/lib/services/voip/useCallStore';
 import { mockedStore } from '~/reducers/mockedStore';
-import * as stories from './CallView.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const mockStartRingback = jest.fn(() => Promise.resolve());
 const mockStopRingback = jest.fn(() => Promise.resolve());
@@ -43,8 +41,8 @@ jest.mock('~/lib/native/NativeVoip', () => ({
 }));
 
 // Re-evaluate `isIOS` per-test from Platform.OS (the helper computes it once at import time).
-jest.mock('~/lib/methods/helpers', () => {
-	const actual = jest.requireActual('~/lib/methods/helpers');
+jest.mock('~/lib/methods/helpers/deviceInfo', () => {
+	const actual = jest.requireActual('~/lib/methods/helpers/deviceInfo');
 	const { Platform: RNPlatform } = jest.requireActual('react-native');
 	const proxy: Record<string, unknown> = { ...actual };
 	Object.defineProperty(proxy, 'isIOS', {
@@ -109,7 +107,7 @@ jest.mock('~/lib/hooks/useResponsiveLayout/useResponsiveLayout', () => {
 });
 
 const mockShowActionSheetRef = jest.fn();
-jest.mock('~/containers/ActionSheet', () => ({
+jest.mock('~/containers/ActionSheet/Provider', () => ({
 	showActionSheetRef: (options: any) => mockShowActionSheetRef(options),
 	hideActionSheetRef: jest.fn(),
 	ActionSheetProvider: ({ children }: { children: ReactNode }) => children
@@ -663,5 +661,3 @@ describe('CallView outgoing ringback', () => {
 		});
 	});
 });
-
-generateSnapshots(stories);

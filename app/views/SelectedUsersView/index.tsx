@@ -1,6 +1,6 @@
 import { Q } from '@nozbe/watermelondb';
 import orderBy from 'lodash/orderBy';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList } from 'react-native';
 import { shallowEqual, useDispatch } from 'react-redux';
 import { type Subscription } from 'rxjs';
@@ -10,11 +10,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { addUser, removeUser, reset } from '~/actions/selectedUsers';
 import ActivityIndicator from '~/containers/ActivityIndicator';
-import * as HeaderButton from '~/containers/Header/components/HeaderButton';
 import * as List from '~/containers/List';
 import { sendLoadingEvent } from '~/containers/Loading';
 import SafeAreaView from '~/containers/SafeAreaView';
+import RowSeparator from '~/containers/NativeListRow/components/Separator';
+import { useListBackgroundColor } from '~/containers/NativeListRow/hooks/useListBackgroundColor';
 import I18n from '~/i18n';
+import { stackedSearchBarOptions, nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import database from '~/lib/database';
 import UserItem from '~/containers/UserItem';
 import { type ISelectedUser } from '~/reducers/selectedUsers';
@@ -25,7 +28,8 @@ import { useTheme } from '~/theme';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { search as runSearch, type TSearch } from '~/lib/methods/search';
-import { isGroupChat as isGroupChatMethod } from '~/lib/methods/helpers';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
+import { isGroupChat as isGroupChatMethod } from '~/lib/methods/helpers/isGroupChat';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import Header from './Header';
 
@@ -47,6 +51,7 @@ const SelectedUsersView = () => {
 	const navigation = useNavigation<TNavigation>();
 
 	const { colors } = useTheme();
+	const listBackgroundColor = useListBackgroundColor(colors.surfaceRoom);
 	const dispatch = useDispatch();
 	const { bottom } = useSafeAreaInsets();
 
@@ -64,7 +69,7 @@ const SelectedUsersView = () => {
 		sendLoadingEvent({ visible: loading });
 	}, [loading]);
 
-	const isChecked = (username: string) => users.findIndex(el => el.name === username) !== -1;
+	const selectedUsernames = useMemo(() => new Set(users.map(selectedUser => selectedUser.name)), [users]);
 
 	const isGroupChat = () => maxUsers && maxUsers > 2;
 
@@ -75,23 +80,47 @@ const SelectedUsersView = () => {
 		return showSkipText ? I18n.t('Skip') : '';
 	};
 
+	const handleSearch = useCallback(async (text: string) => {
+		searchId.current += 1;
+		const currentSearchId = searchId.current;
+		const isStale = () => currentSearchId !== searchId.current;
+
+		setSearching(true);
+
+		try {
+			const result = await runSearch({
+				text,
+				filterRooms: false,
+				onLocal: localData => {
+					if (isStale()) return;
+					setSearch(localData);
+				}
+			});
+			if (!isStale()) setSearch(result);
+		} catch (e) {
+			log(e);
+		}
+		if (!isStale()) setSearching(false);
+	}, []);
+
 	useLayoutEffect(() => {
 		const titleHeader = title ?? I18n.t('Select_Members');
 		const buttonTextHeader = buttonText || I18n.t('Next');
 		const nextActionHeader = nextAction || (() => {});
 		const buttonTitle = handleButtonTitle(buttonTextHeader);
-		const options = {
+		const showHeaderButton = (!maxUsers || showButton || (isGroupChat() && users.length > 1)) && !!buttonTitle;
+		navigation.setOptions({
 			title: titleHeader,
-			headerRight: () =>
-				(!maxUsers || showButton || (isGroupChat() && users.length > 1)) &&
-				!!buttonTitle && (
-					<HeaderButton.Container>
-						<HeaderButton.Item title={buttonTitle} onPress={nextActionHeader} testID='selected-users-view-submit' />
-					</HeaderButton.Container>
-				)
-		};
-		navigation.setOptions(options);
-	}, [navigation, users.length, maxUsers, buttonText, nextAction]);
+			...headerRightActions(
+				showHeaderButton ? [{ label: buttonTitle, testID: 'selected-users-view-submit', onPress: nextActionHeader }] : []
+			),
+			...(hasNativeHeaderBar
+				? {
+						headerSearchBarOptions: stackedSearchBarOptions({ onChangeText: handleSearch })
+					}
+				: {})
+		});
+	}, [navigation, users.length, maxUsers, buttonText, nextAction, handleSearch]);
 
 	useEffect(() => {
 		if (isGroupChat() && user.username) {
@@ -124,40 +153,13 @@ const SelectedUsersView = () => {
 		};
 	}, [dispatch]);
 
-	const handleSearch = useCallback(async (text: string) => {
-		searchId.current += 1;
-		const currentSearchId = searchId.current;
-		const isStale = () => currentSearchId !== searchId.current;
-
-		setSearching(true);
-
-		try {
-			// Paint local results immediately while the backend request is still in flight
-			const result = await runSearch({
-				text,
-				filterRooms: false,
-				onLocal: localData => {
-					if (isStale()) return;
-					setSearch(localData);
-				}
-			});
-			if (isStale()) return;
-			setSearch(result);
-		} catch (e) {
-			log(e);
-		} finally {
-			// Only the latest search clears the flag, so a stale request never hides an in-flight newer one
-			if (!isStale()) setSearching(false);
-		}
-	}, []);
-
 	const toggleUser = (userItem: ISelectedUser) => {
 		// Disallow removing self user from the direct message group
 		if (isGroupChat() && user.username === userItem.name) {
 			return;
 		}
 
-		if (!isChecked(userItem.name)) {
+		if (!selectedUsernames.has(userItem.name)) {
 			if (isGroupChat() && users.length === maxUsers) {
 				return showErrorAlert(I18n.t('Max_number_of_users_allowed_is_number', { maxUsers }), I18n.t('Oops'));
 			}
@@ -185,26 +187,34 @@ const SelectedUsersView = () => {
 		<SafeAreaView testID='select-users-view'>
 			<FlatList
 				data={data}
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				keyExtractor={item => item._id}
-				renderItem={({ item }) => {
+				renderItem={({ item, index }) => {
 					const name = useRealName && item.fname ? item.fname : item.name;
 					const username = item.search ? (item.username as string) : item.name;
+					const isChecked = selectedUsernames.has(username);
 					return (
 						<UserItem
 							name={name}
 							username={username}
 							onPress={() => _onPressItem(item)}
 							testID={`select-users-view-item-${item.name}`}
-							icon={isChecked(username) ? 'checkbox-checked' : 'checkbox-unchecked'}
-							iconColor={isChecked(username) ? colors.fontHint : colors.strokeLight}
-							isChecked={isChecked(username)}
+							icon={isChecked ? 'checkbox-checked' : 'checkbox-unchecked'}
+							iconColor={isChecked ? colors.fontHint : colors.strokeLight}
+							isChecked={isChecked}
+							isFirst={index === 0}
+							isLast={index === data.length - 1}
 						/>
 					);
 				}}
-				ItemSeparatorComponent={List.Separator}
-				ListFooterComponent={searching ? <ActivityIndicator /> : <List.Separator />}
+				ItemSeparatorComponent={RowSeparator}
+				ListFooterComponent={searching ? <ActivityIndicator /> : hasNativeHeaderBar ? undefined : <List.Separator />}
 				ListHeaderComponent={<Header useRealName={useRealName} onChangeText={handleSearch} onPressItem={toggleUser} />}
-				contentContainerStyle={{ backgroundColor: colors.surfaceRoom, paddingBottom: bottom }}
+				style={{ backgroundColor: listBackgroundColor }}
+				contentContainerStyle={{
+					paddingTop: hasNativeHeaderBar ? 16 : 0,
+					paddingBottom: bottom
+				}}
 				keyboardShouldPersistTaps='always'
 			/>
 		</SafeAreaView>

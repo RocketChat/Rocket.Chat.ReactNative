@@ -9,7 +9,7 @@ import { Component } from 'react';
 import parse from 'url-parse';
 
 import { withSafeAreaInsets } from '~/lib/hooks/withSafeAreaInsets';
-import { FormTextInput } from '~/containers/TextInput';
+import { FormTextInput } from '~/containers/TextInput/FormTextInput';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import Markdown from '~/containers/markdown';
 import Message from '~/containers/message';
@@ -23,26 +23,27 @@ import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import { type TSupportedThemes, withTheme } from '~/theme';
 import { getUserSelector } from '~/selectors/login';
 import SafeAreaView from '~/containers/SafeAreaView';
-import * as HeaderButton from '~/containers/Header/components/HeaderButton';
+import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
 import database from '~/lib/database';
 import { sanitizeLikeString } from '~/lib/database/utils';
 import getThreadName from '~/lib/methods/getThreadName';
 import styles from './styles';
 import { type InsideStackParamList, type ChatsStackParamList } from '~/stacks/types';
-import { compareServerVersion, debounce, isIOS } from '~/lib/methods/helpers';
-import {
-	type IMessageFromServer,
-	type IUser,
-	type TMessageModel,
-	type IUrl,
-	type IAttachment,
-	type IRoomInfoParam,
-	SubscriptionType
-} from '~/definitions';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { debounce } from '~/lib/methods/helpers/debounce';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+import { type IMessageFromServer, type TMessageModel } from '~/definitions/IMessage';
+import { type IUser } from '~/definitions/IUser';
+import { type IUrl } from '~/definitions/IUrl';
+import { type IAttachment } from '~/definitions/IAttachment';
+import { type IRoomInfoParam } from '~/definitions/IRoom';
+import { SubscriptionType } from '~/definitions/ISubscription';
 import { searchMessages } from '~/lib/services/restApi';
 import { type TNavigation } from '~/stacks/stackType';
 import Navigation from '~/lib/navigation/appNavigation';
 import { withMasterDetail } from '~/lib/hooks/useMasterDetail';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
+import NativeHeaderSpacer from '~/containers/NativeHeaderSpacer';
 
 const QUERY_SIZE = 50;
 
@@ -82,7 +83,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 		};
 		const showCloseModal = route.params?.showCloseModal;
 		if (showCloseModal) {
-			options.headerLeft = () => <HeaderButton.CloseModal navigation={navigation} />;
+			Object.assign(options, headerLeftCloseModal(navigation));
 		}
 		return options;
 	};
@@ -268,7 +269,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 	renderEmpty = () => {
 		const { theme } = this.props;
 		return (
-			<View style={[styles.listEmptyContainer, { backgroundColor: themes[theme].surfaceRoom }]}>
+			<View style={[styles.listEmptyContainer, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}>
 				<Text style={[styles.noDataFound, { color: themes[theme].fontTitlesLabels }]}>{I18n.t('No_results_found')}</Text>
 			</View>
 		);
@@ -298,11 +299,11 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 					<FlatList
 						data={messages}
 						renderItem={this.renderItem}
-						style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
+						style={[styles.list, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
 						contentContainerStyle={{ paddingBottom: insets.bottom }}
 						keyExtractor={item => item._id}
 						onEndReached={this.onEndReached}
-						ListFooterComponent={loading ? <ActivityIndicator /> : null}
+						ListFooterComponent={loading ? <ActivityIndicator /> : undefined}
 						onEndReachedThreshold={0.5}
 						removeClippedSubviews={isIOS}
 						{...scrollPersistTaps}
@@ -315,7 +316,10 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 	render() {
 		const { theme } = this.props;
 		return (
-			<SafeAreaView style={{ backgroundColor: themes[theme].surfaceRoom }} testID='search-messages-view'>
+			<SafeAreaView
+				style={{ backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }}
+				testID='search-messages-view'>
+				<NativeHeaderSpacer />
 				<View style={styles.searchContainer}>
 					<FormTextInput
 						autoFocus

@@ -1,0 +1,171 @@
+diff --git a/node_modules/@react-navigation/native-stack/lib/module/views/useHeaderConfigProps.js b/node_modules/@react-navigation/native-stack/lib/module/views/useHeaderConfigProps.js
+index a56cb12fc83995973fad7d9e851d6fdbaf999a17..162c3cb5d4e61a82996699c66c96ca85bf3c06d6 100644
+--- a/node_modules/@react-navigation/native-stack/lib/module/views/useHeaderConfigProps.js
++++ b/node_modules/@react-navigation/native-stack/lib/module/views/useHeaderConfigProps.js
+@@ -149,7 +149,13 @@ export function useHeaderConfigProps({
+   headerStyle,
+   headerBlurEffect,
+   headerTintColor,
++  headerSubtitle,
++  headerSubtitleIcon,
++  headerSubtitleColor,
+   headerTitle,
++  headerTitleIcon,
++  onHeaderTitlePress,
++  headerTitleTestID,
+   headerTitleAlign,
+   headerTitleStyle,
+   headerTransparent,
+@@ -230,6 +236,15 @@ export function useHeaderConfigProps({
+     tintColor,
+     children: titleText
+   }) : null;
++  if (process.env.NODE_ENV !== 'production') {
++    if (headerTitleElement != null && headerSubtitle != null) {
++      console.warn(`'headerSubtitle' is ignored when 'headerTitle' renders a custom element for the screen '${route.name}'. Remove 'headerSubtitle' or use a string 'headerTitle' instead.`);
++    }
++  }
++  const subtitleText = headerTitleElement != null ? undefined : headerSubtitle;
++  const titleIcon = headerTitleElement != null ? undefined : headerTitleIcon;
++  const subtitleIcon = headerTitleElement != null ? undefined : headerSubtitleIcon;
++  const titlePress = headerTitleElement != null ? undefined : onHeaderTitlePress;
+   const supportsHeaderSearchBar = typeof isSearchBarAvailableForCurrentPlatform === 'boolean' ? isSearchBarAvailableForCurrentPlatform :
+   // Fallback for older versions of react-native-screens
+   Platform.OS === 'ios' && SearchBar != null;
+@@ -356,7 +371,18 @@ export function useHeaderConfigProps({
+     largeTitleFontSize,
+     largeTitleFontWeight,
+     largeTitleHideShadow: headerLargeTitleShadowVisible === false,
++    subtitle: subtitleText,
++    subtitleImageSource: subtitleIcon?.type === 'image' ? subtitleIcon.source : undefined,
++    subtitleImageName: subtitleIcon?.type === 'xcasset' ? subtitleIcon.name : undefined,
++    subtitleImageTintColor: subtitleIcon?.type === 'xcasset' ? subtitleIcon.tintColor : undefined,
++    subtitleColor: headerSubtitleColor,
+     title: titleText,
++    titleImageSource: titleIcon?.type === 'image' ? titleIcon.source : undefined,
++    titleImageName: titleIcon?.type === 'xcasset' ? titleIcon.name : undefined,
++    titleImageTintColor: titleIcon?.type === 'xcasset' ? titleIcon.tintColor : undefined,
++    titlePressEnabled: titlePress != null,
++    onTitlePress: titlePress,
++    titleTestID: headerTitleTestID,
+     titleColor,
+     titleFontFamily,
+     titleFontSize,
+diff --git a/node_modules/@react-navigation/native-stack/lib/typescript/src/types.d.ts b/node_modules/@react-navigation/native-stack/lib/typescript/src/types.d.ts
+index c32d1da73d44f5820fbd3272551e5f42c3e6c1dc..824678a5a4a695c23c7aeaf7f1c8bf3fb6cb91a5 100644
+--- a/node_modules/@react-navigation/native-stack/lib/typescript/src/types.d.ts
++++ b/node_modules/@react-navigation/native-stack/lib/typescript/src/types.d.ts
+@@ -1,6 +1,6 @@
+ import type { DefaultNavigatorOptions, Descriptor, NavigationHelpers, NavigationProp, ParamListBase, Route, RouteProp, StackActionHelpers, StackNavigationState, StackRouterOptions, Theme } from '@react-navigation/native';
+ import type { ColorValue, ImageSourcePropType, StyleProp, TextStyle, ViewStyle } from 'react-native';
+-import type { ScreenProps, ScreenStackHeaderConfigProps, ScrollEdgeEffect, SearchBarProps } from 'react-native-screens';
++import type { PlatformIconIOSXcasset, ScreenProps, ScreenStackHeaderConfigProps, ScrollEdgeEffect, SearchBarProps } from 'react-native-screens';
+ import type { SFSymbol } from 'sf-symbols-typescript';
+ export type NativeStackNavigationEventMap = {
+     /**
+@@ -321,6 +321,74 @@ export type NativeStackNavigationOptions = {
+          */
+         tintColor?: string;
+     }) => React.ReactNode);
++    /**
++     * Icon rendered as a leading glyph before the header title.
++     *
++     * Ignored when `headerTitle` renders a custom element.
++     *
++     * Only supported on iOS.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    headerTitleIcon?: HeaderTextIcon;
++    /**
++     * String to display in the header underneath the title.
++     *
++     * Ignored when `headerTitle` renders a custom element.
++     *
++     * Only supported on iOS.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    headerSubtitle?: string;
++    /**
++     * Icon rendered as a leading glyph before the header subtitle.
++     *
++     * Ignored when `headerTitle` renders a custom element.
++     *
++     * Only supported on iOS.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    headerSubtitleIcon?: HeaderTextIcon;
++    /**
++     * Color of the header subtitle text. Defaults to the title color.
++     *
++     * Only supported on iOS.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    headerSubtitleColor?: ColorValue;
++    /**
++     * Called when the native header title or subtitle is tapped.
++     *
++     * Ignored when `headerTitle` renders a custom element.
++     *
++     * Only supported on iOS.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    onHeaderTitlePress?: () => void;
++    /**
++     * Accessibility identifier of the native header title, for e2e tests.
++     *
++     * Only supported on iOS.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    headerTitleTestID?: string;
+     /**
+      * How to align the the header title.
+      * Defaults to `left` on platforms other than iOS.
+@@ -825,7 +893,13 @@ type PlatformIconIOSSfSymbol = {
+      */
+     name: SFSymbol;
+ };
+-type PlatformIconIOS = PlatformIconIOSSfSymbol | PlatformIconShared;
++type PlatformIconIOS = PlatformIconIOSSfSymbol | PlatformIconIOSXcasset | PlatformIconShared;
++export type HeaderTextIcon = {
++    type: 'image';
++    source: ImageSourcePropType;
++} | (PlatformIconIOSXcasset & {
++    tintColor?: ColorValue;
++});
+ type SharedHeaderItem = {
+     /**
+      * Label of the item.
+@@ -937,6 +1011,15 @@ export type NativeStackHeaderItemButton = SharedHeaderItem & {
+      * Read more: https://developer.apple.com/documentation/uikit/uibarbuttonitem/isselected
+      */
+     selected?: boolean;
++    showsLabelWithIcon?: boolean;
++    /**
++     * Places the item in the bottom toolbar, beside the search field when it is integrated there.
++     *
++     * @platform ios
++     *
++     * @supported iOS 26 or higher
++     */
++    placement?: 'toolbar';
+ };
+ /**
+  * An action item in a menu.

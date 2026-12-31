@@ -24,9 +24,13 @@ jest.mock('~/lib/methods/readMessages', () => ({
 jest.mock('~/lib/services/restApi', () => ({
 	getUserInfo: jest.fn()
 }));
-jest.mock('~/lib/methods/helpers', () => ({
-	getUidDirectMessage: jest.fn(() => 'uid-1'),
-	isGroupChat: jest.fn(() => false),
+jest.mock('~/lib/methods/helpers/getUidDirectMessage', () => ({
+	getUidDirectMessage: jest.fn(() => 'uid-1')
+}));
+jest.mock('~/lib/methods/helpers/isGroupChat', () => ({
+	isGroupChat: jest.fn(() => false)
+}));
+jest.mock('~/lib/methods/helpers/canAutoTranslate', () => ({
 	canAutoTranslate: jest.fn(() => true)
 }));
 jest.mock('~/lib/methods/isInviteSubscription', () => ({
@@ -72,7 +76,7 @@ describe('MessageRow', () => {
 
 		render(
 			<RoomStoreContext.Provider value={store}>
-				<RoomScreenContext.Provider value={{ loading: false, lastSeen: null, clearLastSeen: jest.fn() }}>
+				<RoomScreenContext.Provider value={{ ready: true, loading: false, lastSeen: null, clearLastSeen: jest.fn() }}>
 					<MessageRow item={item} previousItem={undefined as any} onLongPress={jest.fn()} />
 				</RoomScreenContext.Provider>
 			</RoomStoreContext.Provider>
@@ -97,7 +101,7 @@ describe('MessageRow', () => {
 
 		render(
 			<RoomStoreContext.Provider value={store}>
-				<RoomScreenContext.Provider value={{ loading: false, lastSeen: null, clearLastSeen: jest.fn() }}>
+				<RoomScreenContext.Provider value={{ ready: true, loading: false, lastSeen: null, clearLastSeen: jest.fn() }}>
 					<MessageRow item={item} previousItem={undefined as any} onLongPress={jest.fn()} />
 				</RoomScreenContext.Provider>
 			</RoomStoreContext.Provider>

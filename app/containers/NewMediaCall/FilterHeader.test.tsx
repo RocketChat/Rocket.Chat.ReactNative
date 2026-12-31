@@ -7,8 +7,6 @@ import { usePeerAutocompleteStore } from '~/lib/services/voip/usePeerAutocomplet
 import { mockedStore } from '~/reducers/mockedStore';
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import { FilterHeader } from './FilterHeader';
-import * as stories from './FilterHeader.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 
 const Wrapper = ({ children }: { children: ReactNode }) => <Provider store={mockedStore}>{children}</Provider>;
 
@@ -70,5 +68,3 @@ describe('FilterHeader', () => {
 		);
 	});
 });
-
-generateSnapshots(stories);

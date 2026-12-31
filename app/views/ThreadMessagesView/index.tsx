@@ -5,40 +5,41 @@ import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { type Observable, type Subscription } from 'rxjs';
 import { type EdgeInsets, withSafeAreaInsets } from 'react-native-safe-area-context';
-import { Component } from 'react';
+import { type SearchBarCommands } from 'react-native-screens';
+import { Component, createRef } from 'react';
 
-import { showActionSheetRef } from '~/containers/ActionSheet';
-import { CustomIcon } from '~/containers/CustomIcon';
 import ActivityIndicator from '~/containers/ActivityIndicator';
 import I18n from '~/i18n';
+import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
+import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
 import database from '~/lib/database';
 import { sanitizeLikeString } from '~/lib/database/utils';
 import buildMessage from '~/lib/methods/helpers/buildMessage';
 import log from '~/lib/methods/helpers/log';
+import planMessageWrites from '~/lib/methods/helpers/planMessageWrites';
 import protectedFunction from '~/lib/methods/helpers/protectedFunction';
 import { textInputDebounceTime } from '~/lib/constants/debounceConfig';
 import { themes, colors } from '~/lib/constants/colors';
 import { type TSupportedThemes, withTheme } from '~/theme';
 import { getUserSelector } from '~/selectors/login';
 import SafeAreaView from '~/containers/SafeAreaView';
-import * as HeaderButton from '~/containers/Header/components/HeaderButton';
 import * as List from '~/containers/List';
 import BackgroundContainer from '~/containers/BackgroundContainer';
 import { getBadgeColor, makeThreadName } from '~/lib/methods/helpers/room';
-import SearchHeader from '~/containers/SearchHeader';
 import { type ChatsStackParamList } from '~/stacks/types';
 import { Filter } from './filters';
 import Item from './Item';
 import styles from './styles';
-import {
-	type IApplicationState,
-	type IBaseScreen,
-	type IMessage,
-	SubscriptionType,
-	type TSubscriptionModel,
-	type TThreadModel
-} from '~/definitions';
-import { getUidDirectMessage, debounce, isIOS } from '~/lib/methods/helpers';
+import { type IApplicationState } from '~/definitions/redux';
+import { type IBaseScreen } from '~/definitions';
+import { type IMessage } from '~/definitions/IMessage';
+import { SubscriptionType, type TSubscriptionModel } from '~/definitions/ISubscription';
+import { type TThreadModel } from '~/definitions/IThread';
+import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
+import { debounce } from '~/lib/methods/helpers/debounce';
+import { hasNativeHeaderBar, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import { getSyncThreadsList, getThreadsList } from '~/lib/services/restApi';
 import { toggleFollowThread as toggleFollowThreadService } from '~/lib/methods/toggleFollowThread';
 import UserPreferences from '~/lib/methods/userPreferences';
@@ -80,6 +81,8 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 
 	private messagesObservable?: Observable<TThreadModel[]>;
 
+	private searchBarRef = createRef<SearchBarCommands>();
+
 	constructor(props: IThreadMessagesViewProps) {
 		super(props);
 		this.mounted = false;
@@ -119,48 +122,30 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 		const { isSearching, currentFilter } = this.state;
 		const { navigation, isMasterDetail, theme } = this.props;
 
-		if (isSearching) {
-			return {
-				headerLeft: () => (
-					<HeaderButton.Container left>
-						<HeaderButton.Item iconName='close' onPress={this.onCancelSearchPress} />
-					</HeaderButton.Container>
-				),
-				headerTitle: () => (
-					<SearchHeader onSearchChangeText={this.onSearchChangeText} testID='thread-messages-view-search-header' />
-				),
-				headerRight: () => null
-			};
-		}
-
-		const options: NativeStackNavigationOptions = {
-			headerLeft: undefined,
-			headerTitle: I18n.t('Threads'),
-			headerRight: () => (
-				<HeaderButton.Container>
-					<HeaderButton.Item
-						accessibilityLabel={I18n.t('Filter')}
-						iconName='filter'
-						onPress={this.showFilters}
-						badge={() =>
-							currentFilter !== Filter.All ? <HeaderButton.BadgeWarn color={colors[theme].buttonBackgroundDangerDefault} /> : null
-						}
-					/>
-					<HeaderButton.Item
-						accessibilityLabel={I18n.t('Search')}
-						iconName='search'
-						onPress={this.onSearchPress}
-						testID='thread-messages-view-search-icon'
-					/>
-				</HeaderButton.Container>
-			)
-		};
-
-		if (isMasterDetail) {
-			options.headerLeft = () => <HeaderButton.CloseModal navigation={navigation} />;
-		}
-
-		return options;
+		return searchHeaderOptions({
+			isSearching,
+			searchBarRef: this.searchBarRef,
+			onSearchPress: this.onSearchPress,
+			onChangeText: this.onSearchChangeText,
+			onCancel: this.onCancelSearchPress,
+			testIDPrefix: 'thread-messages-view',
+			options: {
+				headerTitle: I18n.t('Threads'),
+				...(isMasterDetail ? headerLeftCloseModal(navigation) : { headerLeft: undefined })
+			},
+			rightActions: [
+				{
+					label: I18n.t('Filter'),
+					icon: 'filter',
+					badge: currentFilter !== Filter.All ? { color: colors[theme].buttonBackgroundDangerDefault } : undefined,
+					menu: [Filter.All, Filter.Following, Filter.Unread].map(filter => ({
+						label: I18n.t(filter),
+						checked: currentFilter === filter,
+						onPress: () => this.onFilterSelected(filter)
+					}))
+				}
+			]
+		});
 	};
 
 	setHeader = () => {
@@ -272,45 +257,38 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 		try {
 			const db = database.active;
 			const threadsCollection = db.get('threads');
-			const allThreadsRecords = await subscription.threads.fetch();
-			let threadsToCreate: TThreadModel[] = [];
-			let threadsToUpdate: (TThreadModel | null | undefined)[] = [];
-			let threadsToDelete: TThreadModel[] = [];
-
-			if (remove && remove.length) {
-				threadsToDelete = allThreadsRecords.filter((i1: { id: string }) => remove.find(i2 => i1.id === i2._id));
-				threadsToDelete = threadsToDelete.map(t => t.prepareDestroyPermanently());
-			}
-
-			if (update && update.length) {
-				update = update.map(m => buildMessage(m)) as IMessage[];
-				// filter threads
-				threadsToCreate = update.filter(
-					i1 => !allThreadsRecords.find((i2: { id: string }) => i1._id === i2.id)
-				) as TThreadModel[];
-				threadsToUpdate = allThreadsRecords.filter((i1: { id: string }) => update.find(i2 => i1.id === i2._id));
-				threadsToCreate = threadsToCreate.map(thread =>
-					threadsCollection.prepareCreate(
-						protectedFunction((t: any) => {
-							t._raw = sanitizedRaw({ id: thread._id }, threadsCollection.schema);
-							t.subscription.set(subscription);
-							Object.assign(t, thread);
+			const removedIds = new Set(remove?.map(thread => thread._id));
+			const changedIds = [...new Set([...(update?.map(thread => thread._id) ?? []), ...removedIds])];
+			const storedThreads = changedIds.length
+				? await threadsCollection.query(Q.where('rid', subscription.id), Q.where('id', Q.oneOf(changedIds))).fetch()
+				: [];
+			const threadsToDelete = storedThreads
+				.filter(thread => removedIds.has(thread.id))
+				.map(thread => thread.prepareDestroyPermanently());
+			const incoming = (update ?? []).map(thread => buildMessage(thread)) as IMessage[];
+			const writes = planMessageWrites(incoming, storedThreads);
+			const threadsToCreate = writes.create.map(thread =>
+				threadsCollection.prepareCreate(
+					protectedFunction((t: TThreadModel) => {
+						t._raw = sanitizedRaw({ id: thread._id }, threadsCollection.schema);
+						if (t.subscription) {
+							t.subscription.id = subscription.id;
+						}
+						Object.assign(t, thread);
+					})
+				)
+			);
+			const threadsToUpdate = writes.update.map(({ record, message }) => {
+				try {
+					return record.prepareUpdate(
+						protectedFunction((t: TThreadModel) => {
+							Object.assign(t, message);
 						})
-					)
-				);
-				threadsToUpdate = threadsToUpdate.map(thread => {
-					const newThread = update.find(t => t._id === thread?.id);
-					try {
-						return thread?.prepareUpdate(
-							protectedFunction((t: TThreadModel) => {
-								Object.assign(t, newThread);
-							})
-						);
-					} catch {
-						return null;
-					}
-				});
-			}
+					);
+				} catch {
+					return null;
+				}
+			});
 
 			await db.write(async () => {
 				await db.batch(
@@ -350,6 +328,8 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 					end: result.count < API_FETCH_COUNT,
 					offset: offset + API_FETCH_COUNT
 				});
+			} else {
+				this.setState({ loading: false, end: true });
 			}
 		} catch (e) {
 			log(e);
@@ -380,13 +360,19 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 	};
 
 	onSearchPress = () => {
-		this.setState({ isSearching: true }, () => this.setHeader());
+		this.setState({ isSearching: true }, () => {
+			if (!hasNativeHeaderBar) {
+				this.setHeader();
+			}
+		});
 	};
 
 	onCancelSearchPress = () => {
 		this.setState({ isSearching: false, searchText: '' }, () => {
 			const { subscription } = this.state;
-			this.setHeader();
+			if (!hasNativeHeaderBar) {
+				this.setHeader();
+			}
 			this.subscribeMessages(subscription);
 		});
 	};
@@ -426,32 +412,10 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 			return messages?.filter(item => item?.replies?.find(u => u === user.id));
 		}
 		if (currentFilter === Filter.Unread) {
-			return messages?.filter(item => subscription?.tunread?.includes(item?.id));
+			const unreadThreadIds = new Set(subscription?.tunread);
+			return messages?.filter(item => unreadThreadIds.has(item?.id));
 		}
 		return messages;
-	};
-
-	showFilters = () => {
-		const { currentFilter } = this.state;
-		showActionSheetRef({
-			options: [
-				{
-					title: I18n.t(Filter.All),
-					right: currentFilter === Filter.All ? () => <CustomIcon name='check' size={24} /> : undefined,
-					onPress: () => this.onFilterSelected(Filter.All)
-				},
-				{
-					title: I18n.t(Filter.Following),
-					right: currentFilter === Filter.Following ? () => <CustomIcon name='check' size={24} /> : undefined,
-					onPress: () => this.onFilterSelected(Filter.Following)
-				},
-				{
-					title: I18n.t(Filter.Unread),
-					right: currentFilter === Filter.Unread ? () => <CustomIcon name='check' size={24} /> : undefined,
-					onPress: () => this.onFilterSelected(Filter.Unread)
-				}
-			]
-		});
 	};
 
 	onFilterSelected = (filter: Filter) => {
@@ -503,16 +467,17 @@ class ThreadMessagesView extends Component<IThreadMessagesViewProps, IThreadMess
 				data={displayingThreads}
 				extraData={this.state}
 				renderItem={this.renderItem}
-				style={[styles.list, { backgroundColor: themes[theme].surfaceRoom }]}
-				contentContainerStyle={[styles.contentContainer, { paddingBottom: insets.bottom }]}
+				style={[styles.list, { backgroundColor: screenBackgroundColor(themes[theme], 'surfaceRoom') }]}
+				contentContainerStyle={[styles.contentContainer, { paddingBottom: hasNativeHeaderBar ? 0 : insets.bottom }]}
 				onEndReached={this.load}
 				onEndReachedThreshold={0.5}
 				maxToRenderPerBatch={5}
 				windowSize={10}
 				initialNumToRender={7}
 				removeClippedSubviews={isIOS}
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 				ItemSeparatorComponent={List.Separator}
-				ListFooterComponent={loading ? <ActivityIndicator /> : null}
+				ListFooterComponent={loading ? <ActivityIndicator /> : undefined}
 				scrollIndicatorInsets={{ right: 1 }} // https://github.com/facebook/react-native/issues/26610#issuecomment-539843444
 			/>
 		);

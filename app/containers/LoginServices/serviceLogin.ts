@@ -4,12 +4,13 @@ import { Base64 } from 'js-base64';
 
 import Navigation from '~/lib/navigation/appNavigation';
 import { type IItemService, type IOpenSSOWebView, type IServiceLogin } from './interfaces';
-import { random } from '~/lib/methods/helpers';
+import { random } from '~/lib/methods/helpers/random';
 import { loginOAuthOrSso } from '~/lib/services/connect';
 import log, { events, logEvent } from '~/lib/methods/helpers/log';
 import { store } from '~/lib/store/auxStore';
 import { deepLinkingOpen } from '~/actions/deepLinking';
 import parseDeepLinking from '~/lib/methods/helpers/parseDeepLinking';
+import { getCasCallbackUrl } from '~/lib/methods/helpers/casLogin';
 
 type TLoginStyle = 'popup' | 'redirect';
 
@@ -124,7 +125,7 @@ export const onPressSaml = ({ loginService, server }: { loginService: IItemServi
 export const onPressCas = ({ casLoginUrl, server }: { casLoginUrl: string; server: string }) => {
 	logEvent(events.ENTER_WITH_CAS);
 	const ssoToken = random(17);
-	const url = `${casLoginUrl}?service=${server}/_cas/${ssoToken}`;
+	const url = `${casLoginUrl}?service=${getCasCallbackUrl(server, ssoToken)}`;
 	openSSOWebView({ url, ssoToken, authType: 'cas' });
 };
 

@@ -6,7 +6,7 @@ import sharedStyles from '~/views/Styles';
 import { themes } from '~/lib/constants/colors';
 import { CustomIcon } from '../CustomIcon';
 import { textParser } from './utils';
-import { isAndroid, isIOS } from '~/lib/methods/helpers';
+import { isAndroid, isIOS } from '~/lib/methods/helpers/deviceInfo';
 import ActivityIndicator from '../ActivityIndicator';
 import { useTheme } from '~/theme';
 import { type IText, type Option } from './interfaces';
@@ -26,6 +26,11 @@ const styles = StyleSheet.create({
 	pickerText: {
 		...sharedStyles.textRegular,
 		fontSize: 16
+	},
+	iconContainer: {
+		top: 0,
+		bottom: 0,
+		justifyContent: 'center'
 	},
 	icon: {
 		right: 16
@@ -83,7 +88,8 @@ export const Select = ({ options = [], placeholder, onChange, loading, disabled,
 			}}
 			style={{
 				viewContainer: pickerStyle,
-				inputAndroidContainer: pickerStyle
+				inputAndroidContainer: pickerStyle,
+				iconContainer: styles.iconContainer
 			}}
 			Icon={Icon}
 			textInputProps={{

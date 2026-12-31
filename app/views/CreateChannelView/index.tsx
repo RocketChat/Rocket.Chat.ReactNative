@@ -3,7 +3,7 @@ import { shallowEqual, useDispatch } from 'react-redux';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
 
@@ -20,11 +20,12 @@ import { Review } from '~/lib/methods/helpers/review';
 import SafeAreaView from '~/containers/SafeAreaView';
 import { type ChatsStackParamList } from '~/stacks/types';
 import Button from '~/containers/Button';
-import { ControlledFormTextInput } from '~/containers/TextInput';
+import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
 import { RoomSettings } from './RoomSettings';
 import { type ISelectedUser } from '~/reducers/selectedUsers';
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import SelectedUsers from '~/containers/SelectedUsers';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 const styles = StyleSheet.create({
 	containerTextInput: {
@@ -69,7 +70,6 @@ const CreateChannelView = () => {
 		control,
 		handleSubmit,
 		setValue,
-		watch,
 		formState: { errors }
 	} = useForm<IFormData>({
 		defaultValues: {
@@ -89,7 +89,7 @@ const CreateChannelView = () => {
 	const teamId = params?.teamId;
 	const { colors } = useTheme();
 	const dispatch = useDispatch();
-	const inputValues = watch();
+	const inputValues = useWatch({ control });
 
 	useA11yErrorAnnouncement({ errors, inputValues });
 
@@ -125,7 +125,8 @@ const CreateChannelView = () => {
 			broadcast,
 			encrypted,
 			isTeam,
-			teamId
+			teamId,
+			category: params?.categoryId
 		};
 		dispatch(createChannelRequest(data));
 		Review.pushPositiveEvent();
@@ -134,7 +135,7 @@ const CreateChannelView = () => {
 	return (
 		<KeyboardView>
 			<SafeAreaView style={{ backgroundColor: colors.surfaceTint }} testID='create-channel-view'>
-				<ScrollView {...scrollPersistTaps}>
+				<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps}>
 					<View style={[styles.containerTextInput, { borderColor: colors.strokeLight }]}>
 						<ControlledFormTextInput
 							required

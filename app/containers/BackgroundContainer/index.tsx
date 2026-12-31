@@ -1,9 +1,10 @@
 import { type ReactElement } from 'react';
-import { ActivityIndicator, ImageBackground, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '~/theme';
 import sharedStyles from '~/views/Styles';
 import { themes } from '~/lib/constants/colors';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
 
 export interface IBackgroundContainer {
 	text?: string;
@@ -34,11 +35,13 @@ const styles = StyleSheet.create({
 const BackgroundContainer = ({ text, loading }: IBackgroundContainer): ReactElement => {
 	const { theme } = useTheme();
 	return (
-		<View style={styles.container}>
-			<ImageBackground source={{ uri: `message_empty_${theme}` }} style={styles.image} />
-			{text && !loading ? <Text style={[styles.text, { color: themes[theme].fontHint }]}>{text}</Text> : null}
-			{/* @ts-ignore */}
-			{loading ? <ActivityIndicator style={styles.text} color={themes[theme].fontHint} /> : null}
+		<View style={hasNativeHeaderBar ? [styles.container, { backgroundColor: themes[theme].surfaceTint }] : styles.container}>
+			<Image source={{ uri: `message_empty_${theme}` }} style={styles.image} accessibilityIgnoresInvertColors />
+			<ScrollView contentContainerStyle={styles.container} contentInsetAdjustmentBehavior='automatic'>
+				{text && !loading ? <Text style={[styles.text, { color: themes[theme].fontHint }]}>{text}</Text> : null}
+				{/* @ts-ignore */}
+				{loading ? <ActivityIndicator style={styles.text} color={themes[theme].fontHint} /> : null}
+			</ScrollView>
 		</View>
 	);
 };

@@ -6,7 +6,7 @@ import { getPermalinkMessage } from '~/lib/methods/getPermalinks';
 import KeyboardView from '~/containers/KeyboardView';
 import scrollPersistTaps from '~/lib/methods/helpers/scrollPersistTaps';
 import I18n from '~/i18n';
-import * as HeaderButton from '~/containers/Header/components/HeaderButton';
+import { headerLeftCloseModal, headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import { useTheme } from '~/theme';
 import { getUserSelector } from '~/selectors/login';
 import SafeAreaView from '~/containers/SafeAreaView';
@@ -18,6 +18,8 @@ import { postMessage } from '~/lib/services/restApi';
 import MessagePreview from '~/containers/message/components/Preview';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { LISTENER } from '~/containers/Toast';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { screenBackgroundColor } from '~/lib/methods/helpers/screenBackgroundColor';
 
 const ForwardMessageView = () => {
 	const [rooms, setRooms] = useState<string[]>([]);
@@ -37,46 +39,43 @@ const ForwardMessageView = () => {
 	}));
 
 	useLayoutEffect(() => {
+		const handlePostMessage = async () => {
+			setSending(true);
+			const permalink = await getPermalinkMessage(message);
+			const msg = `[ ](${permalink})\n`;
+			try {
+				await Promise.all(rooms.map(roomId => postMessage(roomId, msg)));
+				EventEmitter.emit(LISTENER, { message: I18n.t('Message_has_been_shared') });
+				navigation.dispatch(StackActions.pop());
+			} catch (e: any) {
+				Alert.alert(I18n.t('Oops'), e.message);
+			}
+			setSending(false);
+		};
+
 		const isSendButtonEnabled = rooms.length && !sending;
 		navigation.setOptions({
 			title: I18n.t('Forward_message'),
-			headerRight: () => (
-				<HeaderButton.Container>
-					<HeaderButton.Item
-						title={I18n.t('Send')}
-						color={isSendButtonEnabled ? colors.fontHint : colors.fontSecondaryInfo}
-						disabled={!isSendButtonEnabled}
-						onPress={handlePostMessage}
-						testID='forward-message-view-send'
-					/>
-				</HeaderButton.Container>
-			),
-			headerLeft: () => <HeaderButton.CloseModal />
+			...headerRightActions([
+				{
+					label: I18n.t('Send'),
+					disabled: !isSendButtonEnabled,
+					onPress: handlePostMessage,
+					testID: 'forward-message-view-send'
+				}
+			]),
+			...headerLeftCloseModal(navigation)
 		});
-	}, [rooms.length, navigation, sending]);
-
-	const handlePostMessage = async () => {
-		setSending(true);
-		const permalink = await getPermalinkMessage(message);
-		const msg = `[ ](${permalink})\n`;
-		try {
-			await Promise.all(rooms.map(roomId => postMessage(roomId, msg)));
-			EventEmitter.emit(LISTENER, { message: I18n.t('Message_has_been_shared') });
-			navigation.dispatch(StackActions.pop());
-		} catch (e: any) {
-			Alert.alert(I18n.t('Oops'), e.message);
-		}
-		setSending(false);
-	};
+	}, [rooms, message, navigation, sending]);
 
 	const selectRooms = ({ value }: { value: string[] }) => {
 		setRooms(value);
 	};
 
 	return (
-		<KeyboardView backgroundColor={colors.surfaceHover}>
+		<KeyboardView backgroundColor={screenBackgroundColor(colors, 'surfaceHover')}>
 			<SafeAreaView testID='forward-message-view' style={styles.container}>
-				<ScrollView {...scrollPersistTaps}>
+				<ScrollView contentInsetAdjustmentBehavior={nativeHeaderContentInset} {...scrollPersistTaps}>
 					<SelectPersonOrChannel
 						server={server}
 						userId={user.id}

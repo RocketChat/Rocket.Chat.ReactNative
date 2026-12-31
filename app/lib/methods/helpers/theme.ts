@@ -57,8 +57,12 @@ export const setNativeTheme = (themePreferences: IThemePreference) => {
 		} catch (error) {
 			// Do nothing
 		}
+	} else {
+		Appearance.setColorScheme(
+			themePreferences.currentTheme === 'automatic' ? 'unspecified' : theme === 'light' ? 'light' : 'dark'
+		);
 	}
-	SystemUI.setBackgroundColorAsync(themes[theme].surfaceNeutral);
+	SystemUI.setBackgroundColorAsync(themes[theme].surfaceHeader);
 };
 
 export const unsubscribeTheme = () => {

@@ -28,7 +28,7 @@ jest.mock('~/containers/Touch', () => {
 });
 
 // The composer subtree is heavy and out of scope; a sentinel proves the composer branch.
-jest.mock('~/containers/MessageComposer', () => {
+jest.mock('~/containers/MessageComposer/MessageComposerContainer', () => {
 	const { createElement } = require('react');
 	const { View } = require('react-native');
 	return {
@@ -72,7 +72,7 @@ const renderFooter = (roomStore: RoomStore, reduxStore = makeReduxStore(), loadi
 	render(
 		<Provider store={reduxStore}>
 			<RoomStoreContext.Provider value={roomStore}>
-				<RoomScreenContext.Provider value={{ loading, lastSeen: null, clearLastSeen: jest.fn() }}>
+				<RoomScreenContext.Provider value={{ ready: true, loading, lastSeen: null, clearLastSeen: jest.fn() }}>
 					<RoomFooter messageComposerRef={{ current: null }} joinCodeRef={{ current: null }} ready={ready} />
 				</RoomScreenContext.Provider>
 			</RoomStoreContext.Provider>

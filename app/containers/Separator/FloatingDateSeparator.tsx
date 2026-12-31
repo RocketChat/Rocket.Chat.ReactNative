@@ -2,6 +2,8 @@ import { memo, type ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
+import { GlassSurface } from '~/containers/GlassSurface';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 import { DateSeparatorLabel } from './DateSeparator';
 
 const TOP_MARGIN = 8;
@@ -9,7 +11,6 @@ const TOP_MARGIN = 8;
 const styles = StyleSheet.create({
 	container: {
 		position: 'absolute',
-		top: TOP_MARGIN,
 		left: 0,
 		right: 0,
 		alignItems: 'center'
@@ -17,8 +18,21 @@ const styles = StyleSheet.create({
 });
 
 const FloatingDateSeparator = memo(
-	({ ts, opacity }: { ts?: Date | string | null; opacity: SharedValue<number> }): ReactElement | null => {
-		const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
+	({
+		ts,
+		opacity,
+		firstDateVisible,
+		topOffset = 0
+	}: {
+		ts?: Date | string | null;
+		opacity: SharedValue<number>;
+		firstDateVisible: SharedValue<boolean>;
+		topOffset?: number;
+	}): ReactElement | null => {
+		const style = useAnimatedStyle(() => ({
+			display: firstDateVisible.get() ? 'none' : 'flex',
+			opacity: opacity.get()
+		}));
 
 		if (!ts) {
 			return null;
@@ -29,8 +43,10 @@ const FloatingDateSeparator = memo(
 				pointerEvents='none'
 				accessibilityElementsHidden
 				importantForAccessibility='no-hide-descendants'
-				style={[styles.container, style]}>
-				<DateSeparatorLabel ts={ts} />
+				style={[styles.container, { top: TOP_MARGIN + topOffset }, style]}>
+				<GlassSurface shape='date'>
+					<DateSeparatorLabel ts={ts} transparent={hasLiquidGlass} />
+				</GlassSurface>
 			</Animated.View>
 		);
 	}

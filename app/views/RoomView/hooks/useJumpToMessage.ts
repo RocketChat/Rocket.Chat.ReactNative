@@ -5,11 +5,12 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { sendLoadingEvent } from '~/containers/Loading';
 import I18n from '~/i18n';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
-import { useDebounce } from '~/lib/methods/helpers';
+import { useDebounce } from '~/lib/methods/helpers/debounce';
 import { useLiveRef } from '~/lib/hooks/useLiveRef';
 import log from '~/lib/methods/helpers/log';
-import { type TAnyMessageModel } from '~/definitions';
+import { type TAnyMessageModel } from '~/definitions/IMessage';
 import { loadSurroundingMessages } from '~/lib/methods/loadSurroundingMessages';
+import { loadThreadMessagesUntil } from '~/lib/methods/loadThreadMessages';
 import {
 	type IRoomViewProps,
 	type IUseJumpToMessageParams,
@@ -23,6 +24,14 @@ import { openThread, type TOpenThreadTarget } from '../services/openThread';
 import { resolveJumpAnchor } from '../services/resolveJumpAnchor';
 
 const FABRIC_COMMIT_DELAY = 100;
+let jumpOverlayOwner: symbol | null = null;
+
+const dismissJumpOverlay = (generation: symbol | null) => {
+	if (generation && jumpOverlayOwner === generation) {
+		jumpOverlayOwner = null;
+		sendLoadingEvent({ visible: false });
+	}
+};
 
 const waitForFabricCommit = (): Promise<void> =>
 	new Promise(resolve => {
@@ -104,20 +113,48 @@ export function useJumpToMessage({
 }: IUseJumpToMessageParams): IUseJumpToMessageResult {
 	const navigation = useNavigation<IRoomViewProps['navigation']>();
 	const route = useRoute<IRoomViewProps['route']>();
-	const jumpGenerationRef = useRef(0);
+	const jumpGenerationRef = useRef<symbol | null>(null);
+	const mountedRef = useRef(true);
 
-	const isCurrentJump = (generation: number): boolean => jumpGenerationRef.current === generation;
+	useEffect(() => {
+		mountedRef.current = true;
+		return () => {
+			mountedRef.current = false;
+		};
+	}, []);
+
+	const isCurrentJump = (generation: symbol): boolean => jumpGenerationRef.current === generation;
 
 	const cancelJumpToMessage = (): void => {
-		jumpGenerationRef.current += 1;
+		const generation = jumpGenerationRef.current;
+		jumpGenerationRef.current = null;
 		listContainerRef.current?.cancelJumpToMessage();
-		sendLoadingEvent({ visible: false });
+		dismissJumpOverlay(generation);
 	};
 
 	const openThreadFromHere = (message: TOpenThreadTarget) =>
 		openThread(message, { navigation, rid, roomUserId: roomUserIdRef.current, cancelJumpToMessage });
 
-	const executeJump = async (message: TGetMessageInfoResult, generation: number): Promise<boolean> => {
+	const ensureThreadTargetLoaded = async (
+		message: TGetMessageInfoResult,
+		inWindow: boolean,
+		generation: symbol
+	): Promise<boolean> => {
+		if (!tmid || !rid || inWindow) {
+			return true;
+		}
+		const reachable = await loadThreadMessagesUntil(
+			{ tmid, rid },
+			message,
+			() => mountedRef.current && isCurrentJump(generation)
+		);
+		if (!reachable && isCurrentJump(generation)) {
+			cancelJumpToMessage();
+		}
+		return reachable;
+	};
+
+	const executeJump = async (message: TGetMessageInfoResult, generation: symbol): Promise<boolean> => {
 		const inThisThread = !!message.tmid && message.tmid === tmid;
 		const inThisRoom = !message.tmid && message.rid === rid;
 		if (!inThisThread && !inThisRoom) {
@@ -133,7 +170,10 @@ export function useJumpToMessage({
 			return false;
 		}
 		const inWindow = listContainerRef.current?.isMessageInWindow(message.id) ?? false;
-		const highTsMs = await resolveJumpAnchor(rid, message, inWindow, { loadSurroundingMessages, getLocalAnchorTs });
+		if (!(await ensureThreadTargetLoaded(message, inWindow, generation))) {
+			return false;
+		}
+		const highTsMs = tmid ? null : await resolveJumpAnchor(rid, message, inWindow, { loadSurroundingMessages, getLocalAnchorTs });
 		if (!isCurrentJump(generation)) return false;
 		await waitForFabricCommit();
 		if (!isCurrentJump(generation)) return false;
@@ -142,8 +182,9 @@ export function useJumpToMessage({
 	};
 
 	const jumpToMessage = async (messageId: string, isFromReply?: boolean): Promise<void> => {
-		jumpGenerationRef.current += 1;
-		const generation = jumpGenerationRef.current;
+		const generation = Symbol();
+		jumpGenerationRef.current = generation;
+		jumpOverlayOwner = generation;
 		try {
 			sendLoadingEvent({ visible: true, onCancel: cancelJumpToMessage });
 			const message = await getMessageInfo(messageId);
@@ -155,7 +196,7 @@ export function useJumpToMessage({
 
 			const settledLocally = await executeJump(message, generation);
 			if (settledLocally) {
-				sendLoadingEvent({ visible: false });
+				dismissJumpOverlay(generation);
 			}
 		} catch (error: any) {
 			if (!isCurrentJump(generation)) return;

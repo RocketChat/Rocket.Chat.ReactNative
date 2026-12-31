@@ -4,7 +4,8 @@ import sharedStyles from '~/views/Styles';
 
 export const SERVICE_HEIGHT = 58;
 export const BORDER_RADIUS = 4;
-export const SERVICES_COLLAPSED_HEIGHT = 174;
+export const COLLAPSED_SERVICE_ROWS = 3;
+export const SERVICES_COLLAPSED_HEIGHT = SERVICE_HEIGHT * COLLAPSED_SERVICE_ROWS;
 
 export default StyleSheet.create({
 	serviceButton: {

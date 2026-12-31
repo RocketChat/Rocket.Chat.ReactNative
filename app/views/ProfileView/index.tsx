@@ -1,27 +1,28 @@
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { type ReactElement, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Keyboard, ScrollView, View, type TextInput } from 'react-native';
+import { Keyboard, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useDispatch } from 'react-redux';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScrollBottomInset } from '~/lib/hooks/useScrollBottomInset';
 import * as yup from 'yup';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useFocusEffect } from '@react-navigation/native';
 
 import useA11yErrorAnnouncement from '~/lib/hooks/useA11yErrorAnnouncement';
 import { setUser } from '~/actions/login';
-import { useActionSheet } from '~/containers/ActionSheet';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import { AvatarWithEdit } from '~/containers/Avatar';
 import Button from '~/containers/Button';
-import * as HeaderButton from '~/containers/Header/components/HeaderButton';
-import KeyboardView from '~/containers/KeyboardView';
 import SafeAreaView from '~/containers/SafeAreaView';
-import { ControlledFormTextInput } from '~/containers/TextInput';
+import { ControlledFormTextInput } from '~/containers/TextInput/ControlledFormTextInput';
+import { type TextInputInstance } from '~/containers/TextInput/TextInput';
 import { LISTENER } from '~/containers/Toast';
-import { type IProfileParams } from '~/definitions';
+import { type IProfileParams } from '~/definitions/IProfile';
 import { TwoFactorMethods } from '~/definitions/ITotp';
 import I18n from '~/i18n';
-import { compareServerVersion } from '~/lib/methods/helpers';
+import { compareServerVersion } from '~/lib/methods/helpers/compareServerVersion';
+import { headerLeftDrawer, headerRightActions } from '~/lib/methods/helpers/navigation/headerActions';
 import EventEmitter from '~/lib/methods/helpers/events';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import scrollPersistTaps from '~/lib/methods/helpers/scrollPersistTaps';
@@ -38,11 +39,12 @@ import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
 import useParsedCustomFields from '~/lib/hooks/useParsedCustomFields';
 import CustomFields from '~/containers/CustomFields';
-import ListSeparator from '~/containers/List/ListSeparator';
+import ListSeparator from '~/containers/List/components/ListSeparator';
 import handleSaveUserProfileError from '~/lib/methods/helpers/handleSaveUserProfileError';
 import logoutOtherLocations from './methods/logoutOtherLocations';
 import buildProfileParams from './methods/buildProfileParams';
 import ConfirmEmailChangeActionSheetContent from './components/ConfirmEmailChangeActionSheetContent';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 
 // https://github.com/RocketChat/Rocket.Chat/blob/174c28d40b3d5a52023ee2dca2e81dd77ff33fa5/apps/meteor/app/lib/server/functions/saveUser.js#L24-L25
 const MAX_BIO_LENGTH = 260;
@@ -62,7 +64,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 
 	const { showActionSheet, hideActionSheet } = useActionSheet();
 	const { colors } = useTheme();
-	const { bottom } = useSafeAreaInsets();
+	const bottom = useScrollBottomInset();
 	const dispatch = useDispatch();
 	const {
 		Accounts_AllowDeleteOwnAccount,
@@ -94,7 +96,6 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 		setValue,
 		reset,
 		setError,
-		watch,
 		formState: { isDirty, errors }
 	} = useForm({
 		mode: 'onChange',
@@ -109,11 +110,11 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 		},
 		resolver: yupResolver(validationSchema)
 	});
-	const inputValues = watch();
+	const inputValues = useWatch({ control });
 	const { parsedCustomFields } = useParsedCustomFields(Accounts_CustomFields);
 	const [customFields, setCustomFields] = useState(user?.customFields ?? {});
-	const [twoFactorCode, setTwoFactorCode] = useState<{ twoFactorCode: string; twoFactorMethod: TwoFactorMethods } | null>(null);
-	const customFieldsRef = useRef<{ [key: string]: TextInput | undefined }>({});
+	const hasPromptedTwoFactorRef = useRef(false);
+	const customFieldsRef = useRef<{ [key: string]: TextInputInstance | undefined }>({});
 
 	const isCustomFieldsDirty = () => {
 		if (!parsedCustomFields) return false;
@@ -128,8 +129,8 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 		customFieldsRef.current[firstCustomFieldKey]?.focus();
 	};
 
-	const validateFormInfo = () => {
-		const isValid = validationSchema.isValidSync(getValues());
+	const validateFormInfo = (values: typeof inputValues) => {
+		const isValid = validationSchema.isValidSync(values);
 		if (!parsedCustomFields) {
 			return isValid;
 		}
@@ -143,7 +144,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	};
 
 	const enableSaveChangesButton = () => {
-		const isFormInfoValid = validateFormInfo();
+		const isFormInfoValid = validateFormInfo(inputValues);
 		return isFormInfoValid && isDirty;
 	};
 
@@ -177,24 +178,25 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	const resetSavingState = () => {
 		setValue('saving', false);
 		setValue('currentPassword', null);
-		setTwoFactorCode(null);
+		hasPromptedTwoFactorRef.current = false;
 	};
 
 	const applySaveSuccess = (params: IProfileParams) => {
 		logEvent(events.PROFILE_SAVE_CHANGES);
 
-		const updatedUser = { ...user, ...params };
+		const emails = params.email ? [{ address: params.email, verified: false }] : user.emails;
+		const updatedUser = { ...user, ...params, emails };
 
 		reset({
 			name: updatedUser.name || '',
 			username: updatedUser.username || '',
-			email: updatedUser.emails?.[0]?.address || updatedUser.email || '',
+			email: updatedUser.emails?.[0]?.address || '',
 			currentPassword: null,
 			bio: updatedUser.bio || '',
 			nickname: updatedUser.nickname || '',
 			saving: false
 		});
-		dispatch(setUser({ ...user, ...params, customFields }));
+		dispatch(setUser({ ...updatedUser, customFields }));
 		EventEmitter.emit(LISTENER, { message: I18n.t('Profile_saved_successfully') });
 	};
 
@@ -209,12 +211,12 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	};
 
 	const handleTwoFactorChallenge = async (e: any): Promise<TwoFactorChallengeOutcome> => {
-		if (e?.error !== 'totp-invalid' || e?.details.method === TwoFactorMethods.PASSWORD) {
+		if (e?.error !== 'totp-invalid' || e?.details?.method === TwoFactorMethods.PASSWORD) {
 			return { status: 'failed', error: e };
 		}
 		try {
-			const code = await twoFactor({ method: e.details.method, invalid: e?.error === 'totp-invalid' && !!twoFactorCode });
-			setTwoFactorCode(code as any);
+			await twoFactor({ method: e.details.method, invalid: hasPromptedTwoFactorRef.current });
+			hasPromptedTwoFactorRef.current = true;
 			await submit();
 			return { status: 'retried' };
 		} catch (twoFactorError) {
@@ -228,7 +230,7 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	const submit = async (): Promise<void> => {
 		Keyboard.dismiss();
 
-		if (!validateFormInfo()) {
+		if (!validateFormInfo(getValues())) {
 			return;
 		}
 
@@ -268,24 +270,19 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 
 	useLayoutEffect(() => {
 		const options: NativeStackNavigationOptions = {
-			title: I18n.t('Profile')
+			title: I18n.t('Profile'),
+			...headerRightActions([
+				{
+					label: I18n.t('Preferences'),
+					icon: 'settings',
+					testID: 'preferences-view-open',
+					onPress: () => navigation.navigate('UserPreferencesView')
+				}
+			])
 		};
 		if (!isMasterDetail) {
-			options.headerLeft = () => (
-				<HeaderButton.Drawer
-					testID='profile-view-open-sidebar'
-					accessibilityLabel={I18n.t('Open_sidebar')}
-					navigation={navigation}
-				/>
-			);
+			Object.assign(options, headerLeftDrawer(navigation, 'profile-view-open-sidebar'));
 		}
-		options.headerRight = () => (
-			<HeaderButton.Preferences
-				accessibilityLabel={I18n.t('Preferences')}
-				onPress={() => navigation?.navigate('UserPreferencesView')}
-				testID='preferences-view-open'
-			/>
-		);
 
 		navigation.setOptions(options);
 	}, [navigation, isMasterDetail]);
@@ -293,153 +290,153 @@ const ProfileView = ({ navigation }: IProfileViewProps): ReactElement => {
 	useFocusEffect(
 		useCallback(() => {
 			reset();
-		}, [])
+		}, [reset])
 	);
 
 	return (
-		<KeyboardView>
-			<SafeAreaView testID='profile-view'>
-				<ScrollView
-					contentContainerStyle={[
-						sharedStyles.containerScrollView,
-						{ backgroundColor: colors.surfaceTint, paddingTop: 32, paddingBottom: bottom }
-					]}
-					testID='profile-view-list'
-					{...scrollPersistTaps}>
-					<View style={styles.avatarContainer} testID='profile-view-avatar'>
-						<AvatarWithEdit
-							editAccessibilityLabel={I18n.t('Edit_Avatar')}
-							text={user.username}
-							handleEdit={Accounts_AllowUserAvatarChange ? handleEditAvatar : undefined}
-						/>
-					</View>
-					<View style={styles.inputs}>
-						<ControlledFormTextInput
-							required
-							name='name'
-							control={control}
-							editable={Accounts_AllowRealNameChange}
-							inputStyle={[!Accounts_AllowRealNameChange && styles.disabled]}
-							label={I18n.t('Name')}
-							placeholder={I18n.t('Name')}
-							autoComplete='name'
-							importantForAutofill={'yes'}
-							textContentType='name'
-							onSubmitEditing={() => {
-								setFocus('username');
-							}}
-							containerStyle={styles.inputContainer}
-							testID='profile-view-name'
-							error={errors.name?.message}
-						/>
-						<ControlledFormTextInput
-							required
-							name='username'
-							control={control}
-							editable={Accounts_AllowUsernameChange}
-							inputStyle={[!Accounts_AllowUsernameChange && styles.disabled]}
-							label={I18n.t('Username')}
-							placeholder={I18n.t('Username')}
-							autoComplete='username'
-							textContentType='username'
-							importantForAutofill={'yes'}
-							onSubmitEditing={() => {
-								setFocus('email');
-							}}
-							containerStyle={styles.inputContainer}
-							testID='profile-view-username'
-							error={errors.username?.message}
-						/>
-						<ControlledFormTextInput
-							required
-							name='email'
-							control={control}
-							editable={Accounts_AllowEmailChange}
-							inputStyle={[!Accounts_AllowEmailChange && styles.disabled]}
-							label={I18n.t('Email')}
-							placeholder={I18n.t('Email')}
-							onSubmitEditing={() => {
-								setFocus('nickname');
-							}}
-							containerStyle={styles.inputContainer}
-							testID='profile-view-email'
-							autoComplete='email'
-							textContentType='emailAddress'
-							importantForAutofill={'yes'}
-							error={errors.email?.message}
-						/>
-						{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.5.0') ? (
-							<ControlledFormTextInput
-								name='nickname'
-								control={control}
-								label={I18n.t('Nickname')}
-								onSubmitEditing={() => {
-									setFocus('bio');
-								}}
-								testID='profile-view-nickname'
-								maxLength={MAX_NICKNAME_LENGTH}
-								containerStyle={styles.inputContainer}
-							/>
-						) : null}
-						{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.1.0') ? (
-							<ControlledFormTextInput
-								name='bio'
-								control={control}
-								label={I18n.t('Bio')}
-								inputStyle={styles.inputBio}
-								multiline
-								maxLength={MAX_BIO_LENGTH}
-								onSubmitEditing={focusOnCustomFields}
-								testID='profile-view-bio'
-								containerStyle={styles.inputContainer}
-							/>
-						) : null}
-
-						<CustomFields
-							customFieldsRef={customFieldsRef}
-							Accounts_CustomFields={Accounts_CustomFields}
-							customFields={customFields}
-							onCustomFieldChange={value => setCustomFields(value)}
-						/>
-					</View>
-
-					<Button
-						title={I18n.t('Save_Changes')}
-						type='primary'
-						onPress={handleSubmit(submit)}
-						disabled={!enableSaveChangesButton() && !isCustomFieldsDirty()}
-						testID='profile-view-submit'
-						loading={getValues().saving}
-						style={{ marginBottom: 0 }}
+		<SafeAreaView testID='profile-view'>
+			<KeyboardAwareScrollView
+				bottomOffset={20}
+				contentInsetAdjustmentBehavior={nativeHeaderContentInset}
+				contentContainerStyle={[
+					sharedStyles.containerScrollView,
+					{ backgroundColor: colors.surfaceTint, paddingTop: 32, paddingBottom: bottom }
+				]}
+				testID='profile-view-list'
+				{...scrollPersistTaps}>
+				<View style={styles.avatarContainer} testID='profile-view-avatar'>
+					<AvatarWithEdit
+						editAccessibilityLabel={I18n.t('Edit_Avatar')}
+						text={user.username}
+						handleEdit={Accounts_AllowUserAvatarChange ? handleEditAvatar : undefined}
 					/>
-
-					<ListSeparator style={{ marginVertical: 12 }} />
-					{Accounts_AllowPasswordChange ? (
-						<Button
-							title={I18n.t('Change_my_password')}
-							type='secondary'
-							onPress={navigateToChangePasswordView}
-							testID='profile-view-change-my-password-button'
+				</View>
+				<View style={styles.inputs}>
+					<ControlledFormTextInput
+						required
+						name='name'
+						control={control}
+						editable={Accounts_AllowRealNameChange}
+						inputStyle={[!Accounts_AllowRealNameChange && styles.disabled]}
+						label={I18n.t('Name')}
+						placeholder={I18n.t('Name')}
+						autoComplete='name'
+						importantForAutofill={'yes'}
+						textContentType='name'
+						onSubmitEditing={() => {
+							setFocus('username');
+						}}
+						containerStyle={styles.inputContainer}
+						testID='profile-view-name'
+						error={errors.name?.message}
+					/>
+					<ControlledFormTextInput
+						required
+						name='username'
+						control={control}
+						editable={Accounts_AllowUsernameChange}
+						inputStyle={[!Accounts_AllowUsernameChange && styles.disabled]}
+						label={I18n.t('Username')}
+						placeholder={I18n.t('Username')}
+						autoComplete='username'
+						textContentType='username'
+						importantForAutofill={'yes'}
+						onSubmitEditing={() => {
+							setFocus('email');
+						}}
+						containerStyle={styles.inputContainer}
+						testID='profile-view-username'
+						error={errors.username?.message}
+					/>
+					<ControlledFormTextInput
+						required
+						name='email'
+						control={control}
+						editable={Accounts_AllowEmailChange}
+						inputStyle={[!Accounts_AllowEmailChange && styles.disabled]}
+						label={I18n.t('Email')}
+						placeholder={I18n.t('Email')}
+						onSubmitEditing={() => {
+							setFocus('nickname');
+						}}
+						containerStyle={styles.inputContainer}
+						testID='profile-view-email'
+						autoComplete='email'
+						textContentType='emailAddress'
+						importantForAutofill={'yes'}
+						error={errors.email?.message}
+					/>
+					{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.5.0') ? (
+						<ControlledFormTextInput
+							name='nickname'
+							control={control}
+							label={I18n.t('Nickname')}
+							onSubmitEditing={() => {
+								setFocus('bio');
+							}}
+							testID='profile-view-nickname'
+							maxLength={MAX_NICKNAME_LENGTH}
+							containerStyle={styles.inputContainer}
 						/>
 					) : null}
+					{compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '3.1.0') ? (
+						<ControlledFormTextInput
+							name='bio'
+							control={control}
+							label={I18n.t('Bio')}
+							inputStyle={styles.inputBio}
+							multiline
+							maxLength={MAX_BIO_LENGTH}
+							onSubmitEditing={focusOnCustomFields}
+							testID='profile-view-bio'
+							containerStyle={styles.inputContainer}
+						/>
+					) : null}
+
+					<CustomFields
+						customFieldsRef={customFieldsRef}
+						Accounts_CustomFields={Accounts_CustomFields}
+						customFields={customFields}
+						onCustomFieldChange={value => setCustomFields(value)}
+					/>
+				</View>
+
+				<Button
+					title={I18n.t('Save_Changes')}
+					type='primary'
+					onPress={() => handleSubmit(submit)()}
+					disabled={!enableSaveChangesButton() && !isCustomFieldsDirty()}
+					testID='profile-view-submit'
+					loading={inputValues.saving}
+					style={{ marginBottom: 0 }}
+				/>
+
+				<ListSeparator style={{ marginVertical: 12 }} />
+				{Accounts_AllowPasswordChange ? (
 					<Button
-						title={I18n.t('Logout_from_other_logged_in_locations')}
+						title={I18n.t('Change_my_password')}
 						type='secondary'
-						onPress={logoutOtherLocations}
-						testID='profile-view-logout-other-locations'
+						onPress={navigateToChangePasswordView}
+						testID='profile-view-change-my-password-button'
 					/>
-					{Accounts_AllowDeleteOwnAccount ? (
-						<Button
-							title={I18n.t('Delete_my_account')}
-							type='secondary'
-							styleText={{ color: colors.fontDanger }}
-							onPress={deleteOwnAccount}
-							testID='profile-view-delete-my-account'
-						/>
-					) : null}
-				</ScrollView>
-			</SafeAreaView>
-		</KeyboardView>
+				) : null}
+				<Button
+					title={I18n.t('Logout_from_other_logged_in_locations')}
+					type='secondary'
+					onPress={logoutOtherLocations}
+					testID='profile-view-logout-other-locations'
+				/>
+				{Accounts_AllowDeleteOwnAccount ? (
+					<Button
+						title={I18n.t('Delete_my_account')}
+						type='secondary'
+						styleText={{ color: colors.fontDanger }}
+						onPress={deleteOwnAccount}
+						testID='profile-view-delete-my-account'
+					/>
+				) : null}
+			</KeyboardAwareScrollView>
+		</SafeAreaView>
 	);
 };
 

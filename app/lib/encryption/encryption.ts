@@ -14,18 +14,14 @@ import {
 	aesGcmDecrypt,
 	aesGcmEncrypt
 } from '@rocket.chat/mobile-crypto';
-import { sampleSize } from 'lodash';
+import sampleSize from 'lodash/sampleSize';
 
-import {
-	type IMessage,
-	type IServerAttachment,
-	type ISubscription,
-	type TMessageModel,
-	type TSendFileMessageFileInfo,
-	type TSubscriptionModel,
-	type TThreadMessageModel,
-	type TThreadModel
-} from '~/definitions';
+import { type IMessage, type TMessageModel } from '~/definitions/IMessage';
+import { type IServerAttachment } from '~/definitions/IAttachment';
+import { type ISubscription, type TSubscriptionModel } from '~/definitions/ISubscription';
+import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
+import { type TThreadMessageModel } from '~/definitions/IThreadMessage';
+import { type TThreadModel } from '~/definitions/IThread';
 import {
 	E2E_BANNER_TYPE,
 	E2E_MESSAGE_TYPE,
@@ -39,7 +35,7 @@ import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import log from '../methods/helpers/log';
 import protectedFunction from '../methods/helpers/protectedFunction';
 import UserPreferences from '../methods/userPreferences';
-import { compareServerVersion } from '../methods/helpers';
+import { compareServerVersion } from '../methods/helpers/compareServerVersion';
 import {
 	e2eSetUserPublicAndPrivateKeys,
 	e2eRequestSubscriptionKeys,
@@ -47,7 +43,7 @@ import {
 	provideUsersSuggestedGroupKeys
 } from '../services/restApi';
 import { store } from '../store/auxStore';
-import { MAX_CONCURRENT_QUEUE } from './constants';
+import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE } from './constants';
 import type { IDecryptionFileQueue, TDecryptFile } from './definitions';
 import Deferred from './helpers/deferred';
 import EncryptionRoom from './room';
@@ -69,9 +65,11 @@ class Encryption {
 	ready: boolean;
 	privateKey: string | null;
 	publicKey: string | null;
+	sessionGeneration = 0;
 	readyPromise: Deferred;
 	userId: string | null;
 	roomInstances: Record<string, EncryptionRoom>;
+	private readonly roomLifetimes = new Map<string, { active: boolean }>();
 	decryptionFileQueue: IDecryptionFileQueue[];
 	decryptionFileQueueActiveCount: number;
 	keyDistributionInterval: ReturnType<typeof setInterval> | null;
@@ -97,8 +95,10 @@ class Encryption {
 
 	// Initialize Encryption client
 	initialize = (userId: string) => {
+		this.sessionGeneration += 1;
 		this.userId = userId;
 		this.roomInstances = {};
+		this.roomLifetimes.clear();
 
 		// Don't await these promises
 		// so they can run parallelized
@@ -124,10 +124,16 @@ class Encryption {
 
 	// Stop Encryption client
 	stop = () => {
+		this.sessionGeneration += 1;
 		this.userId = null;
 		this.privateKey = null;
 		this.publicKey = null;
 		this.roomInstances = {};
+		this.roomLifetimes.clear();
+		if (this.keyDistributionInterval) {
+			clearInterval(this.keyDistributionInterval);
+		}
+		this.keyDistributionInterval = null;
 		// Cancel ongoing encryption/decryption requests
 		this.readyPromise.reject();
 		// Reset Deferred
@@ -143,8 +149,22 @@ class Encryption {
 	};
 
 	stopRoom = (rid: string) => {
+		const lifetime = this.roomLifetimes.get(rid);
+		if (lifetime) {
+			lifetime.active = false;
+			this.roomLifetimes.delete(rid);
+		}
 		delete this.roomInstances[rid];
 	};
+
+	getRoomLifetime(rid: string): Readonly<{ active: boolean }> {
+		let lifetime = this.roomLifetimes.get(rid);
+		if (!lifetime) {
+			lifetime = { active: true };
+			this.roomLifetimes.set(rid, lifetime);
+		}
+		return lifetime;
+	}
 
 	// When a new participant join and request a new room encryption key
 	provideRoomKeyToUser = async (keyId: string, rid: string) => {
@@ -290,9 +310,10 @@ class Encryption {
 	getRoomInstance = async (rid: string) => {
 		try {
 			// Prevent handshake again
-			if (this.roomInstances[rid]) {
-				await this.roomInstances[rid].handshake();
-				return this.roomInstances[rid];
+			const existingRoomE2E = this.roomInstances[rid];
+			if (existingRoomE2E) {
+				await existingRoomE2E.handshake();
+				return existingRoomE2E;
 			}
 			this.roomInstances[rid] = new EncryptionRoom(rid, this.userId as string, this);
 
@@ -316,12 +337,13 @@ class Encryption {
 	// after initialize the encryption client
 	decryptPendingMessages = async (roomId?: string) => {
 		const db = database.active;
+		const sessionGeneration = this.sessionGeneration;
+		const isCurrentSession = () => this.sessionGeneration === sessionGeneration && database.active === db;
 
 		const messagesCollection = db.get('messages');
 		const threadsCollection = db.get('threads');
 		const threadMessagesCollection = db.get('thread_messages');
 
-		// e2e status is null or 'pending' and message type is 'e2e'
 		const whereClause = [Q.where('t', E2E_MESSAGE_TYPE), Q.or(Q.where('e2e', null), Q.where('e2e', E2E_STATUS.PENDING))];
 
 		// decrypt messages of a room
@@ -344,35 +366,47 @@ class Encryption {
 
 			const decrypted = await Promise.all(
 				toDecrypt.map(async message => {
-					const { t, msg, tmsg, attachments, content } = message;
-					let newMessage: Partial<TMessageModel> = {};
 					const rid = message.subscription?.id;
-					if (rid) {
-						// WM Object -> Plain Object
-						newMessage = await this.decryptMessage({
-							t,
-							rid,
-							msg: msg as string,
-							tmsg,
-							attachments,
-							content
-						} as IMessage);
+					if (!rid || message.e2e === E2E_STATUS.DONE || !isCurrentSession()) {
+						return null;
 					}
 
-					return { message, newMessage };
+					const lifetime = this.getRoomLifetime(rid);
+					const { t, msg, tmsg, attachments, content, e2e } = message;
+					const revision = message._updatedAt?.valueOf();
+					const isCurrentMessage = () =>
+						lifetime.active &&
+						message.subscription?.id === rid &&
+						message.e2e === e2e &&
+						message.t === t &&
+						message.msg === msg &&
+						message.tmsg === tmsg &&
+						message.content === content &&
+						message.attachments === attachments &&
+						message._updatedAt?.valueOf() === revision;
+
+					const newMessage = await this.decryptMessage({ t, rid, msg, tmsg, attachments, content, e2e } as IMessage);
+					return newMessage.e2e === E2E_STATUS.DONE ? { message, isCurrentMessage, changes: newMessage } : null;
 				})
 			);
 
-			if (!decrypted.length) {
+			const updates = decrypted.filter(update => update !== null);
+			if (!updates.length || !isCurrentSession()) {
 				return;
 			}
 
 			await db.write(async () => {
-				const prepared = decrypted.map(({ message, newMessage }) => {
+				if (!isCurrentSession()) {
+					return;
+				}
+				const prepared = updates.map(({ message, isCurrentMessage, changes }) => {
+					if (!isCurrentMessage()) {
+						return null;
+					}
 					try {
 						return message.prepareUpdate(
 							protectedFunction((m: TMessageModel) => {
-								Object.assign(m, newMessage);
+								Object.assign(m, changes);
 							})
 						);
 					} catch (e) {
@@ -473,15 +507,8 @@ class Encryption {
 
 		const randomRoomIds = sampleSize(roomIds, ROOM_KEY_EXCHANGE_SIZE);
 
-		const sampleIds: string[] = [];
-		for await (const roomId of randomRoomIds) {
-			const roomE2E = await this.getRoomInstance(roomId);
-			if (!roomE2E || !roomE2E?.hasSessionKey()) {
-				continue;
-			}
-
-			sampleIds.push(roomId);
-		}
+		const roomInstances = await Promise.all(randomRoomIds.map(roomId => this.getRoomInstance(roomId)));
+		const sampleIds = randomRoomIds.filter((_, index) => roomInstances[index]?.hasSessionKey());
 
 		if (!sampleIds.length && roomIds.length > limit) {
 			return this.getSample(roomIds, limit - 1);
@@ -495,7 +522,12 @@ class Encryption {
 			return;
 		}
 
+		let distributing = false;
 		const keyDistribution = async () => {
+			if (distributing) {
+				return;
+			}
+			distributing = true;
 			const db = database.active;
 			const subCollection = db.get('subscriptions');
 			try {
@@ -526,11 +558,13 @@ class Encryption {
 				}
 			} catch (e) {
 				log(e);
+			} finally {
+				distributing = false;
 			}
 		};
 
+		this.keyDistributionInterval = setInterval(keyDistribution, KEY_DISTRIBUTION_INTERVAL);
 		await keyDistribution();
-		this.keyDistributionInterval = setInterval(keyDistribution, 10000);
 	};
 
 	// Creating the instance is enough to generate room e2ee key
@@ -612,17 +646,38 @@ class Encryption {
 			throw new Error('Subscription not found');
 		}
 
-		const { E2E_Enable_Encrypt_Files } = store.getState().settings;
-		if (!subscription.encrypted || (E2E_Enable_Encrypt_Files !== undefined && !E2E_Enable_Encrypt_Files)) {
+		const { E2E_Enable, E2E_Enable_Encrypt_Files } = store.getState().settings;
+		if (
+			E2E_Enable === false ||
+			!subscription.encrypted ||
+			(E2E_Enable_Encrypt_Files !== undefined && !E2E_Enable_Encrypt_Files)
+		) {
 			// Send a non encrypted message
 			return { file };
 		}
 
 		const roomE2E = await this.getRoomInstance(rid);
-		if (!roomE2E || !roomE2E?.hasSessionKey()) {
-			return { file };
+		if (!roomE2E?.hasSessionKey()) {
+			throw new Error('Room encryption key is not available');
 		}
 		return roomE2E.encryptFile(rid, file);
+	};
+
+	canSendToRoom = async (rid: string): Promise<boolean> => {
+		const subscription = await getSubscriptionByRoomId(rid);
+		if (!subscription) {
+			return false;
+		}
+		if (!subscription.encrypted || store.getState().settings.E2E_Enable === false) {
+			return true;
+		}
+		try {
+			await this.establishing;
+		} catch {
+			return false;
+		}
+		const roomE2E = await this.getRoomInstance(rid);
+		return !!roomE2E?.hasSessionKey();
 	};
 
 	decryptFile: TDecryptFile = async (_messageId, path, encryption, originalChecksum) => {
@@ -635,6 +690,14 @@ class Encryption {
 			}
 		}
 		return decryptedFile;
+	};
+
+	fileMatchesChecksum = async (path: string, checksum: string) => {
+		try {
+			return (await calculateFileChecksum(path)) === checksum;
+		} catch {
+			return false;
+		}
 	};
 
 	addFileToDecryptFileQueue: TDecryptFile = (messageId, path, encryption, originalChecksum) =>

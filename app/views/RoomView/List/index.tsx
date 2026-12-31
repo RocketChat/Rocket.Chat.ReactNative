@@ -1,16 +1,22 @@
-import { forwardRef, useEffect, useImperativeHandle } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo } from 'react';
+import { View } from 'react-native';
 
-import { useDebounce } from '~/lib/methods/helpers';
+import { useDebounce } from '~/lib/methods/helpers/debounce';
 import EmptyRoom from './components/EmptyRoom';
 import List from './components/List';
 import { MessageRow } from '../components/MessageRow';
+import styles from '../styles';
 import { type IListContainerProps, type IListContainerRef, type IListProps } from '../definitions';
 import { useMessages } from './hooks/useMessages';
 import { useScroll } from './hooks/useScroll';
 
 const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
-	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, flatListRef, serverVersion }, ref) => {
-		const [messages, messagesIds, fetchMessages, { highTs, setHighTs }] = useMessages({
+	({ rid, tmid, t, onLongPress, showMessageInMainThread, hideSystemMessages, listRef, serverVersion }, ref) => {
+		const [
+			messages,
+			fetchMessages,
+			{ highTs, reseedWindowAt, loadOlderMessages, windowKey, initialMessageId, hasObservedWindow }
+		] = useMessages({
 			rid,
 			tmid,
 			showMessageInMainThread,
@@ -18,32 +24,33 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 			t,
 			serverVersion
 		});
-		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, handleScrollToIndexFailed, highlightedMessageId, isReleasing } =
-			useScroll({
-				flatListRef,
-				messages,
-				messagesIds,
-				highTs,
-				setHighTs,
-				fetchMessages
-			});
+		const isAnchored = highTs != null;
+		const { jumpToBottom, jumpToMessage, cancelJumpToMessage, highlightedMessageId, isJumpScrolling } = useScroll({
+			listRef,
+			messages,
+			highTs,
+			reseedWindowAt,
+			fetchMessages,
+			tmid
+		});
 
-		const onEndReached = useDebounce(() => {
-			fetchMessages();
-		}, 300);
+		const onStartReached = useDebounce(loadOlderMessages, 300);
 
-		useEffect(() => onEndReached.cancel, [onEndReached]);
+		useEffect(() => onStartReached.cancel, [onStartReached]);
 
 		useImperativeHandle(ref, () => ({
 			jumpToMessage,
 			cancelJumpToMessage,
-			isMessageInWindow: (messageId: string) => messagesIds.current?.includes(messageId) ?? false
+			isMessageInWindow: (messageId: string) => messages.some(message => message.id === messageId)
 		}));
+
+		const listData = useMemo(() => messages.toReversed(), [messages]);
+		const extraData = useMemo(() => ({ messages: listData, highlightedMessageId }), [listData, highlightedMessageId]);
 
 		const renderItem: IListProps['renderItem'] = ({ item, index }) => (
 			<MessageRow
 				item={item}
-				previousItem={messages[index + 1]}
+				previousItem={listData[index - 1]}
 				highlightedMessage={highlightedMessageId ?? undefined}
 				onLongPress={onLongPress}
 			/>
@@ -51,24 +58,24 @@ const ListContainer = forwardRef<IListContainerRef, IListContainerProps>(
 
 		return (
 			<>
-				<EmptyRoom rid={rid} length={messages.length} />
-				<List
-					flatListRef={flatListRef}
-					data={messages}
-					renderItem={renderItem}
-					onEndReached={onEndReached}
-					onScrollToIndexFailed={handleScrollToIndexFailed}
-					jumpToBottom={jumpToBottom}
-					isAnchored={highTs != null}
-					maintainVisibleContentPosition={
-						isReleasing
-							? undefined
-							: {
-									minIndexForVisible: 0,
-									autoscrollToTopThreshold: 0
-								}
-					}
-				/>
+				{hasObservedWindow && !isAnchored ? <EmptyRoom rid={rid} length={messages.length} /> : null}
+				{!hasObservedWindow && !isAnchored ? (
+					<View style={styles.container} />
+				) : (
+					<List
+						listRef={listRef}
+						data={listData}
+						dataKey={windowKey}
+						initialMessageId={initialMessageId}
+						extraData={extraData}
+						renderItem={renderItem}
+						onStartReached={onStartReached}
+						onDragStart={cancelJumpToMessage}
+						jumpToBottom={jumpToBottom}
+						isAnchored={isAnchored}
+						isJumpScrolling={isJumpScrolling}
+					/>
+				)}
 			</>
 		);
 	}

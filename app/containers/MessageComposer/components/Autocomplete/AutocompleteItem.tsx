@@ -9,6 +9,7 @@ import { AutocompleteSlashCommand } from './AutocompleteSlashCommand';
 import { AutocompleteCannedResponse } from './AutocompleteCannedResponse';
 import { AutocompleteItemLoading } from './AutocompleteItemLoading';
 import { useStyle } from './styles';
+import { hasLiquidGlass } from '~/lib/methods/helpers/deviceInfo';
 
 const getTestIDSuffix = (item: TAutocompleteItem) => {
 	if ('title' in item) {
@@ -76,7 +77,7 @@ export const AutocompleteItem = ({ item, onPress }: IAutocompleteItemProps) => {
 		<RectButton
 			onPress={() => onPress(item)}
 			underlayColor={colors.buttonBackgroundPrimaryPress}
-			style={{ backgroundColor: colors.surfaceLight }}
+			style={{ backgroundColor: hasLiquidGlass ? undefined : colors.surfaceLight }}
 			rippleColor={colors.buttonBackgroundPrimaryPress}
 			testID={`autocomplete-item-${getTestIDSuffix(item)}`}>
 			<View accessible accessibilityLabel={autocompleteAccessibilityLabel} style={styles.item}>

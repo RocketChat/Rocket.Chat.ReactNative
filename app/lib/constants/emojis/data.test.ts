@@ -1,7 +1,7 @@
 import { aliasesByEmojiName, emojisByCategory, shortnameToUnicodeMap } from './data';
 import { emojis } from './emojis';
 import { legacyShortnameToUnicodeMap } from './legacyShortnamesMap';
-import pinnedShortnames from '~/scripts/pinned-shortnames';
+import pinnedShortnames from '~/scripts/pinned-shortnames.json';
 
 const bare = (unicode: string) => unicode.replace(/\uFE0F/g, '');
 const resolve = (name: string) => shortnameToUnicodeMap[`:${name}:`] ?? legacyShortnameToUnicodeMap[`:${name}:`];
@@ -17,7 +17,6 @@ const JOINER_REPAIRS: [string, string][] = [
 	[':women_wrestling:', '🤼\u200D♀\uFE0F']
 ];
 
-// The pins, spelled out so editing scripts/pinned-shortnames.js fails here and not only in the picker.
 const PINNED_GLYPHS: [string, string][] = [
 	[':beetle:', '🐞'],
 	[':man_in_tuxedo:', '🤵'],

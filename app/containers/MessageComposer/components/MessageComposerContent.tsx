@@ -1,18 +1,19 @@
 import { memo, type ReactElement, type RefObject } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { type TMessageAction } from '~/definitions';
+import { type TMessageAction } from '~/definitions/IMessage';
 import { type IComposerInput } from '../interfaces';
 import { useTheme } from '~/theme';
-import { RecordAudio } from './RecordAudio';
-import { Left, Right } from './Unfocused';
+import { RecordAudio } from './RecordAudio/RecordAudio';
+import { Left } from './Unfocused/Left';
+import { Right } from './Unfocused/Right';
 import { MIN_HEIGHT } from '../constants';
 import { SendThreadToChannel } from './SendThreadToChannel';
 import { EmojiSearchbar } from './EmojiSearchbar';
-import { Toolbar } from './Toolbar';
-import { Quotes } from './Quotes';
+import { Toolbar } from './Toolbar/Toolbar';
+import { Quotes } from './Quotes/Quotes';
 import { ComposerInput } from './ComposerInput';
-import { MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID } from '~/lib/constants/accessibility';
+import { ComposerSurface } from './ComposerSurface';
 
 interface MessageComposerContentProps {
 	recordingAudio: boolean;
@@ -21,24 +22,19 @@ interface MessageComposerContentProps {
 	composerInputComponentRef: RefObject<IComposerInput>;
 	composerInputRef: RefObject<any>;
 	children?: ReactElement | null;
-	onLayout: (event: LayoutChangeEvent) => void;
 }
 
 export const MessageComposerContent = memo<MessageComposerContentProps>(
-	({ recordingAudio, action, showEmojiSearchbar, composerInputComponentRef, composerInputRef, children, onLayout }) => {
+	({ recordingAudio, action, showEmojiSearchbar, composerInputComponentRef, composerInputRef, children }) => {
 		const { colors } = useTheme();
-		const backgroundColor = action === 'edit' ? colors.statusBackgroundWarning2 : colors.surfaceLight;
+		const highlightColor = action === 'edit' ? colors.statusBackgroundWarning2 : undefined;
 
 		if (recordingAudio) {
 			return <RecordAudio />;
 		}
 
 		return (
-			<View
-				nativeID={MESSAGE_COMPOSER_EXIT_FOCUS_NATIVE_ID}
-				style={[styles.container, { backgroundColor, borderTopColor: colors.strokeLight }]}
-				testID='message-composer'
-				onLayout={onLayout}>
+			<ComposerSurface contentStyle={styles.container} highlightColor={highlightColor} testID='message-composer'>
 				<View style={styles.input}>
 					<Left />
 					<ComposerInput ref={composerInputComponentRef} inputRef={composerInputRef} />
@@ -49,14 +45,13 @@ export const MessageComposerContent = memo<MessageComposerContentProps>(
 				{showEmojiSearchbar ? <EmojiSearchbar /> : null}
 				<SendThreadToChannel />
 				{children}
-			</View>
+			</ComposerSurface>
 		);
 	}
 );
 
 const styles = StyleSheet.create({
 	container: {
-		borderTopWidth: 1,
 		paddingHorizontal: 16,
 		minHeight: MIN_HEIGHT
 	},

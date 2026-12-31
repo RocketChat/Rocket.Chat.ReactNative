@@ -5,9 +5,7 @@ import { createStore } from 'redux';
 import { Image as ExpoImage } from 'expo-image';
 
 import ReactionsList from './index';
-import { type IReaction } from '~/definitions';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
-import * as stories from './ReactionsList.stories';
+import { type IReaction } from '~/definitions/IReaction';
 
 // Mock i18n
 jest.mock('~/i18n', () => ({
@@ -281,5 +279,3 @@ describe('ReactionsList Integration Tests', () => {
 		expect(screen.getAllByText('user5').length).toBeGreaterThan(0);
 	});
 });
-
-generateSnapshots(stories);

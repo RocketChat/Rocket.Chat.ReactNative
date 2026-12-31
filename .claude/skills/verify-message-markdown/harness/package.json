@@ -1,0 +1,7 @@
+{
+	"name": "verify-message-markdown-harness",
+	"private": true,
+	"dependencies": {
+		"fast-check": "4.3.0"
+	}
+}

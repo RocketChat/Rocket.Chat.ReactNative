@@ -8,7 +8,7 @@ jest.mock('./getFilePathAudio', () => ({
 
 import type AudioManagerInstance from './AudioManager';
 import type { AudioStatus } from 'expo-audio';
-import type { TMessageModel } from '~/definitions';
+import type { TMessageModel } from '~/definitions/IMessage';
 
 interface IAudioManagerSetup {
 	AudioManager: typeof AudioManagerInstance;
@@ -216,6 +216,29 @@ describe('AudioManager', () => {
 		await AudioManager.playAudio(firstKey);
 		await AudioManager.onEnd(firstKey, finished);
 		expect(players).toHaveLength(5);
+	});
+
+	it('setOnPlaybackStatusUpdate hands a new listener the loaded player status', () => {
+		const { AudioManager, players } = setup();
+		const audioKey = AudioManager.loadAudio({ msgId: 'a', rid: 'room', uri: 'file://x' });
+		const pausedAtThirtySeconds = { isLoaded: true, playing: false, currentTime: 30, duration: 60 } as AudioStatus;
+		players[0].currentStatus = pausedAtThirtySeconds;
+		const callback = jest.fn();
+
+		AudioManager.setOnPlaybackStatusUpdate(audioKey, callback);
+
+		expect(callback).toHaveBeenCalledWith(pausedAtThirtySeconds);
+	});
+
+	it('setOnPlaybackStatusUpdate waits for a player still loading', () => {
+		const { AudioManager, players } = setup();
+		const audioKey = AudioManager.loadAudio({ msgId: 'a', rid: 'room', uri: 'file://x' });
+		players[0].currentStatus = { isLoaded: false } as AudioStatus;
+		const callback = jest.fn();
+
+		AudioManager.setOnPlaybackStatusUpdate(audioKey, callback);
+
+		expect(callback).not.toHaveBeenCalled();
 	});
 
 	it('room cleanup removes completed audio state and releases live players only in that room', async () => {

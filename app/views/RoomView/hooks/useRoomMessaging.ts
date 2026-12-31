@@ -2,8 +2,8 @@ import { useRef, useState } from 'react';
 
 import { type IMessageActions } from '~/containers/MessageActions';
 import { type IMessageErrorActions } from '~/containers/MessageErrorActions';
-import { type IMessageComposerRef } from '~/containers/MessageComposer';
-import { useActionSheet } from '~/containers/ActionSheet';
+import { type IMessageComposerRef } from '~/containers/MessageComposer/interfaces';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import { createMessageActionStore } from '~/containers/message/stores/MessageActionStore';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import { useLiveRef } from '~/lib/hooks/useLiveRef';
@@ -29,7 +29,7 @@ export function useRoomMessaging({ rid, t, tmid, roomStore, ready, roomUserId, q
 
 	const messageComposerRef = useRef<IMessageComposerRef | null>(null);
 	const listContainerRef = useRef<IListContainerRef | null>(null);
-	const flatListRef: TListRef = useRef(null);
+	const listRef: TListRef = useRef(null);
 	const messageActionsRef = useRef<IMessageActions | null>(null);
 	const messageErrorActionsRef = useRef<IMessageErrorActions | null>(null);
 
@@ -91,7 +91,7 @@ export function useRoomMessaging({ rid, t, tmid, roomStore, ready, roomUserId, q
 		roomScreen,
 		messageComposerRef,
 		listContainerRef,
-		flatListRef,
+		listRef,
 		messageActionsRef,
 		messageErrorActionsRef,
 		onThreadPress,

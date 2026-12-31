@@ -1,127 +1,48 @@
 name: 'Upload iOS'
-description: 'Downloads IPA, uploads to App Store'
+description: "Uploads the downloaded IPA to App Store Connect with Apple's Transporter for Linux"
 inputs:
-  MATCH_KEYCHAIN_NAME:
-    description: 'Match Keychain Name'
-    required: true
-  MATCH_KEYCHAIN_PASSWORD:
-    description: 'Match Keychain Password'
-    required: true
-  MATCH_PASSWORD:
-    description: 'Match Password'
-    required: true
   APP_STORE_CONNECT_API_KEY_ID:
     description: 'App Store Connect API Key ID'
     required: true
   APP_STORE_CONNECT_API_KEY_ISSUER_ID:
     description: 'App Store Connect API Key Issuer ID'
     required: true
-  FASTLANE_REPO_PAT:
-    description: 'Fastlane Repo PAT'
-    required: true
   APP_STORE_CONNECT_API_KEY_BASE64:
     description: 'Base64 encoded App Store Connect API Key'
     required: true
-  GITHUB_TOKEN:
-    description: 'GitHub token for commenting'
-    required: true
-  trigger:
-    description: 'Trigger for build'
-    required: false
-    default: pr
 
 runs:
   using: "composite"
   steps:
-    - name: Download iOS build
-      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-      with:
-        name: ios-build
-        path: ios/
-
-    - name: Download dSYM
-      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-      with:
-        name: ios-build-dSYM
-        path: ios/
-
-    - name: Download Info.plist
-      uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-      with:
-        name: ios-build-info-plist
-        path: ios/RocketChatRN/
-
-    - name: Pod Cache
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-      with:
-        path: |
-          ~/.pods
-          ios/Pods
-        key: pods-v2-${{ hashFiles('ios/Podfile.lock') }}
-        restore-keys: |
-          pods-v2-
-
-    - name: Set up Xcode
-      uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
-      with:
-        xcode-version: '26.6'
-
-    - name: Set up Ruby
-      uses: ruby/setup-ruby@7372622e62b60b3cb750dcd2b9e32c247ffec26a # v1.302.0
-      with:
-        ruby-version: 2.7.7
-        bundler-cache: true
-
-    - name: Decode p8
+    - name: Install Transporter
       run: |
-        echo ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }} | base64 --decode > ./ios/fastlane/app_store_connect_api_key.p8
+        installer="$RUNNER_TEMP/transporter-installer.sh"
+        curl --fail --silent --show-error --location --proto '=https' --retry 3 \
+          --output "$installer" \
+          https://itunesconnect.apple.com/WebObjects/iTunesConnect.woa/ra/resources/download/public/Transporter__Linux/bin
+        sh "$installer" --noexec --target "$RUNNER_TEMP/transporter"
+        echo "$RUNNER_TEMP/transporter/itms/bin" >> "$GITHUB_PATH"
       shell: bash
 
-    - name: Pod install
+    - name: Write App Store Connect API key
       run: |
-        pnpm pod-install
+        mkdir -p ~/.private_keys
+        echo "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode > ~/.private_keys/AuthKey_"$APP_STORE_CONNECT_API_KEY_ID".p8
+      env:
+        APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
+        APP_STORE_CONNECT_API_KEY_BASE64: ${{ inputs.APP_STORE_CONNECT_API_KEY_BASE64 }}
       shell: bash
 
-    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-      if: ${{ inputs.trigger == 'develop' || inputs.trigger == 'pr' }}
-      with:
-        name: release-changelog
-        path: .
-
-    - name: Fastlane Submit to TestFlight
+    - name: Upload to App Store Connect
       working-directory: ios
       run: |
-        echo "Submitting to TestFlight"
-        bundle exec fastlane ios beta
+        iTMSTransporter -version
+        iTMSTransporter -m upload \
+          -assetFile Rocket.Chat.ipa \
+          -assetDescription AppStoreInfo.plist \
+          -apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+          -apiIssuer "$APP_STORE_CONNECT_API_KEY_ISSUER_ID"
       env:
-        MATCH_KEYCHAIN_NAME: ${{ inputs.MATCH_KEYCHAIN_NAME }}
-        MATCH_KEYCHAIN_PASSWORD: ${{ inputs.MATCH_KEYCHAIN_PASSWORD }}
-        MATCH_PASSWORD: ${{ inputs.MATCH_PASSWORD }}
         APP_STORE_CONNECT_API_KEY_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ID }}
         APP_STORE_CONNECT_API_KEY_ISSUER_ID: ${{ inputs.APP_STORE_CONNECT_API_KEY_ISSUER_ID }}
-        FASTLANE_REPO_PAT: ${{ inputs.FASTLANE_REPO_PAT }}
-        TRIGGER: ${{ inputs.trigger }}
-      shell: bash
-
-    - name: Extract version info from Info.plist
-      id: extract_ios_version
-      run: |
-        plist="ios/RocketChatRN/Info.plist"
-
-        version_name=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$plist")
-        build_version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$plist")
-
-        echo "VERSION_NAME=$version_name" >> $GITHUB_ENV
-        echo "BUILD_VERSION=$build_version" >> $GITHUB_ENV
-      shell: bash
-
-    - name: Comment on PR with TestFlight Info
-      if: ${{ inputs.trigger == 'pr' }}
-      env:
-        GH_TOKEN: ${{ inputs.GITHUB_TOKEN }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-      run: |
-        message="**iOS Build Available**"$'\n\n'"Rocket.Chat $VERSION_NAME.$BUILD_VERSION"
-
-        gh pr comment "$PR_NUMBER" --body "$message"
       shell: bash

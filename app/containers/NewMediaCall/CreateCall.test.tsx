@@ -6,8 +6,6 @@ import { CreateCall } from './CreateCall';
 import { usePeerAutocompleteStore } from '~/lib/services/voip/usePeerAutocompleteStore';
 import { mockedStore } from '~/reducers/mockedStore';
 import type { TPeerItem } from '~/lib/services/voip/getPeerAutocompleteOptions';
-import * as stories from './CreateCall.stories';
-import { generateSnapshots } from '~/.rnstorybook/generateSnapshots';
 import { initStore } from '~/lib/store/auxStore';
 import { setUser } from '~/actions/login';
 
@@ -29,8 +27,8 @@ jest.mock('~/lib/services/voip/isInActiveVoipCall', () => ({
 	useIsInActiveVoipCall: () => mockUseIsInActiveVoipCall()
 }));
 
-jest.mock('../ActionSheet', () => ({
-	...jest.requireActual('../ActionSheet'),
+jest.mock('../ActionSheet/Provider', () => ({
+	...jest.requireActual('../ActionSheet/Provider'),
 	hideActionSheetRef: () => mockHideActionSheet()
 }));
 
@@ -189,5 +187,3 @@ describe('CreateCall', () => {
 		expect(mockHideActionSheet).not.toHaveBeenCalled();
 	});
 });
-
-generateSnapshots(stories);

@@ -10,15 +10,18 @@ import { withSafeAreaInsets } from '~/lib/hooks/withSafeAreaInsets';
 import dayjs from '~/lib/dayjs';
 import * as List from '~/containers/List';
 import Avatar from '~/containers/Avatar';
-import * as HeaderButton from '~/containers/Header/components/HeaderButton';
+import { headerLeftCloseModal } from '~/lib/methods/helpers/navigation/headerActions';
 import I18n from '~/i18n';
 import { type TSupportedThemes, withTheme } from '~/theme';
 import { themes } from '~/lib/constants/colors';
 import SafeAreaView from '~/containers/SafeAreaView';
 import styles from './styles';
 import { type ChatsStackParamList } from '~/stacks/types';
-import { type IApplicationState, type IReadReceipts } from '~/definitions';
+import { type IApplicationState } from '~/definitions/redux';
+import { type IReadReceipts } from '~/definitions/IMessage';
 import { getReadReceipts } from '~/lib/services/restApi';
+import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
+import { hasNativeHeaderBar } from '~/lib/methods/helpers/deviceInfo';
 
 interface IReadReceiptViewState {
 	loading: boolean;
@@ -45,7 +48,7 @@ class ReadReceiptView extends Component<IReadReceiptViewProps, IReadReceiptViewS
 			title: I18n.t('Read_Receipt')
 		};
 		if (isMasterDetail) {
-			options.headerLeft = () => <HeaderButton.CloseModal navigation={navigation} testID='read-receipt-view-close' />;
+			Object.assign(options, headerLeftCloseModal(navigation, 'read-receipt-view-close'));
 		}
 		return options;
 	};
@@ -146,11 +149,15 @@ class ReadReceiptView extends Component<IReadReceiptViewProps, IReadReceiptViewS
 		return (
 			<SafeAreaView testID='read-receipt-view'>
 				<FlatList
+					contentInsetAdjustmentBehavior={nativeHeaderContentInset}
 					data={receipts}
 					renderItem={this.renderItem}
 					ItemSeparatorComponent={List.Separator}
 					ListEmptyComponent={this.renderEmpty}
-					contentContainerStyle={[List.styles.contentContainerStyleFlatList, { paddingBottom: insets.bottom }]}
+					contentContainerStyle={[
+						List.styles.contentContainerStyleFlatList,
+						{ paddingBottom: hasNativeHeaderBar ? 0 : insets.bottom }
+					]}
 					style={[
 						styles.list,
 						{

@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { type Root } from '@rocket.chat/message-parser';
 
 import Markdown, { MarkdownPreview } from '.';
 import { setCustomEmojis } from '~/actions/customEmojis';
@@ -220,6 +221,37 @@ export const Lists = () => (
 	</View>
 );
 
+const nestedListsMsg =
+	'- item 1\n  - subitem A\n  - subitem B\n- item 2\n\n1. first\n   - [x] done\n   - [ ] todo\n     1. deep\n2. second';
+
+export const NestedLists = () => (
+	<View style={styles.container}>
+		<Markdown msg={nestedListsMsg} />
+	</View>
+);
+
+export const Tables = () => (
+	<View style={styles.container}>
+		<Markdown
+			msg={
+				'| Left | Center | Right |\n| :--- | :---: | ---: |\n| *bold* | _italic_ | `code` |\n| @rocket.cat | #general | :smile: |'
+			}
+		/>
+	</View>
+);
+
+export const Spoilers = () => (
+	<View style={styles.container}>
+		<Markdown msg='Inline ||hidden text|| spoiler' />
+	</View>
+);
+
+export const HorizontalRule = () => (
+	<View style={styles.container}>
+		<Markdown msg={'Above\n\n---\n\nBelow'} />
+	</View>
+);
+
 export const Timestamp = () => (
 	<View style={styles.container}>
 		<Markdown msg='Unix timestamp formats' />
@@ -242,20 +274,26 @@ export const Timestamp = () => (
 	</View>
 );
 
-const textStyle = { fontSize: 10, color: 'red' };
-export const TextStyle = () => (
+export const NonStringValues = () => (
 	<View style={styles.container}>
+		<Markdown msg='A livechat custom field stored as a number or boolean:' />
+		<Markdown msg={42 as unknown as string} />
+		<Markdown msg={true as unknown as string} />
+	</View>
+);
+
+const emojiWithoutShortCode = (name: string) => ({ type: 'EMOJI', value: { type: 'PLAIN_TEXT', value: name } });
+
+export const EmojiFromServersBefore5 = () => (
+	<View style={styles.container}>
+		<Markdown msg=':smile:' md={[{ type: 'BIG_EMOJI', value: [emojiWithoutShortCode('smile')] }] as unknown as Root} />
 		<Markdown
-			msg='Emphasis: *bold* _italic_ ~strikethrough~ *_bold with italic_* *~bold with strike~* *_~bold with italic and strike~_* _~italic with strike~_'
-			textStyle={textStyle}
+			msg='Hello :smile:'
+			md={
+				[
+					{ type: 'PARAGRAPH', value: [{ type: 'PLAIN_TEXT', value: 'Hello ' }, emojiWithoutShortCode('smile')] }
+				] as unknown as Root
+			}
 		/>
-		<Markdown msg={msgMentions} mentions={mentions} username='rocket.cat' textStyle={textStyle} />
-		<Markdown msg='#test-channel #unknown' channels={channels} textStyle={textStyle} />
-		<Markdown
-			msg={`> This is block quote
-this is a normal line`}
-			textStyle={textStyle}
-		/>
-		<Markdown msg='[Markdown link](https://rocket.chat)' textStyle={textStyle} />
 	</View>
 );

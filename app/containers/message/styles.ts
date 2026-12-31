@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import sharedStyles from '~/views/Styles';
-import { isTablet } from '~/lib/methods/helpers';
+import { isTablet } from '~/lib/methods/helpers/deviceInfo';
 
 export default StyleSheet.create({
 	root: {
@@ -137,7 +137,7 @@ export default StyleSheet.create({
 		marginLeft: 8
 	},
 	rightIcons: {
-		paddingLeft: 5
+		marginLeft: 5
 	},
 	threadDetails: {
 		flex: 1,

@@ -1,5 +1,6 @@
 import type { IInvite } from '~/definitions/IInvite';
 import type { IServerRoom } from '~/definitions/IRoom';
+import type { Serialized } from '../helpers';
 
 export type InvitesEndpoints = {
 	listInvites: {
@@ -8,7 +9,7 @@ export type InvitesEndpoints = {
 	'removeInvite/:_id': {
 		DELETE: () => void;
 	};
-	'/v1/useInviteToken': {
+	useInviteToken: {
 		POST: (params: { token: string }) => {
 			room: {
 				rid: IServerRoom['_id'];
@@ -19,7 +20,10 @@ export type InvitesEndpoints = {
 			};
 		};
 	};
-	'/v1/validateInviteToken': {
+	findOrCreateInvite: {
+		POST: (params: { rid: string; days: number; maxUses: number }) => Serialized<IInvite> & { url: string };
+	};
+	validateInviteToken: {
 		POST: (params: { token: string }) => { valid: boolean };
 	};
 };

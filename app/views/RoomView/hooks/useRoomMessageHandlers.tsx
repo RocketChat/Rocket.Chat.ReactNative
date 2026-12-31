@@ -1,29 +1,26 @@
+import { useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 
 import I18n from '~/i18n';
 import { replyBroadcast as replyBroadcastAction } from '~/actions/messages';
-import getRoomInfo from '~/lib/methods/getRoomInfo';
 import { callJitsi } from '~/lib/methods/callJitsi';
-import { goRoom, type TGoRoomItem } from '~/lib/methods/helpers/goRoom';
 import { showErrorAlert } from '~/lib/methods/helpers/info';
 import { events, logEvent } from '~/lib/methods/helpers/log';
 import { isInActiveVoipCall } from '~/lib/services/voip/isInActiveVoipCall';
 import { useMasterDetail } from '~/lib/hooks/useMasterDetail';
-import {
-	type IMessage,
-	type IRoomInfoParam,
-	type IUseRoomMessageHandlersResult,
-	SubscriptionType,
-	type TAnyMessageModel
-} from '~/definitions';
-import { useActionSheet } from '~/containers/ActionSheet';
+import { type IMessage, type TAnyMessageModel } from '~/definitions/IMessage';
+import { type IRoomInfoParam } from '~/definitions/IRoom';
+import { type IUseRoomMessageHandlersResult } from '~/definitions/IRoomMessageHandlers';
+import { SubscriptionType } from '~/definitions/ISubscription';
+import { useActionSheet } from '~/containers/ActionSheet/Provider';
 import ReactionsList from '~/containers/ReactionsList';
 import { type IRoomMessageHandlersInput, type IRoomViewProps } from '../definitions';
 import { isSubscriptionModel } from '~/definitions/TRoom';
 import { useRoomStore, useRoomStoreApi } from '../stores/RoomStoreContext';
 import { blockAction as blockActionService } from '../services/blockAction';
 import { fetchThreadName as fetchThreadNameService } from '../services/fetchThreadName';
+import { openDiscussion } from '../services/openDiscussion';
 import { toggleFollowThread as toggleFollowThreadService } from '~/lib/methods/toggleFollowThread';
 
 export function useRoomMessageHandlers({
@@ -40,15 +37,14 @@ export function useRoomMessageHandlers({
 	const roomStore = useRoomStoreApi();
 	const rid = useRoomStore(s => s.room.rid);
 
+	const openingDiscussion = useRef(false);
+
 	const onDiscussionPress = async (drid: TAnyMessageModel['drid']) => {
-		if (!drid) return;
-		const discussion = await getRoomInfo(drid);
-		if (discussion) {
-			goRoom({
-				item: discussion as TGoRoomItem,
-				isMasterDetail
-			});
-		}
+		if (!drid || openingDiscussion.current) return;
+		openingDiscussion.current = true;
+		await openDiscussion(drid, isMasterDetail).finally(() => {
+			openingDiscussion.current = false;
+		});
 	};
 
 	const navToRoomInfo = (navParam: IRoomInfoParam) => {

@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import User from '../User';
 import Thread from '../Thread';
@@ -6,17 +6,31 @@ import Reactions from '../Reactions';
 import Broadcast from '../Broadcast';
 import MessageTime from '../Time';
 import { ContentLayout } from './ContentLayout';
+import { useContentLayout } from './useContentLayout';
+import { useBroadcast } from '~/containers/message/stores/MessageRoomStore';
 
-const StandardLayout = ({ showTimeLarge }: { showTimeLarge: boolean }) => {
+const styles = StyleSheet.create({
+	body: {
+		gap: 4
+	},
+	bodyStartsWithAttachment: {
+		gap: 4,
+		paddingTop: 4
+	}
+});
+
+const StandardLayout = ({ showTimeLarge, isHeader }: { showTimeLarge: boolean; isHeader: boolean }) => {
+	const broadcast = useBroadcast();
+	const { attachments, variant, startsWithAttachment } = useContentLayout(isHeader);
 	return (
 		<>
-			<User />
+			{isHeader ? <User /> : null}
 			{showTimeLarge ? <MessageTime /> : null}
-			<View style={{ gap: 4 }}>
-				<ContentLayout />
+			<View style={startsWithAttachment ? styles.bodyStartsWithAttachment : styles.body}>
+				<ContentLayout attachments={attachments} variant={variant} />
 				<Thread />
 				<Reactions />
-				<Broadcast />
+				{broadcast ? <Broadcast /> : null}
 			</View>
 		</>
 	);

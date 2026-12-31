@@ -1,12 +1,12 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 
 import { fromSubscription, useRoomStore } from '../stores/RoomStoreContext';
-import { useRoomScreen } from '../stores/RoomScreenContext';
+import { LastSeenContext } from '../stores/RoomScreenContext';
 import Message from '~/containers/message';
 import { getMessageSeparators } from '~/containers/message/utils';
 import LoadMore from '../LoadMore';
 import { MESSAGE_TYPE_ANY_LOAD, MessageTypeLoad } from '~/lib/constants/messageTypeLoad';
-import { type RoomType } from '~/definitions';
+import { type RoomType } from '~/definitions/IRoom';
 import { useThreadBadgeColor } from '../hooks/useThreadBadgeColor';
 import { type TMessageRowProps } from '../definitions';
 
@@ -18,7 +18,7 @@ export const MessageRow = memo(function MessageRow({ item, previousItem, highlig
 	const t = useRoomStore(s => s.room.t) as RoomType;
 	const isIgnored = useIsIgnored(item?.u?._id);
 	const threadBadgeColor = useThreadBadgeColor(item.id);
-	const { lastSeen } = useRoomScreen();
+	const lastSeen = useContext(LastSeenContext);
 
 	if (item.t && MESSAGE_TYPE_ANY_LOAD.includes(item.t as MessageTypeLoad)) {
 		const { dateSeparator, showUnreadSeparator } = getMessageSeparators(previousItem, item, lastSeen);

@@ -15,6 +15,9 @@ import { toggleFav } from '~/lib/methods/toggleFav';
 import { toggleRead } from '~/lib/methods/toggleRead';
 import { hideRoom } from '~/lib/methods/hideRoom';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
+import { isIOS } from '~/lib/methods/helpers/deviceInfo';
+
+const pressAnimation = isIOS ? { in: 0, out: 100, tap: { out: 550 }, longPress: { out: 100 } } : undefined;
 
 const rubberband = (overshoot: number, dimension: number, constant = 0.55) => {
 	'worklet';
@@ -30,12 +33,14 @@ const Touchable = ({
 	type,
 	onPress,
 	onLongPress,
+	onMoveToCategoryPress,
 	width,
 	favorite,
 	isRead,
 	rid,
 	isFocused,
 	swipeEnabled,
+	navigationSwipeEdgeWidth = 0,
 	displayMode
 }: ITouchableProps): ReactElement => {
 	const { colors } = useTheme();
@@ -66,6 +71,11 @@ const Touchable = ({
 		close();
 	};
 
+	const handleMoveToCategory = () => {
+		onMoveToCategoryPress?.();
+		close();
+	};
+
 	const toggleReadRoom = () => toggleRead(rid, isRead, serverVersion);
 
 	const hideChannel = () => hideRoom(rid, type);
@@ -80,16 +90,23 @@ const Touchable = ({
 		close();
 	};
 
+	const consumeSwipePress = () => {
+		'worklet';
+		if (rowOffSet.get() !== 0) {
+			settleSwipeRow(row, 0);
+			return true;
+		}
+		if (touchClosedOtherRow.get()) {
+			touchClosedOtherRow.set(false);
+			return true;
+		}
+		return closeOpenSwipeItem(rid);
+	};
+
 	const guardTouch = (action?: () => void) => () => {
-		if (rowOffSet.value !== 0) {
-			close();
-			return;
+		if (!runOnUISync(consumeSwipePress)) {
+			action?.();
 		}
-		if (touchClosedOtherRow.value || runOnUISync(closeOpenSwipeItem, rid)) {
-			touchClosedOtherRow.value = false;
-			return;
-		}
-		action?.();
 	};
 
 	const handlePress = guardTouch(onPress);
@@ -100,28 +117,29 @@ const Touchable = ({
 		activeOffsetX: [-10, 10], // More sensitive horizontal detection
 		failOffsetY: [-20, 20], // Fail on vertical movement to distinguish scrolling
 		enabled: swipeEnabled,
+		hitSlop: I18nManager.isRTL ? { right: -navigationSwipeEdgeWidth } : { left: -navigationSwipeEdgeWidth },
 		onBegin: () => {
-			crossedFullSwipe.value = false;
-			touchClosedOtherRow.value = closeOpenSwipeItem(rid);
+			crossedFullSwipe.set(false);
+			touchClosedOtherRow.set(closeOpenSwipeItem(rid));
 		},
 		onActivate: () => {
 			scheduleOnRN(setActionsMounted, true);
 		},
 		onUpdate: event => {
-			const next = rowOffSet.value + direction * event.translationX;
+			const next = rowOffSet.get() + direction * event.translationX;
 			const threshold = getFullSwipeThreshold(width);
 			const overshoot = Math.abs(next) - threshold;
-			transX.value = overshoot > 0 ? Math.sign(next) * (threshold + rubberband(overshoot, width)) : next;
+			transX.set(overshoot > 0 ? Math.sign(next) * (threshold + rubberband(overshoot, width)) : next);
 			const crossed = overshoot >= 0;
-			if (crossed !== crossedFullSwipe.value) {
-				crossedFullSwipe.value = crossed;
+			if (crossed !== crossedFullSwipe.get()) {
+				crossedFullSwipe.set(crossed);
 				scheduleOnRN(triggerThresholdHaptic);
 			}
 		},
 		onDeactivate: event => {
 			const release = getSwipeRelease({
-				restingOffset: rowOffSet.value,
-				offset: rowOffSet.value + direction * event.translationX,
+				restingOffset: rowOffSet.get(),
+				offset: rowOffSet.get() + direction * event.translationX,
 				width
 			});
 			settleSwipeRow(row, release.restingOffset, direction * event.velocityX);
@@ -154,6 +172,7 @@ const Touchable = ({
 							favorite={favorite}
 							width={width}
 							toggleFav={handleToggleFav}
+							onMoveToCategoryPress={onMoveToCategoryPress ? handleMoveToCategory : undefined}
 							onHidePress={onHidePress}
 							displayMode={displayMode}
 						/>
@@ -161,10 +180,11 @@ const Touchable = ({
 				) : null}
 				<Animated.View style={animatedStyles}>
 					<Touch
+						animationDuration={pressAnimation}
 						onPress={handlePress}
 						onLongPress={handleLongPress}
 						style={{
-							backgroundColor: isFocused ? colors.surfaceTint : colors.surfaceRoom
+							backgroundColor: isFocused ? colors.surfaceSelected : colors.surfaceTint
 						}}>
 						{children}
 					</Touch>

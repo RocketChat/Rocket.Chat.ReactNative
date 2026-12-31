@@ -6,7 +6,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { shallowEqual } from 'react-redux';
 
 import { useTheme } from '~/theme';
-import { BaseButton } from '../Buttons';
+import { BaseButton } from '../Buttons/BaseButton';
 import { CustomIcon } from '~/containers/CustomIcon';
 import sharedStyles from '~/views/Styles';
 import { ReviewButton } from './ReviewButton';
@@ -15,13 +15,26 @@ import { sendFileMessage } from '~/lib/methods/sendFileMessage';
 import { RECORDING_EXTENSION, RECORDING_SETTINGS, RECORDING_MODE } from '~/lib/constants/audio';
 import { useAppSelector } from '~/lib/hooks/useAppSelector';
 import log from '~/lib/methods/helpers/log';
-import { type IUpload } from '~/definitions';
+import { type IUpload } from '~/definitions/IUpload';
 import { useComposerRid, useComposerTmid } from '~/containers/MessageComposer/ComposerStore';
-import { useCanUploadFile } from '~/containers/MessageComposer/hooks';
+import { useCanUploadFile } from '~/containers/MessageComposer/hooks/useCanUploadFile';
 import { Duration } from './Duration';
 import AudioPlayer from '~/containers/AudioPlayer';
 import { CancelButton } from './CancelButton';
+import { ComposerSurface } from '../ComposerSurface';
 import i18n from '~/i18n';
+
+const getRecordingUpload = async (recordingUri: string): Promise<IUpload> => {
+	const fileData = await getInfoAsync(recordingUri);
+	return {
+		name: `${Date.now()}${RECORDING_EXTENSION}`,
+		mime: 'audio/aac',
+		type: 'audio/aac',
+		store: 'Uploads',
+		path: fileData.uri,
+		size: fileData.exists ? fileData.size : null
+	} as IUpload;
+};
 
 export const RecordAudio = (): ReactElement | null => {
 	const [styles, colors] = useStyle();
@@ -70,9 +83,8 @@ export const RecordAudio = (): ReactElement | null => {
 			await audioRecorder.stop();
 		} catch {
 			// Do nothing
-		} finally {
-			setRecordingAudio(false);
 		}
+		setRecordingAudio(false);
 	};
 
 	const goReview = async () => {
@@ -85,22 +97,12 @@ export const RecordAudio = (): ReactElement | null => {
 	};
 
 	const sendAudio = async () => {
+		const recordingUri = audioRecorder.uri;
+		if (!rid || !recordingUri) return;
 		try {
-			if (!rid || !audioRecorder.uri) return;
-			const fileData = await getInfoAsync(audioRecorder.uri);
-			const fileInfo = {
-				name: `${Date.now()}${RECORDING_EXTENSION}`,
-				mime: 'audio/aac',
-				type: 'audio/aac',
-				store: 'Uploads',
-				path: fileData.uri,
-				size: fileData.exists ? fileData.size : null
-			} as IUpload;
-
-			if (fileInfo) {
-				if (permissionToUpload) {
-					await sendFileMessage(rid, fileInfo, tmid, server, user);
-				}
+			const fileInfo = await getRecordingUpload(recordingUri);
+			if (permissionToUpload) {
+				await sendFileMessage(rid, fileInfo, tmid, server, user);
 			}
 			setRecordingAudio(false);
 		} catch (e) {
@@ -115,7 +117,7 @@ export const RecordAudio = (): ReactElement | null => {
 
 	if (status === 'reviewing') {
 		return (
-			<View style={styles.review}>
+			<ComposerSurface contentStyle={styles.review}>
 				<View style={styles.audioPlayer}>
 					<AudioPlayer fileUri={audioRecorder.uri ?? ''} rid={rid} downloadState='downloaded' />
 				</View>
@@ -128,14 +130,15 @@ export const RecordAudio = (): ReactElement | null => {
 						accessibilityLabel='Send_audio_message'
 						icon='send-filled'
 						color={colors.buttonBackgroundPrimaryDefault}
+						variant='send'
 					/>
 				</View>
-			</View>
+			</ComposerSurface>
 		);
 	}
 
 	return (
-		<View style={styles.recording}>
+		<ComposerSurface contentStyle={styles.recording}>
 			<View style={styles.duration}>
 				<CustomIcon name='mic' size={24} color={colors.fontDanger} />
 				<Duration audioRecorder={audioRecorder} />
@@ -147,7 +150,7 @@ export const RecordAudio = (): ReactElement | null => {
 				</View>
 				<ReviewButton onPress={goReview} />
 			</View>
-		</View>
+		</ComposerSurface>
 	);
 };
 
@@ -155,18 +158,12 @@ function useStyle() {
 	const { colors } = useTheme();
 	const style = {
 		review: {
-			borderTopWidth: 1,
 			paddingHorizontal: 16,
-			paddingBottom: 12,
-			backgroundColor: colors.surfaceLight,
-			borderTopColor: colors.strokeLight
+			paddingBottom: 12
 		},
 		recording: {
-			borderTopWidth: 1,
 			paddingHorizontal: 16,
-			paddingBottom: 8,
-			backgroundColor: colors.surfaceLight,
-			borderTopColor: colors.strokeLight
+			paddingBottom: 8
 		},
 		duration: {
 			flexDirection: 'row',
