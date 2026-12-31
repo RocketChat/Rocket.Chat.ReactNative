@@ -86,6 +86,8 @@ class DB {
 		}) as TServerDatabase
 	};
 
+	activeServer?: string;
+
 	private activeDBListeners = new Set<() => void>();
 
 	get active(): TAppDatabase {
@@ -96,8 +98,9 @@ class DB {
 		return this.databases.serversDB;
 	}
 
-	setActiveDB(database: string) {
-		this.databases.activeDB = getDatabase(database) as TAppDatabase;
+	setActiveDB(server: string) {
+		this.databases.activeDB = getDatabase(server) as TAppDatabase;
+		this.activeServer = server;
 		this.activeDBListeners.forEach(listener => listener());
 	}
 

@@ -276,7 +276,7 @@ const handleShareExtension = function* handleOpen({ params }: Pick<TDeepLinkActi
 
 // Unlocks, then reconnects to `host` and waits for the login to land. Returns false when the unlock
 // was canceled or superseded, so the caller can bail instead of navigating.
-const authenticateAndSelectServer = function* authenticateAndSelectServer(host: string, version: string, changeServer = false) {
+const authenticateAndSelectServer = function* authenticateAndSelectServer(host: string, version: string) {
 	try {
 		yield localAuthenticate(host);
 	} catch (e) {
@@ -284,7 +284,7 @@ const authenticateAndSelectServer = function* authenticateAndSelectServer(host: 
 		yield fallbackNavigation();
 		return false;
 	}
-	yield put(selectServerRequest(host, version, true, changeServer));
+	yield put(selectServerRequest(host, version));
 	yield takeEffect(types.LOGIN.SUCCESS);
 	return true;
 };
@@ -300,7 +300,7 @@ const handleKnownServerDeepLink = function* handleKnownServerDeepLink({
 }) {
 	try {
 		yield localAuthenticate(host);
-		yield put(selectServerRequest(host, version, true, true));
+		yield put(selectServerRequest(host, version));
 		yield takeEffect(types.LOGIN.SUCCESS);
 		yield completeDeepLinkNavigation(params);
 	} catch (e) {
@@ -516,7 +516,7 @@ const handleClickCallPush = function* handleClickCallPush({ params }: ReturnType
 	}
 
 	if (user && serverRecord) {
-		if (yield* authenticateAndSelectServer(host, serverRecord.version, true)) {
+		if (yield* authenticateAndSelectServer(host, serverRecord.version)) {
 			yield handleNavigateCallRoom({ params });
 		}
 		return;

@@ -74,7 +74,6 @@ const RoomsListView = memo(function RoomsListView() {
 		useSectionToggleAnimation(collapsedGroups, toggleGroup, subscriptions.length);
 	const store = useStore<IApplicationState>();
 	const focusedRoom = useAppSelector(state => (isMasterDetail ? state.room.subscribedRoom : undefined));
-	const changingServer = useAppSelector(state => state.server.changingServer);
 	const { refreshing, onRefresh } = useRefresh({ searching });
 	const supportedVersionsStatus = useAppSelector(state => state.supportedVersions.status);
 	const { canCreateRoom, goToNewMessage } = useNewMessage();
@@ -177,7 +176,7 @@ const RoomsListView = memo(function RoomsListView() {
 		);
 	};
 
-	if (loading || changingServer) {
+	if (loading) {
 		return <ActivityIndicator />;
 	}
 

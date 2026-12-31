@@ -27,7 +27,7 @@ describe('test server reducer', () => {
 	it('should return modified store after selectServerFailure', () => {
 		mockedStore.dispatch(selectServerFailure());
 		const state = mockedStore.getState().server;
-		const manipulated = { ...initialState, connecting: false, connected: false, loading: false, changingServer: false };
+		const manipulated = { ...initialState, connecting: false, connected: false, loading: false };
 		expect(state).toEqual(manipulated);
 	});
 

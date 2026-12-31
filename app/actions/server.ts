@@ -6,7 +6,6 @@ export interface ISelectServerAction extends Action {
 	server: string;
 	version: string;
 	fetchVersion: boolean;
-	changeServer: boolean;
 }
 
 interface ISelectServerSuccess extends Action {
@@ -29,18 +28,12 @@ interface IServerInit extends Action {
 
 export type TActionServer = ISelectServerAction & ISelectServerSuccess & IServerRequestAction & IServerInit & IServerFailure;
 
-export function selectServerRequest(
-	server: string,
-	version: string,
-	fetchVersion = true,
-	changeServer = false
-): ISelectServerAction {
+export function selectServerRequest(server: string, version: string, fetchVersion = true): ISelectServerAction {
 	return {
 		type: SERVER.SELECT_REQUEST,
 		server,
 		version,
-		fetchVersion,
-		changeServer
+		fetchVersion
 	};
 }
 

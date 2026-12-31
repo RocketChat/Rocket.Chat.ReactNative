@@ -97,6 +97,11 @@ const upsertServer = async function ({ server, serverInfo }: { server: string; s
 	throw new Error('Error creating server record');
 };
 
+const checkCachedSupportedVersions = (serverRecord: TServerModel | null): ReturnType<typeof checkSupportedVersions> =>
+	serverRecord?.version
+		? checkSupportedVersions({ supportedVersions: serverRecord.supportedVersions, serverVersion: serverRecord.version })
+		: { status: 'supported' };
+
 const getServerInfoSaga = function* getServerInfoSaga({
 	server,
 	raiseError = true,
@@ -164,6 +169,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 			yield put(selectServerCancel());
 			return;
 		}
+		const cachedSupportedVersions = yield* call(checkCachedSupportedVersions, yield* call(getServerById, server));
 		yield put(inquiryReset());
 		yield put(encryptionStop());
 		yield put(clearActiveUsers());
@@ -191,6 +197,7 @@ const handleSelectServer = function* handleSelectServer({ server, version, fetch
 		}
 
 		applyBasicAuth(server);
+		yield put(setSupportedVersions(cachedSupportedVersions));
 
 		if (user) {
 			yield put(clearSettings());

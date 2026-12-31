@@ -17,6 +17,7 @@ import buildMessage from '../lib/methods/helpers/buildMessage';
 import { FULL_ROOMS_SYNC_KEY } from '../lib/database/utils';
 import { getRooms } from '../lib/methods/getRooms';
 import { subscribeRooms } from '../lib/methods/subscribeRooms';
+import sdk from '../lib/services/sdk';
 
 const indexByServerId = <T extends { _id: string }>(records: T[]) => {
 	const byId = new Map<string, T>();
@@ -173,7 +174,7 @@ const root = function* root() {
 	while (true) {
 		const params = yield* take<IRoomsRequest>(types.ROOMS.REQUEST);
 		const isAuthenticated = yield* appSelector(state => state.login.isAuthenticated);
-		if (isAuthenticated) {
+		if (isAuthenticated && sdk.currentLogin) {
 			const roomsRequestTask = yield* fork(handleRoomsRequest, params);
 			yield* race({
 				roomsSuccess: take(types.ROOMS.SUCCESS),

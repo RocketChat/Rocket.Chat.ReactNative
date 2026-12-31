@@ -19,7 +19,8 @@ const checkAgainTimeout = 3000;
 export const SupportedVersionsExpired = () => {
 	const { colors } = useTheme();
 	const [checking, setChecking] = useState(false);
-	const { name, server } = useAppSelector(state => state.server);
+	const server = useAppSelector(state => state.server.server);
+	const workspaceName = useAppSelector(state => state.settings.Site_Name);
 	const dispatch = useDispatch();
 
 	const checkAgain = async () => {
@@ -50,7 +51,7 @@ export const SupportedVersionsExpired = () => {
 				<CustomIcon name='warning' size={36} color={colors.buttonBackgroundDangerDefault} />
 			</View>
 			<Text style={[styles.title, { color: colors.fontTitlesLabels }]}>
-				{I18n.t('Supported_versions_expired_title', { workspace_name: name })}
+				{I18n.t('Supported_versions_expired_title', { workspace_name: workspaceName })}
 			</Text>
 			<Text style={[styles.description, { color: colors.fontDefault }]}>{I18n.t('Supported_versions_expired_description')}</Text>
 			<Button title={I18n.t('Check_again')} type='primary' onPress={checkAgain} loading={checking} />
