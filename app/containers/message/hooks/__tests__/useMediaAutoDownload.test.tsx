@@ -581,6 +581,9 @@ describe('useMediaAutoDownload', () => {
 			const { result } = renderMediaHook({ file: { image_url: same, title_link: same } });
 			await waitFor(() => expect(result.current.status).toBe('downloaded'));
 			expect(result.current.currentFile.title_link).toBe('file://downloaded');
+		});
+	});
+
 	describe('fileUri', () => {
 		const encryption = { key: { k: 'key' }, iv: 'iv' } as IAttachment['encryption'];
 
