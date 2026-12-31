@@ -738,6 +738,29 @@ export const Reactions = () => (
 	</>
 );
 
+export const BlocksWithThreadAndReactions = () => (
+	<Message
+		msg='Blocks with thread and reactions'
+		blocks={[
+			{
+				type: 'actions',
+				appId: 'app-id',
+				blockId: 'actions',
+				elements: [
+					{
+						type: 'button',
+						actionId: 'follow',
+						text: { type: 'plain_text', text: 'Follow' }
+					}
+				]
+			}
+		]}
+		tcount={2}
+		tlm={date}
+		reactions={[{ emoji: ':mag_right:', usernames: [user.username] }]}
+	/>
+);
+
 export const ReactionsLargeFont = () => (
 	<>
 		<MessageLargeFont
