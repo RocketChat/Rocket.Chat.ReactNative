@@ -6,6 +6,8 @@ import { roomsRefresh, roomsRequest, roomsSuccess } from '~/actions/rooms';
 import { getRooms } from '~/lib/methods/getRooms';
 import mergeSubscriptionsRooms from '~/lib/methods/helpers/mergeSubscriptionsRooms';
 import { type ISubscription } from '~/definitions/ISubscription';
+import { subscribeRooms } from '~/lib/methods/subscribeRooms';
+import sdk from '~/lib/services/sdk';
 import rooms from '../rooms';
 
 type RoomSync = Awaited<ReturnType<typeof getRooms>>;
@@ -23,6 +25,7 @@ jest.mock('~/lib/database', () => ({
 	servers: { get: () => ({ find: () => ({ update: jest.fn() }) }), write: (write: () => Promise<void>) => write() }
 }));
 
+jest.mock('~/lib/services/sdk', () => ({ __esModule: true, default: { currentLogin: { userId: 'user' } } }));
 jest.mock('~/lib/methods/getRooms', () => ({ getRooms: jest.fn() }));
 jest.mock('~/lib/methods/subscribeRooms', () => ({ subscribeRooms: jest.fn() }));
 jest.mock('~/lib/methods/helpers/mergeSubscriptionsRooms', () => jest.fn());
@@ -110,4 +113,28 @@ it('refreshes Subscriptions and last Messages using the first update and skips t
 		expect.objectContaining({ _id: 'new', subscription: { id: 'room-added' } }),
 		expect.objectContaining({ id: 'old', msg: 'first' })
 	]);
+});
+
+it('waits for the login of a newly selected workspace before it syncs', async () => {
+	jest.clearAllMocks();
+	(sdk as { currentLogin: object | null }).currentLogin = null;
+	const channel = stdChannel();
+	const task = runSaga(
+		{
+			channel,
+			getState: () => ({ login: { isAuthenticated: true }, room: {}, server: {} }),
+			dispatch: () => {}
+		},
+		rooms
+	);
+
+	channel.put(roomsRequest({ allData: true }));
+	await Promise.resolve();
+	expect(subscribeRooms).not.toHaveBeenCalled();
+
+	(sdk as { currentLogin: object | null }).currentLogin = { userId: 'user' };
+	channel.put(roomsRequest());
+	await Promise.resolve();
+	expect(subscribeRooms).toHaveBeenCalledTimes(1);
+	task.cancel();
 });
