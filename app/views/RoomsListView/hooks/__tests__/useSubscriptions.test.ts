@@ -65,7 +65,13 @@ describe('RoomsListView useSubscriptions', () => {
 		mockActiveDatabase = mockOpenDatabase('https://open.rocket.chat');
 		mockState.server = { server: 'https://open.rocket.chat', connected: false };
 		mockState.login.user.roles = ['livechat-agent'];
-		mockState.sortPreferences.showUnread = false;
+		mockState.settings.UI_Use_Real_Name = false;
+		mockState.sortPreferences = {
+			sortBy: 'activity',
+			showUnread: false,
+			showFavorites: false,
+			groupByType: false
+		};
 	});
 
 	it('watches unread counts of an ungrouped list only while a section is collapsed', async () => {
@@ -140,5 +146,32 @@ describe('RoomsListView useSubscriptions', () => {
 		expect(result.current.loading).toBe(false);
 		expect(result.current.subscriptions).toContain(otherRoom);
 		expect(result.current.subscriptions).not.toContain(openRoom);
+	});
+
+	it('watches room_updated_at so the Activity list reorders when a room is updated', async () => {
+		mockState.login.user.roles = [];
+		renderSubscriptions();
+		await flushQuerySetup();
+
+		expect(latestQuery().columns).toContain('room_updated_at');
+	});
+
+	it('watches name so the Alphabetical list reorders when a room is renamed', async () => {
+		mockState.login.user.roles = [];
+		mockState.sortPreferences.sortBy = 'alphabetical';
+		renderSubscriptions();
+		await flushQuerySetup();
+
+		expect(latestQuery().columns).toContain('name');
+	});
+
+	it('watches fname when real names are enabled for alphabetical sorting', async () => {
+		mockState.login.user.roles = [];
+		mockState.sortPreferences.sortBy = 'alphabetical';
+		mockState.settings.UI_Use_Real_Name = true;
+		renderSubscriptions();
+		await flushQuerySetup();
+
+		expect(latestQuery().columns).toContain('fname');
 	});
 });

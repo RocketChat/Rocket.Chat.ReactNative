@@ -42,15 +42,17 @@ export const useSubscriptions = (collapsedGroups: ReadonlySet<string>) => {
 
 		const getSubscriptions = async () => {
 			const whereClause = [Q.where('archived', false), Q.where('open', true)] as (Q.WhereDescription | Q.SortBy)[];
+			const sortColumn = sortBy === SortBy.Alphabetical ? (useRealName ? 'fname' : 'name') : 'room_updated_at';
 
 			if (sortBy === SortBy.Alphabetical) {
-				whereClause.push(Q.sortBy(`${useRealName ? 'fname' : 'name'}`, Q.asc));
+				whereClause.push(Q.sortBy(sortColumn, Q.asc));
 			} else {
-				whereClause.push(Q.sortBy('room_updated_at', Q.desc));
+				whereClause.push(Q.sortBy(sortColumn, Q.desc));
 			}
 
 			const observeWithColumns = [
 				...new Set([
+					sortColumn,
 					'on_hold',
 					...(isGrouping ? GROUPING_COLUMNS : []),
 					...(isGrouping || isOmnichannelAgent ? UNREAD_STATE_COLUMNS : []),
