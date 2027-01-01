@@ -87,10 +87,13 @@ const openMembers = async () => {
 			await act(async () => navigation.goBack());
 			await settle();
 		},
-		chooseOnline: async () => {
+		chooseOnline: async (meanwhile: () => unknown = () => {}) => {
 			const options = navigation.getCurrentOptions() as any;
 			const [filterAction] = options.headerRight().props.actions;
-			await act(async () => filterAction.menu[0].onPress());
+			await act(async () => {
+				filterAction.menu[0].onPress();
+				await meanwhile();
+			});
 			await settle();
 		},
 		search: async (text: string) => {
@@ -213,6 +216,20 @@ describe('RoomMembersView refresh', () => {
 
 		await members.chooseOnline();
 		await answerRefresh([createMember('offline')]);
+
+		expect(requests()).toEqual([{ skip: 0, type: 'online', filter: '' }]);
+		expect(listedIds()).toEqual(['online']);
+	});
+
+	it('ignores an older answer that arrives while the status is changing', async () => {
+		const members = await openMembers();
+		await members.leave();
+		const answerRefresh = holdNextRequest();
+		await members.comeBack();
+		jest.mocked(getRoomMembers).mockClear();
+		answerWith(() => [createMember('online')]);
+
+		await members.chooseOnline(() => answerRefresh([createMember('offline')]));
 
 		expect(requests()).toEqual([{ skip: 0, type: 'online', filter: '' }]);
 		expect(listedIds()).toEqual(['online']);

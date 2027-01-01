@@ -273,6 +273,7 @@ const RoomMembersView = (): ReactElement => {
 			if (status === state.allUsers) {
 				return;
 			}
+			latestSearchRequest.current += 1;
 			// We only update 'allUsers'. 'filter' remains in state, so the next fetch uses both.
 			updateState({ members: [], allUsers: status, end: false, page: 0, isLoading: false });
 		};
