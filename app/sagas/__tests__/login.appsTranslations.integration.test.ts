@@ -213,6 +213,18 @@ describe('login saga — app translations across reconnects', () => {
 		expect(useAppsStore.getState().translations).toEqual({ poll: updatedApp.languages });
 	});
 
+	it('downloads the translations on reconnect for a label that actions/changed added while connected', async () => {
+		await logIn();
+		const updatedApp = { ...POLL_APP, label: 'start', languages: { en: { start: 'Start poll' } } };
+		installedApps = [updatedApp];
+		await receiveAppEvent('actions/changed');
+		expect(useAppsStore.getState().actionButtons).toEqual([expect.objectContaining({ labelI18n: 'start' })]);
+
+		await reconnect();
+
+		expect(useAppsStore.getState().translations).toEqual({ poll: updatedApp.languages });
+	});
+
 	it('does not download again on every reconnect for an app that ships no translations', async () => {
 		installedApps = [{ ...POLL_APP, languages: {} }];
 		await logIn();

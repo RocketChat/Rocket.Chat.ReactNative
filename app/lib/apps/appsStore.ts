@@ -38,9 +38,12 @@ let actionButtonsRequest = 0;
 let actionButtonsSkipped = false;
 let translationsRequest = 0;
 let translationsLoaded = false;
+let labelsMissingAfterDownload: string[] = [];
 
-const hasSameLabel = (button: IAppActionButton, other: IAppActionButton) =>
-	button.appId === other.appId && button.labelI18n === other.labelI18n;
+const findUntranslatedLabels = ({ actionButtons, translations }: TAppsState) =>
+	actionButtons
+		.filter(({ appId, labelI18n }) => !Object.values(translations[appId] ?? {}).some(keys => keys?.[labelI18n]))
+		.map(({ appId, labelI18n }) => `${appId}/${labelI18n}`);
 
 export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	...initialState,
@@ -86,19 +89,17 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	},
 
 	refreshAfterLogin: async () => {
-		const { actionButtons: previousButtons, fetchActionButtons, fetchTranslations } = get();
-		if (!translationsLoaded) {
-			await Promise.all([fetchActionButtons(), fetchTranslations()]);
-			return;
-		}
-		await fetchActionButtons();
-		const { actionButtons, translations } = get();
-		const needsTranslations = actionButtons.some(
-			button => !translations[button.appId] || !previousButtons.some(previous => hasSameLabel(button, previous))
-		);
-		if (needsTranslations) {
+		const { fetchActionButtons, fetchTranslations } = get();
+		if (translationsLoaded) {
+			await fetchActionButtons();
+			if (findUntranslatedLabels(get()).every(label => labelsMissingAfterDownload.includes(label))) {
+				return;
+			}
 			await fetchTranslations();
+		} else {
+			await Promise.all([fetchActionButtons(), fetchTranslations()]);
 		}
+		labelsMissingAfterDownload = findUntranslatedLabels(get());
 	},
 
 	reset: () => {
