@@ -30,7 +30,7 @@ jest.mock('../components/CallSection', () => () => null);
 jest.mock('../components/CategorySection', () => () => null);
 
 const mockGetUserInfo = jest.mocked(getUserInfo);
-const navigation = { navigate: jest.fn(), isFocused: jest.fn(() => true) };
+const navigation = { navigate: jest.fn() };
 
 const directMessage = {
 	id: 'dm-rid',
@@ -44,12 +44,6 @@ const directMessage = {
 const fetchedUser = { _id: 'other-user-id', username: 'other.renamed', name: 'Other Renamed', statusText: 'On vacation' };
 
 const Wrapper = ({ children }: { children: ReactNode }) => <Provider store={mockedStore}>{children}</Provider>;
-
-const deferUserInfo = () => {
-	const { promise, resolve, reject } = Promise.withResolvers<any>();
-	mockGetUserInfo.mockReturnValue(promise);
-	return { resolve, reject };
-};
 
 const renderRoomActions = async (room: Record<string, unknown> = directMessage) => {
 	const View = RoomActionsView as any;
@@ -68,12 +62,7 @@ describe('RoomActionsView direct message member', () => {
 
 	beforeEach(() => {
 		jest.clearAllMocks();
-		navigation.isFocused.mockReturnValue(true);
 		jest.mocked(getRoomCounters).mockResolvedValue({ success: true, joined: true, members: 2 } as any);
-	});
-
-	afterEach(() => {
-		jest.useRealTimers();
 	});
 
 	it('requests the other user once and shows their status text', async () => {
@@ -96,27 +85,27 @@ describe('RoomActionsView direct message member', () => {
 		expect(mockGetUserInfo).not.toHaveBeenCalled();
 	});
 
-	it('opens the report with the fetched user when Report is pressed before the request resolves', async () => {
-		const { resolve } = deferUserInfo();
+	it('opens the report with the fetched user once the request resolves', async () => {
+		mockGetUserInfo.mockResolvedValue({ success: true, user: fetchedUser } as any);
 		await renderRoomActions();
 
 		fireEvent.press(screen.getByText('Report'));
-		await act(async () => resolve({ success: true, user: fetchedUser }));
 
 		expect(navigation.navigate).toHaveBeenCalledWith('ReportUserView', {
 			userId: 'other-user-id',
 			username: 'other.renamed',
 			name: 'Other Renamed'
 		});
-		expect(mockGetUserInfo).toHaveBeenCalledTimes(1);
 	});
 
-	it('opens the report with the subscription user when the request fails', async () => {
-		const { reject } = deferUserInfo();
+	it.each([
+		['before the request resolves', () => new Promise(() => {})],
+		['after the request failed', () => Promise.reject(new Error('offline'))]
+	])('opens the report at once with the subscription user when Report is pressed %s', async (_description, respond) => {
+		mockGetUserInfo.mockImplementation(respond as typeof getUserInfo);
 		await renderRoomActions();
 
 		fireEvent.press(screen.getByText('Report'));
-		await act(async () => reject(new Error('offline')));
 
 		expect(navigation.navigate).toHaveBeenCalledWith('ReportUserView', {
 			userId: 'other-user-id',
@@ -125,35 +114,8 @@ describe('RoomActionsView direct message member', () => {
 		});
 	});
 
-	it('opens the report with the subscription user when the request never answers', async () => {
-		deferUserInfo();
-		await renderRoomActions();
-		jest.useFakeTimers();
-
-		fireEvent.press(screen.getByText('Report'));
-		await act(async () => {
-			await jest.advanceTimersByTimeAsync(3000);
-		});
-
-		expect(navigation.navigate).toHaveBeenCalledWith(
-			'ReportUserView',
-			expect.objectContaining({ userId: 'other-user-id', username: 'other.user' })
-		);
-	});
-
-	it('does not open the report when the user left the screen while waiting', async () => {
-		const { resolve } = deferUserInfo();
-		await renderRoomActions();
-
-		fireEvent.press(screen.getByText('Report'));
-		navigation.isFocused.mockReturnValue(false);
-		await act(async () => resolve({ success: true, user: fetchedUser }));
-
-		expect(navigation.navigate).not.toHaveBeenCalled();
-	});
-
 	it('identifies the user to RoomInfoView before the request resolves', async () => {
-		deferUserInfo();
+		mockGetUserInfo.mockReturnValue(new Promise(() => {}));
 		await renderRoomActions();
 
 		fireEvent.press(screen.getByTestId('room-actions-info'));
@@ -165,7 +127,7 @@ describe('RoomActionsView direct message member', () => {
 	});
 
 	it('blocks the other user before the request resolves', async () => {
-		deferUserInfo();
+		mockGetUserInfo.mockReturnValue(new Promise(() => {}));
 		await renderRoomActions();
 
 		fireEvent.press(screen.getByText('Block'));

@@ -72,8 +72,6 @@ import { type TNavigation } from '~/stacks/stackType';
 import * as EncryptionUtils from '~/lib/encryption/utils';
 import Navigation from '~/lib/navigation/appNavigation';
 
-const MEMBER_WAIT_LIMIT = 3000;
-
 type StackType = ChatsStackParamList & TNavigation;
 
 interface IOnPressTouch {
@@ -139,7 +137,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 	private roomObservable?: Observable<TSubscriptionModel>;
 	private subscription?: Subscription;
 	private prevUsersCount?: number;
-	private memberRequest?: Promise<void>;
 
 	static navigationOptions = ({
 		navigation,
@@ -217,7 +214,7 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		this.mounted = true;
 		const { room } = this.state;
 		if (room.rid) {
-			this.memberRequest = this.loadMember(room);
+			this.loadMember(room);
 			if (!room.id) {
 				if (room.t === SubscriptionType.OMNICHANNEL) {
 					if (!this.isOmnichannelPreview) {
@@ -466,14 +463,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		}
 	}
 
-	private waitForMember = () =>
-		Promise.race([
-			this.memberRequest,
-			new Promise<void>(resolve => {
-				setTimeout(resolve, MEMBER_WAIT_LIMIT);
-			})
-		]);
-
 	private getDirectMessageMember = (): Partial<IUser> => {
 		const { room, member } = this.state;
 		return { username: room.name, name: room.fname, ...member };
@@ -495,18 +484,13 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		}
 	};
 
-	handleReportUser = async () => {
+	handleReportUser = () => {
 		const { navigation } = this.props;
-		await this.waitForMember();
-		if (!navigation.isFocused()) {
-			return;
-		}
 		const { room } = this.state;
 		const member = this.getDirectMessageMember();
 		const { username } = member;
 		const userId = member._id || getUidDirectMessage(room);
 		if (!userId || !username) {
-			showErrorAlert(I18n.t('Try_again'), I18n.t('Oops'));
 			return;
 		}
 		navigation.navigate('ReportUserView', {
