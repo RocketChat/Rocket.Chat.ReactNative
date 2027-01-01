@@ -238,6 +238,7 @@
 				"buildFromSource": [
 					"expo-asset",
 					"expo-audio",
+					"expo-camera",
 					"expo-file-system",
 					"expo-font"
 				]
