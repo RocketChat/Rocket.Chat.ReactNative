@@ -39,12 +39,12 @@ beforeEach(() => {
 	login('agent');
 });
 
-it('keeps one connected and one queue listener when subscribing again', async () => {
+it('keeps one queue listener and no connected listener when subscribing again', async () => {
 	await subscribeInquiry();
 	await subscribeInquiry();
 	await flushPromises();
 
-	expect(listenerCounts()).toEqual({ connected: 1, queue: 1 });
+	expect(listenerCounts()).toEqual({ connected: 0, queue: 1 });
 });
 
 it('dispatches a queue event once after subscribing again', async () => {
@@ -64,7 +64,7 @@ it('does not pile up listeners when subscribing rejects after registering them',
 	await expect(subscribeInquiry()).rejects.toBeUndefined();
 	await flushPromises();
 
-	expect(listenerCounts()).toEqual({ connected: 1, queue: 1 });
+	expect(listenerCounts()).toEqual({ connected: 0, queue: 1 });
 });
 
 it('removes every listener on INQUIRY_UNSUBSCRIBE after repeated INQUIRY_SUBSCRIBE', async () => {
