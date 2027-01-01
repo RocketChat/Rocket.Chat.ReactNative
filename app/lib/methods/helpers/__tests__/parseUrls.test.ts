@@ -1,5 +1,5 @@
 import { type IUrl, type IUrlFromServer } from '~/definitions/IUrl';
-import parseUrls from './parseUrls';
+import parseUrls from '../parseUrls';
 
 const tmpImageValidLink = {
 	urls: [
@@ -262,5 +262,46 @@ describe('parseUrls function', () => {
 		] as unknown as IUrlFromServer[]);
 		expect(url.imageWidth).toBeUndefined();
 		expect(url.imageHeight).toBeUndefined();
+	});
+
+	it.each(['image/png', 'image/png; charset=binary', 'Image/PNG'])(
+		'uses the link as the preview image when its type is %s',
+		contentType => {
+			const [url] = parseUrls([
+				{ url: 'https://example.com/photo', meta: {}, headers: { contentType } }
+			] as unknown as IUrlFromServer[]);
+			expect(url.image).toBe('https://example.com/photo');
+			expect(url.headers).toBeUndefined();
+		}
+	);
+
+	it('keeps the content type of a page without a preview image', () => {
+		const [url] = parseUrls([
+			{
+				url: 'https://example.com',
+				meta: { pageTitle: 'Example' },
+				headers: { contentType: 'text/html; charset=utf-8', contentLength: '559' }
+			}
+		] as unknown as IUrlFromServer[]);
+		expect(url.image).toBeUndefined();
+		expect(url.headers).toEqual({ contentType: 'text/html; charset=utf-8' });
+	});
+
+	it('keeps the preview image and stores no content type when an image link has one', () => {
+		const [url] = parseUrls([
+			{
+				url: 'https://example.com/photo.png',
+				meta: { oembedThumbnailUrl: 'https://example.com/thumbnail.png' },
+				headers: { contentType: 'image/png' }
+			}
+		] as unknown as IUrlFromServer[]);
+		expect(url.image).toBe('https://example.com/thumbnail.png');
+		expect(url.headers).toBeUndefined();
+	});
+
+	it.each([undefined, {}, { contentType: '' }])('leaves the type unknown when the server sends headers %j', headers => {
+		const [url] = parseUrls([{ url: 'https://example.com', meta: {}, headers }] as unknown as IUrlFromServer[]);
+		expect(url.image).toBeUndefined();
+		expect(url.headers).toBeUndefined();
 	});
 });

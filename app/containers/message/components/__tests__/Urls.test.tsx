@@ -105,6 +105,25 @@ describe('Urls', () => {
 		expect(screen.UNSAFE_getByType(ExpoImage).props.source).toEqual({ uri: 'https://example.com/photo.png' });
 	});
 
+	it('asks the linked site nothing when the server already sent the content type', async () => {
+		renderUrl({ url: 'https://rocket.chat', headers: { contentType: 'text/html; charset=utf-8' } });
+		await act(() => Promise.resolve());
+
+		expect(mockedHead).not.toHaveBeenCalled();
+		expect(screen.UNSAFE_queryByType(ExpoImage)).toBeNull();
+		expect(screen.getByText('Pull request')).toBeOnTheScreen();
+	});
+
+	it('asks for the type of a protected workspace file with credentials when the server sent none', async () => {
+		const fileUrl = 'https://open.rocket.chat/file-upload/1/photo.png?rc_token=token&rc_uid=reader-id';
+		mockedHead.mockResolvedValue({ headers: { 'content-type': 'image/png' } });
+		renderUrl({ url: 'https://open.rocket.chat/file-upload/1/photo.png' });
+		await act(() => Promise.resolve());
+
+		expect(mockedHead).toHaveBeenCalledWith(fileUrl);
+		expect(screen.UNSAFE_getByType(ExpoImage).props.source).toEqual({ uri: fileUrl });
+	});
+
 	it('sizes the preview image from the loaded image when metadata has no dimensions', () => {
 		renderUrl({ url: 'https://rocket.chat', image: 'https://rocket.chat/og.png' });
 
