@@ -1,4 +1,3 @@
-import { INQUIRY } from '~/actions/actionsTypes';
 import { type IOmnichannelRoom } from '~/definitions/IRoom';
 import { inquirySuccess } from '~/ee/omnichannel/actions/inquiry';
 import inquiry, { initialState } from '~/ee/omnichannel/reducers/inquiry';
@@ -21,14 +20,12 @@ const queuedInquiry = (_id: string, message: string) => ({ _id, message, status:
 
 it('applies a burst in delivery order across the reconnect refresh without mutating earlier queue snapshots', async () => {
 	let state = initialState;
-	const actions: string[] = [];
 	const listeners = new Map<string, (message: any) => void>();
 	jest.mocked(sdk.onStreamData).mockImplementation(async (topic, callback) => {
 		listeners.set(topic, callback);
 		return { stop: () => listeners.delete(topic) };
 	});
 	jest.mocked(store.dispatch).mockImplementation(action => {
-		actions.push(action.type);
 		state = inquiry(state, action as Parameters<typeof inquiry>[1]);
 		return action;
 	});
@@ -38,7 +35,6 @@ it('applies a burst in delivery order across the reconnect refresh without mutat
 
 	const subscription = await subscribeInquiry();
 	const receive = listeners.get('stream-livechat-inquiry-queue-observer')!;
-	const reconnect = listeners.get('connected')!;
 	const first = queuedInquiry('first', 'initial');
 	const second = queuedInquiry('second', 'waiting');
 	store.dispatch(inquirySuccess([first, second]));
@@ -48,9 +44,7 @@ it('applies a burst in delivery order across the reconnect refresh without mutat
 	receive({ fields: { args: [{ ...first, type: 'changed', message: 'updated before reconnect' }] } });
 	expect(state.queued.map(({ message }) => message)).toEqual(['updated before reconnect', 'waiting']);
 	receive({ fields: { args: [{ ...second, type: 'removed', status: 'taken' }] } });
-	reconnect(undefined);
 	expect(state.queued.map(({ _id }) => _id)).toEqual(['first']);
-	expect(actions.at(-1)).toBe(INQUIRY.REQUEST);
 
 	store.dispatch(inquirySuccess([second, first, first]));
 	receive({ fields: { args: [{ ...first, type: 'changed', message: 'updated after reconnect' }] } });

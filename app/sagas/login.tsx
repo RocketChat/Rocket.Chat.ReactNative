@@ -266,12 +266,17 @@ const fetchUsersPresenceFork = function* fetchUsersPresenceFork() {
 	}
 };
 
+const isOmnichannelEnabled = function* isOmnichannelEnabled() {
+	const livechatDisabled = yield* appSelector(state => state.settings.Livechat_enabled === false);
+	return !livechatDisabled && isOmnichannelModuleAvailable();
+};
+
 const fetchEnterpriseModules = function* fetchEnterpriseModules({ user }: Pick<TLoginSuccess, 'user'>) {
 	try {
+		const wasOmnichannelEnabled = yield* isOmnichannelEnabled();
 		yield getEnterpriseModules();
 
-		const livechatDisabled = yield* appSelector(state => state.settings.Livechat_enabled === false);
-		if (!livechatDisabled && isOmnichannelStatusAvailable(user.statusLivechat) && isOmnichannelModuleAvailable()) {
+		if (!wasOmnichannelEnabled && isOmnichannelStatusAvailable(user.statusLivechat) && (yield* isOmnichannelEnabled())) {
 			yield put(inquiryRequest());
 		}
 	} catch (e) {
@@ -458,6 +463,16 @@ const handleLogout = function* handleLogout({ forcedByServer, message }: ReturnT
 };
 
 const handleSetUser = function* handleSetUser({ user }: ReturnType<typeof setUser>) {
+	setLanguage(user?.language);
+
+	if (user?.statusLivechat && (yield* isOmnichannelEnabled())) {
+		if (isOmnichannelStatusAvailable(user.statusLivechat)) {
+			yield put(inquiryRequest());
+		} else {
+			yield put(inquiryReset());
+		}
+	}
+
 	if ('avatarETag' in user || 'requirePasswordChange' in user) {
 		const userId = yield* appSelector(state => state.login.user.id);
 		const serversDB = database.servers;
@@ -477,17 +492,6 @@ const handleSetUser = function* handleSetUser({ user }: ReturnType<typeof setUse
 				//
 			}
 		});
-	}
-
-	setLanguage(user?.language);
-
-	const livechatDisabled = yield* appSelector(state => state.settings.Livechat_enabled === false);
-	if (!livechatDisabled && user?.statusLivechat && isOmnichannelModuleAvailable()) {
-		if (isOmnichannelStatusAvailable(user.statusLivechat)) {
-			yield put(inquiryRequest());
-		} else {
-			yield put(inquiryReset());
-		}
 	}
 };
 

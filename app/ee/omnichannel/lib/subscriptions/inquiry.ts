@@ -1,6 +1,6 @@
 import log from '~/lib/methods/helpers/log';
 import { store } from '~/lib/store/auxStore';
-import { inquiryQueueRemove, inquiryQueueUpsert, inquiryRequest } from '~/ee/omnichannel/actions/inquiry';
+import { inquiryQueueRemove, inquiryQueueUpsert } from '~/ee/omnichannel/actions/inquiry';
 import sdk from '~/lib/services/sdk';
 import { type IOmnichannelRoom } from '~/definitions/IRoom';
 import { hasRole } from '~/lib/methods/helpers/hasRole';
@@ -22,16 +22,11 @@ interface IDdpMessage {
 
 const removeListener = (listener: any) => listener.stop();
 
-let connectedListener: any;
 let queueListener: any;
 
 const streamTopic = 'stream-livechat-inquiry-queue-observer';
 
 export default function subscribeInquiry() {
-	const handleConnection = () => {
-		store.dispatch(inquiryRequest());
-	};
-
 	const handleQueueMessageReceived = (ddpMessage: IDdpMessage) => {
 		const [{ type, ...sub }] = ddpMessage.fields.args;
 
@@ -53,10 +48,6 @@ export default function subscribeInquiry() {
 	};
 
 	const stop = () => {
-		if (connectedListener) {
-			connectedListener.then(removeListener);
-			connectedListener = false;
-		}
 		if (queueListener) {
 			queueListener.then(removeListener);
 			queueListener = false;
@@ -64,7 +55,6 @@ export default function subscribeInquiry() {
 	};
 
 	stop();
-	connectedListener = sdk.onStreamData('connected', handleConnection);
 	queueListener = sdk.onStreamData(streamTopic, handleQueueMessageReceived);
 
 	try {
