@@ -29,6 +29,7 @@ type ServerRow = { _id: string; changedAt: number };
 
 const RID = 'ROOM_ID';
 const CALLS_PER_MINUTE = 10;
+const QUIET_TURNS_AFTER_WALK = 10;
 const START = Date.UTC(2026, 0, 1);
 const minute = (index: number) => START + index * 60000;
 
@@ -111,10 +112,12 @@ const storedIds = async () => (await database.active.get('messages').query().fet
 const readCursor = async () => (await database.active.get('subscriptions').find(RID)).lastOpen?.getTime() ?? null;
 
 const untilWalkEnds = async () => {
-	let seen = -1;
-	while (seen !== requests.length) {
+	let seen = requests.length;
+	let quietTurns = 0;
+	while (quietTurns < QUIET_TURNS_AFTER_WALK) {
+		await new Promise(resolve => setTimeout(resolve, 5));
+		quietTurns = seen === requests.length ? quietTurns + 1 : 0;
 		seen = requests.length;
-		await new Promise(resolve => setTimeout(resolve, 40));
 	}
 };
 
