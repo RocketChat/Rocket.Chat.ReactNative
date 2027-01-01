@@ -29,7 +29,7 @@ final class RoomsLoader: ObservableObject {
 	}
 	
 	private func scheduledLoadRooms() {
-		timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+		timer = Timer.scheduledTimer(withTimeInterval: SYNC_INTERVAL, repeats: false) { [weak self] _ in
 			self?.loadRooms()
 		}
 	}

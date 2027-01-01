@@ -5,7 +5,6 @@ struct MessagesResponse: Codable {
 	let success: Bool
 	
 	struct MessagesResult: Codable {
-		let updated: [MessageResponse]
-		let deleted: [MessageResponse]
+		let updated: [FailableDecodable<MessageResponse>]
 	}
 }

@@ -176,7 +176,7 @@ extension RocketChatDatabase {
 	}
 	
 	func handleMessagesResponse(_ messagesResponse: MessagesResponse, in roomID: String, newUpdatedSince: Date) {
-		let messages = messagesResponse.result.updated
+		let messages = messagesResponse.result.updated.compactMap(\.value)
 		
 		backgroundContext.performBackgroundTask { context in
 			let messageDatabase = MessageModel(context: context)
