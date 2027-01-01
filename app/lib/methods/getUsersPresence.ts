@@ -3,7 +3,7 @@ import { Q } from '@nozbe/watermelondb';
 
 import { type IActiveUsers } from '~/reducers/activeUsers';
 import { store as reduxStore } from '../store/auxStore';
-import { setActiveUsers } from '~/actions/activeUsers';
+import { clearActiveUsers, setActiveUsers } from '~/actions/activeUsers';
 import { setUser } from '~/actions/login';
 import database from '../database';
 import { type IUser } from '~/definitions/IUser';
@@ -56,7 +56,7 @@ const indexUsersById = (users: IUser[], requestedUserCount: number) => {
 	return usersById;
 };
 
-export async function getUsersPresence(usersParams: string[]) {
+export async function getUsersPresence(usersParams: string[], onRequestFailure?: (error: unknown) => void) {
 	const serverVersion = reduxStore.getState().server.version as string;
 	const { user: loggedUser } = reduxStore.getState().login;
 	const { Presence_broadcast_disabled: presenceBroadcastDisabled } = reduxStore.getState().settings;
@@ -82,7 +82,10 @@ export async function getUsersPresence(usersParams: string[]) {
 
 		try {
 			// RC 1.1.0
-			const result = (await sdk.get('users.presence' as any, params as any)) as any;
+			const result = (await sdk.get('users.presence' as any, params as any).catch((error: unknown) => {
+				onRequestFailure?.(error);
+				throw error;
+			})) as any;
 
 			if (compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '4.1.0')) {
 				sdk.subscribeRaw('stream-user-presence', ['', { added: usersParams }]).catch(log);
@@ -184,9 +187,16 @@ export const getDirectMessageUserIds = async (): Promise<string[]> => {
 
 export const refreshDmUsersPresence = async (): Promise<void> => {
 	try {
+		const { server: requestedServer } = reduxStore.getState().server;
 		const userIds = await getDirectMessageUserIds();
 		if (userIds.length > 0) {
-			await getUsersPresence(userIds);
+			await getUsersPresence(userIds, error => {
+				const isRateLimited = (error as { status?: number } | undefined)?.status === 429;
+				const isSameWorkspace = reduxStore.getState().server.server === requestedServer;
+				if (isSameWorkspace && !isRateLimited) {
+					reduxStore.dispatch(clearActiveUsers());
+				}
+			});
 		}
 	} catch (e) {
 		log(e);
