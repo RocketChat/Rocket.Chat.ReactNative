@@ -31,7 +31,6 @@ const makeRoomStore = (overrides: Partial<RoomState> = {}): RoomStore =>
 	createStore<RoomState>(() => ({
 		room: { rid: 'rid-1', t: 'c', name: 'general' },
 		membership: 'subscribed',
-		member: {},
 		roomUserId: null,
 		canAutoTranslate: false,
 		canForwardGuest: false,

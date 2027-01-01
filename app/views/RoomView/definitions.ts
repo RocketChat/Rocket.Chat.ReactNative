@@ -114,7 +114,6 @@ export type RoomMembership = 'preview' | 'invited' | 'subscribed';
 export interface RoomState {
 	room: TRoomOrPreview;
 	membership: RoomMembership;
-	member: any;
 	roomUserId?: string | null;
 	canAutoTranslate: boolean;
 	canForwardGuest: boolean;

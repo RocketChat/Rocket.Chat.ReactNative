@@ -316,7 +316,7 @@ const RoomInfoView = (): ReactElement => {
 	const handleReportUser = () => {
 		navigate('ReportUserView', {
 			name: roomUser?.name,
-			userId: roomUser?._id,
+			userId: resolveRoomUserId(room),
 			username: roomUser.username
 		});
 	};

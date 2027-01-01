@@ -6,6 +6,7 @@ import RoomInfoView from './index';
 import { mockedStore } from '~/reducers/mockedStore';
 import { initStore } from '~/lib/store/auxStore';
 import { setUser } from '~/actions/login';
+import { selectServerSuccess } from '~/actions/server';
 import { getUserInfo, toggleBlockUser } from '~/lib/services/restApi';
 
 let mockRouteParams: Record<string, unknown> = {};
@@ -110,5 +111,15 @@ describe('RoomInfoView block/ignore user', () => {
 	it('fetches full user info when member param has no _id', async () => {
 		render(<RoomInfoView />, { wrapper: Wrapper });
 		await waitFor(() => expect(getUserInfo).toHaveBeenCalledWith('other-user-id'));
+	});
+
+	it('reports the DM user even when member param has no _id yet', async () => {
+		mockedStore.dispatch(selectServerSuccess({ server: 'https://open.rocket.chat', version: '7.0.0', name: 'Open' }));
+		const { getByText } = render(<RoomInfoView />, { wrapper: Wrapper });
+		fireEvent.press(await waitFor(() => getByText('Report')));
+		expect(mockNavigate).toHaveBeenCalledWith(
+			'ReportUserView',
+			expect.objectContaining({ userId: 'other-user-id', username: 'other.user' })
+		);
 	});
 });

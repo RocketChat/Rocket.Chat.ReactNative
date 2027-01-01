@@ -41,7 +41,6 @@ export type MasterDetailSplitParamList = {
 export type ModalStackParamList = {
 	RoomActionsView: {
 		room: ISubscription;
-		member?: any;
 		rid: string;
 		t: SubscriptionType;
 		joined: boolean;
