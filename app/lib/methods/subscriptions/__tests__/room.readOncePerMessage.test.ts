@@ -1,3 +1,4 @@
+import { AppState } from 'react-native';
 import { Database } from '@nozbe/watermelondb';
 import LokiJSAdapter from '@nozbe/watermelondb/adapters/lokijs';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
@@ -15,12 +16,15 @@ import appSchema from '~/lib/database/schema/app';
 import { Encryption } from '~/lib/encryption';
 import sdk from '~/lib/services/sdk';
 import RoomSubscription from '../room';
+import subscribeRooms, { roomsSubscription } from '../rooms';
 
 jest.mock('~/lib/services/sdk', () => ({
 	__esModule: true,
 	default: {
+		host: 'https://first.workspace',
 		post: jest.fn(() => Promise.resolve({})),
 		subscribeRoom: jest.fn(() => Promise.resolve([])),
+		subscribeNotifyUser: jest.fn(() => Promise.resolve([])),
 		onStreamData: jest.fn(() => Promise.resolve({ stop: jest.fn() }))
 	}
 }));
@@ -30,7 +34,7 @@ jest.mock('~/lib/store/auxStore', () => ({
 		getState: () => ({
 			server: { version: '8.0.0' },
 			login: { user: {} },
-			settings: {},
+			settings: { E2E_Enable: true },
 			encryption: { enabled: false },
 			room: {}
 		}),
@@ -39,7 +43,12 @@ jest.mock('~/lib/store/auxStore', () => ({
 }));
 
 jest.mock('~/lib/encryption', () => ({
-	Encryption: { decryptMessage: jest.fn(message => Promise.resolve(message)) }
+	Encryption: {
+		decryptMessage: jest.fn(message => Promise.resolve(message)),
+		decryptPendingSubscriptions: jest.fn(),
+		decryptPendingMessages: jest.fn(),
+		getRoomInstance: jest.fn()
+	}
 }));
 
 jest.mock('../../loadMissedMessages', () => ({ loadMissedMessages: jest.fn(() => Promise.resolve()) }));
@@ -48,13 +57,28 @@ const OPEN_ROOM = 'open-room';
 const OTHER_ROOM = 'other-room';
 const FIRST_MESSAGE_TIME = 1700000000000;
 const READ_DEBOUNCE = 300;
+const READ_INTERVAL = 10000;
+const SUBSCRIPTION_BATCH_WINDOW = 500;
+const ONE_MINUTE = 60000;
 
 let openDatabase: Database;
+let room: RoomSubscription;
 
-const seed = (table: string, rows: { id: string; [column: string]: unknown }[]) => {
-	const collection = openDatabase.get(table);
-	return openDatabase.write(() =>
-		openDatabase.batch(
+const createDatabase = () =>
+	new Database({
+		adapter: new LokiJSAdapter({
+			schema: appSchema,
+			useWebWorker: false,
+			useIncrementalIndexedDB: false,
+			extraLokiOptions: { autosave: false }
+		}),
+		modelClasses: [Subscription, Message, Thread, ThreadMessage, CustomEmoji, User, Role, Setting]
+	});
+
+const seed = (table: string, rows: { id: string; [column: string]: unknown }[], target = openDatabase) => {
+	const collection = target.get(table);
+	return target.write(() =>
+		target.batch(
 			rows.map(row =>
 				collection.prepareCreate(record => {
 					record._raw = sanitizedRaw(row, collection.schema);
@@ -89,25 +113,79 @@ const receiveMessage = (fields: Record<string, unknown>) =>
 		}
 	});
 
-const settleRead = () => jest.advanceTimersByTimeAsync(READ_DEBOUNCE + 100);
+const passDebounce = () => jest.advanceTimersByTimeAsync(READ_DEBOUNCE + 100);
+
+const settleRead = () => jest.advanceTimersByTimeAsync(READ_DEBOUNCE + READ_INTERVAL + 100);
 
 const receiveAndSettle = async (fields: Record<string, unknown>) => {
 	await receiveMessage(fields);
 	await settleRead();
 };
 
+const receivePastDebounce = async (fields: Record<string, unknown>) => {
+	await receiveMessage(fields);
+	await passDebounce();
+};
+
+const leaveReadWaiting = async () => {
+	await receivePastDebounce({ _id: 'read-at-once' });
+	await receivePastDebounce({ _id: 'read-waiting' });
+	expect(readPosts()).toHaveLength(1);
+};
+
+const findSubscription = (source = openDatabase, rid = OPEN_ROOM) => source.get<Subscription>('subscriptions').find(rid);
+
+const unreadFields = async (source = openDatabase, rid = OPEN_ROOM) => {
+	const { alert, unread, userMentions, groupMentions } = await findSubscription(source, rid);
+	return { alert, unread, userMentions, groupMentions };
+};
+
+const markUnread = async () => {
+	const subscription = await findSubscription();
+	await openDatabase.write(() =>
+		subscription.update(fields => {
+			Object.assign(fields, { alert: true, unread: 2, userMentions: 1, groupMentions: 1 });
+		})
+	);
+};
+
+const READ_FIELDS = { alert: false, unread: 0, userMentions: 0, groupMentions: 0 };
+const UNREAD_FIELDS = { alert: true, unread: 2, userMentions: 1, groupMentions: 1 };
+
+const receiveUnreadUpdate = async (rid = OPEN_ROOM) => {
+	await emitStream('stream-notify-user', {
+		msg: 'changed',
+		fields: {
+			eventName: 'reader/subscriptions-changed',
+			args: ['updated', { _id: 'subscription', rid, t: 'c', name: rid, open: true, ...UNREAD_FIELDS }]
+		}
+	});
+	await jest.advanceTimersByTimeAsync(SUBSCRIPTION_BATCH_WINDOW + 100);
+};
+
+const encryptOpenRoom = async () => {
+	const subscription = await findSubscription();
+	await openDatabase.write(() =>
+		subscription.update(fields => {
+			fields.encrypted = true;
+		})
+	);
+};
+
+const switchWorkspace = async () => {
+	const otherDatabase = createDatabase();
+	await seed('subscriptions', [{ id: OPEN_ROOM, rid: OPEN_ROOM, t: 'c', open: true, alert: true, unread: 5 }], otherDatabase);
+	jest.replaceProperty(database, 'active', otherDatabase as never);
+	jest.replaceProperty(sdk, 'host', 'https://second.workspace');
+	return otherDatabase;
+};
+
+const goToBackground = () =>
+	jest.mocked(AppState.addEventListener).mock.calls.forEach(([event, listener]) => event === 'change' && listener('background'));
+
 describe('RoomSubscription marks the open room as read', () => {
 	beforeEach(async () => {
-		const adapter = new LokiJSAdapter({
-			schema: appSchema,
-			useWebWorker: false,
-			useIncrementalIndexedDB: false,
-			extraLokiOptions: { autosave: false }
-		});
-		openDatabase = new Database({
-			adapter,
-			modelClasses: [Subscription, Message, Thread, ThreadMessage, CustomEmoji, User, Role, Setting]
-		});
+		openDatabase = createDatabase();
 		jest.replaceProperty(database, 'active', openDatabase as never);
 		await seed('subscriptions', [
 			{ id: OPEN_ROOM, rid: OPEN_ROOM, t: 'c', open: true },
@@ -115,10 +193,14 @@ describe('RoomSubscription marks the open room as read', () => {
 		]);
 		jest.clearAllMocks();
 		jest.useFakeTimers();
-		await new RoomSubscription(OPEN_ROOM).subscribe();
+		room = new RoomSubscription(OPEN_ROOM);
+		await room.subscribe();
+		subscribeRooms();
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
+		roomsSubscription?.stop();
+		await room.unsubscribe();
 		jest.useRealTimers();
 		jest.restoreAllMocks();
 	});
@@ -185,5 +267,156 @@ describe('RoomSubscription marks the open room as read', () => {
 
 		await receiveAndSettle({});
 		expect(readPosts()).toHaveLength(1);
+	});
+
+	it('sends at most 7 reads for 12 messages in a minute', async () => {
+		for (let index = 0; index < 12; index += 1) {
+			await receiveMessage({ _id: `message-${index}` });
+			await jest.advanceTimersByTimeAsync(ONE_MINUTE / 12);
+		}
+
+		expect(readPosts().length).toBeLessThanOrEqual(7);
+		expect(readPosts().length).toBeGreaterThan(1);
+	});
+
+	it('reads a single message right after the debounce', async () => {
+		await receivePastDebounce({});
+
+		expect(readPosts()).toHaveLength(1);
+	});
+
+	it('sends the waiting read exactly once when the user leaves', async () => {
+		await leaveReadWaiting();
+
+		await room.unsubscribe();
+		await jest.advanceTimersByTimeAsync(0);
+		expect(readPosts()).toHaveLength(2);
+
+		goToBackground();
+		await settleRead();
+		expect(readPosts()).toHaveLength(2);
+	});
+
+	it('sends the waiting read at once when the app goes to the background', async () => {
+		await leaveReadWaiting();
+
+		goToBackground();
+		await jest.advanceTimersByTimeAsync(0);
+		expect(readPosts()).toHaveLength(2);
+
+		await settleRead();
+		expect(readPosts()).toHaveLength(2);
+	});
+
+	it.each([
+		['leaves the room', () => room.unsubscribe()],
+		['keeps the room mounted', () => Promise.resolve()]
+	])('sends and clears nothing on the new workspace when the user switches and %s', async (_title, finishSwitch) => {
+		await leaveReadWaiting();
+		await receiveMessage({ _id: 'in-debounce' });
+
+		const otherDatabase = await switchWorkspace();
+		await finishSwitch();
+		await settleRead();
+
+		expect(readPosts()).toHaveLength(1);
+		expect(await unreadFields(otherDatabase)).toMatchObject({ alert: true, unread: 5 });
+	});
+
+	it('clears the local unread fields while a read is waiting', async () => {
+		await receivePastDebounce({ _id: 'read-at-once' });
+		await markUnread();
+
+		await receivePastDebounce({ _id: 'read-waiting' });
+
+		expect(readPosts()).toHaveLength(1);
+		expect(await unreadFields()).toEqual(READ_FIELDS);
+	});
+
+	it('clears the local unread fields when the read is refused', async () => {
+		jest.mocked(sdk.post).mockRejectedValueOnce({ status: 429 });
+		await markUnread();
+
+		await receivePastDebounce({});
+
+		expect(readPosts()).toHaveLength(1);
+		expect(await unreadFields()).toEqual(READ_FIELDS);
+	});
+
+	it('neither reads nor clears an encrypted room the user cannot decrypt', async () => {
+		await encryptOpenRoom();
+		await markUnread();
+
+		await receiveAndSettle({});
+
+		expect(readPosts()).toHaveLength(0);
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('does not read a message that arrives as the user leaves', async () => {
+		await markUnread();
+		await receiveMessage({});
+
+		await room.unsubscribe();
+		await settleRead();
+
+		expect(readPosts()).toHaveLength(0);
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('keeps the room read when the server marks it unread while a read is waiting', async () => {
+		await leaveReadWaiting();
+
+		await receiveUnreadUpdate();
+
+		expect(readPosts()).toHaveLength(1);
+		expect(await unreadFields()).toEqual(READ_FIELDS);
+	});
+
+	it('keeps another room unread while the read of the open room is waiting', async () => {
+		await leaveReadWaiting();
+
+		await receiveUnreadUpdate(OTHER_ROOM);
+
+		expect(await unreadFields(openDatabase, OTHER_ROOM)).toEqual(UNREAD_FIELDS);
+	});
+
+	it('shows the room unread again when the server still counts it as unread after refusing the read', async () => {
+		jest.mocked(sdk.post).mockRejectedValueOnce({ status: 429 });
+		await receivePastDebounce({});
+
+		await receiveUnreadUpdate();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('shows the room unread when the server marks it unread after the user left', async () => {
+		await leaveReadWaiting();
+		await room.unsubscribe();
+
+		await receiveUnreadUpdate();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('leaves the room unread on both workspaces when an update of the previous one is stored after a switch', async () => {
+		await leaveReadWaiting();
+		const otherDatabase = await switchWorkspace();
+
+		await markUnread();
+		await passDebounce();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+		expect(await unreadFields(otherDatabase)).toMatchObject({ alert: true, unread: 5 });
+	});
+
+	it('keeps an encrypted room the user cannot decrypt unread while a read is waiting', async () => {
+		await leaveReadWaiting();
+		await encryptOpenRoom();
+
+		await markUnread();
+		await passDebounce();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
 	});
 });

@@ -1,4 +1,6 @@
+import { AppState, type AppStateStatus, type NativeEventSubscription } from 'react-native';
 import EJSON from 'ejson';
+import throttle from 'lodash/throttle';
 import { sanitizedRaw } from '@nozbe/watermelondb/RawRecord';
 import { Q } from '@nozbe/watermelondb';
 import type Model from '@nozbe/watermelondb/Model';
@@ -23,9 +25,11 @@ import { type TThreadModel } from '~/definitions/IThread';
 import { type IDeleteMessageBulkParams } from '~/definitions/IDeleteMessageBulkParams';
 import { type IDDPMessage } from '~/definitions/IDDPMessage';
 import sdk from '~/lib/services/sdk';
-import { readMessages } from '../readMessages';
+import { clearUnread, observeUnread, sendRead } from '../readMessages';
 import { loadMissedMessages } from '../loadMissedMessages';
 import markMessagesRead from '../helpers/markMessagesRead';
+
+const READ_REQUEST_INTERVAL = 10000;
 
 const updateUserTyping = (rid: string, name: string, isTyping: boolean) => {
 	const {
@@ -39,12 +43,16 @@ const updateUserTyping = (rid: string, name: string, isTyping: boolean) => {
 
 export default class RoomSubscription {
 	private rid: string;
+	private readonly workspaceHost = sdk.host;
 	private isAlive: boolean;
 	private promises?: Promise<(ISubscription | undefined)[]>;
 	private connectedListener?: Promise<any>;
 	private disconnectedListener?: Promise<any>;
 	private notifyRoomListener?: Promise<any>;
 	private messageReceivedListener?: Promise<any>;
+	private appStateListener?: NativeEventSubscription;
+	private unreadObserver?: { unsubscribe: () => void };
+	private isReadWaiting = false;
 	private receivedMessageIds = new Set<string>();
 
 	constructor(rid: string) {
@@ -63,6 +71,8 @@ export default class RoomSubscription {
 		this.disconnectedListener = sdk.onStreamData('close', this.handleConnection);
 		this.notifyRoomListener = sdk.onStreamData('stream-notify-room', this.handleNotifyRoomReceived);
 		this.messageReceivedListener = sdk.onStreamData('stream-room-messages', this.handleMessageReceived);
+		this.appStateListener = AppState.addEventListener('change', this.handleAppStateChange);
+		this.unreadObserver = observeUnread(this.rid, this.handleUnread);
 		if (!this.isAlive) {
 			await this.unsubscribe();
 		}
@@ -72,7 +82,10 @@ export default class RoomSubscription {
 
 	unsubscribe = async () => {
 		console.log(`[RCRN] Unsubscribing from room ${this.rid}`);
+		this.requestRead.flush();
 		this.isAlive = false;
+		this.appStateListener?.remove();
+		this.unreadObserver?.unsubscribe();
 		reduxStore.dispatch(unsubscribeRoom(this.rid));
 		if (this.promises) {
 			try {
@@ -211,9 +224,35 @@ export default class RoomSubscription {
 		}
 	};
 
+	isOnOpenedWorkspace = () => sdk.host === this.workspaceHost;
+
+	requestRead = throttle(() => {
+		this.isReadWaiting = false;
+		if (this.isOnOpenedWorkspace()) {
+			sendRead(this.rid);
+		}
+	}, READ_REQUEST_INTERVAL);
+
 	read = debounce(() => {
-		readMessages(this.rid);
+		if (!this.isAlive || !this.isOnOpenedWorkspace()) {
+			return;
+		}
+		clearUnread(this.rid);
+		this.isReadWaiting = true;
+		this.requestRead();
 	}, 300);
+
+	handleUnread = () => {
+		if (this.isReadWaiting && this.isOnOpenedWorkspace()) {
+			clearUnread(this.rid);
+		}
+	};
+
+	handleAppStateChange = (appState: AppStateStatus) => {
+		if (appState === 'background') {
+			this.requestRead.flush();
+		}
+	};
 
 	updateMessage = async (message: IMessage): Promise<void> => {
 		if (this.rid !== message.rid) {
