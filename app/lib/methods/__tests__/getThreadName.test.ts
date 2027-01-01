@@ -1,34 +1,34 @@
-import getThreadName from './getThreadName';
-import database from '../database';
-import { getMessageById } from '../database/services/Message';
-import { getThreadById } from '../database/services/Thread';
-import getSingleMessage from './getSingleMessage';
-import { Encryption } from '../encryption';
-import log from './helpers/log';
+import getThreadName from '../getThreadName';
+import database from '../../database';
+import { getMessageById } from '../../database/services/Message';
+import { getThreadById } from '../../database/services/Thread';
+import getSingleMessage from '../getSingleMessage';
+import { Encryption } from '../../encryption';
+import log from '../helpers/log';
 
-jest.mock('../database', () => ({
+jest.mock('../../database', () => ({
 	__esModule: true,
 	default: { active: {} }
 }));
 
-jest.mock('../database/services/Message', () => ({
+jest.mock('../../database/services/Message', () => ({
 	getMessageById: jest.fn()
 }));
 
-jest.mock('../database/services/Thread', () => ({
+jest.mock('../../database/services/Thread', () => ({
 	getThreadById: jest.fn()
 }));
 
-jest.mock('./getSingleMessage', () => ({
+jest.mock('../getSingleMessage', () => ({
 	__esModule: true,
 	default: jest.fn()
 }));
 
-jest.mock('../encryption', () => ({
+jest.mock('../../encryption', () => ({
 	Encryption: { decryptMessage: jest.fn() }
 }));
 
-jest.mock('./helpers/log', () => ({
+jest.mock('../helpers/log', () => ({
 	__esModule: true,
 	default: jest.fn()
 }));
@@ -229,5 +229,85 @@ describe('getThreadName', () => {
 		expect(mockedLog).not.toHaveBeenCalled();
 		expect(threadsCollection.prepareCreate).toHaveBeenCalledTimes(1);
 		expect(messageRecords.map(message => message.tmsg)).toEqual(['thread name', 'thread name']);
+	});
+
+	describe('requests for a thread parent that is not stored', () => {
+		const parent = { _id: 'THREAD_ID', msg: 'thread name' } as any;
+		let messageRecords: ReturnType<typeof buildMessageRecord>[];
+
+		beforeEach(() => {
+			messageRecords = Array.from({ length: 10 }, (_, index) => buildMessageRecord(`MESSAGE_${index}`));
+			mockedGetMessageById.mockImplementation(id => Promise.resolve(messageRecords.find(record => record.id === id) as any));
+			mockedGetThreadById.mockResolvedValue(null as any);
+			mockedGetSingleMessage.mockResolvedValue(parent);
+			mockedDecryptMessage.mockImplementation((message: any) => Promise.resolve(message));
+		});
+
+		it('requests and decrypts the parent once and writes tmsg on every concurrent reply', async () => {
+			const names = await Promise.all(messageRecords.map(record => getThreadName('ROOM_ID', 'THREAD_ID', record.id)));
+
+			expect(mockedGetSingleMessage).toHaveBeenCalledTimes(1);
+			expect(mockedDecryptMessage).toHaveBeenCalledTimes(1);
+			expect(names).toEqual(Array(10).fill('thread name'));
+			expect(messageRecords.map(record => record.tmsg)).toEqual(Array(10).fill('thread name'));
+		});
+
+		it('requests each parent separately', async () => {
+			mockedGetSingleMessage.mockImplementation(id => Promise.resolve({ _id: id, msg: `name of ${id}` } as any));
+
+			const names = await Promise.all([
+				getThreadName('ROOM_ID', 'THREAD_A', 'MESSAGE_0'),
+				getThreadName('ROOM_ID', 'THREAD_B', 'MESSAGE_1')
+			]);
+
+			expect(names).toEqual(['name of THREAD_A', 'name of THREAD_B']);
+		});
+
+		it('requests again after a failed request', async () => {
+			mockedGetSingleMessage.mockRejectedValueOnce(new Error('network down'));
+
+			const failed = await Promise.all([
+				getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_0'),
+				getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_1')
+			]);
+			const retried = await getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_2');
+
+			expect(failed).toEqual([undefined, undefined]);
+			expect(retried).toBe('thread name');
+			expect(mockedGetSingleMessage).toHaveBeenCalledTimes(2);
+		});
+
+		it('requests again when the parent is still not stored after an earlier request succeeded', async () => {
+			await getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_0');
+			await getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_1');
+
+			expect(mockedGetSingleMessage).toHaveBeenCalledTimes(2);
+		});
+
+		it('does not share a pending request with another workspace', async () => {
+			let answerFirstWorkspace: (message: any) => void = () => {};
+			mockedGetSingleMessage
+				.mockReturnValueOnce(
+					new Promise(resolve => {
+						answerFirstWorkspace = resolve;
+					})
+				)
+				.mockResolvedValueOnce({ _id: 'THREAD_ID', msg: 'second workspace name' } as any);
+
+			const first = getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_0');
+			const secondBatch = jest.fn();
+			(database as any).active = { ...(database as any).active, batch: secondBatch };
+			const second = await getThreadName('ROOM_ID', 'THREAD_ID', 'MESSAGE_1');
+
+			expect(second).toBe('second workspace name');
+			expect(secondBatch).toHaveBeenCalledTimes(1);
+			expect(batch).not.toHaveBeenCalled();
+
+			answerFirstWorkspace(parent);
+
+			expect(await first).toBe('thread name');
+			expect(batch).toHaveBeenCalledTimes(1);
+			expect(secondBatch).toHaveBeenCalledTimes(1);
+		});
 	});
 });

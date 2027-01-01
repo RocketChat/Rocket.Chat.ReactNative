@@ -8,8 +8,28 @@ import { Encryption } from '../encryption';
 import getSingleMessage from './getSingleMessage';
 import { type IMessage } from '~/definitions/IMessage';
 import { type IThread, type TThreadModel } from '~/definitions/IThread';
+import { type TAppDatabase } from '../database/interfaces';
 
 const buildThreadName = (thread: IThread | IMessage): string | undefined => thread.msg || thread?.attachments?.[0]?.title;
+
+const requestThread = async (tmid: string) => {
+	const thread = await getSingleMessage(tmid);
+	const decryptedThread = await Encryption.decryptMessage(thread);
+	return { thread, decryptedThread };
+};
+
+const pendingRequests = new WeakMap<TAppDatabase, Map<string, ReturnType<typeof requestThread>>>();
+
+const requestThreadOnce = (db: TAppDatabase, tmid: string) => {
+	const pending = pendingRequests.get(db) ?? new Map<string, ReturnType<typeof requestThread>>();
+	pendingRequests.set(db, pending);
+	let request = pending.get(tmid);
+	if (!request) {
+		request = requestThread(tmid).finally(() => pending.delete(tmid));
+		pending.set(tmid, request);
+	}
+	return request;
+};
 
 const getThreadName = async (rid: string, tmid: string, messageId: string): Promise<string | undefined> => {
 	let tmsg: string | undefined;
@@ -28,8 +48,7 @@ const getThreadName = async (rid: string, tmid: string, messageId: string): Prom
 				});
 			}
 		} else {
-			const thread = await getSingleMessage(tmid);
-			const decryptedThread = await Encryption.decryptMessage(thread);
+			const { thread, decryptedThread } = await requestThreadOnce(db, tmid);
 			tmsg = buildThreadName(decryptedThread as IMessage);
 			await db.write(async () => {
 				const createdMeanwhile = await getThreadById(tmid);
