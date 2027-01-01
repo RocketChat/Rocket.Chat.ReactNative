@@ -16,6 +16,7 @@ type TAppsActions = {
 	fetchActionButtons: () => Promise<void>;
 	retrySkippedActionButtons: () => Promise<void>;
 	fetchTranslations: () => Promise<void>;
+	refreshButtonsAndTranslations: () => Promise<void>;
 	refreshAfterLogin: () => Promise<void>;
 	reset: () => void;
 };
@@ -38,12 +39,9 @@ let actionButtonsRequest = 0;
 let actionButtonsSkipped = false;
 let translationsRequest = 0;
 let translationsLoaded = false;
-let labelsMissingAfterDownload: string[] = [];
+let labelsAtLastDownload: string[] = [];
 
-const findUntranslatedLabels = ({ actionButtons, translations }: TAppsState) =>
-	actionButtons
-		.filter(({ appId, labelI18n }) => !Object.values(translations[appId] ?? {}).some(keys => keys?.[labelI18n]))
-		.map(({ appId, labelI18n }) => `${appId}/${labelI18n}`);
+const getButtonLabels = ({ actionButtons }: TAppsState) => actionButtons.map(({ appId, labelI18n }) => `${appId}/${labelI18n}`);
 
 export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	...initialState,
@@ -88,18 +86,24 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 		}
 	},
 
-	refreshAfterLogin: async () => {
+	refreshButtonsAndTranslations: async () => {
 		const { fetchActionButtons, fetchTranslations } = get();
-		if (translationsLoaded) {
-			await fetchActionButtons();
-			if (findUntranslatedLabels(get()).every(label => labelsMissingAfterDownload.includes(label))) {
-				return;
-			}
-			await fetchTranslations();
-		} else {
-			await Promise.all([fetchActionButtons(), fetchTranslations()]);
+		await Promise.all([fetchActionButtons(), fetchTranslations()]);
+		labelsAtLastDownload = getButtonLabels(get());
+	},
+
+	refreshAfterLogin: async () => {
+		const { fetchActionButtons, fetchTranslations, refreshButtonsAndTranslations } = get();
+		if (!translationsLoaded) {
+			await refreshButtonsAndTranslations();
+			return;
 		}
-		labelsMissingAfterDownload = findUntranslatedLabels(get());
+		await fetchActionButtons();
+		const labels = getButtonLabels(get());
+		if (labels.some(label => !labelsAtLastDownload.includes(label))) {
+			await fetchTranslations();
+			labelsAtLastDownload = labels;
+		}
 	},
 
 	reset: () => {
@@ -113,12 +117,11 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 
 export const onAppsStreamData = (ddpMessage: { fields?: { args?: [[string, unknown[]]] } }) => {
 	const [event] = ddpMessage?.fields?.args?.[0] || [];
-	const { fetchActionButtons, fetchTranslations } = useAppsStore.getState();
+	const { fetchActionButtons, refreshButtonsAndTranslations } = useAppsStore.getState();
 	if (event === 'actions/changed') {
 		fetchActionButtons();
 	}
 	if (event === 'app/added' || event === 'app/updated' || event === 'app/removed') {
-		fetchActionButtons();
-		fetchTranslations();
+		refreshButtonsAndTranslations();
 	}
 };

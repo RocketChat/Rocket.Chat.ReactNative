@@ -225,6 +225,29 @@ describe('login saga — app translations across reconnects', () => {
 		expect(useAppsStore.getState().translations).toEqual({ poll: updatedApp.languages });
 	});
 
+	it('downloads the translations when a new button label was cached only in another language', async () => {
+		installedApps = [{ ...POLL_APP, languages: { en: { create: 'Create poll' }, fr: { start: 'Lancer' } } }];
+		await logIn();
+		const updatedApp = { ...POLL_APP, label: 'start', languages: { en: { start: 'Start poll' }, fr: { start: 'Lancer' } } };
+		installedApps = [updatedApp];
+
+		await reconnect();
+
+		expect(useAppsStore.getState().translations).toEqual({ poll: updatedApp.languages });
+	});
+
+	it('downloads the translations of an app removed without translations and reinstalled with them while disconnected', async () => {
+		installedApps = [{ ...POLL_APP, languages: {} }];
+		await logIn();
+		installedApps = [];
+		await receiveAppEvent('app/removed');
+		installedApps = [POLL_APP];
+
+		await reconnect();
+
+		expect(useAppsStore.getState().translations).toEqual({ poll: POLL_APP.languages });
+	});
+
 	it('does not download again on every reconnect for an app that ships no translations', async () => {
 		installedApps = [{ ...POLL_APP, languages: {} }];
 		await logIn();
