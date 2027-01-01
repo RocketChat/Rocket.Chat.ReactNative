@@ -2,6 +2,8 @@ import CoreData
 import Combine
 import Foundation
 
+let SYNC_INTERVAL: TimeInterval = 10
+
 protocol MessagesLoading {
 	func start(on roomID: String)
 	func loadMore(from date: Date)
@@ -20,7 +22,7 @@ final class MessagesLoader {
 	private var roomID: String?
 	
 	private func scheduledSyncMessages(in room: Room, from date: Date) {
-		timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: false) { [weak self] _ in
+		timer = Timer.scheduledTimer(withTimeInterval: SYNC_INTERVAL, repeats: false) { [weak self] _ in
 			self?.syncMessages(in: room, from: date)
 		}
 	}
@@ -34,7 +36,7 @@ final class MessagesLoader {
 			.receive(on: DispatchQueue.main)
 			.sink { [weak self] completion in
 				if case .failure = completion {
-					self?.scheduledSyncMessages(in: room, from: newUpdatedSince)
+					self?.scheduledSyncMessages(in: room, from: date)
 				}
 			} receiveValue: { [weak self] messagesResponse in
 				self?.database.handleMessagesResponse(messagesResponse, in: roomID, newUpdatedSince: newUpdatedSince)
