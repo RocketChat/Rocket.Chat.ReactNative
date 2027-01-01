@@ -10,6 +10,7 @@ import { loadMessagesForRoom } from './loadMessagesForRoom';
 import { isRoomType } from './roomTypeToApiType';
 
 const count = 50;
+const SINGLE_CALL_WINDOW = 72 * 60 * 60 * 1000;
 
 const syncMessages = async ({ roomId, next, type }: { roomId: string; next: number; type: 'UPDATED' | 'DELETED' }) => {
 	// @ts-ignore // this method dont have type
@@ -20,6 +21,14 @@ const syncMessages = async ({ roomId, next, type }: { roomId: string; next: numb
 const getCursorTime = (next: number | string): number => parseInt(String(next), 10);
 
 const hasCursor = async (roomId: string): Promise<boolean> => !!(await getSubscriptionByRoomId(roomId))?.lastOpen;
+
+const isRecent = (cursor: Date): boolean => Math.abs(Date.now() - cursor.getTime()) < SINGLE_CALL_WINDOW;
+
+const syncMessagesInOneCall = async (roomId: string, cursor?: Date) => {
+	// @ts-ignore // this method dont have type
+	const { result } = await sdk.get('chat.syncMessages', { roomId, lastUpdate: cursor?.toISOString() });
+	return result;
+};
 
 const getSyncMessagesFromCursor = async (
 	roomId: string,
@@ -64,17 +73,16 @@ async function load({
 		return;
 	}
 	const cursor = sub.lastOpen;
+	const isFirstPage = !updatedNext && !deletedNext;
 
 	const { version: serverVersion } = store.getState().server;
-	if (compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.1.0')) {
-		const result = await getSyncMessagesFromCursor(roomId, cursor?.getTime(), updatedNext, deletedNext);
-		return (await hasCursor(roomId)) ? result : undefined;
-	}
+	const supportsPaging = compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.1.0');
+	const usesOneCall = !supportsPaging || (isFirstPage && !!cursor && isRecent(cursor));
 
-	// RC 0.60.0
-	// @ts-ignore // this method dont have type
-	const { result } = await sdk.get('chat.syncMessages', { roomId, lastUpdate: cursor?.toISOString() });
-	return result;
+	const result = usesOneCall
+		? await syncMessagesInOneCall(roomId, cursor)
+		: await getSyncMessagesFromCursor(roomId, cursor?.getTime(), updatedNext, deletedNext);
+	return (await hasCursor(roomId)) ? result : undefined;
 }
 
 export async function loadMissedMessages(args: {
