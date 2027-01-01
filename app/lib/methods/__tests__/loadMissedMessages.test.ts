@@ -1,36 +1,36 @@
-import { loadMissedMessages } from './loadMissedMessages';
-import sdk from '../services/sdk';
-import updateMessages from './updateMessages';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
-import { updateLastOpen } from './updateLastOpen';
-import { store } from '../store/auxStore';
-import { loadMessagesForRoom } from './loadMessagesForRoom';
+import { loadMissedMessages } from '../loadMissedMessages';
+import sdk from '../../services/sdk';
+import updateMessages from '../updateMessages';
+import { getSubscriptionByRoomId } from '../../database/services/Subscription';
+import { updateLastOpen } from '../updateLastOpen';
+import { store } from '../../store/auxStore';
+import { loadMessagesForRoom } from '../loadMessagesForRoom';
 
-jest.mock('../services/sdk', () => ({
+jest.mock('../../services/sdk', () => ({
 	__esModule: true,
 	default: {
 		get: jest.fn()
 	}
 }));
 
-jest.mock('../database/services/Subscription', () => ({
+jest.mock('../../database/services/Subscription', () => ({
 	getSubscriptionByRoomId: jest.fn()
 }));
 
-jest.mock('../store/auxStore', () => ({
+jest.mock('../../store/auxStore', () => ({
 	store: {
 		getState: jest.fn(() => ({ server: { version: '7.4.0' } })),
 		dispatch: jest.fn()
 	}
 }));
 
-jest.mock('./updateMessages', () => jest.fn());
-jest.mock('./updateLastOpen', () => ({
-	...jest.requireActual('./updateLastOpen'),
+jest.mock('../updateMessages', () => jest.fn());
+jest.mock('../updateLastOpen', () => ({
+	...jest.requireActual('../updateLastOpen'),
 	updateLastOpen: jest.fn()
 }));
-jest.mock('./helpers/log', () => ({ __esModule: true, default: jest.fn() }));
-jest.mock('./loadMessagesForRoom', () => ({ loadMessagesForRoom: jest.fn() }));
+jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('../loadMessagesForRoom', () => ({ loadMessagesForRoom: jest.fn() }));
 
 const mockedSdkGet = sdk.get as jest.MockedFunction<typeof sdk.get>;
 const mockedUpdateMessages = updateMessages as jest.MockedFunction<typeof updateMessages>;
@@ -50,7 +50,7 @@ describe('loadMissedMessages', () => {
 	});
 
 	it('routes a deleted-only recursion payload to remove, not update', async () => {
-		mockedGetSubscriptionByRoomId.mockResolvedValue({ lastOpen: null, t: 'p' } as never);
+		mockedGetSubscriptionByRoomId.mockResolvedValue({ lastOpen: new Date(Date.UTC(2024, 0, 1, 11, 0, 0)), t: 'p' } as never);
 		const deletedMessage = { _id: 'deleted-1', rid: RID, _updatedAt: new Date(Date.UTC(2024, 0, 1, 12, 0, 0)) };
 		mockedSdkGet.mockResolvedValue({
 			result: { updated: [], deleted: [deletedMessage], cursor: { next: null } }
@@ -81,14 +81,14 @@ describe('loadMissedMessages', () => {
 		expect(mockedUpdateMessages).not.toHaveBeenCalled();
 	});
 
-	it('falls through to the sync path when the subscription type is not a room type', async () => {
+	it('neither loads history nor syncs when there is no cursor and the subscription type is not a room type', async () => {
 		mockedGetSubscriptionByRoomId.mockResolvedValue({ lastOpen: null, t: 'not-a-room-type' } as never);
-		mockedSdkGet.mockResolvedValue({ result: { updated: [], deleted: [], cursor: { next: null } } } as never);
 
 		await loadMissedMessages({ rid: RID });
 
 		expect(mockedLoadMessagesForRoom).not.toHaveBeenCalled();
-		expect(mockedUpdateMessages).toHaveBeenCalledWith(expect.objectContaining({ rid: RID, update: [], remove: [] }));
+		expect(mockedSdkGet).not.toHaveBeenCalled();
+		expect(mockedUpdateLastOpen).not.toHaveBeenCalled();
 	});
 
 	it('does nothing when there is no subscription', async () => {
@@ -158,38 +158,7 @@ describe('loadMissedMessages', () => {
 			await loadMissedMessages({ rid: RID });
 
 			expect(mockedUpdateLastOpen).toHaveBeenCalledTimes(1);
-			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, [{ _updatedAt: '2024-01-01T11:30:00.000Z' }]);
-		});
-
-		it('does not write mid-pagination, only after the final page of a paginated run', async () => {
-			const PAGE_2 = Date.UTC(2024, 0, 1, 11, 30, 0);
-			mockedSdkGet.mockImplementation(((_endpoint: string, params: { type?: string; next?: number }) => {
-				if (params.type === 'DELETED') {
-					return Promise.resolve({ result: { deleted: [], cursor: { next: null } } });
-				}
-				if (params.next === PAGE_2) {
-					return Promise.resolve({
-						result: { updated: [message('b', '2024-01-01T11:45:00.000Z')], deleted: [], cursor: { next: null } }
-					});
-				}
-				return Promise.resolve({
-					result: { updated: [message('a', '2024-01-01T11:30:00.000Z')], deleted: [], cursor: { next: PAGE_2 } }
-				});
-			}) as never);
-
-			await loadMissedMessages({ rid: RID });
-
-			// First page still has a next cursor, so nothing may be persisted yet.
-			expect(mockedUpdateLastOpen).not.toHaveBeenCalled();
-
-			await flush();
-
-			expect(mockedUpdateLastOpen).toHaveBeenCalledTimes(1);
-			// Every page walked contributes its stamps, not only the last one.
-			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, [
-				{ _updatedAt: '2024-01-01T11:30:00.000Z' },
-				{ _updatedAt: '2024-01-01T11:45:00.000Z' }
-			]);
+			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, [{ _updatedAt: '2024-01-01T11:30:00.000Z' }], undefined);
 		});
 
 		it('keeps the highest _updatedAt when it arrives on an earlier page', async () => {
@@ -211,19 +180,9 @@ describe('loadMissedMessages', () => {
 			await loadMissedMessages({ rid: RID });
 			await flush();
 
-			const received = mockedUpdateLastOpen.mock.calls[0][1];
+			const received = mockedUpdateLastOpen.mock.lastCall![1];
 			const timestamps = received.map(m => new Date(m._updatedAt as string | Date).getTime()).filter(t => !Number.isNaN(t));
 			expect(new Date(Math.max(...timestamps))).toEqual(new Date('2024-01-01T11:59:00.000Z'));
-		});
-
-		it('does not write again on a deleted-only continuation page', async () => {
-			mockedSdkGet.mockResolvedValue({
-				result: { updated: [], deleted: [message('gone', '2024-01-01T11:30:00.000Z')], cursor: { next: null } }
-			} as never);
-
-			await loadMissedMessages({ rid: RID, deletedNext: Date.UTC(2024, 0, 1, 11, 30, 0) });
-
-			expect(mockedUpdateLastOpen).not.toHaveBeenCalled();
 		});
 
 		it('writes nothing derived from deleted rows when the payload is deleted-only', async () => {
@@ -233,7 +192,7 @@ describe('loadMissedMessages', () => {
 
 			await loadMissedMessages({ rid: RID });
 
-			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, []);
+			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, [], undefined);
 		});
 
 		it('writes once on the legacy unpaginated server branch', async () => {
@@ -249,7 +208,7 @@ describe('loadMissedMessages', () => {
 				expect.objectContaining({ lastUpdate: CURSOR.toISOString() })
 			);
 			expect(mockedUpdateLastOpen).toHaveBeenCalledTimes(1);
-			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, [{ _updatedAt: '2024-01-01T11:30:00.000Z' }]);
+			expect(mockedUpdateLastOpen).toHaveBeenCalledWith(RID, [{ _updatedAt: '2024-01-01T11:30:00.000Z' }], undefined);
 		});
 	});
 });

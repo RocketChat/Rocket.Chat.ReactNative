@@ -8,7 +8,7 @@ export type TServerTimestamps = { _updatedAt?: string | Date | null }[];
 export const snapshotServerTimestamps = (payload: TServerTimestamps): TServerTimestamps =>
 	payload.map(message => ({ _updatedAt: message._updatedAt }));
 
-export async function updateLastOpen(rid: string, payload: TServerTimestamps): Promise<void> {
+export async function updateLastOpen(rid: string, payload: TServerTimestamps, highestAllowed = Infinity): Promise<void> {
 	try {
 		const timestamps = payload
 			.map(message => message._updatedAt)
@@ -19,7 +19,7 @@ export async function updateLastOpen(rid: string, payload: TServerTimestamps): P
 			return;
 		}
 
-		const lastOpen = new Date(Math.max(...timestamps));
+		const lastOpen = new Date(Math.min(Math.max(...timestamps), highestAllowed));
 
 		const subscription = await getSubscriptionByRoomId(rid);
 		if (!subscription) {

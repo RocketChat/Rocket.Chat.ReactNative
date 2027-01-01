@@ -1,16 +1,16 @@
-import { updateLastOpen } from './updateLastOpen';
-import { getSubscriptionByRoomId } from '../database/services/Subscription';
+import { updateLastOpen } from '../updateLastOpen';
+import { getSubscriptionByRoomId } from '../../database/services/Subscription';
 
-jest.mock('../database', () => ({
+jest.mock('../../database', () => ({
 	__esModule: true,
 	default: { active: { write: jest.fn((cb: () => Promise<void>) => cb()) } }
 }));
 
-jest.mock('../database/services/Subscription', () => ({
+jest.mock('../../database/services/Subscription', () => ({
 	getSubscriptionByRoomId: jest.fn()
 }));
 
-jest.mock('./helpers/log', () => ({ __esModule: true, default: jest.fn() }));
+jest.mock('../helpers/log', () => ({ __esModule: true, default: jest.fn() }));
 
 const mockedGetSubscriptionByRoomId = getSubscriptionByRoomId as jest.MockedFunction<typeof getSubscriptionByRoomId>;
 
