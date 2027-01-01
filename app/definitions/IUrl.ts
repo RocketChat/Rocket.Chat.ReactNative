@@ -24,8 +24,8 @@ export interface IUrlFromServer {
 		twitterImage: string;
 		oembedThumbnailUrl: string;
 	};
-	headers: {
-		contentType: string;
+	headers?: {
+		contentType?: string;
 	};
 	parsedUrl?: {
 		host: string;

@@ -6,6 +6,14 @@ const toPositiveNumber = (value?: string): number | undefined => {
 	return parsed > 0 && Number.isFinite(parsed) ? parsed : undefined;
 };
 
+const getLinkType = ({ url, headers }: IUrlFromServer): Partial<Pick<IUrl, 'image' | 'headers'>> => {
+	const contentType = headers?.contentType;
+	if (!contentType) {
+		return {};
+	}
+	return /^image\//i.test(contentType) ? { image: url } : { headers: { contentType } };
+};
+
 export default (urls: IUrlFromServer[]): IUrl[] =>
 	urls
 		.filter((url: IUrlFromServer) => (url.meta && !url.ignoreParse) || typeof (url as IUrl)._id === 'number')
@@ -25,6 +33,8 @@ export default (urls: IUrlFromServer[]): IUrl[] =>
 			tmp.image = decodedOgImage || meta.twitterImage || meta.oembedThumbnailUrl;
 			if (tmp.image) {
 				tmp.image = buildImageURL(url.url, tmp.image);
+			} else {
+				Object.assign(tmp, getLinkType(url));
 			}
 			const imageWidth = toPositiveNumber(meta.ogImageWidth);
 			const imageHeight = toPositiveNumber(meta.ogImageHeight);

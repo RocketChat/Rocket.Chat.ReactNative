@@ -133,10 +133,11 @@ const useImageUrl = (url: IUrl): string | null => {
 	const baseUrl = useBaseUrl();
 	const user = useMessageUser();
 	const API_Embed = useSetting('API_Embed') as boolean;
+	const contentType = url.headers?.contentType;
 	const [verifiedImageUrl, setVerifiedImageUrl] = useState<string | null>(null);
 
 	useEffect(() => {
-		if (url.image || !url.url || !API_Embed) return;
+		if (url.image || contentType || !url.url || !API_Embed) return;
 		const linkUrl = formatAttachmentUrl(url.url, user?.id ?? '', user?.token ?? '', baseUrl ?? '');
 		axios
 			.head(linkUrl)
@@ -146,7 +147,7 @@ const useImageUrl = (url: IUrl): string | null => {
 				}
 			})
 			.catch(() => {});
-	}, [url.image, url.url, API_Embed, baseUrl, user?.id, user?.token]);
+	}, [url.image, contentType, url.url, API_Embed, baseUrl, user?.id, user?.token]);
 
 	return url.image ? formatAttachmentUrl(url.image, user?.id ?? '', user?.token ?? '', baseUrl ?? '') : verifiedImageUrl;
 };
