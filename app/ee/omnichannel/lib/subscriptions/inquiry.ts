@@ -63,6 +63,7 @@ export default function subscribeInquiry() {
 		}
 	};
 
+	stop();
 	connectedListener = sdk.onStreamData('connected', handleConnection);
 	queueListener = sdk.onStreamData(streamTopic, handleQueueMessageReceived);
 
