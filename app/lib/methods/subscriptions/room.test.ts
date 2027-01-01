@@ -36,7 +36,8 @@ jest.mock('../loadMissedMessages', () => ({
 }));
 
 jest.mock('../readMessages', () => ({
-	readMessages: jest.fn()
+	clearUnread: jest.fn(),
+	sendRead: jest.fn()
 }));
 
 jest.mock('../helpers/log', () => ({

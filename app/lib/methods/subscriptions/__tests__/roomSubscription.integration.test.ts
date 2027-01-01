@@ -43,7 +43,8 @@ jest.mock('~/lib/database/services/ThreadMessage', () => ({
 }));
 
 jest.mock('~/lib/methods/readMessages', () => ({
-	readMessages: jest.fn()
+	clearUnread: jest.fn(),
+	sendRead: jest.fn()
 }));
 
 jest.mock('~/lib/methods/loadMissedMessages', () => ({

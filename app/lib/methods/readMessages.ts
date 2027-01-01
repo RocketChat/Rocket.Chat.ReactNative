@@ -5,7 +5,10 @@ import sdk from '../services/sdk';
 import { hasE2EEWarning } from '../encryption/utils';
 import { store } from '../store/auxStore';
 
-export async function readMessages(rid: string): Promise<void> {
+const withReadableSubscription = async (
+	rid: string,
+	markAsRead: (subscription: TSubscriptionModel, db: typeof database.active) => Promise<void>
+): Promise<void> => {
 	try {
 		const db = database.active;
 		let subscription;
@@ -32,24 +35,36 @@ export async function readMessages(rid: string): Promise<void> {
 			}
 		}
 
-		// RC 0.61.0
-		// @ts-ignore
-		await sdk.post('subscriptions.read', { rid });
-
-		await db.write(async () => {
-			try {
-				await subscription.update((s: TSubscriptionModel) => {
-					s.open = true;
-					s.alert = false;
-					s.unread = 0;
-					s.userMentions = 0;
-					s.groupMentions = 0;
-				});
-			} catch (e) {
-				// Do nothing
-			}
-		});
+		await markAsRead(subscription, db);
 	} catch (e) {
 		log(e);
 	}
-}
+};
+
+const postRead = async (rid: string): Promise<void> => {
+	// @ts-ignore
+	await sdk.post('subscriptions.read', { rid });
+};
+
+const clearUnreadFields = (subscription: TSubscriptionModel, db: typeof database.active): Promise<void> =>
+	db.write(async () => {
+		await subscription
+			.update((s: TSubscriptionModel) => {
+				s.open = true;
+				s.alert = false;
+				s.unread = 0;
+				s.userMentions = 0;
+				s.groupMentions = 0;
+			})
+			.catch(() => undefined);
+	});
+
+export const sendRead = (rid: string): Promise<void> => withReadableSubscription(rid, () => postRead(rid));
+
+export const clearUnread = (rid: string): Promise<void> => withReadableSubscription(rid, clearUnreadFields);
+
+export const readMessages = (rid: string): Promise<void> =>
+	withReadableSubscription(rid, async (subscription, db) => {
+		await postRead(rid);
+		await clearUnreadFields(subscription, db);
+	});
