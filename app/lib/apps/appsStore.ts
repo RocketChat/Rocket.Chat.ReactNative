@@ -13,9 +13,9 @@ type TAppsState = {
 };
 
 type TAppsActions = {
-	fetchActionButtons: () => Promise<void>;
+	fetchActionButtons: () => Promise<IAppActionButton[] | null>;
 	retrySkippedActionButtons: () => Promise<void>;
-	fetchTranslations: () => Promise<void>;
+	fetchTranslations: () => Promise<boolean>;
 	refreshButtonsAndTranslations: () => Promise<void>;
 	refreshAfterLogin: () => Promise<void>;
 	reset: () => void;
@@ -41,7 +41,8 @@ let translationsRequest = 0;
 let translationsLoaded = false;
 let labelsAtLastDownload: string[] = [];
 
-const getButtonLabels = ({ actionButtons }: TAppsState) => actionButtons.map(({ appId, labelI18n }) => `${appId}/${labelI18n}`);
+const getButtonLabels = (actionButtons: IAppActionButton[] | null) =>
+	(actionButtons ?? []).map(({ appId, labelI18n }) => `${appId}/${labelI18n}`);
 
 export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	...initialState,
@@ -49,15 +50,19 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	fetchActionButtons: async () => {
 		actionButtonsSkipped = !serverHasActionButtons();
 		if (actionButtonsSkipped) {
-			return;
+			return [];
 		}
 		const current = ++actionButtonsRequest;
 		try {
 			const actionButtons = await getAppActionButtons();
-			if (current === actionButtonsRequest) set({ actionButtons });
+			if (current === actionButtonsRequest) {
+				set({ actionButtons });
+				return actionButtons;
+			}
 		} catch (e) {
 			logUnlessAppsUnavailable(e);
 		}
+		return null;
 	},
 
 	retrySkippedActionButtons: async () => {
@@ -80,16 +85,20 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 			if (current === translationsRequest) {
 				translationsLoaded = true;
 				set({ translations });
+				return true;
 			}
 		} catch (e) {
 			logUnlessAppsUnavailable(e);
 		}
+		return false;
 	},
 
 	refreshButtonsAndTranslations: async () => {
 		const { fetchActionButtons, fetchTranslations } = get();
-		await Promise.all([fetchActionButtons(), fetchTranslations()]);
-		labelsAtLastDownload = getButtonLabels(get());
+		const [actionButtons, translationsDownloaded] = await Promise.all([fetchActionButtons(), fetchTranslations()]);
+		if (translationsDownloaded) {
+			labelsAtLastDownload = getButtonLabels(actionButtons);
+		}
 	},
 
 	refreshAfterLogin: async () => {
@@ -98,10 +107,10 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 			await refreshButtonsAndTranslations();
 			return;
 		}
-		await fetchActionButtons();
-		const labels = getButtonLabels(get());
-		if (labels.some(label => !labelsAtLastDownload.includes(label))) {
-			await fetchTranslations();
+		const actionButtons = await fetchActionButtons();
+		const labels = getButtonLabels(actionButtons);
+		const hasOnlyKnownLabels = actionButtons !== null && labels.every(label => labelsAtLastDownload.includes(label));
+		if (!hasOnlyKnownLabels && (await fetchTranslations())) {
 			labelsAtLastDownload = labels;
 		}
 	},

@@ -36,6 +36,21 @@ jest.mock('~/lib/store/auxStore', () => ({
 
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
+const buttonLabelled = (labelI18n: string) => ({
+	appId: 'app-id',
+	actionId: labelI18n,
+	context: UIActionButtonContext.MESSAGE_BOX_ACTION,
+	labelI18n
+});
+
+const answerLater = <TAnswer>(answer: TAnswer) => {
+	let send = () => {};
+	const pending = new Promise<TAnswer>(resolve => {
+		send = () => resolve(answer);
+	});
+	return { pending, send };
+};
+
 describe('appsStore', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -139,5 +154,53 @@ describe('appsStore', () => {
 		await useAppsStore.getState().retrySkippedActionButtons();
 
 		expect(mockGetAppActionButtons).not.toHaveBeenCalled();
+	});
+
+	describe('translations after a reconnect', () => {
+		const reconnectDownloads = async (labelI18n: string) => {
+			mockGetAppsLanguages.mockClear();
+			mockGetAppActionButtons.mockResolvedValueOnce([buttonLabelled(labelI18n)]);
+			await useAppsStore.getState().refreshAfterLogin();
+			return mockGetAppsLanguages.mock.calls.length;
+		};
+
+		it('downloads again when the buttons could not be refreshed with the last download', async () => {
+			await useAppsStore.getState().refreshAfterLogin();
+			mockGetAppActionButtons.mockRejectedValueOnce(new AppsApiError('Rejected', 500));
+			onAppsStreamData({ fields: { args: [['app/removed', ['app-id']]] } });
+			await flush();
+
+			expect(await reconnectDownloads('summarize')).toBe(1);
+			expect(await reconnectDownloads('summarize')).toBe(0);
+		});
+
+		it('downloads again for a button that actions/changed added during the last download', async () => {
+			const olderButtons = answerLater([buttonLabelled('summarize')]);
+			mockGetAppActionButtons.mockReturnValueOnce(olderButtons.pending);
+			onAppsStreamData({ fields: { args: [['app/updated', ['app-id']]] } });
+			mockGetAppActionButtons.mockResolvedValueOnce([buttonLabelled('start')]);
+			onAppsStreamData({ fields: { args: [['actions/changed', []]] } });
+			await flush();
+			olderButtons.send();
+			await flush();
+
+			expect(await reconnectDownloads('start')).toBe(1);
+		});
+
+		it('downloads again when a refresh of the previous workspace ends after the switch', async () => {
+			await useAppsStore.getState().refreshAfterLogin();
+			const olderTranslations = answerLater({ apps: [] });
+			mockGetAppActionButtons.mockResolvedValueOnce([buttonLabelled('start')]);
+			mockGetAppsLanguages.mockReturnValueOnce(olderTranslations.pending as never);
+			const previousWorkspaceRefresh = useAppsStore.getState().refreshAfterLogin();
+			await flush();
+
+			useAppsStore.getState().reset();
+			await useAppsStore.getState().refreshAfterLogin();
+			olderTranslations.send();
+			await previousWorkspaceRefresh;
+
+			expect(await reconnectDownloads('start')).toBe(1);
+		});
 	});
 });
