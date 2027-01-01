@@ -202,4 +202,19 @@ describe('RoomMembersView refresh', () => {
 		expect(listedIds()).toHaveLength(25);
 		expect(listedIds()).not.toContain('away');
 	});
+
+	it('shows the members of the newly chosen status when it changes during the refresh on return', async () => {
+		const members = await openMembers();
+		await members.leave();
+		const answerRefresh = holdNextRequest();
+		await members.comeBack();
+		jest.mocked(getRoomMembers).mockClear();
+		answerWith(() => [createMember('online')]);
+
+		await members.chooseOnline();
+		await answerRefresh([createMember('offline')]);
+
+		expect(requests()).toEqual([{ skip: 0, type: 'online', filter: '' }]);
+		expect(listedIds()).toEqual(['online']);
+	});
 });

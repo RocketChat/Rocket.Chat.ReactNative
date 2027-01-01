@@ -274,7 +274,7 @@ const RoomMembersView = (): ReactElement => {
 				return;
 			}
 			// We only update 'allUsers'. 'filter' remains in state, so the next fetch uses both.
-			updateState({ members: [], allUsers: status, end: false, page: 0 });
+			updateState({ members: [], allUsers: status, end: false, page: 0, isLoading: false });
 		};
 
 		navigation.setOptions({
