@@ -16,6 +16,7 @@ type TAppsActions = {
 	fetchActionButtons: () => Promise<void>;
 	retrySkippedActionButtons: () => Promise<void>;
 	fetchTranslations: () => Promise<void>;
+	refreshAfterLogin: () => Promise<void>;
 	reset: () => void;
 };
 
@@ -36,6 +37,10 @@ const logUnlessAppsUnavailable = (e: unknown) => {
 let actionButtonsRequest = 0;
 let actionButtonsSkipped = false;
 let translationsRequest = 0;
+let translationsLoaded = false;
+
+const hasSameLabel = (button: IAppActionButton, other: IAppActionButton) =>
+	button.appId === other.appId && button.labelI18n === other.labelI18n;
 
 export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 	...initialState,
@@ -62,6 +67,7 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 
 	fetchTranslations: async () => {
 		const current = ++translationsRequest;
+		translationsLoaded = false;
 		try {
 			const { apps } = await getAppsLanguages();
 			const translations = apps.reduce<TAppTranslations>((acc, { id, languages }) => {
@@ -70,9 +76,28 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 				);
 				return acc;
 			}, {});
-			if (current === translationsRequest) set({ translations });
+			if (current === translationsRequest) {
+				translationsLoaded = true;
+				set({ translations });
+			}
 		} catch (e) {
 			logUnlessAppsUnavailable(e);
+		}
+	},
+
+	refreshAfterLogin: async () => {
+		const { actionButtons: previousButtons, fetchActionButtons, fetchTranslations } = get();
+		if (!translationsLoaded) {
+			await Promise.all([fetchActionButtons(), fetchTranslations()]);
+			return;
+		}
+		await fetchActionButtons();
+		const { actionButtons, translations } = get();
+		const needsTranslations = actionButtons.some(
+			button => !translations[button.appId] || !previousButtons.some(previous => hasSameLabel(button, previous))
+		);
+		if (needsTranslations) {
+			await fetchTranslations();
 		}
 	},
 
@@ -80,6 +105,7 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 		actionButtonsRequest += 1;
 		actionButtonsSkipped = false;
 		translationsRequest += 1;
+		translationsLoaded = false;
 		set(initialState);
 	}
 }));

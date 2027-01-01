@@ -234,8 +234,7 @@ const fetchRolesFork = function* fetchRolesFork() {
 const fetchAppsFork = function* fetchAppsFork() {
 	try {
 		sdk.subscribe('stream-apps', 'apps').catch(log);
-		const { fetchActionButtons, fetchTranslations } = useAppsStore.getState();
-		yield all([callEffect(fetchActionButtons), callEffect(fetchTranslations)]);
+		yield callEffect(useAppsStore.getState().refreshAfterLogin);
 	} catch (e) {
 		log(e);
 	}
