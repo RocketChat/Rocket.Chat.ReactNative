@@ -63,10 +63,11 @@ import { all, fork } from 'redux-saga/effects';
 import loginRoot from '../login';
 import inquiryRoot from '~/ee/omnichannel/sagas/inquiry';
 import { setEnterpriseModules } from '~/actions/enterpriseModules';
-import { loginSuccess, setUser } from '~/actions/login';
+import { loginSuccess, logout, setUser } from '~/actions/login';
 import { selectServerSuccess } from '~/actions/server';
 import { addSettings } from '~/actions/settings';
 import { type IUser } from '~/definitions/IUser';
+import { inquiryReset } from '~/ee/omnichannel/actions/inquiry';
 import { initialState as initialInquiryState } from '~/ee/omnichannel/reducers/inquiry';
 import { isOmnichannelModuleAvailable } from '~/lib/methods/enterpriseModules';
 import EventEmitter from '~/lib/methods/helpers/events';
@@ -79,6 +80,7 @@ const { SDKEventEmitter } = jest.requireActual('@rocket.chat/sdk/lib/emitter');
 
 const OMNICHANNEL_MODULE = 'livechat-enterprise';
 const LOGIN_SUCCESS_WINDOW_MS = 2000;
+const QUEUE_RETRY_DELAY_MS = 5000;
 const AGENT = {
 	id: 'agent',
 	token: 'agent-token',
@@ -127,6 +129,11 @@ const openWorkspace = ({ storedModules = [OMNICHANNEL_MODULE] }: { storedModules
 		await login();
 	};
 	return { store, login, settleLogin, reconnect };
+};
+
+const passRetryDelay = async () => {
+	await jest.advanceTimersByTimeAsync(QUEUE_RETRY_DELAY_MS);
+	await flushSagaMicrotasks();
 };
 
 const holdUserWrite = () => {
@@ -251,5 +258,44 @@ describe('Omnichannel queue loads around login', () => {
 		await flushSagaMicrotasks();
 		expect(queueLoads()).toBe(1);
 		expect(store.getState().inquiry).toEqual(initialInquiryState);
+	});
+
+	it('loads the queue on the second try when the first one fails', async () => {
+		jest.mocked(getRoutingConfig).mockRejectedValueOnce(new Error('offline'));
+		const { store, login } = openWorkspace();
+
+		await login();
+		expect(store.getState().inquiry).toEqual(initialInquiryState);
+		await passRetryDelay();
+
+		expect(queueLoads()).toBe(2);
+		expect(store.getState().inquiry).toMatchObject({ enabled: true, queued: [{ _id: 'waiting' }] });
+	});
+
+	it('stops after the second failed try and keeps the error', async () => {
+		const error = new Error('offline');
+		jest.mocked(getRoutingConfig).mockRejectedValue(error);
+		const { store, login } = openWorkspace();
+
+		await login();
+		await passRetryDelay();
+		await passRetryDelay();
+
+		expect(queueLoads()).toBe(2);
+		expect(store.getState().inquiry.error).toBe(error);
+	});
+
+	it.each([
+		['the queue is reset', inquiryReset()],
+		['the user logs out', logout()]
+	])('does not try again when %s before the second try', async (_, action) => {
+		jest.mocked(getRoutingConfig).mockRejectedValueOnce(new Error('offline'));
+		const { store, login } = openWorkspace();
+
+		await login();
+		store.dispatch(action);
+		await passRetryDelay();
+
+		expect(queueLoads()).toBe(1);
 	});
 });
