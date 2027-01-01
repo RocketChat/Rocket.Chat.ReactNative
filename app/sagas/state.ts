@@ -3,7 +3,11 @@ import { call } from 'typed-redux-saga';
 
 import { appSelector } from '../lib/hooks/useAppSelector';
 import log from '../lib/methods/helpers/log';
-import { localAuthenticate, saveLastLocalAuthenticationSession } from '../lib/methods/helpers/localAuthentication';
+import {
+	localAuthenticate,
+	logUnlessUserCanceled,
+	saveLastLocalAuthenticationSession
+} from '../lib/methods/helpers/localAuthentication';
 import { APP_STATE } from '../actions/actionsTypes';
 import { RootEnum } from '../definitions/redux/TRootEnum';
 import { recoverSocket } from '../lib/services/socketHealth';
@@ -37,7 +41,7 @@ const appHasComeBackToForeground = function* appHasComeBackToForeground() {
 		checkPendingNotification().catch(e => log(e));
 		return yield* call(setUserPresenceOnline);
 	} catch (e) {
-		log(e);
+		logUnlessUserCanceled(e);
 	}
 };
 
