@@ -45,6 +45,7 @@ export default class RoomSubscription {
 	private disconnectedListener?: Promise<any>;
 	private notifyRoomListener?: Promise<any>;
 	private messageReceivedListener?: Promise<any>;
+	private receivedMessageIds = new Set<string>();
 
 	constructor(rid: string) {
 		this.rid = rid;
@@ -363,8 +364,14 @@ export default class RoomSubscription {
 	handleMessageReceived = async (ddpMessage: IDDPMessage) => {
 		try {
 			const message = buildMessage(EJSON.fromJSONValue(ddpMessage.fields.args[0])) as IMessage;
+			if (message.rid !== this.rid) {
+				return;
+			}
 			await this.updateMessage(message);
-			this.read();
+			if (!this.receivedMessageIds.has(message._id)) {
+				this.receivedMessageIds.add(message._id);
+				this.read();
+			}
 		} catch (e) {
 			log(e);
 		}
