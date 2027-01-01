@@ -3,6 +3,7 @@ import { getCrashlytics as crashlytics } from '@react-native-firebase/crashlytic
 import bugsnag from '@bugsnag/react-native';
 
 import events from './events';
+import { isRequestCancelled } from './isRequestCancelled';
 import { isTwoFactorCancelled } from '~/lib/services/twoFactor/twoFactorCancelled';
 
 export { events };
@@ -61,7 +62,7 @@ const log = (e: any): void => {
 	if (isTwoFactorCancelled(e)) {
 		return;
 	}
-	if (e instanceof Error && bugsnag && e.message !== 'Aborted' && !__DEV__) {
+	if (e instanceof Error && bugsnag && !isRequestCancelled(e) && !__DEV__) {
 		bugsnag.notify(e, (event: { addMetadata: (arg0: string, arg1: {}) => void }) => {
 			event.addMetadata('details', { ...metadata });
 		});

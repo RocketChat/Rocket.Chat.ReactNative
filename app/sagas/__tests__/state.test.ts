@@ -1,4 +1,5 @@
 jest.mock('~/lib/methods/helpers/localAuthentication', () => ({
+	...jest.requireActual('~/lib/methods/helpers/localAuthentication'),
 	localAuthenticate: jest.fn(),
 	saveLastLocalAuthenticationSession: jest.fn()
 }));
@@ -33,7 +34,7 @@ import { selectServerSuccess } from '~/actions/server';
 import { RootEnum } from '~/definitions/redux/TRootEnum';
 import reducers from '~/reducers';
 import stateRoot from '../state';
-import { localAuthenticate } from '~/lib/methods/helpers/localAuthentication';
+import { localAuthenticate, UserCanceledError } from '~/lib/methods/helpers/localAuthentication';
 import { setUserPresenceOnline, setUserPresenceAway } from '~/lib/services/restApi';
 import { recoverSocket } from '~/lib/services/socketHealth';
 import log from '~/lib/methods/helpers/log';
@@ -94,6 +95,29 @@ describe('state saga — foreground socket recovery', () => {
 
 		expect(log).toHaveBeenCalledWith(failure);
 		expect(setUserPresenceOnline).toHaveBeenCalledTimes(1);
+	});
+
+	it('does not log an unlock that was canceled', async () => {
+		jest.mocked(localAuthenticate).mockRejectedValueOnce(new UserCanceledError());
+		const store = setupReadyStore();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(log).not.toHaveBeenCalled();
+		expect(recoverSocket).not.toHaveBeenCalled();
+	});
+
+	it('logs an unlock that failed for any other reason', async () => {
+		const failure = new Error('biometry failed');
+		jest.mocked(localAuthenticate).mockRejectedValueOnce(failure);
+		const store = setupReadyStore();
+
+		store.dispatch({ type: APP_STATE.FOREGROUND });
+		await flushSagaMicrotasks();
+
+		expect(log).toHaveBeenCalledWith(failure);
+		expect(recoverSocket).not.toHaveBeenCalled();
 	});
 });
 
