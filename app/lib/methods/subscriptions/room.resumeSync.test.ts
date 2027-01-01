@@ -32,7 +32,7 @@ jest.mock('~/lib/store/auxStore', () => ({
 }));
 
 jest.mock('../updateMessages', () => jest.fn());
-jest.mock('../readMessages', () => ({ clearUnread: jest.fn(), sendRead: jest.fn() }));
+jest.mock('../readMessages', () => ({ clearUnread: jest.fn(), sendRead: jest.fn(), observeUnread: jest.fn() }));
 jest.mock('../loadMessagesForRoom', () => ({ loadMessagesForRoom: jest.fn() }));
 jest.mock('~/lib/encryption', () => ({ Encryption: { decryptMessage: jest.fn(m => m) } }));
 

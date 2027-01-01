@@ -16,6 +16,7 @@ import appSchema from '~/lib/database/schema/app';
 import { Encryption } from '~/lib/encryption';
 import sdk from '~/lib/services/sdk';
 import RoomSubscription from '../room';
+import subscribeRooms, { roomsSubscription } from '../rooms';
 
 jest.mock('~/lib/services/sdk', () => ({
 	__esModule: true,
@@ -23,6 +24,7 @@ jest.mock('~/lib/services/sdk', () => ({
 		host: 'https://first.workspace',
 		post: jest.fn(() => Promise.resolve({})),
 		subscribeRoom: jest.fn(() => Promise.resolve([])),
+		subscribeNotifyUser: jest.fn(() => Promise.resolve([])),
 		onStreamData: jest.fn(() => Promise.resolve({ stop: jest.fn() }))
 	}
 }));
@@ -41,7 +43,12 @@ jest.mock('~/lib/store/auxStore', () => ({
 }));
 
 jest.mock('~/lib/encryption', () => ({
-	Encryption: { decryptMessage: jest.fn(message => Promise.resolve(message)) }
+	Encryption: {
+		decryptMessage: jest.fn(message => Promise.resolve(message)),
+		decryptPendingSubscriptions: jest.fn(),
+		decryptPendingMessages: jest.fn(),
+		getRoomInstance: jest.fn()
+	}
 }));
 
 jest.mock('../../loadMissedMessages', () => ({ loadMissedMessages: jest.fn(() => Promise.resolve()) }));
@@ -51,6 +58,7 @@ const OTHER_ROOM = 'other-room';
 const FIRST_MESSAGE_TIME = 1700000000000;
 const READ_DEBOUNCE = 300;
 const READ_INTERVAL = 10000;
+const SUBSCRIPTION_BATCH_WINDOW = 500;
 const ONE_MINUTE = 60000;
 
 let openDatabase: Database;
@@ -125,10 +133,10 @@ const leaveReadWaiting = async () => {
 	expect(readPosts()).toHaveLength(1);
 };
 
-const findSubscription = (source = openDatabase) => source.get<Subscription>('subscriptions').find(OPEN_ROOM);
+const findSubscription = (source = openDatabase, rid = OPEN_ROOM) => source.get<Subscription>('subscriptions').find(rid);
 
-const unreadFields = async (source = openDatabase) => {
-	const { alert, unread, userMentions, groupMentions } = await findSubscription(source);
+const unreadFields = async (source = openDatabase, rid = OPEN_ROOM) => {
+	const { alert, unread, userMentions, groupMentions } = await findSubscription(source, rid);
 	return { alert, unread, userMentions, groupMentions };
 };
 
@@ -143,6 +151,26 @@ const markUnread = async () => {
 
 const READ_FIELDS = { alert: false, unread: 0, userMentions: 0, groupMentions: 0 };
 const UNREAD_FIELDS = { alert: true, unread: 2, userMentions: 1, groupMentions: 1 };
+
+const receiveUnreadUpdate = async (rid = OPEN_ROOM) => {
+	await emitStream('stream-notify-user', {
+		msg: 'changed',
+		fields: {
+			eventName: 'reader/subscriptions-changed',
+			args: ['updated', { _id: 'subscription', rid, t: 'c', name: rid, open: true, ...UNREAD_FIELDS }]
+		}
+	});
+	await jest.advanceTimersByTimeAsync(SUBSCRIPTION_BATCH_WINDOW + 100);
+};
+
+const encryptOpenRoom = async () => {
+	const subscription = await findSubscription();
+	await openDatabase.write(() =>
+		subscription.update(fields => {
+			fields.encrypted = true;
+		})
+	);
+};
 
 const switchWorkspace = async () => {
 	const otherDatabase = createDatabase();
@@ -167,9 +195,12 @@ describe('RoomSubscription marks the open room as read', () => {
 		jest.useFakeTimers();
 		room = new RoomSubscription(OPEN_ROOM);
 		await room.subscribe();
+		subscribeRooms();
 	});
 
-	afterEach(() => {
+	afterEach(async () => {
+		roomsSubscription?.stop();
+		await room.unsubscribe();
 		jest.useRealTimers();
 		jest.restoreAllMocks();
 	});
@@ -313,12 +344,7 @@ describe('RoomSubscription marks the open room as read', () => {
 	});
 
 	it('neither reads nor clears an encrypted room the user cannot decrypt', async () => {
-		const subscription = await findSubscription();
-		await openDatabase.write(() =>
-			subscription.update(fields => {
-				fields.encrypted = true;
-			})
-		);
+		await encryptOpenRoom();
 		await markUnread();
 
 		await receiveAndSettle({});
@@ -335,6 +361,62 @@ describe('RoomSubscription marks the open room as read', () => {
 		await settleRead();
 
 		expect(readPosts()).toHaveLength(0);
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('keeps the room read when the server marks it unread while a read is waiting', async () => {
+		await leaveReadWaiting();
+
+		await receiveUnreadUpdate();
+
+		expect(readPosts()).toHaveLength(1);
+		expect(await unreadFields()).toEqual(READ_FIELDS);
+	});
+
+	it('keeps another room unread while the read of the open room is waiting', async () => {
+		await leaveReadWaiting();
+
+		await receiveUnreadUpdate(OTHER_ROOM);
+
+		expect(await unreadFields(openDatabase, OTHER_ROOM)).toEqual(UNREAD_FIELDS);
+	});
+
+	it('shows the room unread again when the server still counts it as unread after refusing the read', async () => {
+		jest.mocked(sdk.post).mockRejectedValueOnce({ status: 429 });
+		await receivePastDebounce({});
+
+		await receiveUnreadUpdate();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('shows the room unread when the server marks it unread after the user left', async () => {
+		await leaveReadWaiting();
+		await room.unsubscribe();
+
+		await receiveUnreadUpdate();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+	});
+
+	it('leaves the room unread on both workspaces when an update of the previous one is stored after a switch', async () => {
+		await leaveReadWaiting();
+		const otherDatabase = await switchWorkspace();
+
+		await markUnread();
+		await passDebounce();
+
+		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
+		expect(await unreadFields(otherDatabase)).toMatchObject({ alert: true, unread: 5 });
+	});
+
+	it('keeps an encrypted room the user cannot decrypt unread while a read is waiting', async () => {
+		await leaveReadWaiting();
+		await encryptOpenRoom();
+
+		await markUnread();
+		await passDebounce();
+
 		expect(await unreadFields()).toEqual(UNREAD_FIELDS);
 	});
 });

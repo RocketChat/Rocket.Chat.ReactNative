@@ -1,3 +1,5 @@
+import { Q } from '@nozbe/watermelondb';
+
 import database from '../database';
 import log from './helpers/log';
 import { type TSubscriptionModel } from '~/definitions/ISubscription';
@@ -10,6 +12,7 @@ const withReadableSubscription = async (
 	markAsRead: (subscription: TSubscriptionModel, db: typeof database.active) => Promise<void>
 ): Promise<void> => {
 	try {
+		const { host } = sdk;
 		const db = database.active;
 		let subscription;
 		try {
@@ -18,6 +21,10 @@ const withReadableSubscription = async (
 			// Log a warning if the subscription is not found
 			console.warn(`Subscription not found for rid: ${rid}. Skipping readMessages.`);
 			return; // Exit the function early
+		}
+
+		if (sdk.host !== host) {
+			return;
 		}
 
 		const { enabled: encryptionEnabled } = store.getState().encryption;
@@ -68,3 +75,10 @@ export const readMessages = (rid: string): Promise<void> =>
 		await postRead(rid);
 		await clearUnreadFields(subscription, db);
 	});
+
+export const observeUnread = (rid: string, onUnread: () => void): { unsubscribe: () => void } =>
+	database.active
+		.get('subscriptions')
+		.query(Q.where('rid', rid), Q.where('alert', true))
+		.observe()
+		.subscribe(unreadSubscriptions => unreadSubscriptions.forEach(onUnread));

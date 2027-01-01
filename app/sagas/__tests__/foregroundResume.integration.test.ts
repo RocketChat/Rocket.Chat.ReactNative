@@ -58,7 +58,8 @@ jest.mock('~/lib/methods/loadMissedMessages', () => ({
 
 jest.mock('~/lib/methods/readMessages', () => ({
 	clearUnread: jest.fn(() => Promise.resolve()),
-	sendRead: jest.fn(() => Promise.resolve())
+	sendRead: jest.fn(() => Promise.resolve()),
+	observeUnread: jest.fn()
 }));
 
 jest.mock('~/lib/methods/helpers/markMessagesRead', () => ({

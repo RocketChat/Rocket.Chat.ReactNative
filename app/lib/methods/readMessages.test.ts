@@ -1,5 +1,6 @@
 import { readMessages } from './readMessages';
 import log from './helpers/log';
+import sdk from '../services/sdk';
 import { hasE2EEWarning } from '../encryption/utils';
 
 const mockFind = jest.fn<Promise<any>, [string]>();
@@ -19,6 +20,7 @@ const mockPost = jest.fn<Promise<any>, unknown[]>(() => Promise.resolve({ succes
 jest.mock('../services/sdk', () => ({
 	__esModule: true,
 	default: {
+		host: 'https://first.workspace',
 		post: (...args: unknown[]) => mockPost(...args)
 	}
 }));
@@ -133,6 +135,21 @@ describe('readMessages', () => {
 		expect(subscription.userMentions).toBe(0);
 		expect(subscription.groupMentions).toBe(0);
 		expect(mockPost.mock.invocationCallOrder[0]).toBeLessThan(mockWrite.mock.invocationCallOrder[0]);
+	});
+
+	it('neither reads nor clears when the workspace changes during the subscription lookup', async () => {
+		const subscription = makeSubscription({ unread: 7 });
+		const workspace = jest.replaceProperty(sdk, 'host', 'https://first.workspace');
+		mockFind.mockImplementation(() => {
+			workspace.replaceValue('https://second.workspace');
+			return Promise.resolve(subscription);
+		});
+
+		await readMessages(rid);
+		workspace.restore();
+
+		expect(mockPost).not.toHaveBeenCalled();
+		expect(subscription.unread).toBe(7);
 	});
 
 	it('swallows a failing subscription update', async () => {
