@@ -36,6 +36,13 @@ const waitForE2eEnable = function* waitForE2eEnable() {
 	return e2eEnable;
 };
 
+const fetchKeysUnlessBothStored = function* fetchKeysUnlessBothStored(privateKey: string | null, publicKey: string | null) {
+	if (privateKey && publicKey) {
+		return;
+	}
+	return yield* call(e2eFetchMyKeys);
+};
+
 const handleEncryptionInit = function* handleEncryptionInit() {
 	try {
 		const server = yield* appSelector(getServer);
@@ -64,9 +71,10 @@ const handleEncryptionInit = function* handleEncryptionInit() {
 
 		// Fetch stored private e2e key for this server
 		const storedPrivateKey = UserPreferences.getString(`${server}-${E2E_PRIVATE_KEY}`);
+		const storedPublicKeyString = UserPreferences.getString(`${server}-${E2E_PUBLIC_KEY}`);
 
 		// Fetch server stored e2e keys
-		const keys = yield* call(e2eFetchMyKeys);
+		const keys = yield* fetchKeysUnlessBothStored(storedPrivateKey, storedPublicKeyString);
 
 		// A private key was received from the server, but it's not saved locally yet
 		// Show the banner asking for the password
@@ -74,9 +82,6 @@ const handleEncryptionInit = function* handleEncryptionInit() {
 			yield put(encryptionSet(false, E2E_BANNER_TYPE.REQUEST_PASSWORD));
 			return;
 		}
-
-		// Fetch stored public e2e key for this server
-		const storedPublicKeyString = UserPreferences.getString(`${server}-${E2E_PUBLIC_KEY}`);
 
 		// Prevent parse undefined
 		const storedPublicKey: Parameters<typeof Encryption.persistKeys>[1] | undefined = storedPublicKeyString
