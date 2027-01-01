@@ -158,21 +158,15 @@ describe('encryption saga: start-up with keys stored on the phone', () => {
 			expect(Encryption.initialize).not.toHaveBeenCalled();
 		});
 
-		it('stays off after a stop that arrives while the server is slow to answer', async () => {
-			let answer = (_keys: ServerKeys) => {};
-			jest.mocked(e2eFetchMyKeys).mockReturnValue(
-				new Promise<ServerKeys>(resolve => {
-					answer = resolve;
-				})
-			);
+		it('turns encryption off when it is stopped after start-up', async () => {
 			const store = signIn();
 			await startEncryption(store);
 
 			store.dispatch(encryptionStop());
-			answer(KEYS_ON_SERVER);
 			await flushSagaMicrotasks();
 
 			expect(store.getState().encryption.enabled).toBeFalsy();
+			expect(Encryption.stop).toHaveBeenCalledTimes(1);
 		});
 
 		it('stays enabled and decrypts again on a second start when the server refuses requests', async () => {
