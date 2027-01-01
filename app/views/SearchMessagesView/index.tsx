@@ -71,6 +71,8 @@ interface ISearchMessagesViewProps extends INavigationOption {
 class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMessagesViewState> {
 	private offset: number;
 
+	private searchId: number;
+
 	private rid: string;
 
 	private t: SubscriptionType;
@@ -96,6 +98,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 			searchText: ''
 		};
 		this.offset = 0;
+		this.searchId = 0;
 		this.rid = props.route.params.rid;
 		this.t = props.route.params?.t;
 		this.encrypted = props.route.params?.encrypted;
@@ -124,7 +127,7 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 	}
 
 	// Handle encrypted rooms search messages
-	searchMessages = async (searchText: string): Promise<(IMessageFromServer | TMessageModel)[]> => {
+	searchMessages = async (searchText: string, isStale: () => boolean): Promise<(IMessageFromServer | TMessageModel)[]> => {
 		if (!searchText) {
 			return [];
 		}
@@ -162,25 +165,32 @@ class SearchMessagesView extends Component<ISearchMessagesViewProps, ISearchMess
 				}
 				return message;
 			});
-			this.offset += QUERY_SIZE;
+			if (!isStale()) {
+				this.offset += QUERY_SIZE;
+			}
 			return urlRenderMessages;
 		}
 		return [];
 	};
 	getMessages = async (searchText: string, debounced?: boolean) => {
+		const currentSearchId = this.searchId;
+		const isStale = () => currentSearchId !== this.searchId;
+
 		try {
-			const messages = await this.searchMessages(searchText);
+			const messages = await this.searchMessages(searchText, isStale);
+			if (isStale()) return;
 			this.setState(prevState => ({
 				messages: debounced ? messages : [...prevState.messages, ...messages],
 				loading: false
 			}));
 		} catch (e) {
-			this.setState({ loading: false });
+			if (!isStale()) this.setState({ loading: false });
 			log(e);
 		}
 	};
 
 	search = (searchText: string) => {
+		this.searchId += 1;
 		this.offset = 0;
 		this.setState({ searchText, loading: true, messages: [] });
 		this.searchDebounced(searchText);
