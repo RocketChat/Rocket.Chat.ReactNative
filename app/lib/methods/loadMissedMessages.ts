@@ -17,6 +17,10 @@ const syncMessages = async ({ roomId, next, type }: { roomId: string; next: numb
 	return result;
 };
 
+const getCursorTime = (next: number | string): number => parseInt(String(next), 10);
+
+const hasCursor = async (roomId: string): Promise<boolean> => !!(await getSubscriptionByRoomId(roomId))?.lastOpen;
+
 const getSyncMessagesFromCursor = async (
 	roomId: string,
 	cursor?: number,
@@ -64,7 +68,7 @@ async function load({
 	const { version: serverVersion } = store.getState().server;
 	if (compareServerVersion(serverVersion, 'greaterThanOrEqualTo', '7.1.0')) {
 		const result = await getSyncMessagesFromCursor(roomId, cursor?.getTime(), updatedNext, deletedNext);
-		return result;
+		return (await hasCursor(roomId)) ? result : undefined;
 	}
 
 	// RC 0.60.0
@@ -89,8 +93,6 @@ export async function loadMissedMessages(args: {
 		}
 	}
 
-	// A DELETED-only continuation fetches no UPDATED page, so it must not write the cursor again.
-	const fetchedUpdatedPage = !!args.updatedNext || !args.deletedNext;
 	const data = await load({
 		rid: args.rid,
 		updatedNext: args.updatedNext,
@@ -109,6 +111,9 @@ export async function loadMissedMessages(args: {
 		// @ts-ignore // TODO: remove loaderItem obligatoriness
 		await updateMessages({ rid: args.rid, update: updated, remove: deleted });
 
+		const syncedUpdates = updatedNext ? [{ _updatedAt: new Date(getCursorTime(updatedNext)) }] : serverTimestamps;
+		await updateLastOpen(args.rid, syncedUpdates, deletedNext ? getCursorTime(deletedNext) : undefined);
+
 		if (deletedNext || updatedNext) {
 			loadMissedMessages({
 				rid: args.rid,
@@ -116,14 +121,6 @@ export async function loadMissedMessages(args: {
 				deletedNext,
 				serverTimestamps
 			}).catch(log);
-		}
-
-		// Only once the UPDATED cursor has drained, from the stamps of every page walked: the
-		// pages descend from the newest, so the last one alone would lower the cursor. Advancing
-		// mid-pagination would skip pages not yet fetched; `deleted` is never a source, its rows
-		// carry no new history.
-		if (fetchedUpdatedPage && !updatedNext) {
-			await updateLastOpen(args.rid, serverTimestamps);
 		}
 	}
 }
