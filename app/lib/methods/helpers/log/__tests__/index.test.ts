@@ -1,6 +1,6 @@
 import log from '..';
 
-let mockNativeScenario: 'cancelBeforeHeaders' | 'cancelWhileReadingBody' | 'offline';
+let mockNativeScenario: 'cancelBeforeStart' | 'cancelBeforeHeaders' | 'cancelWhileReadingBody' | 'offline';
 const mockRecordError = jest.fn();
 const mockNotify = jest.fn();
 
@@ -58,6 +58,9 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const requestError = async (scenario: typeof mockNativeScenario): Promise<Error> => {
 	mockNativeScenario = scenario;
 	const controller = new AbortController();
+	if (scenario === 'cancelBeforeStart') {
+		controller.abort();
+	}
 	const pending = expoFetch('https://open.rocket.chat/api/v1/me', { signal: controller.signal })
 		.then(response => response.text())
 		.catch((error: Error) => error);
@@ -88,6 +91,13 @@ describe('log', () => {
 	afterEach(() => {
 		globalWithDev.__DEV__ = true;
 		jest.restoreAllMocks();
+	});
+
+	it('does not report a request cancelled before it starts', async () => {
+		const error = await requestError('cancelBeforeStart');
+
+		expect(error.message).toBe('fetch failed: The operation was aborted.');
+		expect(reportsFor(error)).toEqual(NOT_REPORTED);
 	});
 
 	it('does not report a request cancelled before the response headers', async () => {
