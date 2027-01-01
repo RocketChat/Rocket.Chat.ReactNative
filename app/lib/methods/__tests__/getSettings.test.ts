@@ -5,11 +5,12 @@ import { headers } from '~/lib/methods/helpers/fetch';
 import UserPreferences from '~/lib/methods/userPreferences';
 import { getBasicAuthKey } from '~/lib/constants/keys';
 import log from '~/lib/methods/helpers/log';
+import database from '~/lib/database';
 import { mockGlobalFetch } from '~/lib/testUtils/mockGlobalFetch';
 
 jest.mock('~/lib/database', () => ({
 	__esModule: true,
-	default: { active: { get: jest.fn() }, servers: { get: jest.fn(), write: jest.fn() } }
+	default: { active: { get: jest.fn(), write: jest.fn() }, servers: { get: jest.fn(), write: jest.fn() } }
 }));
 
 jest.mock('~/lib/services/sdk', () => ({
@@ -124,5 +125,57 @@ describe('getSettings — per-page basic auth', () => {
 		sentToNetwork.mock.calls.forEach(([, options]) => {
 			expect(options.headers).not.toHaveProperty('Authorization');
 		});
+	});
+});
+
+describe('getSettings — paging', () => {
+	const DEFAULT_PAGE_SIZE = 50;
+	let pageSizeLimit = 100;
+	const storeSettings = jest.fn();
+
+	const readQueryValue = (url: string, name: string) => new RegExp(`[?&]${name}=([^&]*)`).exec(url)?.[1];
+	const readRequestedIds = (url: string) => readQueryValue(url, '_id')?.split(',') ?? [];
+
+	const sentToNetwork = mockGlobalFetch(url => {
+		const ids = readRequestedIds(url);
+		const offset = Number(readQueryValue(url, 'offset') ?? 0);
+		const count = Math.min(Number(readQueryValue(url, 'count') ?? DEFAULT_PAGE_SIZE), pageSizeLimit);
+		const settings = ids.slice(offset, offset + count).map(_id => ({ _id, value: [] }));
+		return Promise.resolve({ json: () => Promise.resolve({ success: true, settings, total: ids.length }) } as Response);
+	});
+
+	beforeEach(() => {
+		pageSizeLimit = 100;
+		storeSettings.mockClear();
+		(database.active.write as jest.Mock).mockImplementation((work: () => Promise<unknown>) => work());
+		(database.active.get as jest.Mock).mockReturnValue({
+			schema: { columns: {}, columnArray: [] },
+			query: () => ({ fetch: () => Promise.resolve([]) }),
+			prepareCreate: (build: (record: object) => void) => {
+				const record = {};
+				build(record);
+				return record;
+			}
+		});
+		database.active.batch = storeSettings;
+	});
+
+	const storedIds = () => storeSettings.mock.calls[0][0].map(({ _id }: { _id: string }) => _id);
+
+	it('asks for every workspace setting in a single request', async () => {
+		await getSettings(SERVER);
+
+		expect(sentToNetwork).toHaveBeenCalledTimes(1);
+		expect(storedIds()).toEqual(readRequestedIds(sentToNetwork.mock.calls[0][0]));
+	});
+
+	it('fetches the remaining page and stores every setting when the server returns fewer rows than asked for', async () => {
+		pageSizeLimit = DEFAULT_PAGE_SIZE;
+
+		await getSettings(SERVER);
+
+		expect(sentToNetwork).toHaveBeenCalledTimes(2);
+		expect(sentToNetwork.mock.calls[1][0]).toContain(`&offset=${DEFAULT_PAGE_SIZE}`);
+		expect(storedIds()).toEqual(readRequestedIds(sentToNetwork.mock.calls[0][0]));
 	});
 });

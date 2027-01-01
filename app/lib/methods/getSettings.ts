@@ -177,7 +177,7 @@ export async function getSettings(server: string): Promise<void> {
 			? `${server}/api/v1/settings.public?_id=${settingsParams.join(',')}`
 			: `${server}/api/v1/settings.public?query={"_id":{"$in":${JSON.stringify(settingsParams)}}}`;
 		const fetchSettingsPage = async (offset: number): Promise<ISettingsPage> => {
-			const response = await fetchForWorkspace(server, `${url}&offset=${offset}`);
+			const response = await fetchForWorkspace(server, `${url}&count=100&offset=${offset}`);
 			return response.json();
 		};
 
