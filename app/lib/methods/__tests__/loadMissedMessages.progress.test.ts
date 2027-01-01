@@ -31,6 +31,9 @@ const RID = 'ROOM_ID';
 const CALLS_PER_MINUTE = 10;
 const START = Date.UTC(2026, 0, 1);
 const minute = (index: number) => START + index * 60000;
+const HOUR = 60 * 60000;
+const DAY = 24 * HOUR;
+const RECENT_WINDOW = 3 * DAY;
 
 const serverRows: Record<SyncType, ServerRow[]> = { UPDATED: [], DELETED: [] };
 const requests: SyncParams[] = [];
@@ -128,8 +131,11 @@ const openRoomInANewMinute = async () => {
 const buildRows = (prefix: string, count: number, changedAt: (index: number) => number): ServerRow[] =>
 	Array.from({ length: count }, (_, index) => ({ _id: `${prefix}-${index + 1}`, changedAt: changedAt(index + 1) }));
 
+const setDeviceClock = (time: number) => jest.spyOn(Date, 'now').mockReturnValue(time);
+
 describe('loadMissedMessages progress', () => {
 	beforeEach(() => {
+		setDeviceClock(START + 30 * DAY);
 		mockServer.version = '7.4.0';
 		serverRows.UPDATED = [];
 		serverRows.DELETED = [];
@@ -140,6 +146,10 @@ describe('loadMissedMessages progress', () => {
 		Object.assign(database, {
 			active: new Database({ adapter, modelClasses: [Message, Subscription, Thread, ThreadMessage] as never })
 		});
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
 	});
 
 	it('continues from the last stored page when the server refuses the tenth page', async () => {
@@ -254,5 +264,89 @@ describe('loadMissedMessages progress', () => {
 
 		expect(requests.filter(({ type }) => type)).toEqual([]);
 		expect(await readCursor()).toBe(minute(300));
+	});
+
+	describe('with a recent cursor', () => {
+		beforeEach(() => {
+			setDeviceClock(START + RECENT_WINDOW - 1);
+		});
+
+		it('stores the updates and applies the deletes from one call', async () => {
+			serverRows.UPDATED = buildRows('missed', 120, minute);
+			serverRows.DELETED = buildRows('deleted', 60, minute);
+			await createSubscription(new Date(START));
+			await storeMessages(serverRows.DELETED.map(row => ({ ...row, changedAt: START })));
+
+			await openRoomInANewMinute();
+
+			expect(requests).toEqual([{ roomId: RID, lastUpdate: new Date(START).toISOString() }]);
+			expect((await storedIds()).sort()).toEqual(serverRows.UPDATED.map(row => row._id).sort());
+			expect(await readCursor()).toBe(minute(120));
+		});
+
+		it('stores every message when more than a page share one _updatedAt', async () => {
+			serverRows.UPDATED = buildRows('missed', 120, () => minute(1));
+			await createSubscription(new Date(START));
+
+			await openRoomInANewMinute();
+
+			expect(await storedIds()).toHaveLength(120);
+			expect(await readCursor()).toBe(minute(1));
+		});
+
+		it('stores nothing and writes no cursor when Clear cache lands during the call', async () => {
+			serverRows.UPDATED = buildRows('missed', 3, minute);
+			await createSubscription(new Date(START));
+			beforeAnswer = async () => {
+				await database.active.write(() => database.active.unsafeResetDatabase());
+				await createSubscription(null);
+			};
+
+			await openRoomInANewMinute();
+
+			expect(await storedIds()).toEqual([]);
+			expect(await readCursor()).toBeNull();
+		});
+
+		it('keeps the cursor and sends nothing else when the call fails', async () => {
+			serverRows.UPDATED = buildRows('missed', 3, minute);
+			await createSubscription(new Date(START));
+			beforeAnswer = () => {
+				throw new Error('network');
+			};
+
+			await expect(openRoomInANewMinute()).rejects.toThrow('network');
+			await untilWalkEnds();
+
+			expect(requests).toHaveLength(1);
+			expect(await storedIds()).toEqual([]);
+			expect(await readCursor()).toBe(START);
+		});
+	});
+
+	it.each([
+		['the cursor is as old as the window', START + RECENT_WINDOW],
+		['the device clock is far behind', START - 90 * DAY]
+	])('pages when %s', async (_reason, deviceTime) => {
+		setDeviceClock(deviceTime);
+		serverRows.UPDATED = buildRows('missed', 3, minute);
+		await createSubscription(new Date(START));
+
+		await openRoomInANewMinute();
+
+		expect(requests.map(({ type }) => type)).toEqual(['UPDATED', 'DELETED']);
+		expect(await storedIds()).toHaveLength(3);
+	});
+
+	it('keeps paging when the saved progress of a long walk becomes recent', async () => {
+		serverRows.UPDATED = buildRows('missed', 200, index => START + index * HOUR);
+		await createSubscription(new Date(START));
+		setDeviceClock(START + 200 * HOUR);
+
+		await openRoomInANewMinute();
+
+		expect(requests.filter(({ type }) => !type)).toEqual([]);
+		expect(await storedIds()).toHaveLength(200);
+		expect(await readCursor()).toBe(START + 200 * HOUR);
 	});
 });

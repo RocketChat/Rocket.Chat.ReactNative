@@ -48,6 +48,8 @@ const MISSED_SERVER_UPDATED_AT = new Date(Date.UTC(2024, 0, 1, 11, 30, 0));
 /** Device clock while the room is closed: ahead of the newest message the client actually holds. */
 const DEVICE_NOW = new Date(Date.UTC(2024, 0, 1, 12, 0, 0));
 
+const DEVICE_A_WEEK_LATER = new Date(Date.UTC(2024, 0, 8, 12, 0, 0));
+
 const missedMessage = {
 	_id: 'missed-1',
 	rid: RID,
@@ -72,17 +74,19 @@ const makeSubscription = (lastOpen: Date | null) => {
 
 /** Server behaviour of chat.syncMessages: only returns messages at or after the requested cursor. */
 const respondFromServer = () =>
-	mockedSdkGet.mockImplementation(((_endpoint: string, params: { next?: number; type?: string }) =>
-		Promise.resolve({
+	mockedSdkGet.mockImplementation(((_endpoint: string, params: { next?: number; type?: string; lastUpdate?: string }) => {
+		const since = params.lastUpdate ? new Date(params.lastUpdate).getTime() : params.next;
+		return Promise.resolve({
 			result: {
 				updated:
-					params.type === 'UPDATED' && typeof params.next === 'number' && MISSED_SERVER_UPDATED_AT.getTime() >= params.next
+					params.type !== 'DELETED' && typeof since === 'number' && MISSED_SERVER_UPDATED_AT.getTime() >= since
 						? [missedMessage]
 						: [],
 				deleted: [],
-				cursor: { next: null }
+				...(params.type && { cursor: { next: null } })
 			}
-		})) as never);
+		});
+	}) as never);
 
 describe('closing a room while offline must not advance the sync cursor', () => {
 	beforeEach(() => {
@@ -108,20 +112,28 @@ describe('closing a room while offline must not advance the sync cursor', () => 
 		expect(subscription.lastOpen).toEqual(FETCHED_UP_TO);
 	});
 
-	it('still delivers a message written while offline after the room was closed and reopened', async () => {
-		const subscription = makeSubscription(FETCHED_UP_TO);
-		mockedGetSubscriptionByRoomId.mockResolvedValue(subscription as never);
+	it.each([
+		['the same day, in one call', DEVICE_NOW, 1],
+		['a week later, by paging', DEVICE_A_WEEK_LATER, 2]
+	])(
+		'still delivers a message written while offline when the room is closed and reopened %s',
+		async (_when, deviceTime, calls) => {
+			jest.setSystemTime(deviceTime);
+			const subscription = makeSubscription(FETCHED_UP_TO);
+			mockedGetSubscriptionByRoomId.mockResolvedValue(subscription as never);
 
-		await new RoomSubscription(RID).unsubscribe();
-		await Promise.resolve();
+			await new RoomSubscription(RID).unsubscribe();
+			await Promise.resolve();
 
-		await new RoomSubscription(RID).handleConnection();
+			await new RoomSubscription(RID).handleConnection();
 
-		expect(mockedUpdateMessages).toHaveBeenCalledWith(
-			expect.objectContaining({
-				rid: RID,
-				update: expect.arrayContaining([expect.objectContaining({ _id: 'missed-1' })])
-			})
-		);
-	});
+			expect(mockedSdkGet).toHaveBeenCalledTimes(calls);
+			expect(mockedUpdateMessages).toHaveBeenCalledWith(
+				expect.objectContaining({
+					rid: RID,
+					update: expect.arrayContaining([expect.objectContaining({ _id: 'missed-1' })])
+				})
+			);
+		}
+	);
 });
