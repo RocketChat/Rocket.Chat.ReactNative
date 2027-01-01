@@ -2,7 +2,7 @@ import Foundation
 
 struct SubscriptionsResponse: Codable {
 	let update: Set<Subscription>
-	let remove: Set<Subscription>
+	let remove: Set<RemovedSubscription>
 	let success: Bool
 	
 	struct Subscription: Codable, Hashable {
@@ -17,6 +17,10 @@ struct SubscriptionsResponse: Codable {
 		let open: Bool?
 		let _updatedAt: Date?
 		let hideUnreadStatus: Bool?
+	}
+	
+	struct RemovedSubscription: Codable, Hashable {
+		let _id: String
 	}
 }
 
