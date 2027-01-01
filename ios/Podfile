@@ -42,7 +42,20 @@ abstract_target 'defaults' do
   all_pods
 
   target 'Rocket.Chat'
-  target 'NotificationService'
+end
+
+target 'NotificationService' do
+  pod 'MMKV', :modular_headers => true
+  pod 'MMKVCore', :modular_headers => true
+  pod 'MobileCrypto', :path => '../node_modules/@rocket.chat/mobile-crypto'
+
+  use_frameworks! :linkage => :static
+
+  use_react_native!(
+    :path => '../node_modules/react-native',
+    :hermes_enabled => true,
+    :app_path => "#{Pod::Config.instance.installation_root}/.."
+  )
 end
 
 $static_framework = [ 
