@@ -84,6 +84,7 @@ export const useAppsStore = create<TAppsState & TAppsActions>((set, get) => ({
 			}, {});
 			if (current === translationsRequest) {
 				translationsLoaded = true;
+				labelsAtLastDownload = [];
 				set({ translations });
 				return true;
 			}

@@ -202,5 +202,16 @@ describe('appsStore', () => {
 
 			expect(await reconnectDownloads('start')).toBe(1);
 		});
+
+		it('downloads again when the buttons of the last download are still on their way', async () => {
+			await useAppsStore.getState().refreshAfterLogin();
+			const olderButtons = answerLater([]);
+			mockGetAppActionButtons.mockReturnValueOnce(olderButtons.pending as never);
+			mockGetAppsLanguages.mockResolvedValueOnce({ apps: [] });
+			onAppsStreamData({ fields: { args: [['app/removed', ['app-id']]] } });
+			await flush();
+
+			expect(await reconnectDownloads('summarize')).toBe(1);
+		});
 	});
 });
