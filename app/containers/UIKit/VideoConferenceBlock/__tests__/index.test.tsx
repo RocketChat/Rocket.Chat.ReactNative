@@ -285,4 +285,129 @@ describe('VideoConferenceBlock', () => {
 		fireEvent.press(await screen.findByText('Call again'));
 		expect(mockShowInitCallActionSheet).toHaveBeenCalled();
 	});
+
+	describe('finished calls while the room stays open', () => {
+		const room = (isCardOnScreen: boolean) => (
+			<MessageRoomProvider rid='rid1' handlers={{ onDiscussionPress: mockOnDiscussionPress }}>
+				{isCardOnScreen ? <VideoConferenceBlock callId='call1' blockId='call1' /> : null}
+			</MessageRoomProvider>
+		);
+		const openRoomWithCard = async (label: string) => {
+			render(room(true));
+			await screen.findByText(label);
+		};
+		const scrollCardAway = () => screen.rerender(room(false));
+		const scrollCardBack = () => screen.rerender(room(true));
+		const finished = ended(VideoConferenceStatus.ENDED);
+		const finishedWithDiscussion = { ...finished, discussionRid: 'disc1' };
+
+		beforeEach(() => {
+			mockedGet.mockReset();
+		});
+
+		it.each([VideoConferenceStatus.EXPIRED, VideoConferenceStatus.ENDED, VideoConferenceStatus.DECLINED])(
+			'shows a card with final status %i at once when it scrolls back, without a request',
+			async status => {
+				mockedGet.mockResolvedValue(ended(status));
+				await openRoomWithCard('Call ended');
+
+				scrollCardAway();
+				scrollCardBack();
+
+				expect(screen.getByText('Call ended')).toBeTruthy();
+				await act(async () => {});
+				expect(mockedGet).toHaveBeenCalledTimes(1);
+			}
+		);
+
+		it('requests the call again when the room is reopened', async () => {
+			mockedGet.mockResolvedValue(finished);
+			await openRoomWithCard('Call ended');
+			screen.unmount();
+
+			await openRoomWithCard('Call ended');
+
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		});
+
+		it('requests the call again when it was updated while the card was off screen', async () => {
+			mockedGet.mockResolvedValueOnce(finished).mockResolvedValueOnce(finishedWithDiscussion);
+			await openRoomWithCard('Call ended');
+			scrollCardAway();
+
+			act(() => emitter.emit('videoConfUpdated', 'call1'));
+			scrollCardBack();
+
+			expect(await screen.findByTestId('video-conf-join-discussion')).toBeTruthy();
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		});
+
+		it.each([
+			['an end date but no final status', { ...started, endedAt: '2026-01-01' }, 'Call ended'],
+			['a final status but no end date', { ...started, status: VideoConferenceStatus.ENDED }, 'Call ongoing']
+		])('requests a call with %s again when its card scrolls back', async (_, unfinished, label) => {
+			mockedGet.mockResolvedValueOnce(unfinished).mockResolvedValueOnce(ended(VideoConferenceStatus.DECLINED));
+			await openRoomWithCard(label);
+
+			scrollCardAway();
+			scrollCardBack();
+
+			expect(await screen.findByText('Call was not answered')).toBeTruthy();
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		});
+
+		it('reloads a card that scrolled back when its call is updated', async () => {
+			mockedGet.mockResolvedValueOnce(finished).mockResolvedValueOnce(finishedWithDiscussion);
+			await openRoomWithCard('Call ended');
+			scrollCardAway();
+			scrollCardBack();
+
+			act(() => emitter.emit('videoConfUpdated', 'call1'));
+
+			expect(await screen.findByTestId('video-conf-join-discussion')).toBeTruthy();
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+		});
+
+		it('keeps a card that scrolled back when its reload fails, and reloads it on reconnect', async () => {
+			mockedGet
+				.mockResolvedValueOnce(finished)
+				.mockRejectedValueOnce({ success: false, error: 'offline' })
+				.mockResolvedValueOnce(finishedWithDiscussion);
+			await openRoomWithCard('Call ended');
+			scrollCardAway();
+			scrollCardBack();
+
+			act(() => emitter.emit('videoConfUpdated', 'call1'));
+			await act(async () => {});
+
+			expect(mockedGet).toHaveBeenCalledTimes(2);
+			expect(screen.getByText('Call ended')).toBeTruthy();
+			expect(screen.queryByText('Waiting for server connection')).toBeNull();
+
+			act(() => emitter.emit('roomReconnected', 'rid1'));
+
+			expect(await screen.findByTestId('video-conf-join-discussion')).toBeTruthy();
+			expect(mockedGet).toHaveBeenCalledTimes(3);
+		});
+
+		it('reloads only the live calls when the room reconnects', async () => {
+			mockedGet.mockImplementation((_path: string, { callId }: { callId: string }) =>
+				Promise.resolve(callId === 'live' ? started : finished)
+			);
+			render(
+				<MessageRoomProvider rid='rid1'>
+					<VideoConferenceBlock callId='done' blockId='done' />
+					<VideoConferenceBlock callId='live' blockId='live' />
+				</MessageRoomProvider>
+			);
+			await screen.findByText('Call ended');
+			await screen.findByText('Call ongoing');
+			mockedGet.mockClear();
+
+			act(() => emitter.emit('roomReconnected', 'rid1'));
+			await act(async () => {});
+
+			expect(mockedGet.mock.calls.map(([, { callId }]) => callId)).toEqual(['live']);
+		});
+	});
 });
