@@ -27,12 +27,13 @@ import { type IHeaderAction } from '~/lib/methods/helpers/navigation/headerActio
 import { searchHeaderOptions } from '~/lib/methods/helpers/navigation/searchHeaderOptions';
 import { nativeHeaderContentInset } from '~/lib/methods/helpers/navigation';
 import database from '../lib/database';
+import { getSubscriptionByRoomId } from '../lib/database/services/Subscription';
 import { CustomIcon } from '../containers/CustomIcon';
 import RoomItem from '../containers/RoomItem';
 import { type ChatsStackParamList } from '../stacks/types';
 import { withTheme } from '../theme';
 import { goRoom } from '../lib/methods/helpers/goRoom';
-import { showErrorAlert } from '../lib/methods/helpers/info';
+import { showErrorAlert, showErrorAlertWithEMessage } from '../lib/methods/helpers/info';
 import log, { events, logEvent } from '../lib/methods/helpers/log';
 import { getRoomAvatar } from '../lib/methods/helpers/getRoomAvatar';
 import { getRoomTitle } from '../lib/methods/helpers/getRoomTitle';
@@ -356,6 +357,11 @@ class TeamChannelsView extends Component<ITeamChannelsViewProps, ITeamChannelsVi
 			logEvent(events.TC_GO_ROOM);
 			const { isMasterDetail } = this.props;
 			try {
+				const subscription = await getSubscriptionByRoomId(item._id);
+				if (subscription) {
+					goRoom({ item: subscription, isMasterDetail });
+					return;
+				}
 				let params = {};
 				const result = await getRoomInfo(item._id);
 				if (result.success) {
@@ -369,10 +375,10 @@ class TeamChannelsView extends Component<ITeamChannelsViewProps, ITeamChannelsVi
 				}
 				goRoom({ item: params, isMasterDetail });
 			} catch (e: any) {
-				if (e.data.error === 'not-allowed') {
+				if (e?.data?.error === 'not-allowed') {
 					showErrorAlert(I18n.t('error-not-allowed'));
 				} else {
-					showErrorAlert(e.data.error);
+					showErrorAlertWithEMessage(e);
 				}
 			}
 		},
