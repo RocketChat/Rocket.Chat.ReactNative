@@ -24,6 +24,12 @@ import { useAltTextSupported } from '~/lib/hooks/useAltTextSupported';
 const normalizeAttachment = (item: IShareAttachment) =>
 	item.filename ? item : { ...item, filename: getFilenameFromUri(item.path) };
 
+const logUnlessPickerCancelled = (error: unknown) => {
+	if ((error as { code?: string })?.code !== 'E_PICKER_CANCELLED') {
+		log(error);
+	}
+};
+
 export const useChooseMedia = ({
 	rid,
 	tmid,
@@ -54,7 +60,7 @@ export const useChooseMedia = ({
 			image = forceJpgExtension(image);
 			await handleSelectedAttachments([image as IShareAttachment]);
 		} catch (e) {
-			log(e);
+			logUnlessPickerCancelled(e);
 		}
 	};
 
@@ -63,7 +69,7 @@ export const useChooseMedia = ({
 			const video = await ImagePicker.openCamera({ ...VIDEO_PICKER_CONFIG, ...libPickerLabels });
 			await handleSelectedAttachments([video as IShareAttachment]);
 		} catch (e) {
-			log(e);
+			logUnlessPickerCancelled(e);
 		}
 	};
 
@@ -77,7 +83,7 @@ export const useChooseMedia = ({
 			attachments = attachments.map(att => forceJpgExtension(att));
 			await handleSelectedAttachments(attachments as IShareAttachment[]);
 		} catch (e) {
-			log(e);
+			logUnlessPickerCancelled(e);
 		}
 	};
 

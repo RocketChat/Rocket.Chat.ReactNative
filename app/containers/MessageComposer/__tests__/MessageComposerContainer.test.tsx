@@ -189,7 +189,7 @@ describe('media transfer ownership', () => {
 			} else {
 				jest
 					.mocked(method === 'takePhoto' ? ImagePicker.openCamera : ImagePicker.openPicker)
-					.mockRejectedValueOnce(new Error('cancelled'));
+					.mockRejectedValueOnce(Object.assign(new Error('User cancelled image selection'), { code: 'E_PICKER_CANCELLED' }));
 			}
 
 			await composer.media()[method]();
