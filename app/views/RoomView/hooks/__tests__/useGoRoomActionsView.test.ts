@@ -20,7 +20,6 @@ jest.mock('~/lib/methods/helpers/log', () => ({
 
 const mockState = {
 	room: { rid: 'rid-1', t: 'l' } as { rid: string; t: string },
-	member: { _id: 'm1' },
 	membership: 'subscribed' as 'subscribed' | 'invited' | 'preview',
 	canForwardGuest: true,
 	canViewCannedResponse: true
@@ -49,7 +48,6 @@ describe('useGoRoomActionsView', () => {
 			rid: 'rid-1',
 			t: 'l',
 			room: { rid: 'rid-1', t: 'l' },
-			member: { _id: 'm1' },
 			joined: true,
 			omnichannelPermissions: {
 				canForwardGuest: true,

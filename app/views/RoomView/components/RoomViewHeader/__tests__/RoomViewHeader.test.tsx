@@ -52,7 +52,6 @@ const makeRoomStore = (room: Partial<RoomState['room']> = {}): RoomStore =>
 	createStore<RoomState>(() => ({
 		room: { id: 'sub-1', rid: 'rid-1', t: 'c', name: 'general', ...room } as RoomState['room'],
 		membership: 'subscribed',
-		member: {},
 		roomUserId: null,
 		canAutoTranslate: false,
 		canForwardGuest: false,

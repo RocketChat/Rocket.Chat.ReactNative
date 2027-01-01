@@ -90,7 +90,6 @@ describe('RoomStore', () => {
 
 		expect(store.getState().room).toBe(stubRoom);
 		expect(store.getState().membership).toBe('preview');
-		expect(store.getState().member).toEqual({});
 	});
 
 	it('publishes the found record and keeps observing it, with no early return on repeated emissions', async () => {
@@ -237,14 +236,13 @@ describe('RoomStore', () => {
 		expect(store.getState().membership).toBe('subscribed');
 	});
 
-	it('runs the main init path: fetches messages and sets member and canAutoTranslate', async () => {
+	it('runs the main init path: fetches messages and sets canAutoTranslate', async () => {
 		setupPresentRow();
 		const store = createRoomStore({ rid: 'rid-1', initialRoom: subRoom });
 
 		await store.getState().init();
 
 		expect(mockGetMessages).toHaveBeenCalledWith(expect.objectContaining({ rid: 'rid-1', t: 'c' }));
-		expect(store.getState().member).toEqual({});
 		expect(store.getState().canAutoTranslate).toBe(true);
 	});
 
@@ -302,41 +300,43 @@ describe('RoomStore', () => {
 		expect(mockGetMessages).not.toHaveBeenCalled();
 	});
 
-	it('fetches the DM member and sets roomUserId on success', async () => {
+	it('sets roomUserId and marks a DM as read without requesting the user info', async () => {
 		setupPresentRow();
-		mockGetUserInfo.mockResolvedValue({ success: true, user: { _id: 'uid-1', username: 'alice' } });
-		const dmRoom = { ...subRoom, t: 'd' };
-		const store = createRoomStore({ rid: 'rid-1', initialRoom: dmRoom });
+		mockGetUserInfo.mockReturnValue(new Promise(() => {}));
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: { ...subRoom, t: 'd' } });
+
+		store.getState().init();
+		await new Promise(resolve => {
+			setImmediate(resolve);
+		});
+
+		expect(store.getState().roomUserId).toBe('uid-1');
+		expect(mockReadMessages).toHaveBeenCalledWith('rid-1');
+		expect(mockGetUserInfo).not.toHaveBeenCalled();
+	});
+
+	it('sets roomUserId for a thread opened in a DM without requesting the user info', async () => {
+		setupPresentRow();
+		mockGetUserInfo.mockReturnValue(new Promise(() => {}));
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: { ...subRoom, t: 'd' } });
+
+		store.getState().init({ tmid: 'tmid-1' });
+		await new Promise(resolve => {
+			setImmediate(resolve);
+		});
+
+		expect(store.getState().roomUserId).toBe('uid-1');
+		expect(mockGetUserInfo).not.toHaveBeenCalled();
+	});
+
+	it('leaves roomUserId unset for a group DM', async () => {
+		setupPresentRow();
+		mockIsGroupChat.mockReturnValue(true);
+		const store = createRoomStore({ rid: 'rid-1', initialRoom: { ...subRoom, t: 'd' } });
 
 		await store.getState().init();
 
-		expect(mockGetUserInfo).toHaveBeenCalledWith('uid-1');
-		expect(store.getState().member).toEqual({ _id: 'uid-1', username: 'alice' });
-		expect(store.getState().roomUserId).toBe('uid-1');
-	});
-
-	it('leaves roomUserId untouched until getUserInfo resolves', async () => {
-		setupPresentRow();
-		let resolveUserInfo: (value: unknown) => void = () => {};
-		mockGetUserInfo.mockReturnValue(
-			new Promise(resolve => {
-				resolveUserInfo = resolve;
-			})
-		);
-		const dmRoom = { ...subRoom, t: 'd' };
-		const store = createRoomStore({ rid: 'rid-1', initialRoom: dmRoom });
-
-		const initPromise = store.getState().init();
-		await Promise.resolve();
-		await Promise.resolve();
-
-		expect(mockGetUserInfo).toHaveBeenCalledWith('uid-1');
 		expect(store.getState().roomUserId).toBeNull();
-
-		resolveUserInfo({ success: true, user: { _id: 'uid-1', username: 'alice' } });
-		await initPromise;
-
-		expect(store.getState().roomUserId).toBe('uid-1');
 	});
 
 	it('applies nothing to the store when the run is aborted during a successful attempt', async () => {

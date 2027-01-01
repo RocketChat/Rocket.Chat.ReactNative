@@ -6,7 +6,6 @@ import database from '~/lib/database';
 import { SUBSCRIPTIONS_TABLE } from '~/lib/database/model/Subscription';
 import { loadThreadMessages, releaseUnretainedThreadPagination } from '~/lib/methods/loadThreadMessages';
 import { readMessages } from '~/lib/methods/readMessages';
-import { getUserInfo } from '~/lib/services/restApi';
 import { isGroupChat } from '~/lib/methods/helpers/isGroupChat';
 import { getUidDirectMessage } from '~/lib/methods/helpers/getUidDirectMessage';
 import { canAutoTranslate as canAutoTranslateMethod } from '~/lib/methods/helpers/canAutoTranslate';
@@ -27,31 +26,12 @@ import getMessages from '../services/getMessages';
 import { joinRoom, resumeRoom } from '../services/joinRoom';
 
 const EMPTY_ROOM: TRoomOrPreview = { rid: '', t: '' };
-const EMPTY_MEMBER: RoomState['member'] = {};
 
 const INIT_MAX_ATTEMPTS = 3;
 const INIT_RETRY_DELAY = 1000;
 
-interface IDirectMessageMember {
-	roomUserId?: string;
-	member: RoomState['member'];
-}
-
-const getRoomMember = async (room: TRoomOrPreview): Promise<IDirectMessageMember> => {
-	if (isSubscriptionModel(room) && room.t === 'd' && !isGroupChat(room)) {
-		const roomUserId = getUidDirectMessage(room);
-		try {
-			const result = await getUserInfo(roomUserId);
-			if (result.success) {
-				return { roomUserId, member: result.user };
-			}
-		} catch (e) {
-			log(e);
-		}
-		return { roomUserId, member: EMPTY_MEMBER };
-	}
-	return { member: EMPTY_MEMBER };
-};
+const getDirectMessageUserId = (room: TRoomOrPreview): string | null =>
+	isSubscriptionModel(room) && room.t === 'd' && !isGroupChat(room) ? getUidDirectMessage(room) : null;
 
 type TLoadRoomResult =
 	| {
@@ -74,8 +54,6 @@ const loadRoom = async (
 		if (isAborted() || (isSubscriptionModel(room) && isInviteSubscription(room))) {
 			return { status: 'skipped' };
 		}
-
-		const pendingRoomMember = getRoomMember(room);
 
 		let lastSeen: Date | null = null;
 		let shouldMarkRead = false;
@@ -102,16 +80,13 @@ const loadRoom = async (
 		}
 
 		const canAutoTranslate = canAutoTranslateMethod();
-		const { roomUserId, member } = await pendingRoomMember;
-		if (isAborted()) {
-			return { status: 'skipped' };
-		}
+		const roomUserId = getDirectMessageUserId(room);
 
 		return {
 			status: 'loaded',
 			lastSeen,
 			shouldMarkRead,
-			pendingRoomState: { canAutoTranslate, member, ...(roomUserId ? { roomUserId } : {}) }
+			pendingRoomState: { canAutoTranslate, ...(roomUserId ? { roomUserId } : {}) }
 		};
 	} catch (e) {
 		log(e);
@@ -209,7 +184,6 @@ export const createRoomStore = ({
 	createStore<RoomState>((set, get) => ({
 		room: initialRoom,
 		membership: deriveMembership(initialRoom),
-		member: EMPTY_MEMBER,
 		roomUserId,
 		canAutoTranslate: false,
 		canForwardGuest: false,

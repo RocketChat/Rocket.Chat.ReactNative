@@ -57,7 +57,6 @@ export type ChatsStackParamList = {
 		| undefined;
 	RoomActionsView: {
 		room: TSubscriptionModel;
-		member?: any;
 		rid: string;
 		t: SubscriptionType;
 		joined: boolean;

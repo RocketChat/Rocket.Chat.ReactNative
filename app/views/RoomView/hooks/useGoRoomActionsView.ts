@@ -18,10 +18,9 @@ export const useGoRoomActionsView = (roomStore: RoomStore): ((screen?: keyof Mod
 	// `t` comes from the store (seeded at mount) rather than route.params, which navigation can wipe.
 	const rid = useStore(roomStore, s => s.room.rid);
 	const t = useStore(roomStore, s => s.room.t);
-	const { member, membership, canForwardGuest, canViewCannedResponse } = useStore(
+	const { membership, canForwardGuest, canViewCannedResponse } = useStore(
 		roomStore,
 		useShallow(s => ({
-			member: s.member,
 			membership: s.membership,
 			canForwardGuest: s.canForwardGuest,
 			canViewCannedResponse: s.canViewCannedResponse
@@ -38,7 +37,6 @@ export const useGoRoomActionsView = (roomStore: RoomStore): ((screen?: keyof Mod
 		const params = {
 			rid: rid as string,
 			t: t as SubscriptionType,
-			member,
 			joined: membership === 'subscribed',
 			omnichannelPermissions
 		};

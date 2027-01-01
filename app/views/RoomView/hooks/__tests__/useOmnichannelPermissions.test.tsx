@@ -15,7 +15,6 @@ const makeRoomStore = (): RoomStore =>
 	createStore<RoomState>(() => ({
 		room: { rid: 'rid-1', t: 'l' },
 		membership: 'subscribed',
-		member: {},
 		roomUserId: null,
 		canAutoTranslate: false,
 		canForwardGuest: false,

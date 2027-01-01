@@ -1,7 +1,6 @@
 /* eslint-disable complexity */
 import { Q } from '@nozbe/watermelondb';
 import { type NativeStackNavigationOptions, type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import isEmpty from 'lodash/isEmpty';
 import { Share, Text, View } from 'react-native';
 import { connect } from 'react-redux';
 import { type Observable, type Subscription } from 'rxjs';
@@ -156,7 +155,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		super(props);
 		this.mounted = false;
 		const room = props.route.params?.room;
-		const member = props.route.params?.member;
 		this.rid = props.route.params?.rid;
 		this.t = props.route.params?.t;
 		this.joined = props.route.params?.joined;
@@ -164,7 +162,7 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		this.state = {
 			room: room || { rid: this.rid, t: this.t },
 			membersCount: 0,
-			member: member || {},
+			member: {},
 			joined: !!room,
 			canViewMembers: false,
 			canAutoTranslate: false,
@@ -214,8 +212,9 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 
 	async componentDidMount() {
 		this.mounted = true;
-		const { room, member } = this.state;
+		const { room } = this.state;
 		if (room.rid) {
+			this.loadMember(room);
 			if (!room.id) {
 				if (room.t === SubscriptionType.OMNICHANNEL) {
 					if (!this.isOmnichannelPreview) {
@@ -227,11 +226,11 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 			}
 
 			const canViewMembers = await this.canViewMembers();
-			await Promise.all([this.loadMembers(room, member, canViewMembers), this.loadActionFlags(room, canViewMembers)]);
+			await Promise.all([this.loadMembers(room, canViewMembers), this.loadActionFlags(room, canViewMembers)]);
 		}
 	}
 
-	private async loadMembers(room: TSubscriptionModel, member: Partial<IUser>, canViewMembers: boolean) {
+	private async loadMembers(room: TSubscriptionModel, canViewMembers: boolean) {
 		if (canViewMembers) {
 			try {
 				const counters = await getRoomCounters(room.rid, room.t as any);
@@ -242,8 +241,6 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 			} catch (e) {
 				log(e);
 			}
-		} else if (room.t === 'd' && isEmpty(member)) {
-			this.updateRoomMember();
 		}
 	}
 
@@ -448,21 +445,27 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		});
 	};
 
-	updateRoomMember = async () => {
-		const { room } = this.state;
-
+	private async loadMember(room: TSubscriptionModel) {
+		if (room.t !== 'd' || isGroupChat(room)) {
+			return;
+		}
+		const roomUserId = getUidDirectMessage(room);
+		if (!roomUserId || roomUserId === room.rid) {
+			return;
+		}
 		try {
-			if (!isGroupChat(room)) {
-				const roomUserId = getUidDirectMessage(room);
-				const result = await getUserInfo(roomUserId);
-				if (result.success) {
-					this.setState({ member: result.user as unknown as Partial<IUser> });
-				}
+			const userInfo = await getUserInfo(roomUserId);
+			if (userInfo.success) {
+				this.setState({ member: userInfo.user as unknown as Partial<IUser> });
 			}
 		} catch (e) {
 			log(e);
-			this.setState({ member: {} });
 		}
+	}
+
+	private getDirectMessageMember = (): Partial<IUser> => {
+		const { room, member } = this.state;
+		return { username: room.name, name: room.fname, ...member };
 	};
 
 	toggleBlockUser = async () => {
@@ -483,13 +486,15 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 
 	handleReportUser = () => {
 		const { navigation } = this.props;
-		const { member } = this.state;
-		const { name, _id: userId, username } = member;
-		if (!name || !userId || !username) {
+		const { room } = this.state;
+		const member = this.getDirectMessageMember();
+		const { username } = member;
+		const userId = member._id || getUidDirectMessage(room);
+		if (!userId || !username) {
 			return;
 		}
 		navigation.navigate('ReportUserView', {
-			name,
+			name: member.name || username,
 			userId,
 			username
 		});
@@ -739,12 +744,12 @@ class RoomActionsView extends Component<IRoomActionsViewProps, IRoomActionsViewS
 		const { room } = this.state;
 		const { rid, name, t, topic, source } = room;
 		const { theme, fontScale, activeUser } = this.props;
-		const member = { ...this.state.member, ...activeUser };
-		const { status, statusText, statusExpiresAt } = member;
 
 		const avatar = getRoomAvatar(room);
 		const isGroupChatHandler = isGroupChat(room);
 		const roomUserId = !isGroupChatHandler && t === 'd' ? getUidDirectMessage(room) : undefined;
+		const member = { ...(roomUserId ? this.getDirectMessageMember() : {}), ...activeUser };
+		const { status, statusText, statusExpiresAt } = member;
 
 		return (
 			<List.Section>
