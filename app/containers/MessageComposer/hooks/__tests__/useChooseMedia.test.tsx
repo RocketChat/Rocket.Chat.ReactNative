@@ -1,16 +1,21 @@
 import { renderHook, waitFor } from '@testing-library/react-native';
 
-import { useChooseMedia } from './useChooseMedia';
+import { useChooseMedia } from '../useChooseMedia';
 
 jest.mock('expo-document-picker', () => ({
 	getDocumentAsync: jest.fn()
+}));
+
+jest.mock('~/lib/methods/helpers/log', () => ({
+	__esModule: true,
+	default: jest.fn()
 }));
 
 jest.mock('~/lib/hooks/useAppSelector', () => ({
 	useAppSelector: jest.fn()
 }));
 
-jest.mock('../context', () => ({
+jest.mock('../../context', () => ({
 	useMessageComposerApi: jest.fn(),
 	MessageInnerContext: require('react').createContext({ getText: jest.fn(() => 'draft'), setInput: jest.fn() })
 }));
@@ -45,9 +50,12 @@ jest.mock('~/lib/methods/helpers/ImagePicker/ImagePicker', () => ({
 	}
 }));
 
+const mockOpenCamera = require('~/lib/methods/helpers/ImagePicker/ImagePicker').default.openCamera as jest.Mock;
+const mockOpenPicker = require('~/lib/methods/helpers/ImagePicker/ImagePicker').default.openPicker as jest.Mock;
+const mockLog = require('~/lib/methods/helpers/log').default as jest.Mock;
 const mockGetDocumentAsync = require('expo-document-picker').getDocumentAsync as jest.Mock;
 const mockUseAppSelector = require('~/lib/hooks/useAppSelector').useAppSelector as jest.Mock;
-const mockUseMessageComposerApi = require('../context').useMessageComposerApi as jest.Mock;
+const mockUseMessageComposerApi = require('../../context').useMessageComposerApi as jest.Mock;
 const mockUseMessageActionKind = require('~/containers/message/stores/MessageActionStore').useMessageActionKind as jest.Mock;
 const mockUseQuotedMessageIds = require('~/containers/message/stores/MessageActionStore').useQuotedMessageIds as jest.Mock;
 const mockUseAltTextSupported = require('~/lib/hooks/useAltTextSupported').useAltTextSupported as jest.Mock;
@@ -202,5 +210,33 @@ describe('useChooseMedia', () => {
 		const { action, startShareView } = mockNavigate.mock.calls[0][1];
 		expect(action).toBe('edit');
 		expect(startShareView().selectedMessages).toEqual([]);
+	});
+
+	const pickerActions = [
+		{ action: 'takePhoto', picker: mockOpenCamera, permissionCode: 'E_NO_CAMERA_PERMISSION' },
+		{ action: 'takeVideo', picker: mockOpenCamera, permissionCode: 'E_NO_CAMERA_PERMISSION' },
+		{ action: 'chooseFromLibrary', picker: mockOpenPicker, permissionCode: 'E_NO_LIBRARY_PERMISSION' }
+	] as const;
+
+	it.each(pickerActions)('does not report a closed picker from $action', async ({ action, picker }) => {
+		picker.mockRejectedValueOnce(Object.assign(new Error('User cancelled image selection'), { code: 'E_PICKER_CANCELLED' }));
+
+		const { result } = renderHook(() => useChooseMedia({ rid: 'room-id', permissionToUpload: true }));
+
+		await result.current[action]();
+
+		expect(picker).toHaveBeenCalled();
+		expect(mockLog).not.toHaveBeenCalled();
+	});
+
+	it.each(pickerActions)('reports a refused permission from $action', async ({ action, picker, permissionCode }) => {
+		const error = Object.assign(new Error('User did not grant permission.'), { code: permissionCode });
+		picker.mockRejectedValueOnce(error);
+
+		const { result } = renderHook(() => useChooseMedia({ rid: 'room-id', permissionToUpload: true }));
+
+		await result.current[action]();
+
+		expect(mockLog).toHaveBeenCalledWith(error);
 	});
 });
