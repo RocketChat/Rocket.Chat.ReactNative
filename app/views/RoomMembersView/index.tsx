@@ -1,5 +1,5 @@
 import { type NavigationProp, type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { type ReactElement, useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import { type ReactElement, useCallback, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef } from 'react';
 import { FlatList, Text } from 'react-native';
 import { shallowEqual } from 'react-redux';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -160,52 +160,68 @@ const RoomMembersView = (): ReactElement => {
 		}
 	};
 
-	const fetchMembers = useCallback(async () => {
-		const { members, isLoading, end, room, filter, page, allUsers } = state;
-		const { t } = room;
+	const fetchMembers = useCallback(
+		async ({ refresh = false } = {}) => {
+			const { members, isLoading, end, room, filter, allUsers } = state;
+			const page = refresh ? 0 : state.page;
+			const { t } = room;
 
-		if (isLoading || end) {
-			return;
-		}
-
-		const requestId = ++latestSearchRequest.current;
-		updateState({ isLoading: true });
-
-		const type = allUsers ? 'all' : 'online';
-		try {
-			const membersResult = await getRoomMembers({
-				rid: room.rid,
-				roomType: t,
-				type,
-				filter,
-				skip: PAGE_SIZE * page,
-				limit: PAGE_SIZE,
-				allUsers
-			});
-
-			if (requestId !== latestSearchRequest.current) {
+			if (!refresh && (isLoading || end)) {
 				return;
 			}
 
-			updateState({
-				...mergeMembersPage(members, membersResult, page),
-				isLoading: false,
-				page: page + 1
-			});
-		} catch (e) {
-			log(e);
-			if (requestId === latestSearchRequest.current) {
-				updateState({ isLoading: false });
+			const requestId = ++latestSearchRequest.current;
+			updateState({ isLoading: true });
+
+			const type = allUsers ? 'all' : 'online';
+			try {
+				const membersResult = await getRoomMembers({
+					rid: room.rid,
+					roomType: t,
+					type,
+					filter,
+					skip: PAGE_SIZE * page,
+					limit: PAGE_SIZE,
+					allUsers
+				});
+
+				if (requestId !== latestSearchRequest.current) {
+					return;
+				}
+
+				updateState({
+					...mergeMembersPage(refresh ? [] : members, membersResult, page),
+					isLoading: false,
+					page: page + 1
+				});
+			} catch (e) {
+				log(e);
+				if (requestId === latestSearchRequest.current) {
+					updateState({ isLoading: false });
+				}
 			}
+		},
+		[state.isLoading, state.end, state.room.t, state.filter, state.page, state.allUsers]
+	);
+
+	const hasBlurred = useRef(false);
+	const refreshMembersOnReturn = useEffectEvent(() => {
+		if (hasBlurred.current) {
+			hasBlurred.current = false;
+			fetchMembers({ refresh: true });
 		}
-	}, [state.isLoading, state.end, state.room.t, state.filter, state.page, state.allUsers]);
+	});
 
 	useEffect(() => {
-		const unsubscribe = navigation.addListener('focus', () => {
-			fetchMembers();
+		const unsubscribeBlur = navigation.addListener('blur', () => {
+			hasBlurred.current = true;
 		});
+		const unsubscribeFocus = navigation.addListener('focus', () => refreshMembersOnReturn());
 
-		return unsubscribe;
+		return () => {
+			unsubscribeBlur();
+			unsubscribeFocus();
+		};
 	}, [navigation]);
 
 	useEffect(() => {
