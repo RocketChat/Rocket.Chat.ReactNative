@@ -1,4 +1,5 @@
 import { type TAttachmentEncryption } from '~/definitions/IAttachment';
+import { type IMessage } from '~/definitions/IMessage';
 import { type TSendFileMessageFileInfo } from '~/definitions/IUpload';
 
 export type TGetContentResult = {
@@ -22,6 +23,8 @@ export type TDecryptFile = (
 	encryption: TAttachmentEncryption,
 	originalChecksum: string
 ) => Promise<string | null>;
+
+export type TFindOlderMessage = (messageId: string) => Promise<IMessage> | undefined;
 
 export interface IDecryptionFileQueue {
 	params: Parameters<TDecryptFile>;

@@ -31,6 +31,7 @@ import {
 	E2E_STATUS
 } from '../constants/keys';
 import database from '../database';
+import { tsToMs } from '../dayjs';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import log from '../methods/helpers/log';
 import protectedFunction from '../methods/helpers/protectedFunction';
@@ -44,7 +45,7 @@ import {
 } from '../services/restApi';
 import { store } from '../store/auxStore';
 import { KEY_DISTRIBUTION_INTERVAL, MAX_CONCURRENT_QUEUE } from './constants';
-import type { IDecryptionFileQueue, TDecryptFile } from './definitions';
+import type { IDecryptionFileQueue, TDecryptFile, TFindOlderMessage } from './definitions';
 import Deferred from './helpers/deferred';
 import EncryptionRoom from './room';
 import {
@@ -615,7 +616,7 @@ class Encryption {
 	};
 
 	// Decrypt a message
-	decryptMessage = async (message: IMessage) => {
+	decryptMessage = async (message: IMessage, findOlderMessage?: TFindOlderMessage) => {
 		const { t, e2e } = message;
 
 		// Prevent create a new instance if this room was encrypted sometime ago
@@ -628,7 +629,7 @@ class Encryption {
 		if (!roomE2E || !roomE2E?.hasSessionKey()) {
 			return message;
 		}
-		return roomE2E.decrypt(message);
+		return roomE2E.decrypt(message, findOlderMessage);
 	};
 
 	decryptFileContent = async (file: IServerAttachment) => {
@@ -734,8 +735,22 @@ class Encryption {
 	}
 
 	// Decrypt multiple messages
-	decryptMessages = (messages: Partial<IMessage>[]) =>
-		Promise.all(messages.map((m: Partial<IMessage>) => this.decryptMessage(m as IMessage)));
+	decryptMessages = (messages: Partial<IMessage>[]) => {
+		const decryptions: Promise<IMessage>[] = [];
+		const oldestFirst = (messages as IMessage[])
+			.map((message, index) => ({ message, index, sentAt: tsToMs(message.ts) }))
+			.sort((first, second) => first.sentAt - second.sentAt);
+
+		oldestFirst.forEach(({ message, index }, position) => {
+			const findOlderMessage: TFindOlderMessage = messageId => {
+				const older = oldestFirst.slice(0, position).find(entry => entry.message._id === messageId);
+				return older && decryptions[older.index];
+			};
+			decryptions[index] = this.decryptMessage(message, findOlderMessage);
+		});
+
+		return Promise.all(decryptions);
+	};
 
 	// Decrypt multiple subscriptions
 	decryptSubscriptions = (subscriptions: ISubscription[]) => {

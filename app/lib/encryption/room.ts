@@ -57,9 +57,11 @@ import { mapMessageFromAPI } from './helpers/mapMessageFromApi';
 import { mapMessageFromDB } from './helpers/mapMessageFromDB';
 import { createQuoteAttachment } from './helpers/createQuoteAttachment';
 import { isQuotePermanentlyUnavailable } from './helpers/isQuotePermanentlyUnavailable';
+import { limitQuoteDepth } from './helpers/limitQuoteDepth';
+import { MAX_QUOTE_DEPTH } from './constants';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { getMessageById } from '../database/services/Message';
-import { type IEncryption, type TEncryptFileResult, type TGetContent } from './definitions';
+import { type IEncryption, type TEncryptFileResult, type TFindOlderMessage, type TGetContent } from './definitions';
 import { store } from '../store/auxStore';
 
 type TAlgorithm = 'A128CBC' | 'A256GCM' | '';
@@ -758,7 +760,7 @@ export default class EncryptionRoom {
 	};
 
 	// Decrypt messages
-	decrypt = async (message: IMessage) => {
+	decrypt = async (message: IMessage, findOlderMessage?: TFindOlderMessage): Promise<IMessage> => {
 		if (!this.ready || !this.isSessionActive() || message.t !== E2E_MESSAGE_TYPE || message.e2e === E2E_STATUS.DONE) {
 			return message;
 		}
@@ -782,7 +784,7 @@ export default class EncryptionRoom {
 				decryptedMessage.msg = content.text;
 			}
 
-			const messageWithQuote = await this.decryptQuoteAttachment(decryptedMessage);
+			const messageWithQuote = await this.decryptQuoteAttachment(decryptedMessage, findOlderMessage);
 			if (messageWithQuote.e2e !== E2E_STATUS.DONE && !message.content && message.msg) {
 				messageWithQuote.content = { algorithm: 'rc.v1.aes-sha2', ciphertext: message.msg };
 			}
@@ -792,10 +794,12 @@ export default class EncryptionRoom {
 		}
 	};
 
-	async decryptQuoteAttachment(message: IMessage) {
+	async decryptQuoteAttachment(message: IMessage, findOlderMessage?: TFindOlderMessage) {
 		const urls = message?.msg?.match(getMessageUrlRegex()) || [];
 		const quoteAttachments = await Promise.all(
-			urls.map(url => this.getQuoteAttachment(url).catch(error => (isQuotePermanentlyUnavailable(error) ? undefined : null)))
+			urls.map(url =>
+				this.getQuoteAttachment(url, findOlderMessage).catch(error => (isQuotePermanentlyUnavailable(error) ? undefined : null))
+			)
 		);
 		message.attachments = [
 			...(message.attachments || []),
@@ -807,7 +811,7 @@ export default class EncryptionRoom {
 		return message;
 	}
 
-	private async getQuoteAttachment(url: string): Promise<IAttachment | null | undefined> {
+	private async getQuoteAttachment(url: string, findOlderMessage?: TFindOlderMessage): Promise<IAttachment | null | undefined> {
 		const messageId = parse(url, true).query?.msg;
 		if (!messageId) {
 			return undefined;
@@ -818,12 +822,18 @@ export default class EncryptionRoom {
 			return createQuoteAttachment(mapMessageFromDB(messageFromDB), url);
 		}
 
+		const olderMessage = await findOlderMessage?.(messageId);
+		if (olderMessage && (olderMessage.t !== E2E_MESSAGE_TYPE || olderMessage.e2e === E2E_STATUS.DONE)) {
+			const quote = mapMessageFromAPI(olderMessage);
+			return createQuoteAttachment({ ...quote, attachments: limitQuoteDepth(quote.attachments, MAX_QUOTE_DEPTH - 1) }, url);
+		}
+
 		const quotedMessage = await getSingleMessage(messageId);
 		if (!quotedMessage) {
 			return null;
 		}
 		const quote = mapMessageFromAPI(quotedMessage);
-		const decryptedQuote = await this.decrypt(quote);
+		const decryptedQuote = await this.decrypt(quote, findOlderMessage);
 		if (decryptedQuote === quote && quote.t === E2E_MESSAGE_TYPE && quote.e2e !== E2E_STATUS.DONE) {
 			return null;
 		}
