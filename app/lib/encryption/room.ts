@@ -56,6 +56,7 @@ import { getMessageUrlRegex } from './helpers/getMessageUrlRegex';
 import { mapMessageFromAPI } from './helpers/mapMessageFromApi';
 import { mapMessageFromDB } from './helpers/mapMessageFromDB';
 import { createQuoteAttachment } from './helpers/createQuoteAttachment';
+import { isQuotePermanentlyUnavailable } from './helpers/isQuotePermanentlyUnavailable';
 import { getSubscriptionByRoomId } from '../database/services/Subscription';
 import { getMessageById } from '../database/services/Message';
 import { type IEncryption, type TEncryptFileResult, type TGetContent } from './definitions';
@@ -793,7 +794,9 @@ export default class EncryptionRoom {
 
 	async decryptQuoteAttachment(message: IMessage) {
 		const urls = message?.msg?.match(getMessageUrlRegex()) || [];
-		const quoteAttachments = await Promise.all(urls.map(url => this.getQuoteAttachment(url).catch(() => null)));
+		const quoteAttachments = await Promise.all(
+			urls.map(url => this.getQuoteAttachment(url).catch(error => (isQuotePermanentlyUnavailable(error) ? undefined : null)))
+		);
 		message.attachments = [
 			...(message.attachments || []),
 			...quoteAttachments.filter((attachment): attachment is IAttachment => attachment != null)
